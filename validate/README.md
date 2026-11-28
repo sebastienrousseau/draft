@@ -76,6 +76,7 @@ func main() {
 | `Errors`              | `func(md string) []string`                                                | Hard rule violations that must block a save; empty means clean |
 | `Faithfulness`        | `func(article string, records []claims.Record) (errs, warnings []string)` | Cross-check a draft against the verified ledger                |
 | `LimitationRetention` | `func(article string, given []claims.Record) (errs, warnings []string)`   | Fails a draft carrying none of the limitations it was given    |
+| `Baselines`           | `func(article string, records []claims.Record) []string`                  | Comparisons missing their baseline; points written as %        |
 | `SeparatePopulations` | `func(article string, records []claims.Record) []string`                  | Warns where one sentence joins two studies' numbers            |
 | `WordCount`           | `func(s string) int`                                                      | Alphanumeric word tokens                                       |
 | `ContainsEmoji`       | `func(s string) bool`                                                     | Pictographic or symbol emoji                                   |
@@ -118,6 +119,10 @@ introduced, so an article that was already over length stays reviewable.
   claims whose quotes sit in different sections and count different groups
   (`SeparatePopulations`: banks in one, corporates in the other, likely two
   surveys) — and are surfaced without failing the run.
+- **Strict-numbers findings** are warnings by default and errors under
+  `--strict-numbers`: a number in no claim, a comparison stated without the
+  baseline its claim names, and a difference of two percentages written as a
+  percent rather than in points (`Baselines`).
 
 Both read their vocabulary from [`rules`](../rules), so what the writer was
 asked for and what the validator enforces cannot drift apart.

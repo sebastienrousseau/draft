@@ -20,6 +20,18 @@ series until `0.0.999`.
   corporates in another), is reported: they are likely two surveys, not
   one comparison. The writer now sees each claim's section and is told to
   keep such numbers apart or say they come from separate sources.
+- A sentence that states a comparative claim's number without the baseline
+  the claim names ("5x fewer FLOPs" for "5x fewer FLOPs than the dense
+  baseline") is reported, and so is a difference of two percentages
+  written as a percent instead of in points ("3.7%" for 45.2% against
+  41.5%). Both are errors under `--strict-numbers`. Extraction now asks
+  each comparative claim to name its baseline. On the 13 published
+  articles the baseline check raises one finding.
+
+### Changed
+
+- The extraction prompts changed, so extractions cached by an earlier
+  version are extracted again on first use.
 
 ## [0.0.52] - 2026-11-28
 

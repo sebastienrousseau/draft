@@ -201,3 +201,13 @@ func TestWritingPromptExplainsSectionsAndLimitations(t *testing.T) {
 		}
 	}
 }
+
+// Both extraction prompts ask a comparative claim to carry its baseline,
+// which validate.Baselines then holds the article to.
+func TestExtractionPromptsAskForTheBaseline(t *testing.T) {
+	for name, p := range map[string]string{"text": Claim("x"), "json": ClaimJSON("x")} {
+		if !strings.Contains(p, "names what it is compared with") {
+			t.Errorf("%s extraction prompt lacks the baseline rule", name)
+		}
+	}
+}
