@@ -6,6 +6,8 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+## [0.0.53] - 2026-11-28
+
 ### Added
 
 - The claim ledger is now JSON (schema 2), written in RFC 8785 canonical
@@ -1964,6 +1966,7 @@ series until `0.0.999`.
 - Truncation check decodes the final rune, so a draft ending in a smart quote or
   ellipsis is no longer flagged as truncated.
 
+[0.0.53]: https://github.com/sebastienrousseau/draft/releases/tag/v0.0.53
 [0.0.52]: https://github.com/sebastienrousseau/draft/releases/tag/v0.0.52
 [0.0.51]: https://github.com/sebastienrousseau/draft/releases/tag/v0.0.51
 [0.0.50]: https://github.com/sebastienrousseau/draft/releases/tag/v0.0.50
