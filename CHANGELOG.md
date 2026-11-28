@@ -6,6 +6,35 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+## [0.0.53] - 2026-11-28
+
+### Added
+
+- The claim ledger is now JSON (schema 2), written in RFC 8785 canonical
+  form, and the manifest's `ledger_sha256` names those bytes, so anyone can
+  recompute it from the claims. Each claim carries its id, its kind (text or
+  table cell) and the section its quote verified in. A text view of the
+  ledger is written beside it for reading. `--resume` reads either form and
+  `--verify` checks either; ledgers from earlier runs still work.
+  ([ADR 0012](docs/adr/0012-canonical-json-claim-ledger.md))
+- A sentence that states numbers from two claims in different sections of
+  the source, whose quotes count different groups (banks in one,
+  corporates in another), is reported: they are likely two surveys, not
+  one comparison. The writer now sees each claim's section and is told to
+  keep such numbers apart or say they come from separate sources.
+- A sentence that states a comparative claim's number without the baseline
+  the claim names ("5x fewer FLOPs" for "5x fewer FLOPs than the dense
+  baseline") is reported, and so is a difference of two percentages
+  written as a percent instead of in points ("3.7%" for 45.2% against
+  41.5%). Both are errors under `--strict-numbers`. Extraction now asks
+  each comparative claim to name its baseline. On the 13 published
+  articles the baseline check raises one finding.
+
+### Changed
+
+- The extraction prompts changed, so extractions cached by an earlier
+  version are extracted again on first use.
+
 ## [0.0.52] - 2026-11-28
 
 ### Added
@@ -1937,6 +1966,7 @@ series until `0.0.999`.
 - Truncation check decodes the final rune, so a draft ending in a smart quote or
   ellipsis is no longer flagged as truncated.
 
+[0.0.53]: https://github.com/sebastienrousseau/draft/releases/tag/v0.0.53
 [0.0.52]: https://github.com/sebastienrousseau/draft/releases/tag/v0.0.52
 [0.0.51]: https://github.com/sebastienrousseau/draft/releases/tag/v0.0.51
 [0.0.50]: https://github.com/sebastienrousseau/draft/releases/tag/v0.0.50

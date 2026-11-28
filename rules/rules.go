@@ -200,6 +200,35 @@ var AssertiveVerbs = []string{
 	"guaranteed", "ensures", "ensured", "shows that", "showed that",
 }
 
+// PopulationNouns are the groups a survey or study counts, each plural
+// mapped to its singular. Two numbers whose quotes count different groups,
+// drawn from different parts of a source, are likely from different studies
+// and are not one comparison.
+var PopulationNouns = populationForms(
+	"adult", "bank", "borrower", "business", "ceo", "cfo", "company",
+	"consumer", "corporate", "corporation", "customer", "developer",
+	"employee", "executive", "firm", "household", "institution", "insurer",
+	"investor", "lender", "merchant", "organisation", "organization",
+	"participant", "patient", "respondent", "sme", "student", "treasurer",
+	"user",
+)
+
+func populationForms(singulars ...string) map[string]string {
+	forms := make(map[string]string, 2*len(singulars))
+	for _, s := range singulars {
+		forms[s] = s
+		switch {
+		case strings.HasSuffix(s, "y"):
+			forms[s[:len(s)-1]+"ies"] = s
+		case strings.HasSuffix(s, "s"):
+			forms[s+"es"] = s
+		default:
+			forms[s+"s"] = s
+		}
+	}
+	return forms
+}
+
 // ClaimTypes and ClaimStrengths are the accepted enumerations for a claim
 // record. Anything outside them is dropped during verification.
 var (

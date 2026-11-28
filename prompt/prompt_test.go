@@ -190,3 +190,24 @@ func TestWritingWithStyleCarriesTheStyle(t *testing.T) {
 		t.Error("Writing should keep the British default")
 	}
 }
+
+// The writer is told what the ledger's SECTION line is for, in every prompt
+// that writes article text, and what the limitation rule asks.
+func TestWritingPromptExplainsSectionsAndLimitations(t *testing.T) {
+	w := Writing("", "L", 500, 800)
+	for _, want := range []string{"A CLAIM's SECTION names the part of the source", "separate surveys or studies", "TYPE: limitation"} {
+		if !strings.Contains(w, want) {
+			t.Errorf("writing prompt lacks %q", want)
+		}
+	}
+}
+
+// Both extraction prompts ask a comparative claim to carry its baseline,
+// which validate.Baselines then holds the article to.
+func TestExtractionPromptsAskForTheBaseline(t *testing.T) {
+	for name, p := range map[string]string{"text": Claim("x"), "json": ClaimJSON("x")} {
+		if !strings.Contains(p, "names what it is compared with") {
+			t.Errorf("%s extraction prompt lacks the baseline rule", name)
+		}
+	}
+}

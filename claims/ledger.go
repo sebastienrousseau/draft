@@ -35,17 +35,31 @@ func RenderPromptLedger(records []Record, maxClaims, maxChars int) string {
 	b.WriteString(promptLedgerHeader)
 	fmt.Fprintf(&b, "Included records: %d of %d\n\n", len(selected), len(records))
 	for _, rec := range selected {
-		writeRecord(&b, rec)
+		writePromptRecord(&b, rec)
 	}
 	return b.String()
 }
 
+// writeRecord writes one record of the text ledger, which resume parses
+// back. writePromptRecord adds the record's section for the writer, who is
+// told to keep numbers from different sections apart; that ledger is only
+// read, never parsed, so the line costs the parser nothing.
 func writeRecord(b *strings.Builder, rec Record) {
-	rec = singleLine(rec)
+	writeBlock(b, singleLine(rec), false)
+}
+
+func writePromptRecord(b *strings.Builder, rec Record) {
+	writeBlock(b, singleLine(rec), true)
+}
+
+func writeBlock(b *strings.Builder, rec Record, section bool) {
 	b.WriteString("CLAIM: " + rec.Claim + "\n")
 	b.WriteString("SOURCE_QUOTE: \"" + rec.SourceQuote + "\"\n")
 	b.WriteString("TYPE: " + rec.Type + "\n")
 	b.WriteString("STRENGTH: " + rec.Strength + "\n")
+	if section && rec.Section != "" {
+		b.WriteString("SECTION: " + rec.Section + "\n")
+	}
 	b.WriteString("---\n")
 }
 
@@ -64,6 +78,7 @@ func singleLine(rec Record) Record {
 	rec.Claim = joinFields(rec.Claim)
 	rec.Type = joinFields(rec.Type)
 	rec.Strength = joinFields(rec.Strength)
+	rec.Section = joinFields(rec.Section)
 	if strings.ContainsFunc(rec.SourceQuote, isLineBreak) {
 		rec.SourceQuote = canonical(rec.SourceQuote)
 	}
@@ -91,7 +106,7 @@ func isLineBreak(r rune) bool {
 // single line. Quotes are not refused this way: a quote is the source's words,
 // held to the source by Verify.
 func spellsField(claim string) bool {
-	for _, name := range []string{"CLAIM:", "SOURCE_QUOTE:", "TYPE:", "STRENGTH:"} {
+	for _, name := range []string{"CLAIM:", "SOURCE_QUOTE:", "TYPE:", "STRENGTH:", "SECTION:"} {
 		if strings.Contains(claim, name) {
 			return true
 		}

@@ -78,6 +78,7 @@ const claimRules = `You extract verified facts from a source document. You do NO
 - Copy all numbers exactly as written (same digits, same units, same sign). Never round, convert, or clean up a number. val_bpb is not perplexity; do not translate between metrics.
 - Preserve hedging. If the source says a result is uncertain, inconclusive, suggestive, or future work, record that in STRENGTH. Do not upgrade a hedged or speculative statement into a firm result.
 - Do not infer cause, significance, or implications the source does not state in words.
+- A comparative claim (a gain, a reduction, a ratio, a ranking) names what it is compared with, in the CLAIM, as the SOURCE names it: "5x fewer FLOPs than the dense baseline", not "5x fewer FLOPs". When the SOURCE gives two percentages, keep both; do not turn their difference into a percent.
 - If a field does not apply, write "none". Do not invent to fill a slot.
 
 `
@@ -233,7 +234,8 @@ const groundingRules = `- Every number, name, mechanism, metric, and result in y
   demonstrated -> state it plainly as a result.
   hedged -> use hedged verbs: suggests, appears to, may, is associated with. Never as settled fact.
   speculation-or-future-work -> frame as proposed or future. Never as achieved.
-- A CLAIM with TYPE: limitation is something the source says it does not show or cannot do. Carry the limitations into the article in the source's terms, beside the results they qualify; never leave them all out.`
+- A CLAIM with TYPE: limitation is something the source says it does not show or cannot do. Carry the limitations into the article in the source's terms, beside the results they qualify; never leave them all out.
+- A CLAIM's SECTION names the part of the source it came from. Numbers from different SECTIONs that count different groups (banks in one, corporates in another) may come from separate surveys or studies: do not set them side by side as one comparison, and when you mention both, say they come from separate sources unless a CLAIM says they were measured together.`
 
 // ContinueWriting nudges a backend that stopped on a length limit to finish the
 // article seamlessly from where it left off. It carries the compact ledger and

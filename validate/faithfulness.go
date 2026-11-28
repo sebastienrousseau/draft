@@ -84,7 +84,9 @@ func FaithfulnessWithOptions(article string, records []claims.Record, opts Optio
 	errs = append(errs, duplicateParagraphs(article)...)
 
 	warnings = append(warnings, hedgeUpgrades(article, records)...)
+	warnings = append(warnings, SeparatePopulations(article, records)...)
 	errs, warnings = route(opts.StrictNumbers, ungroundedNumbers(article, records, opts.StrictNumbers), errs, warnings)
+	errs, warnings = route(opts.StrictNumbers, Baselines(article, records), errs, warnings)
 	errs, warnings = route(opts.StrictQuotes, unsourcedQuotations(article, records), errs, warnings)
 	return errs, warnings
 }

@@ -19,6 +19,12 @@ type Record struct {
 	SourceQuote string
 	Type        string
 	Strength    string
+	// Kind is KindTable for a cell TableClaims mined, and empty for a
+	// sentence the extractor quoted.
+	Kind string
+	// Section is the label of the source section the quote verified in,
+	// set by the pipeline and by ResumeLedger; empty when not known.
+	Section string
 }
 
 var (
@@ -134,6 +140,16 @@ func ParseLedger(ledger, source string) (records []Record, dropped int) {
 // quote running from the end of one into the start of the next is found in
 // the joined text while occurring in no source.
 func ParseLedgerSections(ledger string, sections []string) (records []Record, dropped int) {
+	labelled := make([]Section, len(sections))
+	for i, body := range sections {
+		labelled[i] = Section{Body: body}
+	}
+	return parseTextSections(ledger, labelled)
+}
+
+// parseTextSections is ParseLedgerSections over labelled sections: a kept
+// record takes the label of the section its quote verified in.
+func parseTextSections(ledger string, sections []Section) (records []Record, dropped int) {
 	i := strings.Index(ledger, "CLAIM:")
 	if i < 0 {
 		// An empty ledger renders as a header and "NONE"; see ParseLedger.
@@ -154,9 +170,10 @@ func ParseLedgerSections(ledger string, sections []string) (records []Record, dr
 
 // firstSupporting verifies one ledger block against each section in turn and
 // returns the record from the first that supports it.
-func firstSupporting(block string, sections []string) (Record, bool) {
+func firstSupporting(block string, sections []Section) (Record, bool) {
 	for _, s := range sections {
-		if recs, _ := Parse(block, s); len(recs) == 1 {
+		if recs, _ := Parse(block, s.Body); len(recs) == 1 {
+			recs[0].Section = s.Label
 			return recs[0], true
 		}
 	}

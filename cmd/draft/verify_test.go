@@ -834,3 +834,34 @@ func TestRunVerifyRequireSignature(t *testing.T) {
 		t.Errorf("valid, bound credential: exit %d, want 0\n%s", code, out)
 	}
 }
+
+// A run since v0.0.53 binds the manifest to its JSON ledger and leaves a text
+// view of it alongside. The view does not match the digest and must not be
+// taken for a tampered ledger; a changed JSON ledger must still fail.
+func TestRunVerifyChecksTheJSONLedgerBesideItsTextView(t *testing.T) {
+	day, stem, _ := writeRichSet(t, "the source text", true, true)
+	text := filepath.Join(day, stem+"-verified-claim-ledger.md")
+	ledger, err := os.ReadFile(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	json := filepath.Join(day, stem+"-verified-claim-ledger.json")
+	if err := os.Rename(text, json); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(text, []byte("# Verified Claim Ledger (text view)\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out, errb strings.Builder
+	final := filepath.Join(day, "final", stem+"-final.md")
+	if code := runVerify(final, verifyOptions{}, &out, &errb); code != 0 || !strings.Contains(out.String(), "matches the verified claims") {
+		t.Fatalf("a JSON ledger beside its view should verify, exit %d:\n%s", code, out.String())
+	}
+	if err := os.WriteFile(json, append(ledger, ' '), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if code := runVerify(final, verifyOptions{}, &out, &errb); code != 1 || !strings.Contains(out.String(), "does not match the recorded digest") {
+		t.Errorf("a changed JSON ledger should fail, exit %d:\n%s", code, out.String())
+	}
+}

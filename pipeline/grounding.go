@@ -66,11 +66,15 @@ func (r *Runner) resumeOrExtract(ctx context.Context, job Job, sections []pdf.Se
 		return r.extractClaims(ctx, job, sections, outputDir, xchain)
 	}
 
-	bodies := make([]string, len(sections))
+	labelled := make([]claims.Section, len(sections))
 	for i, s := range sections {
-		bodies[i] = s.Body
+		labelled[i] = claims.Section{Label: s.Label, Body: s.Body}
 	}
-	records, dropped := claims.ParseLedgerSections(string(data), bodies)
+	records, dropped, err := claims.ResumeLedger(data, labelled)
+	if err != nil {
+		r.warn(fmt.Sprintf("the saved ledger could not be read (%v); extracting afresh", err))
+		return r.extractClaims(ctx, job, sections, outputDir, xchain)
+	}
 	if len(records) == 0 {
 		r.warn("the saved ledger no longer verifies against these sources; extracting afresh")
 		return r.extractClaims(ctx, job, sections, outputDir, xchain)

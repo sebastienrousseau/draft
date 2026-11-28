@@ -17,7 +17,11 @@ import (
 )
 
 // saveLedger writes the ledger the article is about to be written from and
-// records its digest for provenance. A resumed run writes one too: the
+// records its digest for provenance. The ledger is the canonical JSON of
+// claims.RenderLedgerJSON, and the digest is of those bytes, so it names the
+// claims rather than one encoder's layout of them. A text view of the same
+// records is written beside it for a person fact-checking the draft; the
+// view is not what the manifest binds. A resumed run writes one too: the
 // records it kept may be fewer than the file it read held, and the manifest's
 // ledger_sha256 must name the ledger that was used, not the one it came from.
 //
@@ -30,15 +34,46 @@ import (
 // after a discarded write tells the user a fact-checking artefact exists
 // when it may not.
 func (r *Runner) saveLedger(path string, records []claims.Record, dropped int) {
-	text := claims.RenderLedger(records, dropped) + "\n"
-	r.ledgerDigest = sha256Hex(text)
+	data, err := claims.RenderLedgerJSON(claims.Ledger{Sources: r.ledgerSources(), Claims: records, Dropped: dropped})
+	if err != nil {
+		r.warn(fmt.Sprintf("could not render the claim ledger: %v", err))
+		return
+	}
+	r.ledgerDigest = sha256Hex(string(data))
 	r.ledgerPath = path
-	if err := atomicfile.Write(path, []byte(text), 0o600); err != nil {
+	if err := atomicfile.Write(path, data, 0o600); err != nil {
 		r.ledgerPath = ""
 		r.warn(fmt.Sprintf("could not save the claim ledger: %v", err))
 		return
 	}
+	view := claims.RenderLedger(records, dropped) + "\n"
+	if err := atomicfile.Write(ledgerView(path), []byte(view), 0o600); err != nil {
+		r.warn(fmt.Sprintf("could not save the claim ledger's text view: %v", err))
+	}
 	r.log("claims saved to " + shortPath(r.cfg, path))
+}
+
+// ledgerSources names the job's sources by file name and digest. The ledger
+// is scratch in the output folder, so it carries no directory paths.
+func (r *Runner) ledgerSources() []claims.LedgerSource {
+	out := make([]claims.LedgerSource, 0, len(r.sourceDigests))
+	for _, s := range r.sourceDigests {
+		out = append(out, claims.LedgerSource{Path: filepath.Base(s.Path), SHA256: s.SHA256})
+	}
+	return out
+}
+
+// ledgerView is the text view written beside a JSON ledger, and
+// ledgerSibling the other file of a ledger's pair, whichever path it is given.
+func ledgerView(path string) string {
+	return strings.TrimSuffix(path, LedgerJSONSuffix) + LedgerSuffix
+}
+
+func ledgerSibling(path string) string {
+	if base, ok := strings.CutSuffix(path, LedgerJSONSuffix); ok {
+		return base + LedgerSuffix
+	}
+	return strings.TrimSuffix(path, LedgerSuffix) + LedgerJSONSuffix
 }
 
 // ownLedgerPath names the verified-claim ledger this run writes.
@@ -65,11 +100,19 @@ func ledgerName(job Job, token string) string {
 	if token != "" {
 		name += "." + token
 	}
-	return name + LedgerSuffix
+	return name + LedgerJSONSuffix
 }
 
-// LedgerSuffix ends every verified-claim ledger's file name.
-const LedgerSuffix = "-verified-claim-ledger.md"
+// LedgerJSONSuffix ends a verified-claim ledger's file name, and LedgerSuffix
+// the name of its text view. Runs before v0.0.53 wrote only the text form,
+// which --resume and --verify still read.
+const (
+	LedgerJSONSuffix = "-verified-claim-ledger.json"
+	LedgerSuffix     = "-verified-claim-ledger.md"
+)
+
+// ledgerSuffixes are the endings of the files a run writes for its ledger.
+var ledgerSuffixes = []string{LedgerJSONSuffix, LedgerSuffix}
 
 // LedgerStem is the part of a ledger's name, between the date and
 // LedgerSuffix, that identifies the job's sources. It is exported so --verify
@@ -88,9 +131,10 @@ func LedgerStem(sources []string) string {
 
 // IsLedgerFor reports whether name is a ledger the pipeline wrote, on any
 // day, for a job over these sources: <date>-<stem>[.<run token>] followed by
-// LedgerSuffix. A slug never contains a dot, so the token is unambiguous.
+// LedgerJSONSuffix or LedgerSuffix. A slug never contains a dot, so the
+// token is unambiguous.
 func IsLedgerFor(name string, sources []string) bool {
-	rest, ok := strings.CutSuffix(name, LedgerSuffix)
+	rest, ok := cutLedgerSuffix(name)
 	if !ok {
 		return false
 	}
@@ -106,6 +150,16 @@ func IsLedgerFor(name string, sources []string) bool {
 	}
 	_, err := time.Parse("2006-01-02", date)
 	return err == nil
+}
+
+// cutLedgerSuffix strips whichever ledger ending name has.
+func cutLedgerSuffix(name string) (string, bool) {
+	for _, suffix := range ledgerSuffixes {
+		if rest, ok := strings.CutSuffix(name, suffix); ok {
+			return rest, true
+		}
+	}
+	return name, false
 }
 
 func isRunToken(s string) bool {
@@ -141,7 +195,22 @@ func resumableLedger(outputDir string, job Job) (string, bool) {
 			best, newest = filepath.Join(outputDir, name), info.ModTime()
 		}
 	}
-	return best, best != ""
+	return preferJSON(best), best != ""
+}
+
+// preferJSON swaps a text view for the JSON ledger beside it. A run writes
+// its JSON ledger and then the view, so the view can be the newer file; the
+// JSON keeps what the text form cannot, such as which records are table
+// cells. A text ledger with no JSON beside it, from a run before v0.0.53, is
+// returned as it is.
+func preferJSON(path string) string {
+	if !strings.HasSuffix(path, LedgerSuffix) {
+		return path
+	}
+	if info, err := os.Stat(ledgerSibling(path)); err == nil && info.Mode().IsRegular() {
+		return ledgerSibling(path)
+	}
+	return path
 }
 
 // cleanupArtifacts removes the scratch claim ledger after a successful draft so
@@ -154,8 +223,13 @@ func (r *Runner) cleanupArtifacts() {
 	}
 	removed := false
 	for _, p := range []string{r.ledgerPath, r.resumedFrom} {
-		if p != "" && os.Remove(p) == nil {
-			removed = true
+		if p == "" {
+			continue
+		}
+		for _, f := range []string{p, ledgerSibling(p)} {
+			if os.Remove(f) == nil {
+				removed = true
+			}
 		}
 	}
 	if removed {

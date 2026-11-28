@@ -86,8 +86,7 @@ type Attribution struct {
 // that verified the same quote name it the same way, and a reader with the
 // ledger can recompute it.
 func ClaimID(rec claims.Record) string {
-	sum := sha256.Sum256([]byte(claims.Normalise(rec.SourceQuote)))
-	return "c" + hex.EncodeToString(sum[:])[:10]
+	return claims.QuoteID(rec.SourceQuote)
 }
 
 // Claims assigns identifiers to a ledger, in ledger order.

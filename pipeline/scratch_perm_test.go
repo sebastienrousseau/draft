@@ -61,14 +61,14 @@ func TestScratchFilesArePrivate(t *testing.T) {
 	outputDir := t.TempDir()
 	r := NewRunner(testConfig(t), nil, nil)
 	_ = r.saveFailure(outputDir, validArticle("."), errors.New("rules broke"))
-	r.saveLedger(filepath.Join(outputDir, "ledger.md"), []claims.Record{keptRecord}, 0)
+	r.saveLedger(filepath.Join(outputDir, "run"+LedgerJSONSuffix), []claims.Record{keptRecord}, 0)
 
 	entries, err := os.ReadDir(outputDir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(entries) != 3 {
-		t.Fatalf("want raw output, needs-review copy and ledger, got %d file(s)", len(entries))
+	if len(entries) != 4 {
+		t.Fatalf("want raw output, needs-review copy, ledger and its text view, got %d file(s)", len(entries))
 	}
 	for _, e := range entries {
 		info, err := e.Info()
