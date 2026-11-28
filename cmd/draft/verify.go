@@ -95,7 +95,14 @@ func loadSet(path string) (report provenance.CheckReport, bodyPath, manifestPath
 // modified ledger is still reported as a mismatch while another paper's ledger
 // in the same day folder (a failed job's leftover) is not checked at all.
 func findLedger(dayRoot, stem string, manifest []byte) []byte {
-	matches, _ := filepath.Glob(filepath.Join(dayRoot, "*"+pipeline.LedgerSuffix))
+	// A run since v0.0.53 binds the digest to its JSON ledger and writes a
+	// text view beside it; an older run wrote only the text form. Look at
+	// both, JSON first.
+	var matches []string
+	for _, suffix := range []string{pipeline.LedgerJSONSuffix, pipeline.LedgerSuffix} {
+		found, _ := filepath.Glob(filepath.Join(dayRoot, "*"+suffix))
+		matches = append(matches, found...)
+	}
 	if len(matches) == 0 {
 		return nil
 	}
@@ -127,7 +134,7 @@ func findLedger(dayRoot, stem string, manifest []byte) []byte {
 // named for the article, or named the way the pipeline names it, after the
 // job's sources under the date of the run.
 func ownsLedger(name, stem string, sources []provenance.Source) bool {
-	if name == stem+pipeline.LedgerSuffix {
+	if name == stem+pipeline.LedgerJSONSuffix || name == stem+pipeline.LedgerSuffix {
 		return true
 	}
 	if len(sources) == 0 {

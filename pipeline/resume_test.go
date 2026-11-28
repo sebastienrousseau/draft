@@ -27,7 +27,7 @@ func TestLedgersDoNotCollideAcrossJobs(t *testing.T) {
 		t.Fatalf("two different sources produced the same ledger path: %s", pathA)
 	}
 	for _, p := range []string{pathA, pathB} {
-		if !strings.HasSuffix(p, "-verified-claim-ledger.md") {
+		if !strings.HasSuffix(p, "-verified-claim-ledger.json") {
 			t.Errorf("unexpected ledger name %q", p)
 		}
 	}

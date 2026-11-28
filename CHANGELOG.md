@@ -6,6 +6,16 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+### Added
+
+- The claim ledger is now JSON (schema 2), written in RFC 8785 canonical
+  form, and the manifest's `ledger_sha256` names those bytes, so anyone can
+  recompute it from the claims. Each claim carries its id, its kind (text or
+  table cell) and the section its quote verified in. A text view of the
+  ledger is written beside it for reading. `--resume` reads either form and
+  `--verify` checks either; ledgers from earlier runs still work.
+  ([ADR 0012](docs/adr/0012-canonical-json-claim-ledger.md))
+
 ## [0.0.52] - 2026-11-28
 
 ### Added

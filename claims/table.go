@@ -73,6 +73,7 @@ func tableBlockClaims(rows []string, source string) []Record {
 				SourceQuote: quote,
 				Type:        "metric",
 				Strength:    "demonstrated",
+				Kind:        KindTable,
 			}
 			if ok, _ := Verify(rec, source); ok {
 				out = append(out, rec)

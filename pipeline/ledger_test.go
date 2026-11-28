@@ -61,7 +61,7 @@ func TestSaveLedgerReplacesRatherThanTruncates(t *testing.T) {
 		t.Skip("os.SameFile cannot compare a replaced path on Windows")
 	}
 	r := NewRunner(testConfig(t), []engine.Engine{okEngine("fake")}, make(chan Event, 512))
-	path := filepath.Join(t.TempDir(), "ledger.md")
+	path := filepath.Join(t.TempDir(), "run"+LedgerJSONSuffix)
 	if err := os.WriteFile(path, []byte("earlier ledger"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -179,7 +179,7 @@ func TestResumableLedgerIgnoresLookalikes(t *testing.T) {
 // path is recorded for provenance or cleanup.
 func TestSaveLedgerReportsAFailedWrite(t *testing.T) {
 	r := NewRunner(testConfig(t), []engine.Engine{okEngine("fake")}, make(chan Event, 512))
-	r.saveLedger(filepath.Join(t.TempDir(), "missing", "ledger.md"), []claims.Record{keptRecord}, 0)
+	r.saveLedger(filepath.Join(t.TempDir(), "missing", "run"+LedgerJSONSuffix), []claims.Record{keptRecord}, 0)
 	if r.ledgerPath != "" {
 		t.Errorf("ledgerPath = %q after a failed write", r.ledgerPath)
 	}
@@ -192,7 +192,7 @@ func assertNoLedgerTemps(t *testing.T, dir string) {
 		t.Fatal(err)
 	}
 	for _, e := range entries {
-		if e.Name() != "ledger.md" {
+		if name := e.Name(); name != "run"+LedgerJSONSuffix && name != "run"+LedgerSuffix {
 			t.Errorf("stray file left behind: %s", e.Name())
 		}
 	}

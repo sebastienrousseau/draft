@@ -417,7 +417,7 @@ draft [flags] <source> [more-sources...]
 | `--attest <f>`         | Record a human review of the article as it stands           |
 | `--reviewed-by <id>`   | With `--attest`: who takes editorial responsibility         |
 | `--combine <f>`        | Alias for `--frontmatter`                                   |
-| `--keep-artifacts`     | Keep the claim ledger beside a successful draft             |
+| `--keep-artifacts`     | Keep the JSON claim ledger and its text view after a draft  |
 | `--print`              | Run without the TUI; print draft paths to stdout            |
 | `--json`               | Run without the TUI; one JSON object per job on stdout      |
 | `--completion <sh>`    | Print a completion script: `bash`, `zsh`, or `fish`         |

@@ -20,6 +20,7 @@ Format: [MADR](https://adr.github.io/madr/)-flavoured, deliberately short.
 | [0009](0009-optional-semantic-second-gate.md)      | Add an opt-in semantic second gate over the verified claims              | Accepted |
 | [0010](0010-signed-c2pa-credential.md)             | Sign the C2PA manifest, and emit a portable verification record          | Accepted |
 | [0011](0011-direct-api-escape-hatch.md)            | Add a direct-API escape hatch beside the keyless default                 | Accepted |
+| [0012](0012-canonical-json-claim-ledger.md)        | Bind provenance to a canonical JSON claim ledger                         | Accepted |
 
 ## Writing a new one
 
