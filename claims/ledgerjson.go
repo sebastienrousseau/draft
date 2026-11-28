@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/sebastienrousseau/draft/internal/jcs"
@@ -122,7 +123,7 @@ func ResumeLedger(data []byte, sections []Section) (records []Record, dropped in
 	}
 	for _, wr := range w.Claims {
 		rec := Record{Claim: wr.Claim, SourceQuote: wr.SourceQuote, Type: wr.Type, Strength: wr.Strength}
-		got, ok := firstSupporting(renderBlock(rec), sections)
+		got, ok := firstSupporting(renderBlock(rec), storedFirst(sections, wr.Section))
 		if !ok {
 			dropped++
 			continue
@@ -133,6 +134,21 @@ func ResumeLedger(data []byte, sections []Section) (records []Record, dropped in
 		records = append(records, got)
 	}
 	return records, dropped, nil
+}
+
+// storedFirst puts the section a record's file names ahead of the others. A
+// quote can occur in two sections, and the stored one is where the run
+// that extracted it found it; trying it first keeps that label. It is only
+// an order: the quote must still verify there.
+func storedFirst(sections []Section, label string) []Section {
+	i := slices.IndexFunc(sections, func(s Section) bool { return s.Label == label })
+	if i <= 0 {
+		return sections
+	}
+	out := make([]Section, 0, len(sections))
+	out = append(out, sections[i])
+	out = append(out, sections[:i]...)
+	return append(out, sections[i+1:]...)
 }
 
 // renderBlock is one record as the text ledger writes it, so a JSON record

@@ -172,3 +172,22 @@ func FuzzResumeLedgerJSON(f *testing.F) {
 		}
 	})
 }
+
+// A quote can occur in two sections. Resume keeps the section the file
+// names when the quote verifies there, so a resumed ledger labels records
+// as the run that extracted them did; a label it cannot verify is replaced.
+func TestResumeKeepsTheStoredSectionWhenTheQuoteVerifiesThere(t *testing.T) {
+	sections := []Section{
+		{Label: "s1", Body: "The model reaches 91.2% accuracy on the test set."},
+		{Label: "s2", Body: "As noted, the model reaches 91.2% accuracy on the test set."},
+	}
+	rec := jsonLedgerRecords()[0]
+	for stored, want := range map[string]string{"s2": "s2", "s1": "s1", "elsewhere": "s1", "": "s1"} {
+		rec.Section = stored
+		data, _ := RenderLedgerJSON(Ledger{Claims: []Record{rec}})
+		records, _, err := ResumeLedger(data, sections)
+		if err != nil || len(records) != 1 || records[0].Section != want {
+			t.Errorf("stored %q: got %+v, %v; want section %q", stored, records, err, want)
+		}
+	}
+}
