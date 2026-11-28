@@ -233,7 +233,8 @@ const groundingRules = `- Every number, name, mechanism, metric, and result in y
   demonstrated -> state it plainly as a result.
   hedged -> use hedged verbs: suggests, appears to, may, is associated with. Never as settled fact.
   speculation-or-future-work -> frame as proposed or future. Never as achieved.
-- A CLAIM with TYPE: limitation is something the source says it does not show or cannot do. Carry the limitations into the article in the source's terms, beside the results they qualify; never leave them all out.`
+- A CLAIM with TYPE: limitation is something the source says it does not show or cannot do. Carry the limitations into the article in the source's terms, beside the results they qualify; never leave them all out.
+- A CLAIM's SECTION names the part of the source it came from. Numbers from different SECTIONs that count different groups (banks in one, corporates in another) may come from separate surveys or studies: do not set them side by side as one comparison, and when you mention both, say they come from separate sources unless a CLAIM says they were measured together.`
 
 // ContinueWriting nudges a backend that stopped on a length limit to finish the
 // article seamlessly from where it left off. It carries the compact ledger and

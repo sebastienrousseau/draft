@@ -15,6 +15,11 @@ series until `0.0.999`.
   ledger is written beside it for reading. `--resume` reads either form and
   `--verify` checks either; ledgers from earlier runs still work.
   ([ADR 0012](docs/adr/0012-canonical-json-claim-ledger.md))
+- A sentence that states numbers from two claims in different sections of
+  the source, whose quotes count different groups (banks in one,
+  corporates in another), is reported: they are likely two surveys, not
+  one comparison. The writer now sees each claim's section and is told to
+  keep such numbers apart or say they come from separate sources.
 
 ## [0.0.52] - 2026-11-28
 

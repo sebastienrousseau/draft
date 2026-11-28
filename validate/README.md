@@ -76,6 +76,7 @@ func main() {
 | `Errors`              | `func(md string) []string`                                                | Hard rule violations that must block a save; empty means clean |
 | `Faithfulness`        | `func(article string, records []claims.Record) (errs, warnings []string)` | Cross-check a draft against the verified ledger                |
 | `LimitationRetention` | `func(article string, given []claims.Record) (errs, warnings []string)`   | Fails a draft carrying none of the limitations it was given    |
+| `SeparatePopulations` | `func(article string, records []claims.Record) []string`                  | Warns where one sentence joins two studies' numbers            |
 | `WordCount`           | `func(s string) int`                                                      | Alphanumeric word tokens                                       |
 | `ContainsEmoji`       | `func(s string) bool`                                                     | Pictographic or symbol emoji                                   |
 | `EndsSentence`        | `func(tail string) bool`                                                  | Whether trailing text closes on sentence-ending punctuation    |
@@ -113,8 +114,10 @@ introduced, so an article that was already over length stays reviewable.
   claim supports (a possible silent unit conversion), an ending that does not
   close on sentence punctuation (truncation), and near-duplicate paragraphs.
 - **Warnings** are advisory — a number in the article that appears in no claim,
-  or a hedged claim restated assertively — and are surfaced without failing the
-  run.
+  a hedged claim restated assertively, or one sentence stating numbers from two
+  claims whose quotes sit in different sections and count different groups
+  (`SeparatePopulations`: banks in one, corporates in the other, likely two
+  surveys) — and are surfaced without failing the run.
 
 Both read their vocabulary from [`rules`](../rules), so what the writer was
 asked for and what the validator enforces cannot drift apart.

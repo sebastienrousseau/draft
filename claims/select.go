@@ -105,6 +105,6 @@ func promptHeaderLen(total int) int {
 // blockLen is the rendered length of rec in the compact ledger.
 func blockLen(rec Record) int {
 	var b strings.Builder
-	writeRecord(&b, rec)
+	writePromptRecord(&b, rec)
 	return b.Len()
 }
