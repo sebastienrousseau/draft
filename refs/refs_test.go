@@ -100,8 +100,34 @@ func TestYearIgnoresIdentifiersAndAccessDates(t *testing.T) {
 		"A. Author. Title. doi:10.1145/2019.2020.":                                                    0,
 	}
 	for text, want := range cases {
-		if got := year(text); got != want {
+		if got, _ := year(text); got != want {
 			t.Errorf("year(%q) = %d, want %d", text, got, want)
+		}
+	}
+	for text, want := range map[string]string{
+		"J. Tang. Ai-researcher. arXiv preprint arXiv:2505.18705, 2025a.": "a",
+		"Tang, J. (2025b). Ai-researcher.":                                "b",
+		"Lu, C. (2024). The AI scientist.":                                "",
+		"Lu, C. The AI scientist. 2024c. Online.":                         "c",
+	} {
+		if _, got := year(text); got != want {
+			t.Errorf("year(%q) letter = %q, want %q", text, got, want)
+		}
+	}
+}
+
+func TestAYearLetterTellsTwoWorksApart(t *testing.T) {
+	list := Parse("J. Tang, L. Xia. Ai-researcher. arXiv, 2025a.\nJ. Tang, C. Huang. Graph agents. ACL, 2025b.\nB. Lee. Routing. 2024.", "p")
+	a, b := list[0].ID, list[1].ID
+	for text, want := range map[string]string{
+		"AI-Researcher (Tang et al., 2025a)":         a,
+		"graphs (Tang et al., 2025b)":                b,
+		"Tang et al. (2025b) show":                   b,
+		"both (Tang et al., 2025a; Lee, 2024)":       a + " " + list[2].ID,
+		"no letter (Tang et al., 2025) is ambiguous": "",
+	} {
+		if got := strings.Join(Cited(text, list), " "); got != want {
+			t.Errorf("%q cites %q, want %q", text, got, want)
 		}
 	}
 }
@@ -262,5 +288,25 @@ func TestBibFileReadsTheFirstFileAFieldNames(t *testing.T) {
 		if got := bibFile(in); got != want {
 			t.Errorf("bibFile(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+func TestAnEntryEndsWhereTheNextAuthorListStarts(t *testing.T) {
+	list := `Technion-Kishony Lab. data-to-paper, Technion-Kishony-lab/data-to-paper. 2024. URL
+https://github.com/
+B. Wang, C. Xu, and C. He. Mineru: An open-source solution, 2024. URL https://arxiv.org/abs/2409.18839.
+Jeanblanc, M., & Le Cam, Y. (2009). Immersion property and credit risk modelling. In
+F. Delbaen, M. Rásonyi, & C. Stricker (Eds.), Optimality and risk (pp. 99–132). Springer.
+Karatzas, I., & Shreve, S. E. (1991). Brownian motion and stochastic calculus. Springer.`
+	got := Parse(list, "p")
+	var heads []string
+	for _, r := range got {
+		heads = append(heads, r.FirstAuthor)
+	}
+	if strings.Join(heads, " ") != "Lab Wang Jeanblanc Karatzas" {
+		t.Errorf("entries %q", heads)
+	}
+	if !strings.HasSuffix(got[0].Raw, "https://github.com/") || !strings.Contains(got[2].Raw, "In F. Delbaen") {
+		t.Errorf("raws %q / %q", got[0].Raw, got[2].Raw)
 	}
 }

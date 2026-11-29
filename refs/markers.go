@@ -22,6 +22,8 @@ type Marker struct {
 type AuthorYear struct {
 	Author string
 	Year   int
+	// Letter is "a" in "Lu et al., 2025a"; empty when there is none.
+	Letter string
 }
 
 var (
@@ -31,10 +33,10 @@ var (
 	// authorYears: "(Lu et al., 2024)", "(Smith and Jones, 2023; Lee, 2022)".
 	parenMarker = regexp.MustCompile(`\(([^()]{4,240}?(?:1[89]|20)\d{2}[a-z]?)\)`)
 	// narrativeMarker is "Lu et al. (2024)" or "Smith and Jones (2023)".
-	narrativeMarker = regexp.MustCompile(`\b(\p{Lu}[\p{L}'’-]+)(?:\s+et\s+al\.?|\s+(?:and|&)\s+\p{Lu}[\p{L}'’-]+)?\s+\(((?:1[89]|20)\d{2})[a-z]?\)`)
+	narrativeMarker = regexp.MustCompile(`\b(\p{Lu}[\p{L}'’-]+)(?:\s+et\s+al\.?|\s+(?:and|&)\s+\p{Lu}[\p{L}'’-]+)?\s+\(((?:1[89]|20)\d{2})([a-z]?)\)`)
 	citeMarker      = regexp.MustCompile(`\\(?:cite[a-z]*|parencite|textcite)\*?(?:\[[^\]]*\])*\{([^}]*)\}`)
 	// citation is one part of a parenthetical: names, then a year.
-	citation = regexp.MustCompile(`^(?:(?:e\.g\.|i\.e\.|see|cf\.)[,\s]+)?(\p{Lu}[^,;]*?)(?:\s+et\s+al\.?)?,?\s+((?:1[89]|20)\d{2})[a-z]?$`)
+	citation = regexp.MustCompile(`^(?:(?:e\.g\.|i\.e\.|see|cf\.)[,\s]+)?(\p{Lu}[^,;]*?)(?:\s+et\s+al\.?)?,?\s+((?:1[89]|20)\d{2})([a-z]?)$`)
 )
 
 // Markers finds the citation markers in a stretch of text, in order.
@@ -52,7 +54,7 @@ func Markers(text string) []Marker {
 		}
 	}
 	for _, m := range narrativeMarker.FindAllStringSubmatch(text, -1) {
-		out = append(out, Marker{Text: m[0], Cites: []AuthorYear{{Author: m[1], Year: atoi(m[2])}}})
+		out = append(out, Marker{Text: m[0], Cites: []AuthorYear{{Author: m[1], Year: atoi(m[2]), Letter: m[3]}}})
 	}
 	return out
 }
@@ -108,7 +110,7 @@ func authorYears(inner string) []AuthorYear {
 		if m == nil {
 			return nil
 		}
-		out = append(out, AuthorYear{Author: leadAuthor(m[1]), Year: atoi(m[2])})
+		out = append(out, AuthorYear{Author: leadAuthor(m[1]), Year: atoi(m[2]), Letter: m[3]})
 	}
 	return out
 }
@@ -147,16 +149,49 @@ func Cited(text string, list []Reference) []string {
 
 func resolveMarker(m Marker, list []Reference) []Reference {
 	var out []Reference
-	for _, label := range m.Labels {
-		out = append(out, only(list, func(r Reference) bool { return r.Label == label })...)
-	}
-	for _, key := range m.Keys {
-		out = append(out, only(list, func(r Reference) bool { return r.Key == key })...)
-	}
-	for _, c := range m.Cites {
-		out = append(out, only(list, func(r Reference) bool { return r.Year == c.Year && sameAuthor(r.FirstAuthor, c.Author) })...)
+	for _, p := range m.parts() {
+		out = append(out, only(list, p.matches)...)
 	}
 	return out
+}
+
+// part is one thing a marker names: a label, a key or an author-year
+// citation, and how an entry is told to be it.
+type part struct {
+	text    string
+	matches func(Reference) bool
+}
+
+func (m Marker) parts() []part {
+	var out []part
+	for _, label := range m.Labels {
+		out = append(out, part{label, labelIs(label)})
+	}
+	for _, key := range m.Keys {
+		out = append(out, part{key, keyIs(key)})
+	}
+	for _, c := range m.Cites {
+		out = append(out, part{c.Author + ", " + strconv.Itoa(c.Year) + c.Letter, citedAs(c)})
+	}
+	return out
+}
+
+func labelIs(label string) func(Reference) bool {
+	return func(r Reference) bool {
+		return r.Label == label
+	}
+}
+
+func keyIs(key string) func(Reference) bool {
+	return func(r Reference) bool {
+		return r.Key == key
+	}
+}
+
+func citedAs(c AuthorYear) func(Reference) bool {
+	return func(r Reference) bool {
+		return citesEntry(c, r)
+	}
 }
 
 // only is the one reference that matches, or nothing when none or several do.
@@ -200,3 +235,31 @@ func StripMarkers(text string) string {
 
 // markerGap closes the space a removed marker leaves before punctuation.
 var markerGap = strings.NewReplacer(" ,", ",", " .", ".", " ;", ";", " :", ":")
+
+// citesEntry reports whether an author-year citation names r: the same
+// year and first author, and the same letter when both give one, so
+// "2025a" and "2025b" are two works.
+func citesEntry(c AuthorYear, r Reference) bool {
+	if r.Year != c.Year || !sameAuthor(r.FirstAuthor, c.Author) {
+		return false
+	}
+	return c.Letter == "" || r.YearLetter == "" || c.Letter == r.YearLetter
+}
+
+// Entries is the references m names in list, each part of it resolved to
+// the one entry that matches.
+func (m Marker) Entries(list []Reference) []Reference { return resolveMarker(m, list) }
+
+// Unresolved is the parts of m that name no single entry of list: a label,
+// key or author-year citation that matches none of them, or several. A
+// citation naming nothing is the commonest sign of a reference list edited
+// after the text, or a citation made up.
+func (m Marker) Unresolved(list []Reference) []string {
+	var out []string
+	for _, p := range m.parts() {
+		if len(only(list, p.matches)) == 0 {
+			out = append(out, p.text)
+		}
+	}
+	return out
+}

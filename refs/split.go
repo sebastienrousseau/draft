@@ -181,9 +181,21 @@ func splitAuthorYear(lines []string) []entry {
 }
 
 func endsEntry(text, next string) bool {
+	if !hasYear.MatchString(text) {
+		return false
+	}
 	closed := strings.HasSuffix(text, ".") || strings.HasSuffix(text, ")")
-	return closed && hasYear.MatchString(text) && !continuation.MatchString(next)
+	return (closed && !continuation.MatchString(next)) || (opensAuthorList.MatchString(next) && !awaitsEditors.MatchString(text))
 }
+
+// awaitsEditors is an entry that ends "In" or "In:", so the names on the
+// next line are the book's editors, not a new entry's authors.
+var awaitsEditors = regexp.MustCompile(`(?i)\bin:?$`)
+
+// opensAuthorList is a line that starts an author list: "B. Wang, C. Xu,"
+// or "Kaplan, J., McCandlish,". It starts a new entry even when the last
+// one ended in a link ("URL https://github.com/") rather than a full stop.
+var opensAuthorList = regexp.MustCompile(`^\s*(?:\p{Lu}\.(?:\s?-?\p{Lu}\.)*\s\p{Lu}[\p{L}'’-]+,|\p{Lu}[\p{L}'’-]+,\s\p{Lu}\.(?:\s?-?\p{Lu}\.)*,)`)
 
 // fold joins an entry's lines into one, with runs of space folded to one,
 // so a field read from the entry is a stretch of it. A line that ends inside a link
