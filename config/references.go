@@ -60,14 +60,22 @@ func loadReferences(warn func(string, ...any), flags Flags, home string) Referen
 			rc.BibPath = ""
 		}
 	}
-	readsWorks := rc.Resolve || rc.BibPath != "" || rc.ZoteroDir != ""
-	if rc.CheckSupport && !readsWorks {
+	warnNothingToRead(warn, rc)
+	return rc
+}
+
+// warnNothingToRead warns when an option reads cited works and the run has
+// no way to read any.
+func warnNothingToRead(warn func(string, ...any), rc ReferenceConfig) {
+	if rc.Resolve || rc.BibPath != "" || rc.ZoteroDir != "" {
+		return
+	}
+	if rc.CheckSupport {
 		warn("--check-citations reads cited works through --resolve-refs, --bib or --zotero; with none, every citation stays unchecked")
 	}
-	if rc.Discover > 0 && !readsWorks {
+	if rc.Discover > 0 {
 		warn("--discover reads cited works through --resolve-refs, --bib or --zotero; with none, nothing is discovered")
 	}
-	return rc
 }
 
 // existingDir is p, expanded, when it names a folder; else "" and a warning.

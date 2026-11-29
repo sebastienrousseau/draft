@@ -6,6 +6,46 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+## [0.0.57] - 2026-11-29
+
+### Added
+
+- `--skeleton` picks the article's shape: `article` (the default, and the
+  shape every draft has had), `landscape` (themes across sources, ending in
+  "Open questions"), `related-work` (an academic section grouped by
+  approach, which must cite the works it describes), `brief` (one page) and
+  `explainer`. A skeleton is a JSON file; one of the same name in
+  `~/.config/draft/skeletons/` replaces a built-in, and a path names your
+  own. The `article` skeleton reproduces the earlier prompts byte for byte.
+  ([ADR 0016](docs/adr/0016-skeletons-and-merged-synthesis.md))
+- `--discover N` also reads, as sources of their own, up to N of the works
+  the verified claims cite most, from their full texts; a work joins only
+  through claims verified against its own text.
+- In a merged article, a sentence that compares sources by name must rest
+  on a claim from each source it names, or the draft is sent back; the
+  attribution lists the sources each sentence draws on.
+- `bench/sxs/PROTOCOL.md`: the protocol for a blind side-by-side study of
+  related-work sections against PaperOrchestra, for review before raters
+  start.
+
+### Changed
+
+- **Breaking for merged output.** `--merge` gives the writer up to 30
+  claims from each source and 90 in all, shared so a short source keeps all
+  its claims, grouped under each source's title, lead author and year;
+  before, one long source could take all 45 slots. Single-source runs are
+  unchanged.
+- The benchmark job fails when a package's geomean time, bytes or
+  allocations per op is more than 20% worse, not on any one benchmark 25%
+  slower, and runs base and head alternately so runner noise falls on both.
+
+### Measured
+
+- PaperOrchestra merged with CycleResearcher as a related-work section,
+  with Claude: 548 verified claims (425 and 123), 24 article sentences
+  resting on each source and 9 on both, `--verify` passes. 3 min 20 s,
+  $1.68.
+
 ## [0.0.56] - 2026-11-29
 
 ### Added
