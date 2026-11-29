@@ -40,10 +40,16 @@ jobs:
       - name: Install benchstat
         run: go install "golang.org/x/perf/cmd/benchstat@${BENCHSTAT_VERSION}"
       - name: Benchmark base and proposed revision
+        # Alternated, one run of each per round, so a slow stretch of the
+        # shared runner falls on both rather than on whichever ran second.
         run: |
           set -euo pipefail
-          (cd base && go test -run='^$' -bench=. -benchmem -benchtime=250ms -count=8 ./...) > base.txt
-          (cd head && go test -run='^$' -bench=. -benchmem -benchtime=250ms -count=8 ./...) > head.txt
+          : > base.txt
+          : > head.txt
+          for _ in 1 2 3 4 5 6 7 8; do
+            (cd base && go test -run='^$' -bench=. -benchmem -benchtime=250ms -count=1 ./...) >> base.txt
+            (cd head && go test -run='^$' -bench=. -benchmem -benchtime=250ms -count=1 ./...) >> head.txt
+          done
       - name: Compare performance
         run: |
           set -euo pipefail
@@ -55,14 +61,6 @@ jobs:
           "$benchstat" base.txt head.txt | tee comparison.txt
           "$benchstat" -format csv base.txt head.txt > comparison.csv
           cat comparison.txt >> "$GITHUB_STEP_SUMMARY"
-          awk -F, '
-            $6 ~ /^\+[0-9.]+%$/ {
-              delta = $6
-              gsub(/[+%]/, "", delta)
-              if (delta + 0 > 25) {
-                printf "performance regression: %s is %s slower\n", $1, $6
-                failed = 1
-              }
-            }
-            END { exit failed }
-          ' comparison.csv
+          # A package whose geomean time, bytes or allocations per op is more
+          # than 20% worse fails; one noisy benchmark does not.
+          python3 head/scripts/bench-gate.py < comparison.csv
