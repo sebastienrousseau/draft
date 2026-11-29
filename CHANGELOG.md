@@ -6,6 +6,17 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+### Added
+
+- Every release now carries its notes. The release workflow writes them
+  with `scripts/release-notes.py` from the hand-written highlights in
+  `.github/release-highlights/<tag>.md`, the pull requests merged since the
+  last tag, and the SHA-256 GitHub records for every asset, then reads the
+  release back and fails if the title is not `draft <version>` or a section
+  is missing or wrong. A tag without highlights fails before anything is
+  published. 0.0.51 to 0.0.55 shipped with one-character notes; theirs are
+  written from their changelog entries.
+
 ## [0.0.55] - 2026-11-29
 
 ### Added
