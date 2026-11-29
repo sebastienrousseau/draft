@@ -48,12 +48,24 @@ func (r *Runner) groundClaims(ctx context.Context, job Job, sections []pdf.Secti
 
 // promptLedger renders the compact ledger every writing prompt carries: the
 // first draft, its continuations, a retry and a review all see the same claims.
+//
+// Claims from several sources (--merge) are grouped by source, each with a
+// quota, so one long source cannot crowd out the rest.
 func promptLedger(records []claims.Record) string {
+	if merged(records) {
+		return claims.RenderMergedPromptLedger(records)
+	}
 	return claims.RenderPromptLedger(records, maxPromptClaims, maxPromptClaimChars)
 }
 
 // writerLedger is the records promptLedger gives the writer, so a check on
 // the draft holds it to what it was shown, not to the whole extraction.
 func writerLedger(records []claims.Record) []claims.Record {
+	if merged(records) {
+		return claims.SelectMerged(records, claims.MergePerSource, claims.MergeTotal, claims.MergeChars)
+	}
 	return claims.SelectForPrompt(records, maxPromptClaims, maxPromptClaimChars)
 }
+
+// merged reports a ledger drawn from more than one source.
+func merged(records []claims.Record) bool { return len(claims.Sources(records)) > 1 }

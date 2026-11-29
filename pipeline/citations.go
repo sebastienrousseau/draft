@@ -109,12 +109,7 @@ func (r *Runner) linkCitations(ctx context.Context, records []claims.Record) {
 
 // sourceOf is the source file a section label names: "paper.pdf section 3"
 // is "paper.pdf".
-func sourceOf(label string) string {
-	if i := strings.LastIndex(label, " section "); i >= 0 {
-		return label[:i]
-	}
-	return label
-}
+func sourceOf(label string) string { return claims.SourceOf(label) }
 
 func (c *citeState) note(id string, list []refs.Reference) {
 	if c.byID[id] != nil {
