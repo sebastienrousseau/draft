@@ -49,15 +49,15 @@ func loadReferences(warn func(string, ...any), flags Flags, home string) Referen
 		SemanticScholarKey: strings.TrimSpace(os.Getenv("SEMANTIC_SCHOLAR_API_KEY")),
 	}
 	rc.ZoteroDir = existingDir(warn, "--zotero", firstSet(flags.Zotero, os.Getenv("DRAFT_ZOTERO")), home)
-	if rc.CheckSupport && !rc.Resolve && rc.BibPath == "" && rc.ZoteroDir == "" {
-		warn("--check-citations reads cited works through --resolve-refs, --bib or --zotero; with none, every citation stays unchecked")
-	}
 	if p := strings.TrimSpace(flags.Bib); p != "" {
 		rc.BibPath = expandHome(p, home)
 		if _, err := os.Stat(rc.BibPath); err != nil {
 			warn("--bib %s: %v; references are resolved without it", p, err)
 			rc.BibPath = ""
 		}
+	}
+	if rc.CheckSupport && !rc.Resolve && rc.BibPath == "" && rc.ZoteroDir == "" {
+		warn("--check-citations reads cited works through --resolve-refs, --bib or --zotero; with none, every citation stays unchecked")
 	}
 	return rc
 }

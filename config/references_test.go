@@ -65,6 +65,15 @@ func TestSupportCheckAndLibrariesAreOptIn(t *testing.T) {
 	if strings.Contains(strings.Join(c.Warnings, "\n"), "stays unchecked") {
 		t.Errorf("warned with --resolve-refs: %q", c.Warnings)
 	}
+	bib := filepath.Join(t.TempDir(), "refs.bib")
+	if err := os.WriteFile(bib, []byte("@misc{a, title={A}}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []Flags{{CheckCitations: true, Bib: bib}, {CheckCitations: true, Zotero: t.TempDir()}} {
+		if c := Load(f); strings.Contains(strings.Join(c.Warnings, "\n"), "stays unchecked") {
+			t.Errorf("warned with %+v: %q", f, c.Warnings)
+		}
+	}
 	t.Setenv("DRAFT_CHECK_CITATIONS", "1")
 	t.Setenv("SEMANTIC_SCHOLAR_API_KEY", " key ")
 	if rc := Load(Flags{}).References; !rc.CheckSupport || rc.SemanticScholarKey != "key" {
