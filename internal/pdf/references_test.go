@@ -220,3 +220,13 @@ func FuzzSplitDocument(f *testing.F) {
 		}
 	})
 }
+
+func TestAListRunTogetherOnOneLineIsFound(t *testing.T) {
+	// xpdf's pdftotext, on Windows runners: a form feed opens the heading's
+	// line and the entries share one line.
+	text := "Introduction\nRouting matters in every test we ran.\n\n\fReferences\n[1] A. Researcher. Conditional computation. 2024. [2] B. Author. Sparse routing at scale. 2025. [3] C. Scientist. Entropy and capacity. 2026.\n"
+	doc := SplitDocument("paper.pdf", text)
+	if !strings.Contains(doc.References, "Sparse routing at scale") || strings.Contains(bodyOf(doc), "Sparse routing") {
+		t.Errorf("references %q, body %q", doc.References, bodyOf(doc))
+	}
+}

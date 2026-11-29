@@ -40,7 +40,8 @@ var (
 	// ("Appendix B: Proofs", "7 References"), never the first word of a
 	// sentence: "references to detailed inputs..." or "Appendix D presents
 	// a case study" opening a line of prose once cut away most of a paper.
-	stopSection     = regexp.MustCompile(`(?m)^[ \t]*(?:#{1,6}[ \t]+)?(?:(?:\d+|[IVXLC]+)\.?[ \t]+)?(?i:references|bibliography|acknowledge?ments?|appendix|appendices)(?:[ \t]+[A-Z0-9]{1,2})?(?:[ \t]*[:.\-–]?[ \t]*[A-Z][A-Za-z][^\n]*)?[ \t]*$`)
+	// A form feed may open the line: pdftotext puts one at each page break.
+	stopSection     = regexp.MustCompile(`(?m)^[ \t\f]*(?:#{1,6}[ \t]+)?(?:(?:\d+|[IVXLC]+)\.?[ \t]+)?(?i:references|bibliography|acknowledge?ments?|appendix|appendices)(?:[ \t]+[A-Z0-9]{1,2})?(?:[ \t]*[:.\-–]?[ \t]*[A-Z][A-Za-z][^\n]*)?[ \t]*$`)
 	sectionHead     = regexp.MustCompile(`\n(?:(?:Abstract|Introduction|Related Work|Method|Methods|Experiments|Results|Discussion|Limitations|Conclusion|References)\b)`)
 	operatingSystem = runtime.GOOS
 )

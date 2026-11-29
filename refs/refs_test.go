@@ -241,3 +241,10 @@ func TestListLinesDropsBlankAndPageNumberLines(t *testing.T) {
 		t.Errorf("listLines = %q", got)
 	}
 }
+
+func TestEntriesRunTogetherOnOneLineAreSplit(t *testing.T) {
+	got := Parse("[1] A. Researcher. Conditional computation. 2024. [2] B. Author. Sparse routing at scale. 2025. [3] C. Scientist. Entropy and capacity. 2026.", "p")
+	if len(got) != 3 || got[1].Label != "2" || got[1].FirstAuthor != "Author" || got[2].Year != 2026 {
+		t.Errorf("entries = %+v", got)
+	}
+}

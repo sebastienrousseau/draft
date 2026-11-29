@@ -186,8 +186,8 @@ func anyEntry(lines []line) bool {
 	return false
 }
 
-// leadYearLines counts the entry lines among the first leadLines non-blank
-// lines of s.
+// leadYearLines counts the entry marks (years, numbers, identifiers) on
+// the first leadLines non-blank lines of s.
 func leadYearLines(s string) int {
 	n, seen := 0, 0
 	for _, line := range strings.Split(s, "\n") {
@@ -197,9 +197,10 @@ func leadYearLines(s string) int {
 		if seen++; seen > leadLines {
 			break
 		}
-		if entryLine.MatchString(line) {
-			n++
-		}
+		// Count every entry mark on the line, not the line: some readers
+		// (xpdf's pdftotext, the one on Windows runners) run a list's
+		// entries together on one line.
+		n += len(entryLine.FindAllStringIndex(line, -1))
 	}
 	return n
 }

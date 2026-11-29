@@ -25,6 +25,11 @@ var (
 	dotLabel = regexp.MustCompile(`^\s*(\d{1,3})\.\s+`)
 	// bullet opens an entry of a Markdown list, as Docling writes one.
 	bullet = regexp.MustCompile(`^\s*[-*•]\s+`)
+	// inlineLabel is a numbered label inside a line, after an entry's full
+	// stop: some readers run a list's entries together ("...2024. [2] B.
+	// Author..."). Each is put on a line of its own; the count-up rule then
+	// keeps a stray "[2]" from opening an entry.
+	inlineLabel = regexp.MustCompile(`\.\s+(\[\d{1,4}\]\s)`)
 	// pageNumber is a line that is only a page number, which pdftotext
 	// leaves between the entries on two pages.
 	pageNumber = regexp.MustCompile(`^\s*\d{1,4}\s*$`)
@@ -54,7 +59,7 @@ func splitEntries(list string) []entry {
 // between them.
 func listLines(list string) []string {
 	var out []string
-	for _, line := range strings.Split(list, "\n") {
+	for _, line := range strings.Split(inlineLabel.ReplaceAllString(list, ".\n$1"), "\n") {
 		if strings.TrimSpace(line) == "" || pageNumber.MatchString(line) {
 			continue
 		}
