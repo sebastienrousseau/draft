@@ -227,8 +227,8 @@ func TestSupportFindings(t *testing.T) {
 func TestAnUnsupportedCitationSaysWhatTheModelAnswered(t *testing.T) {
 	cases := map[string]support.Result{
 		"the model quoted words the work does not contain: invented words": {Said: support.Supported, Proposed: "invented words"},
-		"the model found no passage that states it":                         {Said: "", Proposed: "something"},
-		"the model found no passage that states it ":                        {Said: support.Supported},
+		"the model found no passage that states it":                        {Said: "", Proposed: "something"},
+		"the model found no passage that states it ":                       {Said: support.Supported},
 	}
 	for want, res := range cases {
 		if got := proposal(res); got != strings.TrimSpace(want) {

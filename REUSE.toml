@@ -47,6 +47,8 @@ path = [
   # Release highlights: pasted verbatim into the published release notes, so
   # an in-file comment would be published with them.
   ".github/release-highlights/*.md",
+  # JSON Schemas: JSON has no comment syntax.
+  "docs/schemas/*.json",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Sebastien Rousseau"
