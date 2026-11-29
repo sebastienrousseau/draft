@@ -235,3 +235,9 @@ func TestFirstAuthorForms(t *testing.T) {
 		}
 	}
 }
+
+func TestListLinesDropsBlankAndPageNumberLines(t *testing.T) {
+	if got := listLines("[1] A.\n\n  14 \n[2] B."); !slices.Equal(got, []string{"[1] A.", "[2] B."}) {
+		t.Errorf("listLines = %q", got)
+	}
+}

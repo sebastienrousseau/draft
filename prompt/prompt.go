@@ -235,7 +235,8 @@ const groundingRules = `- Every number, name, mechanism, metric, and result in y
   hedged -> use hedged verbs: suggests, appears to, may, is associated with. Never as settled fact.
   speculation-or-future-work -> frame as proposed or future. Never as achieved.
 - A CLAIM with TYPE: limitation is something the source says it does not show or cannot do. Carry the limitations into the article in the source's terms, beside the results they qualify; never leave them all out.
-- A CLAIM's SECTION names the part of the source it came from. Numbers from different SECTIONs that count different groups (banks in one, corporates in another) may come from separate surveys or studies: do not set them side by side as one comparison, and when you mention both, say they come from separate sources unless a CLAIM says they were measured together.`
+- A CLAIM's SECTION names the part of the source it came from. Numbers from different SECTIONs that count different groups (banks in one, corporates in another) may come from separate surveys or studies: do not set them side by side as one comparison, and when you mention both, say they come from separate sources unless a CLAIM says they were measured together.
+- A CLAIM with CITES may be credited to the works it lists. Write each marker exactly as CITES gives it, such as [r3f9a2b1c0d], at the end of the sentence that states that claim, before its full stop. Cite nothing else: never write a citation of your own ("[12]", "(Smith et al., 2024)"), never use a marker that no CITES line gives, and never add a reference list; one is added from the verified references. The REFERENCES list says what each marker names; it is not a source of facts.`
 
 // ContinueWriting nudges a backend that stopped on a length limit to finish the
 // article seamlessly from where it left off. It carries the compact ledger and

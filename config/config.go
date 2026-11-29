@@ -123,6 +123,8 @@ type Config struct {
 	// records than text but answered [] for a section text found claims in,
 	// so it stays opt-in until a full-paper benchmark settles which is better.
 	StructuredOutput bool
+	// References is how the run treats the references its sources cite.
+	References ReferenceConfig
 
 	// SignCert and SignKey are PEM paths for a C2PA signing certificate chain
 	// (leaf first) and its private key. When both are set and c2patool is
@@ -216,6 +218,7 @@ func Load(flags Flags) Config {
 		c.SourcesDir = absDir(warn, "--sources-dir", expandHome(d, home))
 	}
 	c.applySwitches(flags)
+	c.References = loadReferences(warn, flags, home)
 	c.SignCert = env("DRAFT_C2PA_CERT", fc.get("c2pa-cert", ""))
 	c.SignKey = env("DRAFT_C2PA_KEY", fc.get("c2pa-key", ""))
 	c.SignAlg = env("DRAFT_C2PA_ALG", fc.get("c2pa-alg", ""))
@@ -368,6 +371,10 @@ type Flags struct {
 	StrictNumbers bool
 	NoCache       bool
 	SecondGate    bool
+	// ResolveRefs, AllowUncheckedRefs and Bib set ReferenceConfig.
+	ResolveRefs        bool
+	AllowUncheckedRefs bool
+	Bib                string
 }
 
 // defaultCacheDir is the per-user cache location, following the platform

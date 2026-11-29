@@ -107,3 +107,36 @@ func mustParseBib(t *testing.T, src string) []bibtex.Entry {
 	}
 	return e
 }
+
+func TestMarkerEdgeCases(t *testing.T) {
+	if got := leadAuthor("Smith & Jones"); got != "Smith" {
+		t.Errorf("leadAuthor = %q", got)
+	}
+	if got := lastWord("  "); got != "" {
+		t.Errorf("lastWord = %q", got)
+	}
+	if _, _, ok := numberRange("x-3"); ok {
+		t.Error("numberRange read a range from text")
+	}
+	if got := expandLabels("RVW13, 2"); !slices.Equal(got, []string{"RVW13", "2"}) {
+		t.Errorf("expandLabels = %q", got)
+	}
+	// One part of a parenthetical that is not a citation makes none of it one.
+	if got := authorYears("Lu et al., 2024; see the appendix"); got != nil {
+		t.Errorf("authorYears = %+v", got)
+	}
+}
+
+func TestFromBibTeXForms(t *testing.T) {
+	list := FromBibTeX(mustParseBib(t, `@article{a, author={Dan He and Chen Lee}, title={Routing}, year={2021}, eprinttype={arxiv}, eprint={2101.00001}, doi={https://doi.org/10.1/x}}
+@misc{b, title={No author}}`), "refs.bib")
+	if a := list[0]; a.FirstAuthor != "He" || a.ArXiv != "2101.00001" || a.DOI != "10.1/x" || a.Year != 2021 {
+		t.Errorf("entry a = %+v", a)
+	}
+	if b := list[1]; b.FirstAuthor != "" || b.Raw != "No author." {
+		t.Errorf("entry b = %+v", b)
+	}
+	if got := firstNonEmpty("", ""); got != "" {
+		t.Errorf("firstNonEmpty = %q", got)
+	}
+}

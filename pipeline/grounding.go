@@ -138,7 +138,9 @@ func (r *Runner) sections(ctx context.Context, sources []string) ([]pdf.Section,
 			r.warn(fmt.Sprintf("skipped %s: %v", filepath.Base(src), err))
 			continue
 		}
-		all = append(all, pdf.SplitSections(filepath.Base(src), text)...)
+		doc := pdf.SplitDocument(filepath.Base(src), text)
+		all = append(all, doc.Sections...)
+		r.citations.keepList(src, doc)
 	}
 
 	if len(all) == 0 && failed > 0 {

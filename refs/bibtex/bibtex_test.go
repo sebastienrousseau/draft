@@ -93,3 +93,13 @@ func FuzzParse(f *testing.F) {
 		}
 	})
 }
+
+func TestParseReadsParenthesisedAbbreviationsAndBlocks(t *testing.T) {
+	got, err := Parse(`@string(venue = "ICML") @comment(skip (this)) @misc{a, booktitle = venue, note = 12}`)
+	if err != nil || len(got) != 1 || got[0].Fields["booktitle"] != "ICML" || got[0].Fields["note"] != "12" {
+		t.Errorf("got %+v, %v", got, err)
+	}
+	if _, err := Parse(`@comment(never closed`); err == nil {
+		t.Error("an unclosed parenthesised block parsed")
+	}
+}

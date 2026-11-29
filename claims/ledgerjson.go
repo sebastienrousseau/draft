@@ -13,6 +13,8 @@ import (
 	"strings"
 
 	"github.com/sebastienrousseau/draft/internal/jcs"
+	"github.com/sebastienrousseau/draft/refs"
+	"github.com/sebastienrousseau/draft/refs/resolve"
 )
 
 // LedgerSchema is the version of the JSON ledger RenderLedgerJSON writes.
@@ -47,26 +49,38 @@ type Ledger struct {
 	Claims  []Record
 	// Dropped counts the extracted records whose quotes did not verify.
 	Dropped int
+	// References are the entries the claims' quotes cite, with what
+	// resolving each found. Each record's Cites names the ones it may cite.
+	References []LedgerReference
+}
+
+// LedgerReference is a cited reference as the ledger records it: the entry,
+// the fields read from it, and its resolution.
+type LedgerReference struct {
+	refs.Reference
+	Resolution resolve.Resolution `json:"resolution"`
 }
 
 // wireLedger and wireRecord are the JSON shapes. They are kept apart from
 // Ledger and Record so the format is fixed here, field by field, and so a
 // claim's id is always computed from its quote, never read back from a file.
 type wireLedger struct {
-	Schema  int            `json:"schema"`
-	Sources []LedgerSource `json:"sources"`
-	Claims  []wireRecord   `json:"claims"`
-	Dropped int            `json:"dropped"`
+	Schema     int               `json:"schema"`
+	Sources    []LedgerSource    `json:"sources"`
+	Claims     []wireRecord      `json:"claims"`
+	Dropped    int               `json:"dropped"`
+	References []LedgerReference `json:"references,omitempty"`
 }
 
 type wireRecord struct {
-	ID          string `json:"id"`
-	Claim       string `json:"claim"`
-	SourceQuote string `json:"source_quote"`
-	Type        string `json:"type"`
-	Strength    string `json:"strength"`
-	Kind        string `json:"kind"`
-	Section     string `json:"section"`
+	ID          string   `json:"id"`
+	Claim       string   `json:"claim"`
+	SourceQuote string   `json:"source_quote"`
+	Type        string   `json:"type"`
+	Strength    string   `json:"strength"`
+	Kind        string   `json:"kind"`
+	Section     string   `json:"section"`
+	Cites       []string `json:"cites,omitempty"`
 }
 
 // QuoteID names a claim by its quote: "c" and the first ten hex digits of
@@ -81,14 +95,14 @@ func QuoteID(quote string) string {
 // insignificant whitespace. The bytes are the canonical form, so a digest
 // of the file is a digest of the data and is the same on every platform.
 func RenderLedgerJSON(l Ledger) ([]byte, error) {
-	w := wireLedger{Schema: LedgerSchema, Sources: l.Sources, Dropped: l.Dropped, Claims: make([]wireRecord, 0, len(l.Claims))}
+	w := wireLedger{Schema: LedgerSchema, Sources: l.Sources, Dropped: l.Dropped, References: l.References, Claims: make([]wireRecord, 0, len(l.Claims))}
 	if w.Sources == nil {
 		w.Sources = []LedgerSource{}
 	}
 	for _, rec := range l.Claims {
 		w.Claims = append(w.Claims, wireRecord{
 			ID: QuoteID(rec.SourceQuote), Claim: rec.Claim, SourceQuote: rec.SourceQuote,
-			Type: rec.Type, Strength: rec.Strength, Kind: kindOf(rec), Section: rec.Section,
+			Type: rec.Type, Strength: rec.Strength, Kind: kindOf(rec), Section: rec.Section, Cites: strings.Fields(rec.Cites),
 		})
 	}
 	return jcs.Canonicalize(w)

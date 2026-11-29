@@ -36,8 +36,14 @@ func (r *Runner) groundClaims(ctx context.Context, job Job, sections []pdf.Secti
 		return nil, "", fmt.Errorf("%w (%d dropped): nothing grounded to write from; "+
 			"try --reader docling for tables or scanned pages, or another --extract-engine", ErrNoVerifiedClaims, dropped)
 	}
+	r.linkCitations(ctx, records)
+	if len(r.citations.cited) > 0 && r.ledgerPath != "" {
+		// The ledger was saved as claims verified, before their citations
+		// were linked and resolved; save it again so it binds them too.
+		r.saveLedger(r.ledgerPath, records, dropped)
+	}
 	r.phase(PhaseClaims, "done")
-	return records, promptLedger(records), nil
+	return records, r.writerText(records), nil
 }
 
 // promptLedger renders the compact ledger every writing prompt carries: the

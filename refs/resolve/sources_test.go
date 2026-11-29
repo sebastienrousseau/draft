@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/sebastienrousseau/draft/refs"
 	"github.com/sebastienrousseau/draft/refs/bibtex"
@@ -155,5 +156,38 @@ func TestClipKeepsValidText(t *testing.T) {
 	}
 	if got := clip("short", 10); got != "short" {
 		t.Errorf("clip = %q", got)
+	}
+}
+
+func TestSourcesReportAFailedRequest(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusBadRequest) }))
+	defer srv.Close()
+	a := &ArXiv{Fetcher: fetcher(nil), BaseURL: srv.URL}
+	if _, _, err := a.Find(context.Background(), refs.Reference{ArXiv: "2306.05685"}); err == nil {
+		t.Error("arXiv: no error")
+	}
+	c := &Crossref{Fetcher: fetcher(nil), BaseURL: srv.URL}
+	for _, r := range []refs.Reference{{DOI: "10.1/x"}, {Raw: "A. Smith. Routing. 2021."}} {
+		if _, _, err := c.Find(context.Background(), r); err == nil {
+			t.Errorf("crossref %+v: no error", r)
+		}
+	}
+	if atoiPrefix("20x6") != 0 || digest(nil) != "" {
+		t.Error("helpers")
+	}
+	custom := &http.Client{}
+	if (&Fetcher{Client: custom}).client() != custom {
+		t.Error("a custom client was not used")
+	}
+}
+
+func TestFetcherWaitStopsWithItsContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := (&Fetcher{}).wait(ctx, time.Hour); err == nil {
+		t.Error("wait outlived its context")
+	}
+	if err := (&Fetcher{}).wait(context.Background(), time.Millisecond); err != nil {
+		t.Errorf("wait = %v", err)
 	}
 }
