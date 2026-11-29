@@ -121,7 +121,7 @@ type options struct {
 	flags                                                    config.Flags
 	showVersion, headless, jsonOut, dryRun                   bool
 	requireSignature                                         bool
-	clearCache, doctor, manPage, trustConfig                 bool
+	clearCache, doctor, manPage, trustConfig, stats          bool
 	reviewPath, frontmatterPath, completionShell, verifyPath string
 	attestPath, reviewedBy, seoPath                          string
 	args                                                     []string
@@ -162,6 +162,7 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.StringVar(&o.frontmatterPath, "combine", "", "alias for --frontmatter")
 	fs.BoolVar(&o.headless, "print", false, "run without the TUI; print draft paths to stdout")
 	fs.BoolVar(&o.jsonOut, "json", false, "run without the TUI; print one JSON object per job to stdout")
+	fs.BoolVar(&o.stats, "stats", false, "summarise the cost and time of runs from the records --json wrote, per engine, and exit")
 	fs.StringVar(&o.verifyPath, "verify", "", "check an article against the provenance written beside it, and exit")
 	fs.BoolVar(&o.requireSignature, "require-signature", false, "with --verify: fail a set that has no valid signed credential")
 	fs.StringVar(&o.seoPath, "seo", "", "check final articles against Google Search guidance, and exit")
@@ -216,6 +217,8 @@ func runOnFile(o options, stdout, stderr io.Writer) (code int, done bool) {
 		return runFrontmatter(o, stdout, stderr), true
 	case o.trustConfig:
 		return runTrustConfig(stdout, stderr), true
+	case o.stats:
+		return runStats(o.args, o.jsonOut, stdout, stderr), true
 	}
 	return 0, false
 }
