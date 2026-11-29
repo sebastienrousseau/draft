@@ -225,7 +225,9 @@ func TestFirstAuthorForms(t *testing.T) {
 		"J.-P. Sartre and S. de Beauvoir. Being. 1943.":                          "Sartre",
 		"Lianmin Zheng, Wei-Lin Chiang. Judging. 2023.":                          "Zheng",
 		"Aaronson, S., & Rall, P. (2020). Counting.":                             "Aaronson",
-		", untitled, 2020.": "",
+		"Lianmin Zheng et al. Judging LLM-as-a-judge. 2023.":                     "Zheng",
+		"Smith & Jones (2021). Routing.":                                         "Smith",
+		", untitled, 2020.":                                                      "",
 	}
 	for text, want := range cases {
 		if got := firstAuthor(text); got != want {

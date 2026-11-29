@@ -177,8 +177,10 @@ func firstAuthor(text string) string {
 	if i := strings.IndexAny(seg, ",;("); i >= 0 {
 		seg = seg[:i]
 	}
-	if i := strings.Index(seg, " and "); i >= 0 {
-		seg = seg[:i]
+	for _, sep := range []string{" and ", " et al", " & "} {
+		if i := strings.Index(seg, sep); i >= 0 {
+			seg = seg[:i]
+		}
 	}
 	if i := authorsEnd(seg + " "); i > 0 {
 		seg = seg[:i-2]
