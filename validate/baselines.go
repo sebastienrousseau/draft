@@ -31,24 +31,35 @@ import (
 // The 2026-12-07 article did both. Findings are warnings, and errors under
 // Options.StrictNumbers, since both are a number stated wrongly.
 func Baselines(article string, records []claims.Record) []string {
-	return append(missingBaselines(article, records), percentagePoints(article, records)...)
+	return baselines(newAttribution(article, records))
 }
 
-func missingBaselines(article string, records []claims.Record) []string {
-	byID := make(map[string]claims.Record, len(records))
-	for _, rec := range records {
-		byID[provenance.ClaimID(rec)] = rec
+func baselines(att *attribution) []string {
+	return append(missingBaselines(att), percentagePoints(att.article, att.records)...)
+}
+
+func missingBaselines(att *attribution) []string {
+	// Only a claim that makes a comparison has a baseline to drop.
+	byID := map[string]claims.Record{}
+	for _, rec := range att.records {
+		if _, ok := comparisonOf(rec.Claim); ok {
+			byID[provenance.ClaimID(rec)] = rec
+		}
+	}
+	if len(byID) == 0 {
+		return nil
 	}
 	var warnings []string
 	prev := ""
-	for _, s := range provenance.Attribute(article, records).Sentences {
-		// The baseline may be named in the sentence before: "The paper
-		// compares Router-S with the dense baseline. It uses 5x fewer FLOPs."
-		context := baselineTokens(prev + " " + s.Text)
+	for _, s := range att.get().Sentences {
+		before := prev
 		prev = s.Text
 		if !comparativeCue.MatchString(s.Text) {
 			continue
 		}
+		// The baseline may be named in the sentence before: "The paper
+		// compares Router-S with the dense baseline. It uses 5x fewer FLOPs."
+		context := baselineTokens(before + " " + s.Text)
 		if base, ok := droppedBaseline(s, context, byID); ok {
 			warnings = append(warnings, "comparison stated without the source's baseline \""+base+"\": \""+snippet(s.Text, 90)+"\"")
 		}
@@ -179,6 +190,9 @@ var (
 
 func percentagePoints(article string, records []claims.Record) []string {
 	grounded, points := percentKinds(records)
+	if len(points) == 0 {
+		return nil // no claim gives a difference in points to misstate
+	}
 	var warnings []string
 	seen := map[float64]bool{}
 	for _, m := range percentPat.FindAllStringSubmatch(article, -1) {

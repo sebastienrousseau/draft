@@ -173,7 +173,7 @@ func (r *Runner) continueGeneration(ctx context.Context, partial, ledger string)
 // writer to fix the named problems, up to the configured retry budget.
 func (r *Runner) validateWithRetry(ctx context.Context, basePrompt, markdown string, records []claims.Record, style rules.Style) (string, error) {
 	style = style.OrDefault()
-	ledger := promptLedger(records)
+	ledger := r.writerText(records)
 	var errs []string
 	for attempt := 0; attempt <= r.cfg.WriteRetries; attempt++ {
 		if attempt > 0 {
@@ -188,11 +188,14 @@ func (r *Runner) validateWithRetry(ctx context.Context, basePrompt, markdown str
 			markdown = next
 		}
 		markdown = r.dedupe(markdown, style)
-		styleErrs := validate.ErrorsWithStyle(markdown, style)
-		factErrs, warnings := validate.FaithfulnessWithOptions(markdown, records, r.validateOptions())
-		limErrs, limWarnings := validate.LimitationRetention(markdown, writerLedger(records))
+		// The checks read the article as prose, without citation markers,
+		// whose hex digits would read as numbers no claim states.
+		prose := stripCitations(markdown)
+		styleErrs := validate.ErrorsWithStyle(prose, style)
+		factErrs, warnings := validate.FaithfulnessWithOptions(prose, records, r.validateOptions())
+		limErrs, limWarnings := validate.LimitationRetention(prose, writerLedger(records))
 		warnings = append(warnings, limWarnings...)
-		errs = append(append(append([]string{}, styleErrs...), factErrs...), limErrs...)
+		errs = append(append(append(append([]string{}, styleErrs...), factErrs...), limErrs...), r.checkCitations(markdown)...)
 		if len(errs) == 0 {
 			for _, w := range warnings {
 				r.warn("review: " + w)

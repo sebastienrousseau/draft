@@ -16,7 +16,7 @@ var helpSections = []struct {
 		"DRAFT_EXTRACT_MODEL, DRAFT_EDIT_MODEL, DRAFT_NUM_CTX, DRAFT_NUM_PREDICT,",
 		"DRAFT_WRITE_RETRIES, DRAFT_MAX_CONTINUE, DRAFT_EXTRACT_CONCURRENCY,",
 		"DRAFT_CALL_TIMEOUT, DRAFT_EXPERIMENTAL, DRAFT_STRICT_NUMBERS, DRAFT_SECOND_GATE,",
-		"DRAFT_STRUCTURED_OUTPUT,",
+		"DRAFT_STRUCTURED_OUTPUT, DRAFT_RESOLVE_REFS, DRAFT_CROSSREF_MAILTO,",
 		"DRAFT_DRAFTS_DIR, DRAFT_SOURCES_DIR, DRAFT_CACHE_DIR, DRAFT_NO_CACHE,",
 		"DRAFT_CONFIG, DRAFT_NO_CONFIG, DRAFT_C2PA_CERT, DRAFT_C2PA_KEY, DRAFT_C2PA_ALG,",
 		"DRAFT_SITE_* (publisher identity), DRAFT_SHOW_LOGO=0, OLLAMA_HOST",
@@ -41,4 +41,52 @@ func helpLines(title string) []string {
 		}
 	}
 	return nil
+}
+
+// flagHelp is the flag reference: the single table the help text renders and
+// the shell completions are derived from.
+//
+// completionFlags used to be a second hand-maintained list whose comment
+// claimed it was derived from this one. It was not — it had silently fallen
+// four flags behind, which is exactly the drift that comment promised could
+// not happen. Deriving it removes the possibility rather than the claim.
+var flagHelp = [][2]string{
+	{"--engine <mode>", "auto (default), ollama, or a provider name"},
+	{"--extract-engine <m>", "backend for claim extraction (default: --engine)"},
+	{"--write-engine <m>", "backend for writing (default: --engine)"},
+	{"--reader <name>", "document reader: pdftotext (default, fast) or docling (tables, structure)"},
+	{"--style <file>", "JSON house-style file: word band, banned vocabulary, language variant"},
+	{"--model <name>", "session-provider model override (e.g. opus)"},
+	{"--experimental", "let auto mode use experimental providers"},
+	{"--strict-numbers", "fail on a number found in no verified claim"},
+	{"--second-gate", "semantic second pass: drop claims a local model finds unsupported"},
+	{"--resolve-refs", "check cited references against Crossref and arXiv, so the article can cite them"},
+	{"--allow-unchecked-refs", "let the article cite references that could not be checked"},
+	{"--bib <file>", "BibTeX file you vouch for; resolves its references offline"},
+	{"--no-cache", "re-extract instead of reusing cached claims"},
+	{"--clear-cache", "delete every cached claim extraction and exit"},
+	{"--num-ctx <n>", "Ollama context window (default 8192)"},
+	{"--num-predict <n>", "Ollama max output tokens (default 6000)"},
+	{"--out <dir>", "directory to write drafts into"},
+	{"--sources-dir <dir>", "directory bare filenames resolve against"},
+	{"--force-new", "draft even if today's folder already has one"},
+	{"--merge", "combine all sources into one draft"},
+	{"--resume", "reuse a verified claim ledger from an earlier attempt"},
+	{"--review <draft.md>", "enhance an existing draft with surgical edits"},
+	{"--frontmatter <file>", "regenerate frontmatter and the final article"},
+	{"--verify <file>", "check an article against its provenance, and exit"},
+	{"--require-signature", "with --verify: fail a set with no valid signed credential"},
+	{"--seo <file>...", "check final articles against Google Search guidance, and exit"},
+	{"--attest <file>", "record a human review of an article as it stands, and exit"},
+	{"--reviewed-by <id>", "with --attest: who takes editorial responsibility"},
+	{"--combine <file>", "alias for --frontmatter"},
+	{"--keep-artifacts", "keep prompt/ledger files beside a successful draft"},
+	{"--print", "run without the TUI; print draft paths to stdout"},
+	{"--json", "machine-readable output: one JSON object per job, a verification record with --verify, or one object per article with --seo"},
+	{"--dry-run", "report what a run would do, without calling a model"},
+	{"--doctor", "check that this machine can run draft, and exit"},
+	{"--trust-config", "trust ./draft.toml as it now stands, and exit"},
+	{"--completion <sh>", "print a completion script: bash, zsh, or fish"},
+	{"--version", "print version and exit"},
+	{"-h, --help", "show this help"},
 }

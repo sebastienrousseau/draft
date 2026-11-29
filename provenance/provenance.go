@@ -79,6 +79,9 @@ type Attribution struct {
 	// SentencesWithUngroundedNumbers counts sentences carrying a figure no
 	// claim contains.
 	SentencesWithUngroundedNumbers int `json:"sentences_with_ungrounded_numbers"`
+	// Citations link sentences to the references they cite. Omitted when
+	// the article cites none, so older attributions read alike.
+	Citations []Citation `json:"citations,omitempty"`
 }
 
 // ClaimID is the stable identifier of a verified claim: "c" followed by the
@@ -100,14 +103,39 @@ func Claims(records []claims.Record) []Claim {
 
 // Attribute maps every prose sentence of body to the claims it rests on.
 func Attribute(body string, records []claims.Record) Attribution {
+	return attribute(body, records, false)
+}
+
+func attribute(body string, records []claims.Record, cited bool) Attribution {
 	sum := sha256.Sum256([]byte(body))
 	att := Attribution{Schema: Schema, ArticleSHA256: hex.EncodeToString(sum[:]), Claims: Claims(records)}
-
-	type indexed struct {
-		id      string
-		tokens  map[string]bool
-		numbers map[string]bool
+	index, allNumbers := indexClaims(records)
+	for _, span := range sentences(proseOf(body, cited)) {
+		s := attributeSentence(span, index, allNumbers, cited)
+		s.Index = len(att.Sentences)
+		att.count(s)
+		att.Sentences = append(att.Sentences, s)
 	}
+	return att
+}
+
+// indexed is a claim as attribution compares sentences with it.
+type indexed struct {
+	id      string
+	tokens  map[string]bool
+	numbers map[string]bool
+}
+
+// hit is a claim a sentence rests on, scored.
+type hit struct {
+	id       string
+	score    int
+	evidence string
+}
+
+// indexClaims indexes each claim's words and numbers, and returns every
+// number any claim states.
+func indexClaims(records []claims.Record) ([]indexed, map[string]bool) {
 	index := make([]indexed, 0, len(records))
 	allNumbers := map[string]bool{}
 	for _, rec := range records {
@@ -120,63 +148,72 @@ func Attribute(body string, records []claims.Record) Attribution {
 		}
 		index = append(index, indexed{id: ClaimID(rec), tokens: tokens(rec.Claim + " " + rec.SourceQuote), numbers: nums})
 	}
+	return index, allNumbers
+}
 
-	for _, span := range sentences(body) {
-		s := Sentence{Index: len(att.Sentences), Text: span.text, Start: span.start, End: span.end}
-		sTokens := tokens(span.text)
-		sNumbers := claims.Numbers(span.text)
-		for n := range sNumbers {
-			if !allNumbers[n] {
-				s.UngroundedNumbers = append(s.UngroundedNumbers, n)
-			}
+// attributeSentence finds the claims one sentence rests on and the numbers
+// it states that no claim does.
+func attributeSentence(span span, index []indexed, allNumbers map[string]bool, cited bool) Sentence {
+	s := Sentence{Text: span.text, Start: span.start, End: span.end}
+	sTokens := tokens(span.text)
+	sNumbers := claims.Numbers(statedText(span.text, cited))
+	for n := range sNumbers {
+		if !allNumbers[n] {
+			s.UngroundedNumbers = append(s.UngroundedNumbers, n)
 		}
-		sort.Strings(s.UngroundedNumbers)
-
-		type hit struct {
-			id       string
-			score    int
-			evidence string
-		}
-		var hits []hit
-		for _, c := range index {
-			shared := 0
-			for t := range sTokens {
-				if c.tokens[t] {
-					shared++
-				}
-			}
-			numbers := 0
-			for n := range sNumbers {
-				if c.numbers[n] {
-					numbers++
-				}
-			}
-			switch {
-			case numbers > 0 && shared > 0:
-				hits = append(hits, hit{c.id, 100*numbers + shared, "number"})
-			case shared >= minSharedTokens && shared*100 >= minSharedPercent*len(sTokens):
-				hits = append(hits, hit{c.id, shared, "lexical"})
-			}
-		}
-		sort.SliceStable(hits, func(i, j int) bool { return hits[i].score > hits[j].score })
-		if len(hits) > maxClaimsPerSentence {
-			hits = hits[:maxClaimsPerSentence]
-		}
-		for _, h := range hits {
-			s.Claims = append(s.Claims, h.id)
-		}
-		if len(hits) > 0 {
-			s.Evidence = hits[0].evidence
-			att.Attributed++
-		} else {
-			att.Unattributed++
-		}
-		if len(s.UngroundedNumbers) > 0 {
-			att.SentencesWithUngroundedNumbers++
-		}
-		att.Sentences = append(att.Sentences, s)
 	}
-	return att
+	sort.Strings(s.UngroundedNumbers)
+	hits := rankHits(index, sTokens, sNumbers)
+	for _, h := range hits {
+		s.Claims = append(s.Claims, h.id)
+	}
+	if len(hits) > 0 {
+		s.Evidence = hits[0].evidence
+	}
+	return s
+}
+
+// rankHits scores every claim against a sentence and keeps the best
+// maxClaimsPerSentence: a shared number with a shared word first, then
+// enough shared words.
+func rankHits(index []indexed, sTokens, sNumbers map[string]bool) []hit {
+	var hits []hit
+	for _, c := range index {
+		shared, numbers := countShared(sTokens, c.tokens), countShared(sNumbers, c.numbers)
+		if numbers > 0 && shared > 0 {
+			hits = append(hits, hit{c.id, 100*numbers + shared, "number"})
+		} else if shared >= minSharedTokens && shared*100 >= minSharedPercent*len(sTokens) {
+			hits = append(hits, hit{c.id, shared, "lexical"})
+		}
+	}
+	sort.SliceStable(hits, func(i, j int) bool { return hits[i].score > hits[j].score })
+	if len(hits) > maxClaimsPerSentence {
+		hits = hits[:maxClaimsPerSentence]
+	}
+	return hits
+}
+
+// countShared counts the members of a that b also has.
+func countShared(a, b map[string]bool) int {
+	n := 0
+	for k := range a {
+		if b[k] {
+			n++
+		}
+	}
+	return n
+}
+
+// count adds a sentence to the totals.
+func (att *Attribution) count(s Sentence) {
+	if len(s.Claims) > 0 {
+		att.Attributed++
+	} else {
+		att.Unattributed++
+	}
+	if len(s.UngroundedNumbers) > 0 {
+		att.SentencesWithUngroundedNumbers++
+	}
 }
 
 const (
@@ -304,6 +341,8 @@ type ManifestInput struct {
 	// validate.LimitationRetention).
 	LimitationsGiven   int
 	LimitationsCarried int
+	// References are the works the article cites, as resolved.
+	References []CitedReference
 }
 
 // Manifest is a C2PA manifest definition in the shape c2patool reads: the
@@ -337,6 +376,8 @@ type Ingredient struct {
 	Title        string `json:"title"`
 	Relationship string `json:"relationship"`
 	Format       string `json:"format,omitempty"`
+	// DocumentID names a cited work by its DOI or arXiv link.
+	DocumentID string `json:"document_id,omitempty"`
 }
 
 // GroundingLabel is the assertion label draft's own evidence sits under.
@@ -362,6 +403,9 @@ type Grounding struct {
 	// carries. Omitted when none were given, so older manifests read alike.
 	LimitationsGiven   int `json:"limitations_given,omitempty"`
 	LimitationsCarried int `json:"limitations_carried,omitempty"`
+	// References are the works the article cites and what resolved each,
+	// with the digest of the record relied on. Omitted when it cites none.
+	References []CitedReference `json:"references,omitempty"`
 	// Signed records that a signed credential was issued for this manifest,
 	// so a credential deleted later reads as missing, not as a set that was
 	// never signed. Set by MarkSigned; omitted when false, so an unsigned
@@ -391,6 +435,7 @@ func NewManifest(in ManifestInput) Manifest {
 		Sources:            in.Sources,
 		LimitationsGiven:   in.LimitationsGiven,
 		LimitationsCarried: in.LimitationsCarried,
+		References:         in.References,
 	}
 	if in.Attribution != nil {
 		for _, c := range in.Attribution.Claims {
@@ -419,6 +464,7 @@ func NewManifest(in ManifestInput) Manifest {
 	for _, s := range in.Sources {
 		m.Ingredients = append(m.Ingredients, Ingredient{Title: baseName(s.Path), Relationship: "inputTo", Format: formatOf(s.Path)})
 	}
+	m.Ingredients = append(m.Ingredients, referenceIngredients(in.References)...)
 	return m
 }
 

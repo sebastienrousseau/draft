@@ -25,6 +25,13 @@ type Record struct {
 	// Section is the label of the source section the quote verified in,
 	// set by the pipeline and by ResumeLedger; empty when not known.
 	Section string
+	// Cites names the references the writer may cite for this claim, as
+	// reference IDs separated by spaces: the entries the quote's own
+	// citation markers point at, each resolved to a real work (see the refs
+	// packages). A string, not a slice, so a Record stays comparable. Set
+	// by the pipeline; a resumed or parsed record never carries it, because
+	// it is derived afresh.
+	Cites string
 }
 
 var (

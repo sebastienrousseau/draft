@@ -21,6 +21,7 @@ Format: [MADR](https://adr.github.io/madr/)-flavoured, deliberately short.
 | [0010](0010-signed-c2pa-credential.md)             | Sign the C2PA manifest, and emit a portable verification record          | Accepted |
 | [0011](0011-direct-api-escape-hatch.md)            | Add a direct-API escape hatch beside the keyless default                 | Accepted |
 | [0012](0012-canonical-json-claim-ledger.md)        | Bind provenance to a canonical JSON claim ledger                         | Accepted |
+| [0013](0013-references-as-verified-records.md)     | Cite only what a verified quote cites and a lookup resolves              | Accepted |
 
 ## Writing a new one
 

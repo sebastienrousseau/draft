@@ -73,6 +73,8 @@ nav:
       - 0009 Optional second gate: docs/adr/0009-optional-semantic-second-gate.md
       - 0010 Signed C2PA credential: docs/adr/0010-signed-c2pa-credential.md
       - 0011 Direct-API escape hatch: docs/adr/0011-direct-api-escape-hatch.md
+      - 0012 Canonical JSON ledger: docs/adr/0012-canonical-json-claim-ledger.md
+      - 0013 Verified references: docs/adr/0013-references-as-verified-records.md
       - Template: docs/adr/template.md
   - Distribution:
       - Packaging: docs/packaging.md

@@ -34,8 +34,14 @@ import (
 const MaxSectionChars = 4500
 
 var (
-	multiBlank      = regexp.MustCompile(`\n{4,}`)
-	stopSection     = regexp.MustCompile(`(?im)^\s*(?:#{1,6}\s+)?(?:references|bibliography|acknowledge?ments|appendix)\b`)
+	multiBlank = regexp.MustCompile(`\n{4,}`)
+	// stopSection is a heading that starts the matter after a paper's body.
+	// The word must be the heading, alone or with a designator and a title
+	// ("Appendix B: Proofs", "7 References"), never the first word of a
+	// sentence: "references to detailed inputs..." or "Appendix D presents
+	// a case study" opening a line of prose once cut away most of a paper.
+	// A form feed may open the line: pdftotext puts one at each page break.
+	stopSection     = regexp.MustCompile(`(?m)^[ \t\f]*(?:#{1,6}[ \t]+)?(?:(?:\d+|[IVXLC]+)\.?[ \t]+)?(?i:references|bibliography|acknowledge?ments?|appendix|appendices)(?:[ \t]+[A-Z0-9]{1,2})?(?:[ \t]*[:.\-–]?[ \t]*[A-Z][A-Za-z][^\n]*)?[ \t]*$`)
 	sectionHead     = regexp.MustCompile(`\n(?:(?:Abstract|Introduction|Related Work|Method|Methods|Experiments|Results|Discussion|Limitations|Conclusion|References)\b)`)
 	operatingSystem = runtime.GOOS
 )
@@ -232,63 +238,101 @@ type Section struct {
 
 // SplitSections drops trailing reference/appendix matter, splits on well-known
 // paper headings, and hard-caps each chunk at MaxSectionChars, breaking on the
-// nearest paragraph or sentence boundary.
+// nearest paragraph or sentence boundary. It is SplitDocument's sections; see
+// there for how the reference list is found.
 func SplitSections(name, text string) []Section {
-	text = NormaliseSpace(text)
-	if text == "" {
-		return nil
-	}
-	if cut := lastStopIndex(text); cut >= 0 {
-		text = strings.TrimSpace(text[:cut])
-	}
-	if text == "" {
-		return nil
-	}
+	return SplitDocument(name, text).Sections
+}
 
+// splitBody splits normalised text into labelled sections, numbered on
+// across parts. A part is a stretch of the source that is contiguous in it,
+// so no section, and so no quote verified against one, ever joins two.
+func splitBody(name string, parts []string) []Section {
 	var sections []Section
 	idx := 0
+	for _, text := range parts {
+		sections = splitPart(name, strings.TrimSpace(text), sections, &idx)
+	}
+	return sections
+}
+
+func splitPart(name, text string, sections []Section, idx *int) []Section {
+	if text == "" {
+		return sections
+	}
 	for _, part := range splitKeepHeadings(text) {
 		part = strings.TrimSpace(part)
 		if part == "" {
 			continue
 		}
 		for len(part) > MaxSectionChars {
-			cut := lastIndexBefore(part, "\n\n", MaxSectionChars)
-			if cut < MaxSectionChars/2 {
-				cut = lastIndexBefore(part, ". ", MaxSectionChars)
-			}
-			if cut < MaxSectionChars/2 {
-				// No paragraph or sentence boundary to cut on, so fall back to
-				// the byte limit — backed up to a rune boundary. Slicing a
-				// multi-byte rune in half produces invalid UTF-8 in both the
-				// prompt and the text a claim's quote is later matched against.
-				cut = runes.BoundaryAtOrBefore(part, MaxSectionChars)
-			}
-			idx++
-			sections = append(sections, Section{Label: fmt.Sprintf("%s section %d", name, idx), Body: strings.TrimSpace(part[:cut])})
+			cut := sectionCut(part)
+			*idx++
+			sections = append(sections, Section{Label: fmt.Sprintf("%s section %d", name, *idx), Body: strings.TrimSpace(part[:cut])})
 			part = strings.TrimSpace(part[cut:])
 		}
 		if part != "" {
-			idx++
-			sections = append(sections, Section{Label: fmt.Sprintf("%s section %d", name, idx), Body: part})
+			*idx++
+			sections = append(sections, Section{Label: fmt.Sprintf("%s section %d", name, *idx), Body: part})
 		}
 	}
 	return sections
 }
 
-// lastStopIndex reports where the trailing reference or appendix matter
-// begins, or -1 if there is none. It takes the LAST such heading rather than
-// the first, because a contents list names "References" in the front matter
-// and cutting there discards the entire paper. Taking the last match also
-// keeps the degenerate case right: a document that is nothing but a
-// bibliography has its single heading at the start, so everything is cut.
-func lastStopIndex(text string) int {
+// sectionCut is where a part over MaxSectionChars is cut: the last
+// paragraph break, else the last sentence end, within the cap.
+func sectionCut(part string) int {
+	cut := lastIndexBefore(part, "\n\n", MaxSectionChars)
+	if cut < MaxSectionChars/2 {
+		cut = lastIndexBefore(part, ". ", MaxSectionChars)
+	}
+	if cut < MaxSectionChars/2 {
+		// No paragraph or sentence boundary to cut on, so fall back to
+		// the byte limit — backed up to a rune boundary. Slicing a
+		// multi-byte rune in half produces invalid UTF-8 in both the
+		// prompt and the text a claim's quote is later matched against.
+		cut = runes.BoundaryAtOrBefore(part, MaxSectionChars)
+	}
+	return cut
+}
+
+// cutEndMatter drops the trailing acknowledgements or appendix matter from
+// the parts of a text, which together are its body: everything from the
+// last stop heading on. It takes the LAST such heading rather than the
+// first, because a contents list names "Appendix" in the front matter and
+// cutting there discards the entire paper; for the same reason a heading in
+// the first tenth of the text is front matter, not end matter, as in a
+// report that thanks its authors on page one. (A document that is only a
+// reference list is found by SplitDocument from its entries.)
+func cutEndMatter(parts []string) []string {
+	total := len(strings.Join(parts, ""))
+	start := total
+	for i := len(parts) - 1; i >= 0; i-- {
+		start -= len(parts[i])
+		cut, ok := lastStop(parts[i])
+		if !ok {
+			continue
+		}
+		if start+cut < total/frontMatterShare {
+			return parts
+		}
+		return append(parts[:i:i], parts[i][:cut])
+	}
+	return parts
+}
+
+// lastStop is where the last stop heading in text starts.
+func lastStop(text string) (int, bool) {
 	locs := stopSection.FindAllStringIndex(text, -1)
 	if len(locs) == 0 {
-		return -1
+		return 0, false
 	}
-	return locs[len(locs)-1][0]
+	return locs[len(locs)-1][0], true
 }
+
+// frontMatterShare sets the front matter as the first 1/frontMatterShare of
+// a text, where a stop heading is not taken as the start of the end matter.
+const frontMatterShare = 10
 
 // lineEndings folds CRLF and lone CR to LF in a single pass.
 var lineEndings = strings.NewReplacer("\r\n", "\n", "\r", "\n")

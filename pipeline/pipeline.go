@@ -25,6 +25,7 @@ import (
 	"github.com/sebastienrousseau/draft/internal/extractcache"
 	"github.com/sebastienrousseau/draft/internal/pdf"
 	"github.com/sebastienrousseau/draft/prompt"
+	"github.com/sebastienrousseau/draft/refs/resolve"
 	"github.com/sebastienrousseau/draft/rules"
 	"github.com/sebastienrousseau/draft/validate"
 )
@@ -78,6 +79,9 @@ type Runner struct {
 	// cacheHits counts reused extractions for this job. Written from the
 	// parallel extraction workers, so it is atomic.
 	cacheHits atomic.Int64
+	// refLookups, when set, replaces the lookups the configuration would
+	// build, so a test resolves references without the network.
+	refLookups []resolve.Lookup
 	runState
 }
 
@@ -126,6 +130,9 @@ type runState struct {
 	started       time.Time
 	phaseStart    time.Time
 	timings       []PhaseTiming
+	// citations are the sources' reference lists and what the verified
+	// claims cite from them (see citations.go).
+	citations citeState
 }
 
 // NewRunner constructs a Runner over one ordered engine chain (see

@@ -24,12 +24,23 @@ import (
 // source, not where its studies begin, so one section can hold two surveys
 // and one survey can span two sections; the check is a prompt to look.
 func SeparatePopulations(article string, records []claims.Record) []string {
-	byID := make(map[string]claims.Record, len(records))
-	for _, rec := range records {
-		byID[provenance.ClaimID(rec)] = rec
+	return separatePopulations(newAttribution(article, records))
+}
+
+func separatePopulations(att *attribution) []string {
+	// Two claims from different sections that count groups are needed
+	// before any sentence can set them side by side.
+	byID := map[string]claims.Record{}
+	for _, rec := range att.records {
+		if rec.Section != "" && len(populations(rec.SourceQuote)) > 0 {
+			byID[provenance.ClaimID(rec)] = rec
+		}
+	}
+	if len(byID) < 2 {
+		return nil
 	}
 	var warnings []string
-	for _, s := range provenance.Attribute(article, records).Sentences {
+	for _, s := range att.get().Sentences {
 		if groups, ok := juxtaposed(s, byID); ok {
 			warnings = append(warnings, "numbers from different populations in one sentence ("+groups+
 				"); if they come from separate surveys or studies, say so: \""+snippet(s.Text, 90)+"\"")

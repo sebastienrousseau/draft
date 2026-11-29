@@ -1,0 +1,141 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+package resolve
+
+import (
+	"regexp"
+	"strings"
+
+	"github.com/sebastienrousseau/draft/refs"
+)
+
+// MinTitleShare is how much of a work's title must occur in an entry, as a
+// share of the title's words, for the title to be the entry's.
+const MinTitleShare = 0.85
+
+// minSquashed is the least length a squashed title must have to be looked
+// for in a squashed entry, so a one-word title does not match inside
+// another word.
+const minSquashed = 16
+
+// Match decides whether w is the work ref names.
+//
+//   - By identifier: the DOI or arXiv id is the entry's, and the work's
+//     first author is the entry's or its title is in the entry too. The second half is
+//     what stops a real DOI attached to the wrong paper.
+//   - By description: the entry carries a year within one of the work's,
+//     the work's first author is the entry's, and either MinTitleShare of
+//     the work's title words are in the entry, or its volume and first
+//     page are (see locatedIn).
+//
+// The work's title is compared with the whole entry, not with a title read
+// from it, so an entry whose title the parser could not find still matches.
+func Match(ref refs.Reference, w Work) bool {
+	if sameID(ref, w) {
+		return firstAuthorMatches(ref, w) || titleShare(w.Title, ref.Raw) >= MinTitleShare
+	}
+	if ref.Year == 0 || abs(ref.Year-w.Year) > 1 || !firstAuthorMatches(ref, w) {
+		return false
+	}
+	return titleShare(w.Title, ref.Raw) >= MinTitleShare || locatedIn(ref, w)
+}
+
+// locatedIn reports whether the entry gives the work's volume and first
+// page. Physics and other fields often cite a paper by its preprint title,
+// which the journal changed: "...from AdS/CFT" for "...from the anti-de
+// Sitter Space/Conformal Field Theory Correspondence". With the year and
+// first author, "96 (2006) 181602" names one article as surely as a title.
+func locatedIn(ref refs.Reference, w Work) bool {
+	if w.Volume == "" || w.Page == "" {
+		return false
+	}
+	in := wordSet(ref.Raw)
+	return in[strings.ToLower(w.Volume)] && in[strings.ToLower(firstPage(w.Page))]
+}
+
+// firstPage is the first page of a range: "576-580" gives "576".
+func firstPage(p string) string {
+	if i := strings.IndexAny(p, "-–"); i > 0 {
+		return p[:i]
+	}
+	return p
+}
+
+func sameID(ref refs.Reference, w Work) bool {
+	if ref.DOI != "" && strings.EqualFold(ref.DOI, w.DOI) {
+		return true
+	}
+	return ref.ArXiv != "" && w.ArXiv != "" && arxivBase(ref.ArXiv) == arxivBase(w.ArXiv)
+}
+
+// arxivVersion is the version suffix of an arXiv id, which names one
+// revision of the same paper.
+var arxivVersion = regexp.MustCompile(`v\d+$`)
+
+func arxivBase(id string) string {
+	return strings.ToLower(arxivVersion.ReplaceAllString(id, ""))
+}
+
+// firstAuthorMatches reports whether the work's first author is the entry's: their
+// family names end in the same word, so "Zheng" is "Lianmin Zheng" and
+// "Lab" is "Technion-Kishony Lab". A second author of the entry is not
+// its first.
+func firstAuthorMatches(ref refs.Reference, w Work) bool {
+	if len(w.Authors) == 0 {
+		return false
+	}
+	a, b := words(ref.FirstAuthor), words(w.Authors[0])
+	return len(a) > 0 && len(b) > 0 && a[len(a)-1] == b[len(b)-1]
+}
+
+// titleShare is the share of the title's words that are words of the
+// entry, or all of them when the title, with its spaces and punctuation
+// taken out, occurs in the entry so squashed: PDFs and records split and
+// join words differently ("Quantumreadiness ... roadmap" is "Quantum-
+// readiness ... road map").
+func titleShare(title, entry string) float64 {
+	ws := words(title)
+	if len(ws) == 0 {
+		return 0
+	}
+	if t := strings.Join(ws, ""); len(t) >= minSquashed && strings.Contains(strings.Join(words(entry), ""), t) {
+		return 1
+	}
+	in := wordSet(entry)
+	found := 0
+	for _, w := range ws {
+		if in[w] {
+			found++
+		}
+	}
+	return float64(found) / float64(len(ws))
+}
+
+// wordPat is a word for matching: letters and digits, so "LLM-as-a-judge"
+// and "LLM-as-a-Judge" agree, and punctuation PDFs move does not count.
+var wordPat = regexp.MustCompile(`[\p{L}\p{N}]+`)
+
+// ligatures are the typographic ligatures PDFs keep and records do not:
+// pdftotext gives "veriﬁcation" where Crossref has "verification".
+var ligatures = strings.NewReplacer("ﬁ", "fi", "ﬂ", "fl", "ﬀ", "ff", "ﬃ", "ffi", "ﬄ", "ffl")
+
+// words are the matching words of s, lower-cased, ligatures spelled out.
+func words(s string) []string {
+	return wordPat.FindAllString(ligatures.Replace(strings.ToLower(s)), -1)
+}
+
+func wordSet(s string) map[string]bool {
+	out := map[string]bool{}
+	for _, w := range words(s) {
+		out[w] = true
+	}
+	return out
+}
+
+func abs(n int) int {
+	if n < 0 {
+		return -n
+	}
+	return n
+}

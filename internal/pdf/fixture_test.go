@@ -82,7 +82,10 @@ func TestSplitSectionsKeepsBodyDespiteContentsListing(t *testing.T) {
 	}
 	// The real bibliography, on the last page, must still be dropped.
 	if strings.Contains(flat, "Sparse routing at scale. 2025") {
-		t.Error("the real references section should have been dropped")
+		// Show the lines around the heading as this platform's reader gave
+		// them: readers differ in where they break lines.
+		at := strings.LastIndex(text, "Conditional computation")
+		t.Errorf("the real references section should have been dropped; the reader gave:\n%q", text[max(0, at-200):min(len(text), at+120)])
 	}
 }
 

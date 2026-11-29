@@ -6,6 +6,64 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+## [0.0.54] - 2026-11-29
+
+### Added
+
+- An article can cite the works its source cites. A claim may be credited
+  to a reference only when its verified quote carries a citation marker
+  naming that entry (`[12]`, `(Lu et al., 2024)`, `\cite{key}`) and the
+  entry resolves to a real work. The writer is given those markers and may
+  cite nothing else; draft numbers them and writes the `## References`
+  list from the resolved records. A citation or reference list the writer
+  makes up sends the draft back.
+  ([ADR 0013](docs/adr/0013-references-as-verified-records.md))
+- `--resolve-refs` (or `DRAFT_RESOLVE_REFS=1`) resolves the cited
+  references against arXiv and Crossref. It is off by default because it
+  sends the cited entries, and nothing else, to those services;
+  `DRAFT_CROSSREF_MAILTO` adds a contact address for Crossref only when
+  set. `--bib <file>` resolves against a BibTeX file you vouch for,
+  without the network. `--allow-unchecked-refs` lets the article cite a
+  reference no lookup could check, marked "(not checked)".
+- A work matches an entry only by a fixed rule: an identifier that also
+  agrees on first author or title, or the year, first author and title
+  (or volume and first page). A real DOI on the wrong paper does not
+  resolve. On 40 entries sampled from local reference lists, 30 resolved,
+  29 of them to the right work by hand.
+- The JSON ledger records what each claim cites and how each reference
+  resolved; the attribution gains a `citations` array; the manifest's
+  grounding assertion lists each cited reference with its resolver and the
+  digest of the record it returned, and each resolved work is an
+  ingredient.
+- New packages: `refs` (reference lists, citation markers, BibTeX entries),
+  `refs/bibtex` (an in-house BibTeX reader) and `refs/resolve` (Crossref,
+  arXiv and `.bib` lookups and the match rule). `make mutation` covers all
+  three at 100%.
+
+### Changed
+
+- A source's reference list is kept apart from its sections and is no
+  longer extracted as claims. An appendix after it is still extracted,
+  unless an Appendix or Acknowledgements heading starts it. On the
+  PaperOrchestra paper, 409 verified claims became 408 and the sections
+  lose only the 5,400-character list.
+
+### Fixed
+
+- The end-matter heading is matched as a heading. A line of prose that
+  began "references to..." or "Appendix D presents..." was taken for one
+  and cut away the rest of the paper, 32,000 characters of one local
+  source; a report that thanks its authors on page one is no longer cut
+  after its title page.
+- The docs site's Decisions menu lists ADR 0012.
+- The faithfulness checks are back to v0.0.52's speed. v0.0.53's
+  separate-population and baseline checks each attributed the whole
+  article, even when no claim could give them anything to find, which
+  made them over seven times slower; they now share one attribution and
+  skip it when no claim needs it.
+- A reference list that a reader runs onto one line after a form feed,
+  as xpdf's pdftotext does, is found.
+
 ## [0.0.53] - 2026-11-28
 
 ### Added
@@ -1966,6 +2024,7 @@ series until `0.0.999`.
 - Truncation check decodes the final rune, so a draft ending in a smart quote or
   ellipsis is no longer flagged as truncated.
 
+[0.0.54]: https://github.com/sebastienrousseau/draft/releases/tag/v0.0.54
 [0.0.53]: https://github.com/sebastienrousseau/draft/releases/tag/v0.0.53
 [0.0.52]: https://github.com/sebastienrousseau/draft/releases/tag/v0.0.52
 [0.0.51]: https://github.com/sebastienrousseau/draft/releases/tag/v0.0.51

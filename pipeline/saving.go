@@ -48,9 +48,12 @@ func (r *Runner) writerName() string {
 // and returns the final document's path.
 func (r *Runner) save(ctx context.Context, outputDir, markdown string, records []claims.Record) (string, int, error) {
 	_, body := frontmatter.Split(markdown)
-	body = strings.TrimSpace(body)
+	// The frontmatter and word count read the article as prose; the saved
+	// body carries its citations, numbered, and the list they point at.
+	prose := stripCitations(strings.TrimSpace(body))
+	body, cited := r.renderCitations(strings.TrimSpace(body))
 
-	title := extractTitle(body)
+	title := extractTitle(prose)
 	now := time.Now()
 	dateStr := now.Format("2006-01-02")
 
@@ -59,7 +62,7 @@ func (r *Runner) save(ctx context.Context, outputDir, markdown string, records [
 		return "", 0, err
 	}
 	site := r.cfg.Site
-	fmYAML := frontmatter.GenerateWithOptions(body, frontmatter.Options{
+	fmYAML := frontmatter.GenerateWithOptions(prose, frontmatter.Options{
 		Date:    now,
 		Slug:    strings.TrimPrefix(set.stem, dateStr+"-"),
 		Site:    &site,
@@ -80,10 +83,10 @@ func (r *Runner) save(ctx context.Context, outputDir, markdown string, records [
 
 	r.log("saved body: " + shortPath(r.cfg, set.body))
 	r.log("saved frontmatter: " + shortPath(r.cfg, set.frontmatter))
-	r.saveProvenance(outputDir, set.stem, title, body+"\n", records, now)
+	r.saveProvenance(outputDir, set.stem, title, body+"\n", records, now, cited)
 	r.signManifest(ctx, outputDir, set.stem, set.body)
 
-	return set.final, validate.WordCount(body), nil
+	return set.final, validate.WordCount(prose), nil
 }
 
 // outputSet is the three files of one saved draft, which share a stem.
@@ -162,13 +165,13 @@ func (s outputSet) write(body, fmYAML string) error {
 // a saved body. Neither can fail the job: the article is already on disk and
 // grounded, and a missing provenance file is a warning the reader can see,
 // not a reason to throw the article away.
-func (r *Runner) saveProvenance(outputDir, stem, title, saved string, records []claims.Record, now time.Time) {
+func (r *Runner) saveProvenance(outputDir, stem, title, saved string, records []claims.Record, now time.Time, cited []*citedRef) {
 	dir := filepath.Join(outputDir, "provenance")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		r.warn("could not create the provenance directory: " + err.Error())
 		return
 	}
-	att := provenance.Attribute(saved, records)
+	att := attribute(saved, records, cited)
 	reader := r.cfg.Reader
 	if reader == "" {
 		reader = pdf.ReaderPDFToText
@@ -184,6 +187,7 @@ func (r *Runner) saveProvenance(outputDir, stem, title, saved string, records []
 		PromptVersion: prompt.ClaimVersion(), LedgerSHA256: r.ledgerDigest,
 		Sources: sources, When: now, Attribution: &att,
 		LimitationsGiven: limGiven, LimitationsCarried: limCarried,
+		References: manifestReferences(cited),
 	})
 	write := func(name string, v any) string {
 		path := filepath.Join(dir, stem+name)

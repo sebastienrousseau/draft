@@ -34,7 +34,7 @@ import (
 // after a discarded write tells the user a fact-checking artefact exists
 // when it may not.
 func (r *Runner) saveLedger(path string, records []claims.Record, dropped int) {
-	data, err := claims.RenderLedgerJSON(claims.Ledger{Sources: r.ledgerSources(), Claims: records, Dropped: dropped})
+	data, err := claims.RenderLedgerJSON(claims.Ledger{Sources: r.ledgerSources(), Claims: records, Dropped: dropped, References: r.ledgerReferences()})
 	if err != nil {
 		r.warn(fmt.Sprintf("could not render the claim ledger: %v", err))
 		return
@@ -51,6 +51,16 @@ func (r *Runner) saveLedger(path string, records []claims.Record, dropped int) {
 		r.warn(fmt.Sprintf("could not save the claim ledger's text view: %v", err))
 	}
 	r.log("claims saved to " + shortPath(r.cfg, path))
+}
+
+// ledgerReferences are the references the verified claims cite, with what
+// resolving each found, for the ledger to bind.
+func (r *Runner) ledgerReferences() []claims.LedgerReference {
+	out := make([]claims.LedgerReference, 0, len(r.citations.cited))
+	for _, cr := range r.citations.cited {
+		out = append(out, claims.LedgerReference{Reference: cr.ref, Resolution: cr.res})
+	}
+	return out
 }
 
 // ledgerSources names the job's sources by file name and digest. The ledger
