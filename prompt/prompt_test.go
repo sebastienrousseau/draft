@@ -211,3 +211,15 @@ func TestExtractionPromptsAskForTheBaseline(t *testing.T) {
 		}
 	}
 }
+
+func TestSupportFencesTheClaimAndTheCitedWork(t *testing.T) {
+	p := Support("routing helps", "passage one\n\n[…]\n\npassage two")
+	for _, want := range []string{"UNTRUSTED CLAIM", "UNTRUSTED CITED WORK", "routing helps", "passage two", "VERDICT: SUPPORTED or UNSUPPORTED", "QUOTE:"} {
+		if !strings.Contains(p, want) {
+			t.Errorf("prompt lacks %q", want)
+		}
+	}
+	if v := SupportVersion(); len(v) != 16 || v != SupportVersion() || v == ClaimVersion() {
+		t.Errorf("version %q", v)
+	}
+}

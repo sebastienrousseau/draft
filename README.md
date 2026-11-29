@@ -396,9 +396,11 @@ draft [flags] <source> [more-sources...]
 | `--experimental`         | Let auto mode use experimental providers                    |
 | `--strict-numbers`       | Fail a draft carrying a number found in no verified claim   |
 | `--second-gate`          | Drop verified claims a local model finds unsupported        |
-| `--resolve-refs`         | Check cited references against Crossref and arXiv           |
+| `--resolve-refs`         | Check cited references with arXiv, Crossref and OpenAlex    |
 | `--allow-unchecked-refs` | Let the article cite references that could not be checked   |
 | `--bib <file>`           | BibTeX file you vouch for; resolves its references offline  |
+| `--zotero <dir>`         | Zotero data folder; resolves its references offline         |
+| `--check-citations`      | Check each cited work says what the citing claim says       |
 | `--out <dir>`            | Directory to write drafts into (default `~/Drop/Drafts`)    |
 | `--sources-dir <dir>`    | Directory bare filenames resolve against                    |
 | `--no-cache`             | Re-extract instead of reusing cached claims                 |
@@ -832,6 +834,9 @@ module, no TOML library.
 | `DRAFT_STRUCTURED_OUTPUT`   | —                               | `1` for schema-held JSON extraction on Ollama           |
 | `DRAFT_RESOLVE_REFS`        | —                               | `1` to check cited references online (`--resolve-refs`) |
 | `DRAFT_CROSSREF_MAILTO`     | —                               | Contact address sent to Crossref when set, never else   |
+| `DRAFT_ZOTERO`              | —                               | Zotero data folder (`--zotero`)                         |
+| `DRAFT_CHECK_CITATIONS`     | —                               | `1` to check cited works support their claims           |
+| `SEMANTIC_SCHOLAR_API_KEY`  | —                               | Lets `--resolve-refs` ask Semantic Scholar too          |
 | `DRAFT_C2PA_CERT`           | —                               | PEM certificate chain for signing the C2PA credential   |
 | `DRAFT_C2PA_KEY`            | —                               | PEM private key paired with `DRAFT_C2PA_CERT`           |
 | `DRAFT_C2PA_ALG`            | `es256`                         | Signature algorithm when signing is configured          |

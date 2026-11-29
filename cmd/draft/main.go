@@ -150,6 +150,8 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.BoolVar(&o.flags.ResolveRefs, "resolve-refs", false, "check cited references against Crossref and arXiv, sending their entries, so the article can cite them")
 	fs.BoolVar(&o.flags.AllowUncheckedRefs, "allow-unchecked-refs", false, "let the article cite references that could not be checked")
 	fs.StringVar(&o.flags.Bib, "bib", "", "BibTeX file you vouch for, which resolves the references it describes offline")
+	fs.StringVar(&o.flags.Zotero, "zotero", "", "Zotero data folder whose library resolves references offline")
+	fs.BoolVar(&o.flags.CheckCitations, "check-citations", false, "check that each cited work's text supports the claim citing it; remove a citation its full text does not")
 	fs.BoolVar(&o.flags.NoCache, "no-cache", false, "ignore cached claim extractions and re-extract everything")
 	fs.BoolVar(&o.clearCache, "clear-cache", false, "delete every cached claim extraction and exit")
 	fs.StringVar(&o.reviewPath, "review", "", "enhance an existing draft with surgical edits grounded in the sources")

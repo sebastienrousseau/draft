@@ -54,11 +54,17 @@ var luWork = resolve.Work{Title: "The <i>AI</i> Scientist", Authors: []string{"L
 // write, and returns what it saved and logged.
 func runCiting(t *testing.T, cfg config.Config, lookups []resolve.Lookup, write func(int) (string, bool)) (DoneEvent, string, []string, *fakeEngine) {
 	t.Helper()
+	return runCitingWith(t, cfg, lookups, &fakeEngine{name: "fake", extractResponse: citingExtraction, writer: write})
+}
+
+// runCitingWith is runCiting with the engine given, so a test can set how
+// it answers edits.
+func runCitingWith(t *testing.T, cfg config.Config, lookups []resolve.Lookup, eng *fakeEngine) (DoneEvent, string, []string, *fakeEngine) {
+	t.Helper()
 	src := filepath.Join(t.TempDir(), "paper.txt")
 	if err := os.WriteFile(src, []byte(citingSource), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	eng := &fakeEngine{name: "fake", extractResponse: citingExtraction, writer: write}
 	events := make(chan Event, 512)
 	var done DoneEvent
 	var errText string
@@ -316,7 +322,7 @@ func TestResolverBuildsTheLookupsAsked(t *testing.T) {
 		t.Fatal(err)
 	}
 	names := func(r *Runner) []string {
-		res := r.resolver()
+		res := r.resolver(context.Background())
 		if res == nil {
 			return nil
 		}
@@ -331,7 +337,7 @@ func TestResolverBuildsTheLookupsAsked(t *testing.T) {
 	}
 	events := make(chan Event, 16)
 	r := &Runner{cfg: config.Config{References: config.ReferenceConfig{Resolve: true, BibPath: bib}}, events: events}
-	if got := strings.Join(names(r), " "); got != "bibfile arxiv crossref" {
+	if got := strings.Join(names(r), " "); got != "bibfile arxiv crossref openalex" {
 		t.Errorf("lookups %q", got)
 	}
 	close(events)

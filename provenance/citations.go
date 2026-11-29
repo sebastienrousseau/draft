@@ -18,6 +18,19 @@ type Citation struct {
 	Marker string `json:"marker"`
 	// Ref is the cited reference's ID (refs.EntryID of its entry).
 	Ref string `json:"ref"`
+	// Support is what the support check found for the reference, when it
+	// ran: the verdict, how much of the work was read, the verified quote,
+	// and the digest of the text it was read from (see refs/support).
+	Support *CitationSupport `json:"support,omitempty"`
+}
+
+// CitationSupport is the support check's finding for one citation.
+type CitationSupport struct {
+	Verdict string `json:"verdict"`
+	Tier    string `json:"tier"`
+	Claim   string `json:"claim,omitempty"`
+	Quote   string `json:"quote,omitempty"`
+	Digest  string `json:"digest,omitempty"`
 }
 
 // CitedReference is a work the article cites, as the manifest records it:

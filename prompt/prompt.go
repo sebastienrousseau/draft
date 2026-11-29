@@ -357,3 +357,35 @@ Answer with exactly one word, either SUPPORTED or UNSUPPORTED. Output nothing el
 ## QUOTE
 %s`, Untrusted("UNTRUSTED CLAIM", claim), Untrusted("UNTRUSTED SOURCE QUOTE", quote))
 }
+
+// Support builds the citation-support prompt: a paper cites a work for a
+// claim, and the model is shown passages of that work and asked whether
+// they state it, quoting the span that does. The quote is then held to the
+// verbatim gate against the passages (refs/support), so the verdict counts
+// only when the model can point at the words.
+func Support(claim, passages string) string {
+	return supportWith(Untrusted("UNTRUSTED CLAIM", claim), Untrusted("UNTRUSTED CITED WORK", passages))
+}
+
+// SupportVersion identifies the support instructions, so a cached verdict
+// is not served for different ones.
+func SupportVersion() string {
+	sum := sha256.Sum256([]byte(supportWith("", "")))
+	return hex.EncodeToString(sum[:8])
+}
+
+func supportWith(claim, passages string) string {
+	return `You are checking a citation. A paper cites the WORK below as the source of the CLAIM. Decide whether the WORK, in the passages shown, states the CLAIM.
+
+The CLAIM is SUPPORTED only if a passage states it or directly entails it: the same subject, the same direction, every number the CLAIM gives, and no cause, significance or certainty the passage does not carry itself. If the passages say something else, say it only of a different setting, or do not mention it, the CLAIM is UNSUPPORTED. Passages separated by […] are not continuous.
+
+Answer in exactly two lines and nothing else:
+VERDICT: SUPPORTED or UNSUPPORTED
+QUOTE: the shortest span of one passage that states the CLAIM, copied character for character; empty when UNSUPPORTED
+
+## CLAIM
+` + claim + `
+
+## WORK
+` + passages
+}

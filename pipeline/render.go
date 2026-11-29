@@ -99,7 +99,7 @@ func attribute(saved string, records []claims.Record, cited []*citedRef) provena
 	for _, s := range att.Sentences {
 		for _, m := range renderedMarker.FindAllStringSubmatch(s.Text, -1) {
 			if n := atoiSmall(m[1]); n >= 1 && n <= len(cited) {
-				att.Citations = append(att.Citations, provenance.Citation{Sentence: s.Index, Marker: m[0], Ref: cited[n-1].ref.ID})
+				att.Citations = append(att.Citations, provenance.Citation{Sentence: s.Index, Marker: m[0], Ref: cited[n-1].ref.ID, Support: cited[n-1].supportRecord()})
 			}
 		}
 	}

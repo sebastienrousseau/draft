@@ -19,6 +19,7 @@ import (
 	"github.com/sebastienrousseau/draft/refs"
 	"github.com/sebastienrousseau/draft/refs/bibtex"
 	"github.com/sebastienrousseau/draft/refs/resolve"
+	"github.com/sebastienrousseau/draft/refs/support"
 )
 
 // The writer may credit a claim only to a reference the claim's own quote
@@ -35,8 +36,16 @@ type citeState struct {
 	// cited, and byID the same by ID.
 	cited []*citedRef
 	byID  map[string]*citedRef
-	// given are the citable references the writer was shown.
-	given map[string]bool
+	// given are the citable references the writer was shown, and citing
+	// the claims shown with each, which the support check reads.
+	given  map[string]bool
+	citing map[string][]string
+	// lookups are the sources references are resolved against, built
+	// once a run, and fetchers their HTTP clients by source, shared so a
+	// full-text request keeps to the same source's rate.
+	lookups  []resolve.Lookup
+	built    bool
+	fetchers map[string]*resolve.Fetcher
 }
 
 // sourceList is the reference list of one source, as read.
@@ -50,6 +59,8 @@ type citedRef struct {
 	ref     refs.Reference
 	res     resolve.Resolution
 	citable bool
+	// support is what the support check found, when it ran.
+	support support.Result
 }
 
 // keepList keeps a source's reference list for linking once claims verify.
@@ -171,7 +182,7 @@ func loadBib(path string) ([]bibtex.Entry, []byte, error) {
 // a resolved one always; one nobody could check only when the user allows.
 // A reference looked up and not found, or matching two works, never is.
 func (r *Runner) resolveCited(ctx context.Context) {
-	res := r.resolver()
+	res := r.resolver(ctx)
 	if res != nil && len(r.citations.cited) > 0 {
 		r.log(fmt.Sprintf("checking %d cited reference(s)", len(r.citations.cited)))
 	}
@@ -184,13 +195,32 @@ func (r *Runner) resolveCited(ctx context.Context) {
 	}
 }
 
-// resolver is the lookups the configuration asks for, or nil for none: the
-// user's .bib first, then arXiv by id and Crossref, at each one's published
-// rate. Nothing is sent anywhere without --resolve-refs.
-func (r *Runner) resolver() *resolve.Resolver {
-	if r.refLookups != nil {
-		return &resolve.Resolver{Lookups: r.refLookups}
+// resolver is the lookups the configuration asks for, or nil for none.
+func (r *Runner) resolver(ctx context.Context) *resolve.Resolver {
+	lookups := r.activeLookups(ctx)
+	if len(lookups) == 0 {
+		return nil
 	}
+	return &resolve.Resolver{Lookups: lookups}
+}
+
+// activeLookups are the lookups a run resolves against, built on first
+// use: the user's .bib and Zotero library first, which send nothing, then,
+// with --resolve-refs, arXiv by id, Crossref, OpenAlex and, given a key,
+// Semantic Scholar, each at its published rate.
+func (r *Runner) activeLookups(ctx context.Context) []resolve.Lookup {
+	if r.refLookups != nil {
+		return r.refLookups
+	}
+	c := &r.citations
+	if !c.built {
+		c.built = true
+		c.lookups = append(r.localLookups(ctx), r.onlineLookups()...)
+	}
+	return c.lookups
+}
+
+func (r *Runner) localLookups(ctx context.Context) []resolve.Lookup {
 	var lookups []resolve.Lookup
 	if p := r.cfg.References.BibPath; p != "" {
 		entries, data, err := loadBib(p)
@@ -199,16 +229,46 @@ func (r *Runner) resolver() *resolve.Resolver {
 		}
 		lookups = append(lookups, &resolve.BibFile{Records: refs.FromBibTeX(entries, filepath.Base(p)), Body: data})
 	}
-	if r.cfg.References.Resolve {
-		agent := "draft/" + r.cfg.Version
-		lookups = append(lookups,
-			&resolve.ArXiv{Fetcher: &resolve.Fetcher{UserAgent: agent, Interval: 3 * time.Second, Cache: r.cache}},
-			&resolve.Crossref{Fetcher: &resolve.Fetcher{UserAgent: agent, Interval: time.Second, Cache: r.cache}, Mailto: r.cfg.References.CrossrefMailto})
+	if d := r.cfg.References.ZoteroDir; d != "" {
+		lib, err := resolve.Zotero(ctx, d)
+		if err != nil {
+			r.warn(fmt.Sprintf("--zotero: %v", err))
+		} else {
+			lookups = append(lookups, lib)
+		}
 	}
-	if len(lookups) == 0 {
+	return lookups
+}
+
+func (r *Runner) onlineLookups() []resolve.Lookup {
+	rc := r.cfg.References
+	if !rc.Resolve {
 		return nil
 	}
-	return &resolve.Resolver{Lookups: lookups}
+	lookups := []resolve.Lookup{
+		&resolve.ArXiv{Fetcher: r.fetcher("arxiv", 3*time.Second, nil)},
+		&resolve.Crossref{Fetcher: r.fetcher("crossref", time.Second, nil), Mailto: rc.CrossrefMailto},
+		&resolve.OpenAlex{Fetcher: r.fetcher("openalex", 200*time.Millisecond, nil)},
+	}
+	if rc.SemanticScholarKey != "" {
+		lookups = append(lookups, &resolve.SemanticScholar{
+			Fetcher: r.fetcher("semanticscholar", 1100*time.Millisecond, map[string]string{"x-api-key": rc.SemanticScholarKey})})
+	}
+	return lookups
+}
+
+// fetcher is the run's HTTP client for one source, made on first use.
+func (r *Runner) fetcher(name string, interval time.Duration, header map[string]string) *resolve.Fetcher {
+	c := &r.citations
+	if f := c.fetchers[name]; f != nil {
+		return f
+	}
+	if c.fetchers == nil {
+		c.fetchers = map[string]*resolve.Fetcher{}
+	}
+	f := &resolve.Fetcher{Client: r.refClient, UserAgent: "draft/" + r.cfg.Version, Interval: interval, Cache: r.cache, Header: header}
+	c.fetchers[name] = f
+	return f
 }
 
 // reportReferences says what the run found, and names every cited
@@ -263,17 +323,22 @@ func (r *Runner) writerText(records []claims.Record) string {
 func (r *Runner) referencesBlock(shown []claims.Record) string {
 	var b strings.Builder
 	given := map[string]bool{}
+	citing := map[string][]string{}
 	for _, rec := range shown {
 		for _, id := range strings.Fields(rec.Cites) {
 			cr := r.citations.byID[id]
-			if given[id] || cr == nil {
+			if cr == nil {
+				continue
+			}
+			citing[id] = append(citing[id], rec.Claim)
+			if given[id] {
 				continue
 			}
 			given[id] = true
 			fmt.Fprintf(&b, "[%s] %s\n", id, cr.describe())
 		}
 	}
-	r.citations.given = given
+	r.citations.given, r.citations.citing = given, citing
 	if len(given) == 0 {
 		return ""
 	}

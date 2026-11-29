@@ -28,6 +28,7 @@ type fakeEngine struct {
 	editResponse     string // returned for KindEdit (defaults to "[]")
 	extractResponse  string // returned for KindExtract (defaults to extractionResponse)
 	failEdit         bool   // if true, KindEdit calls return an error
+	onEdit           func() // if set, called on each KindEdit call
 	writer           func(call int) (string, bool)
 
 	mu              sync.Mutex
@@ -61,6 +62,9 @@ func (f *fakeEngine) Generate(_ context.Context, req engine.Request) (engine.Res
 		f.mu.Lock()
 		f.lastEditPrompt = req.Prompt
 		f.mu.Unlock()
+		if f.onEdit != nil {
+			f.onEdit()
+		}
 		if f.failEdit {
 			return engine.Result{}, errors.New("edit failed")
 		}

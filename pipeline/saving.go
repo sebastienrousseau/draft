@@ -51,7 +51,7 @@ func (r *Runner) save(ctx context.Context, outputDir, markdown string, records [
 	// The frontmatter and word count read the article as prose; the saved
 	// body carries its citations, numbered, and the list they point at.
 	prose := stripCitations(strings.TrimSpace(body))
-	body, cited := r.renderCitations(strings.TrimSpace(body))
+	body, cited := r.renderCitations(r.checkSupport(ctx, strings.TrimSpace(body)))
 
 	title := extractTitle(prose)
 	now := time.Now()

@@ -371,10 +371,13 @@ type Flags struct {
 	StrictNumbers bool
 	NoCache       bool
 	SecondGate    bool
-	// ResolveRefs, AllowUncheckedRefs and Bib set ReferenceConfig.
+	// ResolveRefs, AllowUncheckedRefs, Bib, Zotero and CheckCitations set
+	// ReferenceConfig.
 	ResolveRefs        bool
 	AllowUncheckedRefs bool
 	Bib                string
+	Zotero             string
+	CheckCitations     bool
 }
 
 // defaultCacheDir is the per-user cache location, following the platform
