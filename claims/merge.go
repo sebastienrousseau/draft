@@ -119,11 +119,13 @@ func classify(records []Record, idx []int) (lims, demo, other []int) {
 	for _, i := range idx {
 		if isLimitation(records[i]) {
 			lims = append(lims, i)
-		} else if strings.EqualFold(strings.TrimSpace(records[i].Strength), "demonstrated") {
-			demo = append(demo, i)
-		} else {
-			other = append(other, i)
+			continue
 		}
+		if strings.EqualFold(strings.TrimSpace(records[i].Strength), "demonstrated") {
+			demo = append(demo, i)
+			continue
+		}
+		other = append(other, i)
 	}
 	return lims, demo, other
 }
