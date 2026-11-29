@@ -75,6 +75,9 @@ func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 // run is the testable core of the command: it parses argv, plans jobs, and
 // dispatches to the headless runner or the TUI, returning a process exit code.
 func run(argv []string, stdout, stderr io.Writer) int {
+	if isCheck(argv) {
+		return runCheck(argv[1:], stdout, stderr)
+	}
 	var o options
 	fs := newFlagSet(&o, stderr)
 	if err := fs.Parse(argv); err != nil {
@@ -382,6 +385,7 @@ var usageExamples = [][2]string{
 	{"draft --engine ollama paper.pdf", "force the local model"},
 	{"draft --review draft.md paper.pdf", "enhance an existing draft"},
 	{"draft --frontmatter source/x-body.md", "regenerate the yaml + final set"},
+	{"draft check paper.pdf", "verify a manuscript's references and citations"},
 }
 
 // usage prints the branded help: the logo and wordmark, then coral section
@@ -405,7 +409,7 @@ func usage(w io.Writer) {
 
 	usageBanner(w)
 
-	fmt.Fprintf(w, "%s\n  draft [flags] <source> [more-sources...]\n\n", head("USAGE"))
+	fmt.Fprintf(w, "%s\n  draft [flags] <source> [more-sources...]\n  draft check [flags] <manuscript> [more...]   (see draft check -h)\n\n", head("USAGE"))
 	fmt.Fprintf(w, "  %s\n  %s\n\n",
 		dim("Bare filenames resolve against ~/Drop/Drafts/Sources."),
 		dim("Each source becomes its own draft, processed as a queue."))

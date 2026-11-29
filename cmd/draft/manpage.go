@@ -39,7 +39,10 @@ func manIntro(b *strings.Builder, version string, now time.Time) {
 	section(b, "SYNOPSIS",
 		".B draft\n"+
 			"[\\fIOPTIONS\\fR]\n"+
-			"\\fISOURCE\\fR [\\fISOURCE\\fR...]")
+			"\\fISOURCE\\fR [\\fISOURCE\\fR...]\n.br\n"+
+			".B draft check\n"+
+			"[\\fIOPTIONS\\fR]\n"+
+			"\\fIMANUSCRIPT\\fR [\\fIMANUSCRIPT\\fR...]")
 
 	section(b, "DESCRIPTION",
 		roff("draft turns research PDFs into publication-ready Markdown in which every "+
