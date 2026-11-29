@@ -204,8 +204,9 @@ flowchart LR
    here rather than halfway through a run.
 2. **Read and section.** Poppler extracts the text in reading order, so a
    two-column paper stays readable rather than having its columns spliced
-   together. Trailing bibliography and appendix matter is dropped; the rest is
-   split on paper headings and capped per section.
+   together. The reference list is kept apart and never extracted as claims;
+   acknowledgements and appendices under their own heading are dropped; the
+   rest is split on paper headings and capped per section.
 3. **Extract claims.** Each section is mined for facts. A claim survives only
    if its `SOURCE_QUOTE` is an exact substring of that section, and every
    number in the claim appears inside that quote.
@@ -581,6 +582,53 @@ something draft can decide.
 ```sh
 draft --attest 2026-07-29/final/2026-07-29-<slug>-final.md --reviewed-by "Ada Example"
 ```
+
+### Citations
+
+An article cites a work only when a verified claim's quote cites it and the
+work is known to exist. The writer is never asked which work supports a
+sentence; it is given the answer or nothing
+([ADR 0013](docs/adr/0013-references-as-verified-records.md)).
+
+1. The reader keeps each source's reference list apart from its sections, so
+   no entry is extracted as a claim.
+2. Once claims verify, the citation markers in each quote (`[12]`,
+   `(Lu et al., 2024)`, `\cite{key}`) are matched to the list. A marker that
+   names no entry, or two, links nothing.
+3. Each cited entry is resolved: by `--bib refs.bib`, a BibTeX file you vouch
+   for, without the network; and by `--resolve-refs`, which asks arXiv (by
+   id) and Crossref. A work matches only by a fixed rule: an identifier that
+   also agrees on first author or title, or the year, first author and title
+   (or volume and page). A real DOI on the wrong paper does not resolve.
+4. A resolved reference is citable. One no lookup could check is citable
+   only with `--allow-unchecked-refs`, and is marked "(not checked)" in the
+   list; one looked up and not found, or matching two works, never is. The
+   run log names each cited reference left out and why.
+5. The writer cites by marker; a citation or reference list of its own sends
+   the draft back. On save the markers are numbered in order of use and a
+   `## References` list is written from the resolved records.
+
+The JSON ledger records what each claim cites and how each reference
+resolved; the attribution maps sentences to citations; the manifest lists
+each reference with its resolver and the digest of the record it returned,
+and each resolved work as an ingredient by DOI or arXiv link.
+
+`--resolve-refs` is off by default because it sends data: the text of each
+cited reference entry, and nothing else from the document, goes to
+`api.crossref.org` and `export.arxiv.org`, with a `draft/<version>`
+User-Agent. Set `DRAFT_CROSSREF_MAILTO` to send Crossref a contact address;
+nothing else does. Responses are cached with the extractions, and matched
+afresh every time.
+
+```sh
+draft --resolve-refs paper.pdf
+draft --bib refs.bib paper.pdf
+```
+
+Not done yet: checking that a cited work says what the citing sentence
+claims, and author-year rendering. A work cited only by a preprint title the
+journal changed resolves by volume and page; one Crossref has no record of
+(many books, DataCite DOIs, web pages) stays unresolved.
 
 ---
 

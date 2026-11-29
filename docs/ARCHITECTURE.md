@@ -74,7 +74,7 @@ than their internals.
 | # | Phase             | What happens                                                                       | Cost                           |
 | - | ----------------- | ---------------------------------------------------------------------------------- | ------------------------------ |
 | 0 | Resolve           | Sources to absolute paths                                                          | negligible                     |
-| 1 | Read and section  | `pdftotext`, normalise, split at ≤4,500 chars on paragraph or sentence boundaries  | ~0.25 s                        |
+| 1 | Read and section  | `pdftotext`, normalise, keep the reference list apart, split at ≤4,500 chars       | ~0.25 s                        |
 | 2 | Extract claims    | One model call per section; each result parsed and **verified**; cached by content | **80–95% of wall clock**       |
 | 3 | Write             | One model call with the compact ledger; continue past length limits                | the single most expensive call |
 | 4 | Validate and save | House rules, faithfulness, deterministic repair, retry, day-folder set             | ~10 ms                         |
@@ -117,6 +117,13 @@ pinned by a test.
    All three are staged and flushed before any is renamed into place, and a
    failed save removes the whole set, claim included.
    `TestFailedSaveLeavesNoPartialSet`.
+7. **An article cites only what a verified quote cites and a lookup
+   resolved.** The writer is given each claim's citable markers and may cite
+   nothing else; the reference list is written from the resolved records,
+   never by the model. A reference looked up and not found never becomes
+   citable ([ADR 0013](adr/0013-references-as-verified-records.md)).
+   `TestANotFoundReferenceIsNeverCitable`,
+   `TestAMarkerTheWriterWasNotGivenIsRewritten`.
 
 What the invariants do not cover, on purpose: none of them checks that a
 claim *means* what its quote says. Invariant 1 is about wording, so a real

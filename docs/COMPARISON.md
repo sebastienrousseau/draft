@@ -33,7 +33,7 @@ what it takes to run.
 | Hedged claims kept hedged | Strength recorded per claim; a hedge restated as fact is flagged (`validate/faithfulness.go`) | Not checked |
 | Limitations | Extracted as a claim type and kept in the ledger | The refinement prompt says "Never explicitly state a limitation" (`methods/prompts/content_refinement_agent.py`) |
 | What accepts a revision | A revision must pass the same validation gates | A revision is kept when an LLM reviewer's "Overall" score rises (`methods/agents/content_refinement_agent.py`) |
-| Citations | Not supported yet: the reference list is dropped when a source is read | Found with Google Search, checked to exist on Semantic Scholar, and written from abstracts cut to 1,500 characters. The writer must cite at least 90% of what was found |
+| Citations | A claim may cite only a work its verified quote cites, once Crossref, arXiv or the user's `.bib` resolves it by a fixed rule; draft writes the reference list ([ADR 0013](adr/0013-references-as-verified-records.md)) | Found with Google Search, checked to exist on Semantic Scholar, and written from abstracts cut to 1,500 characters. The writer must cite at least 90% of what was found |
 | Sentence-to-source map | Yes, per sentence ([ADR 0008](adr/0008-sentence-attribution-c2pa.md)) | No |
 | Signed provenance and an AI-use marking | C2PA manifest, optional signature, human-review record ([ADR 0010](adr/0010-signed-c2pa-credential.md)) | No |
 
@@ -51,8 +51,9 @@ what it takes to run.
 
 Said plainly, because a comparison that lists only wins is an advert:
 
-- **Citations and related work.** No bibliography, no reference
-  resolution, no literature search.
+- **Related work.** No literature search: an article cites only what its
+  source cites, and whether a cited work supports the citing sentence is not
+  checked yet.
 - **LaTeX or PDF output.** Markdown only.
 - **Figures.** None generated or carried over.
 - **A published faithfulness score.** The corpus is internal; PaperOrchestra
