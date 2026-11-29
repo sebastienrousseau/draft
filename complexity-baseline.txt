@@ -25,7 +25,6 @@ frontmatter/frontmatter.go ExtractMetadata cognitive=29 cyclomatic=19 halstead=3
 frontmatter/generate.go GenerateWithOptions lines=159
 internal/atomicfile/atomicfile.go WriteSet cognitive=16 halstead=32
 internal/pdf/pdf.go ExtractWith cognitive=20 cyclomatic=17 lines=69
-internal/pdf/pdf.go SplitSections cognitive=16 halstead=35.6
 internal/pdf/tex.go stripTeXComments cognitive=17 halstead=30.6
 internal/tui/tui.go (file) filelines=529
 internal/tui/tui.go Model.Update cyclomatic=21 halstead=30.8

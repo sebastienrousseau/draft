@@ -56,7 +56,10 @@ func TestSplitSectionsEmpty(t *testing.T) {
 	if len(SplitSections("f.txt", "   \n\n  ")) != 0 {
 		t.Error("blank input should yield no sections")
 	}
-	if len(SplitSections("f.txt", "References\n[1] foo")) != 0 {
+	// A document that is only a reference list is known by its entries;
+	// a bare "References" heading in the front matter is not end matter.
+	refsOnly := "References\n[1] A. Smith. Routing. 2021.\n[2] B. Jones. Scaling. 2022.\n[3] C. Lee. Sparsity. 2023."
+	if len(SplitSections("f.txt", refsOnly)) != 0 {
 		t.Error("reference-only input should yield no sections")
 	}
 }
