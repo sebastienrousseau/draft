@@ -105,10 +105,13 @@ var referenceHeadings = map[string]bool{
 // yearlessRun non-blank lines in a row look like no entry, which is prose
 // again, or at an appendix title the proseAhead lines after it confirm.
 const (
-	minYearLines = 3
-	leadLines    = 15
-	yearlessRun  = 12
-	proseAhead   = 2
+	// maxHeadingLen is the longest line taken for a reference heading:
+	// "## 12. Literature Cited" with room to spare.
+	maxHeadingLen = 40
+	minYearLines  = 3
+	leadLines     = 15
+	yearlessRun   = 12
+	proseAhead    = 2
 )
 
 // cutReferenceList finds the reference list of plain or Markdown text, from
@@ -206,6 +209,11 @@ func leadYearLines(s string) int {
 }
 
 func isReferenceHeading(line string) bool {
+	// A heading is short. Every line of a document passes here, so a line
+	// of prose is turned away before it costs a regexp and a copy.
+	if n := len(strings.TrimSpace(line)); n < len("references") || n > maxHeadingLen {
+		return false
+	}
 	words := headingPrefix.ReplaceAllString(line, "")
 	words = strings.ToLower(strings.Join(strings.Fields(words), ""))
 	return referenceHeadings[strings.TrimRight(words, ":")]
