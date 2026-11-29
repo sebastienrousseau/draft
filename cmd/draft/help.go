@@ -61,7 +61,7 @@ var flagHelp = [][2]string{
 	{"--experimental", "let auto mode use experimental providers"},
 	{"--strict-numbers", "fail on a number found in no verified claim"},
 	{"--second-gate", "semantic second pass: drop claims a local model finds unsupported"},
-	{"--resolve-refs", "check cited references against Crossref and arXiv, so the article can cite them"},
+	{"--resolve-refs", "check cited references with arXiv, Crossref and OpenAlex, so the article can cite them"},
 	{"--allow-unchecked-refs", "let the article cite references that could not be checked"},
 	{"--bib <file>", "BibTeX file you vouch for; resolves its references offline"},
 	{"--zotero <dir>", "Zotero data folder; its library resolves references offline"},

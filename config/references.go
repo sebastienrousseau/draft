@@ -10,9 +10,10 @@ import (
 
 // ReferenceConfig is how a run treats the references its sources cite.
 type ReferenceConfig struct {
-	// Resolve asks Crossref and arXiv whether each reference a verified
-	// claim cites names a real work. It sends those entries, and nothing
-	// else, over the network, so it is off unless asked for.
+	// Resolve asks arXiv, Crossref and OpenAlex (and Semantic Scholar, with
+	// a key) whether each reference a verified claim cites names a real
+	// work. It sends those entries, and nothing else, over the network, so
+	// it is off unless asked for.
 	Resolve bool
 	// AllowUnchecked lets the writer cite a reference that could not be
 	// checked (no lookup ran, or a source could not be asked). One that was
