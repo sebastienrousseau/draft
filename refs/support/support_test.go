@@ -59,35 +59,55 @@ func TestPassagesReturnsAShortTextWhole(t *testing.T) {
 	}
 }
 
+// para is a paragraph long enough that two never share a window.
+func para(s string) string { return s + strings.Repeat(" filler", 70) }
+
 func TestPassagesKeepsTheBestInTextOrder(t *testing.T) {
 	text := strings.Join([]string{
-		"Introduction. Judges are used widely in evaluation of chat assistants today.",
-		"Related work covers routing, caching and the history of benchmarks in detail.",
-		"Results. GPT-4 agreement with human experts reaches 85% on MT-Bench overall.",
-		"Limitations. Position bias affects the judge when answers are swapped around.",
-		"MT-Bench agreement with experts is also reported for Claude in the appendix.",
+		para("Introduction. Judges are used widely in evaluation of chat assistants today."),
+		para("Related work covers routing, caching and the history of benchmarks in detail."),
+		para("Results. GPT-4 agreement with human experts reaches 85% on MT-Bench overall."),
+		para("Limitations. Position bias affects the judge when answers are swapped around."),
+		para("MT-Bench agreement with experts is also reported for Claude in the appendix."),
 	}, "\n\n")
-	got := Passages(text, "GPT-4 agreement with human experts on MT-Bench", 160)
+	got := Passages(text, "GPT-4 agreement with human experts on MT-Bench", 1200)
 	if len(got) != 2 || !strings.HasPrefix(got[0], "Results.") || !strings.HasPrefix(got[1], "MT-Bench agreement") {
 		t.Errorf("Passages = %q", got)
 	}
 }
 
 func TestPassagesSkipsOneTooLongAndKeepsALaterFit(t *testing.T) {
-	long := "experts agreement " + strings.Repeat("experts ", 30)
-	text := long + "\n\nexperts agree here.\n\nnothing relevant at all in this one."
-	got := Passages(text, "experts agree", 40)
-	if len(got) != 1 || got[0] != "experts agree here." {
+	long := para("experts agreement experts experts experts")
+	text := long + "\n\n" + para("experts agree here.") + "\n\n" + para("nothing relevant at all in this one.")
+	got := Passages(text, "experts agree", len(long)-1)
+	if len(got) != 1 || !strings.HasPrefix(got[0], "experts agree here.") {
 		t.Errorf("Passages = %q", got)
 	}
 }
 
-func TestPassagesFitsExactlyAtTheLimit(t *testing.T) {
-	a, b := "alpha beta gamma", "delta alpha epsilon"
-	text := a + "\n\n" + b + "\n\nzeta eta theta iota"
+func TestPassagesFitsExactlyAtTheLimitAndKeepsOnlyMatches(t *testing.T) {
+	a, b := para("alpha beta gamma"), para("delta alpha epsilon")
+	text := a + "\n\n" + b + "\n\n" + para("zeta eta theta iota")
 	got := Passages(text, "alpha", len(a)+len(b))
 	if len(got) != 2 {
 		t.Errorf("two passages that fit exactly gave %q", got)
+	}
+	if got := Passages(text, "alpha", 10*len(text)/9); len(got) != 1 || got[0] != strings.TrimSpace(text) {
+		t.Errorf("a text that fits is not one passage: %d", len(got))
+	}
+	if got := Passages(text, "omega", len(a)+len(b)); len(got) != 0 {
+		t.Errorf("passages sharing no word were kept: %q", got)
+	}
+}
+
+func TestSplitJoinsShortParagraphsIntoWindows(t *testing.T) {
+	text := "1\n\nM\n\nThe method reads a bib file.\n\n" + para("A longer paragraph follows") + "\n\n" + para("and another one")
+	ps := split(text)
+	if len(ps) != 2 || ps[0] != "1\n\nM\n\nThe method reads a bib file.\n\n"+para("A longer paragraph follows") {
+		t.Errorf("windows %q", ps)
+	}
+	if strings.Join(ps, "\n\n") != text {
+		t.Error("windows are not stretches of the text")
 	}
 }
 

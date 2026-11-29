@@ -41,15 +41,17 @@ func Passages(text, claim string, maxChars int) []string {
 		order[i] = i
 	}
 	sort.SliceStable(order, func(a, b int) bool { return scores[order[a]] > scores[order[b]] })
-	return pick(ps, order, maxChars)
+	return pick(ps, order, scores, maxChars)
 }
 
 // pick keeps the passages order ranks first while they fit, in text order.
-func pick(ps []string, order []int, maxChars int) []string {
+// A passage that shares no word with the claim is never kept: a page
+// number or a running head would only crowd out the text that matters.
+func pick(ps []string, order []int, scores []float64, maxChars int) []string {
 	keep := make([]bool, len(ps))
 	used := 0
 	for _, i := range order {
-		if used+len(ps[i]) > maxChars {
+		if scores[i] <= 0 || used+len(ps[i]) > maxChars {
 			continue
 		}
 		keep[i] = true
@@ -64,22 +66,39 @@ func pick(ps []string, order []int, maxChars int) []string {
 	return out
 }
 
-// split cuts text into paragraphs, and a long paragraph into windows that
-// end at a sentence where one is near.
+// split cuts text into windows of about windowChars: short paragraphs
+// side by side are joined, as a PDF reader breaks a page into many, and a
+// long one is cut where a sentence ends near the limit. A window is always
+// a stretch of the text, paragraph breaks kept.
 func split(text string) []string {
 	var out []string
+	cur := ""
 	for _, para := range strings.Split(text, "\n\n") {
-		para = strings.TrimSpace(para)
-		for len(para) > windowChars {
-			cut := windowCut(para)
-			out = append(out, strings.TrimSpace(para[:cut]))
-			para = strings.TrimSpace(para[cut:])
-		}
-		if para != "" {
-			out = append(out, para)
+		if para = strings.TrimSpace(para); para != "" {
+			cur, out = addParagraph(cur, para, out)
 		}
 	}
+	if cur != "" {
+		out = append(out, cur)
+	}
 	return out
+}
+
+// addParagraph adds para to the window being built, cur, and returns the
+// window still open and the windows done.
+func addParagraph(cur, para string, out []string) (string, []string) {
+	if cur != "" && len(cur)+2+len(para) > windowChars {
+		out, cur = append(out, cur), ""
+	}
+	if cur != "" {
+		para = cur + "\n\n" + para
+	}
+	for len(para) > windowChars {
+		cut := windowCut(para)
+		out = append(out, strings.TrimSpace(para[:cut]))
+		para = strings.TrimSpace(para[cut:])
+	}
+	return para, out
 }
 
 // windowCut is where a long paragraph's first window ends: after the last
