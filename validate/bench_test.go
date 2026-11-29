@@ -5,6 +5,7 @@ package validate
 
 import (
 	"fmt"
+	"github.com/sebastienrousseau/draft/claims"
 	"strings"
 	"testing"
 )
@@ -22,6 +23,23 @@ func BenchmarkFaithfulness(b *testing.B) {
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {
 		_, _ = Faithfulness(md, nil)
+	}
+}
+
+// BenchmarkFaithfulnessWithClaims runs the checks that read sentence
+// attribution (baselines, separate populations) on claims that give them
+// work, so a change that attributes the article once per check again, as
+// v0.0.53 did, shows up as a slowdown.
+func BenchmarkFaithfulnessWithClaims(b *testing.B) {
+	records := []claims.Record{
+		{Claim: "Router-S uses 5x fewer FLOPs than the dense baseline.", SourceQuote: "Router-S uses 5x fewer FLOPs than the dense baseline", Type: "result", Strength: "demonstrated", Section: "paper section 2"},
+		{Claim: "60% of banks use the platform.", SourceQuote: "60% of banks use the platform", Type: "metric", Strength: "demonstrated", Section: "paper section 3"},
+		{Claim: "32% of corporates use it.", SourceQuote: "32% of corporates use it", Type: "metric", Strength: "demonstrated", Section: "paper section 4"},
+	}
+	md := strings.Repeat("Router-S uses 5x fewer FLOPs. 60% of banks and 32% of corporates use it. ", 60) + "."
+	b.ReportAllocs()
+	for i := 0; i < b.N; i++ {
+		_, _ = Faithfulness(md, records)
 	}
 }
 
