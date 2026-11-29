@@ -28,7 +28,17 @@ type Style struct {
 	// English is the language-variant instruction handed to the writer, e.g.
 	// "British English" or "American English". Empty means no instruction.
 	English string `json:"english"`
+	// CitationStyle is how draft renders the citations it adds:
+	// CitationNumbered ("[1]", the default) or CitationAuthorYear
+	// ("(Lu et al., 2024)").
+	CitationStyle string `json:"citation_style"`
 }
+
+// The citation styles a style file may name.
+const (
+	CitationNumbered   = "numbered"
+	CitationAuthorYear = "author-year"
+)
 
 // DefaultStyle is draft's own house style: the values the prompt and validator
 // used before the style file existed. A loaded style starts from this.
@@ -39,6 +49,7 @@ func DefaultStyle() Style {
 		BannedWords:   append([]string(nil), BannedWords...),
 		BannedPhrases: append([]string(nil), BannedPhrases...),
 		English:       "British English",
+		CitationStyle: CitationNumbered,
 	}
 }
 
@@ -73,6 +84,7 @@ type styleFile struct {
 	MinWords          *int     `json:"min_words"`
 	MaxWords          *int     `json:"max_words"`
 	English           *string  `json:"english"`
+	CitationStyle     *string  `json:"citation_style"`
 	BannedWords       []string `json:"banned_words"`
 	BannedPhrases     []string `json:"banned_phrases"`
 	AlsoBannedWords   []string `json:"also_banned_words"`
@@ -106,6 +118,9 @@ func LoadStyle(path string) (Style, error) {
 	if f.English != nil {
 		s.English = strings.TrimSpace(*f.English)
 	}
+	if f.CitationStyle != nil {
+		s.CitationStyle = strings.TrimSpace(*f.CitationStyle)
+	}
 	if f.BannedWords != nil {
 		s.BannedWords = f.BannedWords
 	}
@@ -130,6 +145,9 @@ func (s Style) validate() error {
 	}
 	if s.MaxWords < s.MinWords {
 		return fmt.Errorf("max_words (%d) must be at least min_words (%d)", s.MaxWords, s.MinWords)
+	}
+	if s.CitationStyle != CitationNumbered && s.CitationStyle != CitationAuthorYear {
+		return fmt.Errorf("citation_style must be %q or %q, got %q", CitationNumbered, CitationAuthorYear, s.CitationStyle)
 	}
 	return nil
 }

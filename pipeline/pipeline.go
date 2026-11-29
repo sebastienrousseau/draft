@@ -13,6 +13,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"slices"
 	"sync"
@@ -82,6 +83,9 @@ type Runner struct {
 	// refLookups, when set, replaces the lookups the configuration would
 	// build, so a test resolves references without the network.
 	refLookups []resolve.Lookup
+	// refClient, when set, is the HTTP client reference sources and full
+	// texts are fetched with, so a test can answer for them.
+	refClient *http.Client
 	runState
 }
 

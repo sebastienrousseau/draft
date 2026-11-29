@@ -6,6 +6,57 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+## [0.0.55] - 2026-11-29
+
+### Added
+
+- `--check-citations` (or `DRAFT_CHECK_CITATIONS=1`) checks that each work
+  the article cites says what it is cited for. The model proposes a quote
+  from the work for the claim citing it, and the citation stands only when
+  the quote is in the work and carries the claim's numbers. The work is
+  read at the best tier there is (its full text from your `.bib` or Zotero
+  library, or with `--resolve-refs` from arXiv or an open-access link; else
+  its abstract), and the tier is recorded. A citation whose full text
+  yields no such quote is named in the log for you to check; none is
+  removed, because on the first live run one of two such verdicts was
+  wrong. The attribution records each citation's verdict, tier, quote and
+  the digest of the text read.
+  ([ADR 0014](docs/adr/0014-citations-held-to-a-quote-from-the-cited-work.md))
+- `--resolve-refs` also asks OpenAlex, and Semantic Scholar when
+  `SEMANTIC_SCHOLAR_API_KEY` is set; the key goes in a request header and
+  never into a URL, the cache or a log line.
+- `--zotero <dir>` (or `DRAFT_ZOTERO`) resolves references against a local
+  Zotero library without the network, and its stored PDFs are full texts
+  for the support check. It reads a copy of the database with the
+  `sqlite3` tool.
+- `"citation_style": "author-year"` in a style file renders citations as
+  `(Lu and Lange, 2024)`, works that would read alike told apart by a
+  letter, with the reference list in alphabetical order. `numbered` stays
+  the default.
+- When references are resolved, the cited entries whose title, first
+  author or year the rules cannot read are put to the model, and a field is
+  kept only where it is a stretch of the entry.
+- A `.bib` entry's `abstract` and `file` fields are read, the file as the
+  work's full text.
+
+### Changed
+
+- The writer is shown each claim without the citations its source wrote
+  into it ("(Weng et al., 2024)"); it cites with the markers it is given.
+  A live run had copied them three times and run out of retries. Quotes
+  are shown verbatim, as before.
+
+### Fixed
+
+- Reference titles. v0.0.54's 93% was the share of entries where a title
+  was found; by hand, 65 of 80 sampled were right. Titles are now read
+  after initials-first lists ("D. Bartoli, T. Héger, On the metric ...,"),
+  surname-first lists ("Holzner, N. & Feuerriegel, S. Generative AI ...")
+  and an organisation before a colon, and no longer carry a volume, pages,
+  an edition or a year past their end. 77 of the same 80 are now right,
+  and 76 of 77 on a second sample drawn afterwards; a title is found for
+  97.8% of the corpus's 2,880 entries.
+
 ## [0.0.54] - 2026-11-29
 
 ### Added

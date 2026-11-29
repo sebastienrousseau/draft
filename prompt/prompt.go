@@ -357,3 +357,69 @@ Answer with exactly one word, either SUPPORTED or UNSUPPORTED. Output nothing el
 ## QUOTE
 %s`, Untrusted("UNTRUSTED CLAIM", claim), Untrusted("UNTRUSTED SOURCE QUOTE", quote))
 }
+
+// Support builds the citation-support prompt: a paper cites a work for a
+// claim, and the model is shown passages of that work and asked whether
+// they state it, quoting the span that does. The quote is then held to the
+// verbatim gate against the passages (refs/support), so the verdict counts
+// only when the model can point at the words.
+func Support(claim, passages string) string {
+	return supportWith(Untrusted("UNTRUSTED CLAIM", claim), Untrusted("UNTRUSTED CITED WORK", passages))
+}
+
+// SupportVersion identifies the support instructions, so a cached verdict
+// is not served for different ones.
+func SupportVersion() string {
+	sum := sha256.Sum256([]byte(supportWith("", "")))
+	return hex.EncodeToString(sum[:8])
+}
+
+func supportWith(claim, passages string) string {
+	return `You are checking a citation. A paper cites the WORK below as the source of the CLAIM. Decide whether the WORK, in the passages shown, states what the CLAIM attributes to it.
+
+The CLAIM is the citing paper's sentence, and part of it may be the citing paper's own view: a judgement of the WORK, a comparison with other work, or what the citing paper says about it ("which the source says is rare", "unlike ours"). That part is not for the WORK to state; judge only what the CLAIM says the WORK does, finds or proposes.
+
+That is SUPPORTED only if a passage states it or directly entails it: the same subject, the same direction, every number it gives, and no cause, significance or certainty the passage does not carry itself. If the passages say something else, say it only of a different setting, or do not mention it, the CLAIM is UNSUPPORTED. Passages separated by […] are not continuous.
+
+Answer in exactly two lines and nothing else:
+VERDICT: SUPPORTED or UNSUPPORTED
+QUOTE: the shortest span of one passage that states the CLAIM, copied character for character; empty when UNSUPPORTED
+
+## CLAIM
+` + claim + `
+
+## WORK
+` + passages
+}
+
+// ReferenceFields builds the prompt that reads the reference entries the
+// fixed rules could not: for each, its first author's surname, its title
+// and its year, copied from the entry. Each field is then kept only if it
+// is a stretch of the entry (refs.Complete), so the model can fill a gap
+// but never put words in an entry.
+func ReferenceFields(entries string) string {
+	return referenceFieldsWith(Untrusted("UNTRUSTED REFERENCE ENTRIES", entries))
+}
+
+// ReferenceFieldsVersion identifies the reference-field instructions, for
+// the cache key.
+func ReferenceFieldsVersion() string {
+	sum := sha256.Sum256([]byte(referenceFieldsWith("")))
+	return hex.EncodeToString(sum[:8])
+}
+
+func referenceFieldsWith(entries string) string {
+	return `Each line below is one entry from a paper's reference list, after its ID. For every entry, copy out the first author's surname (or the organisation, when an organisation is the author), the title of the work, and the year of publication.
+
+Copy each field character for character from the entry. Do not correct, translate, expand or complete anything; when the entry does not give a field, leave it empty.
+
+Answer with one block per entry and nothing else:
+ID: the entry's ID
+AUTHOR: ...
+TITLE: ...
+YEAR: ...
+---
+
+## ENTRIES
+` + entries
+}

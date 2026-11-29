@@ -18,6 +18,19 @@ type Citation struct {
 	Marker string `json:"marker"`
 	// Ref is the cited reference's ID (refs.EntryID of its entry).
 	Ref string `json:"ref"`
+	// Support is what the support check found for the reference, when it
+	// ran: the verdict, how much of the work was read, the verified quote,
+	// and the digest of the text it was read from (see refs/support).
+	Support *CitationSupport `json:"support,omitempty"`
+}
+
+// CitationSupport is the support check's finding for one citation.
+type CitationSupport struct {
+	Verdict string `json:"verdict"`
+	Tier    string `json:"tier"`
+	Claim   string `json:"claim,omitempty"`
+	Quote   string `json:"quote,omitempty"`
+	Digest  string `json:"digest,omitempty"`
 }
 
 // CitedReference is a work the article cites, as the manifest records it:
@@ -46,7 +59,31 @@ var renderedMarker = regexp.MustCompile(`\[\d{1,3}\]`)
 // prose, and a citation's number is not a figure the article states, so
 // neither is attributed or checked as one. Offsets still index body.
 func AttributeCited(body string, records []claims.Record) Attribution {
-	return attribute(body, records, true)
+	return attribute(body, records, renderedMarker)
+}
+
+// AttributeCitedAs is AttributeCited for citations draft rendered in
+// author-year style. labels are the citations' texts as rendered inside
+// the parentheses ("Lu et al., 2024a"), and a parenthesis of them, alone or
+// separated by "; ", is a citation, so its year is not read as a figure
+// the article states.
+func AttributeCitedAs(body string, records []claims.Record, labels []string) Attribution {
+	return attribute(body, records, AuthorYearMarkers(labels))
+}
+
+// AuthorYearMarkers matches a citation of labels as draft renders one:
+// "(Lu et al., 2024)" or "(Lu et al., 2024; Smith, 2023)". With no labels
+// it matches nothing.
+func AuthorYearMarkers(labels []string) *regexp.Regexp {
+	if len(labels) == 0 {
+		return regexp.MustCompile(`[^\s\S]`)
+	}
+	quoted := make([]string, len(labels))
+	for i, l := range labels {
+		quoted[i] = regexp.QuoteMeta(l)
+	}
+	one := "(?:" + strings.Join(quoted, "|") + ")"
+	return regexp.MustCompile(`\(` + one + `(?:; ` + one + `)*\)`)
 }
 
 // proseOf is the part of body that is prose to attribute: all of it, or,
@@ -62,12 +99,13 @@ func proseOf(body string, cited bool) string {
 }
 
 // statedText is a sentence with its citation markers blanked when draft
-// rendered them, so "[2]" is not read as the number 2.
-func statedText(s string, cited bool) string {
-	if !cited {
+// rendered them, so "[2]" is not read as the number 2, nor "(Lu, 2024)" as
+// the year.
+func statedText(s string, markers *regexp.Regexp) string {
+	if markers == nil {
 		return s
 	}
-	return renderedMarker.ReplaceAllString(s, " ")
+	return markers.ReplaceAllString(s, " ")
 }
 
 // referenceIngredients names each cited work that resolved as an input to

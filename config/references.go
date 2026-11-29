@@ -10,9 +10,10 @@ import (
 
 // ReferenceConfig is how a run treats the references its sources cite.
 type ReferenceConfig struct {
-	// Resolve asks Crossref and arXiv whether each reference a verified
-	// claim cites names a real work. It sends those entries, and nothing
-	// else, over the network, so it is off unless asked for.
+	// Resolve asks arXiv, Crossref and OpenAlex (and Semantic Scholar, with
+	// a key) whether each reference a verified claim cites names a real
+	// work. It sends those entries, and nothing else, over the network, so
+	// it is off unless asked for.
 	Resolve bool
 	// AllowUnchecked lets the writer cite a reference that could not be
 	// checked (no lookup ran, or a source could not be asked). One that was
@@ -24,6 +25,18 @@ type ReferenceConfig struct {
 	// CrossrefMailto is the contact address Crossref asks polite clients to
 	// send. It is sent only when the user sets DRAFT_CROSSREF_MAILTO.
 	CrossrefMailto string
+	// ZoteroDir is a Zotero data folder (the one holding zotero.sqlite)
+	// whose library resolves references, and whose stored PDFs the support
+	// check reads, without the network.
+	ZoteroDir string
+	// SemanticScholarKey is the user's Semantic Scholar API key. With it,
+	// --resolve-refs asks Semantic Scholar too; it is sent in a header to
+	// that API only, and never logged.
+	SemanticScholarKey string
+	// CheckSupport asks, for each citation the article makes, whether the
+	// cited work's text says what the citing claim says, and removes a
+	// citation its full text does not support.
+	CheckSupport bool
 }
 
 func loadReferences(warn func(string, ...any), flags Flags, home string) ReferenceConfig {
@@ -31,7 +44,11 @@ func loadReferences(warn func(string, ...any), flags Flags, home string) Referen
 		Resolve:        flags.ResolveRefs || envBool("DRAFT_RESOLVE_REFS"),
 		AllowUnchecked: flags.AllowUncheckedRefs,
 		CrossrefMailto: strings.TrimSpace(os.Getenv("DRAFT_CROSSREF_MAILTO")),
+		CheckSupport:   flags.CheckCitations || envBool("DRAFT_CHECK_CITATIONS"),
+
+		SemanticScholarKey: strings.TrimSpace(os.Getenv("SEMANTIC_SCHOLAR_API_KEY")),
 	}
+	rc.ZoteroDir = existingDir(warn, "--zotero", firstSet(flags.Zotero, os.Getenv("DRAFT_ZOTERO")), home)
 	if p := strings.TrimSpace(flags.Bib); p != "" {
 		rc.BibPath = expandHome(p, home)
 		if _, err := os.Stat(rc.BibPath); err != nil {
@@ -39,5 +56,30 @@ func loadReferences(warn func(string, ...any), flags Flags, home string) Referen
 			rc.BibPath = ""
 		}
 	}
+	if rc.CheckSupport && !rc.Resolve && rc.BibPath == "" && rc.ZoteroDir == "" {
+		warn("--check-citations reads cited works through --resolve-refs, --bib or --zotero; with none, every citation stays unchecked")
+	}
 	return rc
+}
+
+// existingDir is p, expanded, when it names a folder; else "" and a warning.
+func existingDir(warn func(string, ...any), flag, p, home string) string {
+	if p = strings.TrimSpace(p); p == "" {
+		return ""
+	}
+	dir := expandHome(p, home)
+	if info, err := os.Stat(dir); err != nil || !info.IsDir() {
+		warn("%s %s: not a folder; references are resolved without it", flag, p)
+		return ""
+	}
+	return dir
+}
+
+func firstSet(values ...string) string {
+	for _, v := range values {
+		if strings.TrimSpace(v) != "" {
+			return v
+		}
+	}
+	return ""
 }

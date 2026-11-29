@@ -140,3 +140,16 @@ func TestFromBibTeXForms(t *testing.T) {
 		t.Errorf("firstNonEmpty = %q", got)
 	}
 }
+
+func TestStripMarkersLeavesTheSentence(t *testing.T) {
+	cases := map[string]string{
+		"CycleResearcher (Weng et al., 2024) requires a reference list.": "CycleResearcher requires a reference list.",
+		"Routing helps [3, 7] , and scales [12] ; it works [4]: well.":   "Routing helps, and scales; it works: well.",
+		"No markers at 85% here.": "No markers at 85% here.",
+	}
+	for in, want := range cases {
+		if got := StripMarkers(in); got != want {
+			t.Errorf("StripMarkers(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

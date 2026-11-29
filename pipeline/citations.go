@@ -19,6 +19,7 @@ import (
 	"github.com/sebastienrousseau/draft/refs"
 	"github.com/sebastienrousseau/draft/refs/bibtex"
 	"github.com/sebastienrousseau/draft/refs/resolve"
+	"github.com/sebastienrousseau/draft/refs/support"
 )
 
 // The writer may credit a claim only to a reference the claim's own quote
@@ -35,8 +36,16 @@ type citeState struct {
 	// cited, and byID the same by ID.
 	cited []*citedRef
 	byID  map[string]*citedRef
-	// given are the citable references the writer was shown.
-	given map[string]bool
+	// given are the citable references the writer was shown, and citing
+	// the claims shown with each, which the support check reads.
+	given  map[string]bool
+	citing map[string][]string
+	// lookups are the sources references are resolved against, built
+	// once a run, and fetchers their HTTP clients by source, shared so a
+	// full-text request keeps to the same source's rate.
+	lookups  []resolve.Lookup
+	built    bool
+	fetchers map[string]*resolve.Fetcher
 }
 
 // sourceList is the reference list of one source, as read.
@@ -50,6 +59,11 @@ type citedRef struct {
 	ref     refs.Reference
 	res     resolve.Resolution
 	citable bool
+	// support is what the support check found, when it ran.
+	support support.Result
+	// label is the citation's text in author-year style ("Lu et al.,
+	// 2024a"), set when the article is rendered in it.
+	label string
 }
 
 // keepList keeps a source's reference list for linking once claims verify.
@@ -171,12 +185,15 @@ func loadBib(path string) ([]bibtex.Entry, []byte, error) {
 // a resolved one always; one nobody could check only when the user allows.
 // A reference looked up and not found, or matching two works, never is.
 func (r *Runner) resolveCited(ctx context.Context) {
-	res := r.resolver()
+	res := r.resolver(ctx)
 	if res != nil && len(r.citations.cited) > 0 {
 		r.log(fmt.Sprintf("checking %d cited reference(s)", len(r.citations.cited)))
 	}
 	ctx, cancel := context.WithTimeout(ctx, resolveBudget)
 	defer cancel()
+	if res != nil {
+		r.completeCited(ctx)
+	}
 	for _, cr := range r.citations.cited {
 		cr.res = res.Resolve(ctx, cr.ref)
 		unknown := cr.res.Status == resolve.Unchecked || cr.res.Status == resolve.Unavailable
@@ -184,13 +201,32 @@ func (r *Runner) resolveCited(ctx context.Context) {
 	}
 }
 
-// resolver is the lookups the configuration asks for, or nil for none: the
-// user's .bib first, then arXiv by id and Crossref, at each one's published
-// rate. Nothing is sent anywhere without --resolve-refs.
-func (r *Runner) resolver() *resolve.Resolver {
-	if r.refLookups != nil {
-		return &resolve.Resolver{Lookups: r.refLookups}
+// resolver is the lookups the configuration asks for, or nil for none.
+func (r *Runner) resolver(ctx context.Context) *resolve.Resolver {
+	lookups := r.activeLookups(ctx)
+	if len(lookups) == 0 {
+		return nil
 	}
+	return &resolve.Resolver{Lookups: lookups}
+}
+
+// activeLookups are the lookups a run resolves against, built on first
+// use: the user's .bib and Zotero library first, which send nothing, then,
+// with --resolve-refs, arXiv by id, Crossref, OpenAlex and, given a key,
+// Semantic Scholar, each at its published rate.
+func (r *Runner) activeLookups(ctx context.Context) []resolve.Lookup {
+	if r.refLookups != nil {
+		return r.refLookups
+	}
+	c := &r.citations
+	if !c.built {
+		c.built = true
+		c.lookups = append(r.localLookups(ctx), r.onlineLookups()...)
+	}
+	return c.lookups
+}
+
+func (r *Runner) localLookups(ctx context.Context) []resolve.Lookup {
 	var lookups []resolve.Lookup
 	if p := r.cfg.References.BibPath; p != "" {
 		entries, data, err := loadBib(p)
@@ -199,16 +235,46 @@ func (r *Runner) resolver() *resolve.Resolver {
 		}
 		lookups = append(lookups, &resolve.BibFile{Records: refs.FromBibTeX(entries, filepath.Base(p)), Body: data})
 	}
-	if r.cfg.References.Resolve {
-		agent := "draft/" + r.cfg.Version
-		lookups = append(lookups,
-			&resolve.ArXiv{Fetcher: &resolve.Fetcher{UserAgent: agent, Interval: 3 * time.Second, Cache: r.cache}},
-			&resolve.Crossref{Fetcher: &resolve.Fetcher{UserAgent: agent, Interval: time.Second, Cache: r.cache}, Mailto: r.cfg.References.CrossrefMailto})
+	if d := r.cfg.References.ZoteroDir; d != "" {
+		lib, err := resolve.Zotero(ctx, d)
+		if err != nil {
+			r.warn(fmt.Sprintf("--zotero: %v", err))
+		} else {
+			lookups = append(lookups, lib)
+		}
 	}
-	if len(lookups) == 0 {
+	return lookups
+}
+
+func (r *Runner) onlineLookups() []resolve.Lookup {
+	rc := r.cfg.References
+	if !rc.Resolve {
 		return nil
 	}
-	return &resolve.Resolver{Lookups: lookups}
+	lookups := []resolve.Lookup{
+		&resolve.ArXiv{Fetcher: r.fetcher("arxiv", 3*time.Second, nil)},
+		&resolve.Crossref{Fetcher: r.fetcher("crossref", time.Second, nil), Mailto: rc.CrossrefMailto},
+		&resolve.OpenAlex{Fetcher: r.fetcher("openalex", 200*time.Millisecond, nil)},
+	}
+	if rc.SemanticScholarKey != "" {
+		lookups = append(lookups, &resolve.SemanticScholar{
+			Fetcher: r.fetcher("semanticscholar", 1100*time.Millisecond, map[string]string{"x-api-key": rc.SemanticScholarKey})})
+	}
+	return lookups
+}
+
+// fetcher is the run's HTTP client for one source, made on first use.
+func (r *Runner) fetcher(name string, interval time.Duration, header map[string]string) *resolve.Fetcher {
+	c := &r.citations
+	if f := c.fetchers[name]; f != nil {
+		return f
+	}
+	if c.fetchers == nil {
+		c.fetchers = map[string]*resolve.Fetcher{}
+	}
+	f := &resolve.Fetcher{Client: r.refClient, UserAgent: "draft/" + r.cfg.Version, Interval: interval, Cache: r.cache, Header: header}
+	c.fetchers[name] = f
+	return f
 }
 
 // reportReferences says what the run found, and names every cited
@@ -263,17 +329,22 @@ func (r *Runner) writerText(records []claims.Record) string {
 func (r *Runner) referencesBlock(shown []claims.Record) string {
 	var b strings.Builder
 	given := map[string]bool{}
+	citing := map[string][]string{}
 	for _, rec := range shown {
 		for _, id := range strings.Fields(rec.Cites) {
 			cr := r.citations.byID[id]
-			if given[id] || cr == nil {
+			if cr == nil {
+				continue
+			}
+			citing[id] = append(citing[id], rec.Claim)
+			if given[id] {
 				continue
 			}
 			given[id] = true
 			fmt.Fprintf(&b, "[%s] %s\n", id, cr.describe())
 		}
 	}
-	r.citations.given = given
+	r.citations.given, r.citations.citing = given, citing
 	if len(given) == 0 {
 		return ""
 	}
@@ -337,108 +408,6 @@ func (r *Runner) checkCitations(md string) []string {
 		add("the article carries its own reference list: leave it out; one is added from the verified references")
 	}
 	return errs
-}
-
-// referencesTitle heads the list renderCitations adds.
-const referencesTitle = provenance.ReferencesHeading
-
-// renderCitations numbers the article's markers in the order they first
-// appear and adds the list they point at, written from the resolved
-// records, never by the model. It returns the references in list order.
-func (r *Runner) renderCitations(md string) (string, []*citedRef) {
-	var used []*citedRef
-	number := map[string]int{}
-	body := citeMarker.ReplaceAllStringFunc(md, func(m string) string {
-		id := m[1 : len(m)-1]
-		cr := r.citations.byID[id]
-		if cr == nil || !r.citations.given[id] {
-			return m // refused by checkCitations before the article is saved
-		}
-		if number[id] == 0 {
-			used = append(used, cr)
-			number[id] = len(used)
-		}
-		return fmt.Sprintf("[%d]", number[id])
-	})
-	if len(used) == 0 {
-		return md, nil
-	}
-	var b strings.Builder
-	b.WriteString(strings.TrimRight(body, "\n") + "\n\n" + referencesTitle + "\n\n")
-	for i, cr := range used {
-		fmt.Fprintf(&b, "%d. %s\n", i+1, cr.entry())
-	}
-	return strings.TrimRight(b.String(), "\n"), used
-}
-
-// entry is a reference as the list renders it: authors, year, title and
-// venue from the resolved record with a link to it, or the source's own
-// entry, marked unchecked, when the user allowed citing one.
-func (cr *citedRef) entry() string {
-	w := cr.res.Work
-	if w == nil {
-		return clipText(cr.ref.Raw, 400) + " (not checked)"
-	}
-	parts := []string{fmt.Sprintf("%s (%d). %s.", authorList(w.Authors), w.Year, plainTitle(w.Title))}
-	if v := plainTitle(w.Venue); v != "" {
-		parts = append(parts, "*"+v+"*.")
-	}
-	if link := workLink(w); link != "" {
-		parts = append(parts, "<"+link+">")
-	}
-	return strings.Join(parts, " ")
-}
-
-// authorList is up to three family names, then "et al.".
-func authorList(authors []string) string {
-	switch {
-	case len(authors) == 0:
-		return "Anonymous"
-	case len(authors) > 3:
-		return strings.Join(authors[:3], ", ") + " et al."
-	}
-	return strings.Join(authors, ", ")
-}
-
-// plainTitle drops the markup records carry in titles ("<i>", "<scp>") and
-// folds whitespace, so a title cannot put HTML into the article.
-func plainTitle(s string) string {
-	return strings.Join(strings.Fields(htmlTag.ReplaceAllString(s, "")), " ")
-}
-
-func workLink(w *resolve.Work) string {
-	switch {
-	case w.DOI != "":
-		return "https://doi.org/" + w.DOI
-	case w.ArXiv != "":
-		return "https://arxiv.org/abs/" + w.ArXiv
-	}
-	return w.URL
-}
-
-// attribute maps the saved article's sentences to claims and, when it
-// cites references, its citations to the references they name.
-func attribute(saved string, records []claims.Record, cited []*citedRef) provenance.Attribution {
-	if len(cited) == 0 {
-		return provenance.Attribute(saved, records)
-	}
-	att := provenance.AttributeCited(saved, records)
-	for _, s := range att.Sentences {
-		for _, m := range renderedMarker.FindAllStringSubmatch(s.Text, -1) {
-			if n := atoiSmall(m[1]); n >= 1 && n <= len(cited) {
-				att.Citations = append(att.Citations, provenance.Citation{Sentence: s.Index, Marker: m[0], Ref: cited[n-1].ref.ID})
-			}
-		}
-	}
-	return att
-}
-
-func atoiSmall(s string) int {
-	n := 0
-	for _, c := range s {
-		n = n*10 + int(c-'0')
-	}
-	return n
 }
 
 // manifestReferences are the cited references as the manifest records them.

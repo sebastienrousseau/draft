@@ -63,3 +63,14 @@ func TestJSONLedgerCarriesCitesAndReferences(t *testing.T) {
 		t.Errorf("resumed %+v, %v", got, err)
 	}
 }
+
+func TestThePromptLedgerShowsClaimsWithoutTheirSourcesCitations(t *testing.T) {
+	rec := Record{Claim: "CycleResearcher (Weng et al., 2024) requires a reference list.", SourceQuote: "CycleResearcher (Weng et al., 2024) requires a reference list", Type: "result", Strength: "demonstrated"}
+	prompt := RenderPromptLedger([]Record{rec}, 10, 10000)
+	if !strings.Contains(prompt, "CLAIM: CycleResearcher requires a reference list.\n") || !strings.Contains(prompt, `SOURCE_QUOTE: "CycleResearcher (Weng et al., 2024) requires`) {
+		t.Errorf("prompt ledger:\n%s", prompt)
+	}
+	if saved := RenderLedger([]Record{rec}, 0); !strings.Contains(saved, "CLAIM: CycleResearcher (Weng et al., 2024) requires") {
+		t.Errorf("the saved ledger lost the claim's text:\n%s", saved)
+	}
+}

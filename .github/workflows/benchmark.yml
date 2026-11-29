@@ -2,13 +2,12 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 name: benchmark
 
+# Every pull request runs it, without a paths filter: the regression job is
+# a required check on main, and a required check that a docs-only pull
+# request never starts would leave it waiting for ever. v0.0.53 shipped a
+# seven-fold slowdown this job caught, because it was not required.
 on:
   pull_request:
-    paths:
-      - "**.go"
-      - go.mod
-      - go.sum
-      - .github/workflows/benchmark.yml
   workflow_dispatch:
 
 permissions:

@@ -396,9 +396,11 @@ draft [flags] <source> [more-sources...]
 | `--experimental`         | Let auto mode use experimental providers                    |
 | `--strict-numbers`       | Fail a draft carrying a number found in no verified claim   |
 | `--second-gate`          | Drop verified claims a local model finds unsupported        |
-| `--resolve-refs`         | Check cited references against Crossref and arXiv           |
+| `--resolve-refs`         | Check cited references with arXiv, Crossref and OpenAlex    |
 | `--allow-unchecked-refs` | Let the article cite references that could not be checked   |
 | `--bib <file>`           | BibTeX file you vouch for; resolves its references offline  |
+| `--zotero <dir>`         | Zotero data folder; resolves its references offline         |
+| `--check-citations`      | Check each cited work says what the citing claim says       |
 | `--out <dir>`            | Directory to write drafts into (default `~/Drop/Drafts`)    |
 | `--sources-dir <dir>`    | Directory bare filenames resolve against                    |
 | `--no-cache`             | Re-extract instead of reusing cached claims                 |
@@ -588,47 +590,71 @@ draft --attest 2026-07-29/final/2026-07-29-<slug>-final.md --reviewed-by "Ada Ex
 An article cites a work only when a verified claim's quote cites it and the
 work is known to exist. The writer is never asked which work supports a
 sentence; it is given the answer or nothing
-([ADR 0013](docs/adr/0013-references-as-verified-records.md)).
+([ADR 0013](docs/adr/0013-references-as-verified-records.md)). With
+`--check-citations`, a citation is recorded as supported only when the cited
+work can be quoted for the claim
+([ADR 0014](docs/adr/0014-citations-held-to-a-quote-from-the-cited-work.md)).
 
 1. The reader keeps each source's reference list apart from its sections, so
    no entry is extracted as a claim.
 2. Once claims verify, the citation markers in each quote (`[12]`,
    `(Lu et al., 2024)`, `\cite{key}`) are matched to the list. A marker that
    names no entry, or two, links nothing.
-3. Each cited entry is resolved: by `--bib refs.bib`, a BibTeX file you vouch
-   for, without the network; and by `--resolve-refs`, which asks arXiv (by
-   id) and Crossref. A work matches only by a fixed rule: an identifier that
-   also agrees on first author or title, or the year, first author and title
-   (or volume and page). A real DOI on the wrong paper does not resolve.
+3. Each cited entry is resolved: without the network by `--bib refs.bib`, a
+   BibTeX file you vouch for, and `--zotero ~/Zotero`, your Zotero library;
+   and with `--resolve-refs` by arXiv (by id), Crossref, OpenAlex and, when
+   `SEMANTIC_SCHOLAR_API_KEY` is set, Semantic Scholar. A work matches only
+   by a fixed rule: an identifier that also agrees on first author or title,
+   or the year, first author and title (or volume and page). A real DOI on
+   the wrong paper does not resolve. When the rules cannot read an entry's
+   title, first author or year, the model is asked, and its answer is kept
+   only where it is a stretch of the entry.
 4. A resolved reference is citable. One no lookup could check is citable
    only with `--allow-unchecked-refs`, and is marked "(not checked)" in the
    list; one looked up and not found, or matching two works, never is. The
    run log names each cited reference left out and why.
 5. The writer cites by marker; a citation or reference list of its own sends
-   the draft back. On save the markers are numbered in order of use and a
-   `## References` list is written from the resolved records.
+   the draft back.
+6. With `--check-citations`, each work the article cites is read: its full
+   text (a PDF your `.bib` or Zotero library holds, or with `--resolve-refs`
+   one from arXiv or an open-access link), else its abstract. The model
+   proposes a quote for the claim citing it, and the citation stands only if
+   the quote is in the work and carries the claim's numbers. A citation whose
+   full text yields no such quote is named in the log for you to check, and
+   marked unsupported in the attribution; one checked only against an
+   abstract is unconfirmed. No citation is removed: on the first live run one
+   of two "unsupported" verdicts was wrong.
+7. On save the citations are rendered in the house style and a
+   `## References` list is written from the resolved records: numbered
+   (`[1]`, the default) or, with `"citation_style": "author-year"` in the
+   style file, `(Lu and Lange, 2024)` with the list in alphabetical order.
 
 The JSON ledger records what each claim cites and how each reference
-resolved; the attribution maps sentences to citations; the manifest lists
-each reference with its resolver and the digest of the record it returned,
-and each resolved work as an ingredient by DOI or arXiv link.
+resolved; the attribution maps sentences to citations, with each one's
+support verdict, the tier of text read and the verified quote; the manifest
+lists each reference with its resolver and the digest of the record it
+returned, and each resolved work as an ingredient by DOI or arXiv link.
 
 `--resolve-refs` is off by default because it sends data: the text of each
 cited reference entry, and nothing else from the document, goes to
-`api.crossref.org` and `export.arxiv.org`, with a `draft/<version>`
-User-Agent. Set `DRAFT_CROSSREF_MAILTO` to send Crossref a contact address;
-nothing else does. Responses are cached with the extractions, and matched
+`api.crossref.org`, `export.arxiv.org` and `api.openalex.org` (and
+`api.semanticscholar.org` with a key, sent in a header and never logged),
+with a `draft/<version>` User-Agent. With `--check-citations` it also
+downloads the cited works' open-access PDFs from where those records point.
+Set `DRAFT_CROSSREF_MAILTO` to send Crossref a contact address; nothing else
+does. Responses and full texts are cached with the extractions, and matched
 afresh every time.
 
 ```sh
 draft --resolve-refs paper.pdf
-draft --bib refs.bib paper.pdf
+draft --bib refs.bib --check-citations paper.pdf
+draft --zotero ~/Zotero --resolve-refs --check-citations paper.pdf
 ```
 
-Not done yet: checking that a cited work says what the citing sentence
-claims, and author-year rendering. A work cited only by a preprint title the
-journal changed resolves by volume and page; one Crossref has no record of
-(many books, DataCite DOIs, web pages) stays unresolved.
+Not measured yet, beyond one run: how often the model calls a right
+citation unsupported. A work cited only by a preprint title the journal
+changed resolves by volume and page; one no lookup has a record of (many
+books, DataCite DOIs, web pages) stays unresolved.
 
 ---
 
@@ -832,6 +858,9 @@ module, no TOML library.
 | `DRAFT_STRUCTURED_OUTPUT`   | —                               | `1` for schema-held JSON extraction on Ollama           |
 | `DRAFT_RESOLVE_REFS`        | —                               | `1` to check cited references online (`--resolve-refs`) |
 | `DRAFT_CROSSREF_MAILTO`     | —                               | Contact address sent to Crossref when set, never else   |
+| `DRAFT_ZOTERO`              | —                               | Zotero data folder (`--zotero`)                         |
+| `DRAFT_CHECK_CITATIONS`     | —                               | `1` to check cited works support their claims           |
+| `SEMANTIC_SCHOLAR_API_KEY`  | —                               | Lets `--resolve-refs` ask Semantic Scholar too          |
 | `DRAFT_C2PA_CERT`           | —                               | PEM certificate chain for signing the C2PA credential   |
 | `DRAFT_C2PA_KEY`            | —                               | PEM private key paired with `DRAFT_C2PA_CERT`           |
 | `DRAFT_C2PA_ALG`            | `es256`                         | Signature algorithm when signing is configured          |

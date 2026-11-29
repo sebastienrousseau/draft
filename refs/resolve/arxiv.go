@@ -24,6 +24,9 @@ type ArXiv struct {
 // ArXivAPI is arXiv's public query API.
 const ArXivAPI = "https://export.arxiv.org/api/query"
 
+// ArXivPDF is where arXiv serves a paper's full text, by id.
+const ArXivPDF = "https://arxiv.org/pdf/"
+
 // Name is "arxiv".
 func (a *ArXiv) Name() string { return "arxiv" }
 
@@ -50,6 +53,7 @@ type arxivFeed struct {
 		ID        string `xml:"id"`
 		Title     string `xml:"title"`
 		Published string `xml:"published"`
+		Summary   string `xml:"summary"`
 		DOI       string `xml:"http://arxiv.org/schemas/atom doi"`
 		Authors   []struct {
 			Name string `xml:"name"`
@@ -68,7 +72,8 @@ func arxivWorks(body []byte) ([]Work, error) {
 		if !strings.Contains(e.ID, "/abs/") {
 			continue // arXiv answers an unknown id with an error entry
 		}
-		w := Work{Title: strings.Join(strings.Fields(e.Title), " "), ArXiv: id, DOI: e.DOI, URL: e.ID, Venue: "arXiv"}
+		w := Work{Title: strings.Join(strings.Fields(e.Title), " "), ArXiv: id, DOI: e.DOI, URL: e.ID, Venue: "arXiv",
+			Abstract: strings.Join(strings.Fields(e.Summary), " "), FullText: ArXivPDF + id}
 		if len(e.Published) >= 4 {
 			w.Year = atoiPrefix(e.Published[:4])
 		}

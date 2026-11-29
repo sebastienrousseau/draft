@@ -47,3 +47,68 @@ func TestBibFlagNeedsAFileThatExists(t *testing.T) {
 		t.Errorf("BibPath %q, warnings %q", c.References.BibPath, c.Warnings)
 	}
 }
+
+func TestSupportCheckAndLibrariesAreOptIn(t *testing.T) {
+	t.Setenv("DRAFT_NO_CONFIG", "1")
+	for _, k := range []string{"DRAFT_CHECK_CITATIONS", "DRAFT_ZOTERO", "SEMANTIC_SCHOLAR_API_KEY", "DRAFT_RESOLVE_REFS"} {
+		t.Setenv(k, "")
+	}
+	c := Load(Flags{})
+	if rc := c.References; rc.CheckSupport || rc.ZoteroDir != "" || rc.SemanticScholarKey != "" {
+		t.Errorf("defaults = %+v", rc)
+	}
+	c = Load(Flags{CheckCitations: true})
+	if !c.References.CheckSupport || !strings.Contains(strings.Join(c.Warnings, "\n"), "every citation stays unchecked") {
+		t.Errorf("a check with nothing to read: %+v %q", c.References, c.Warnings)
+	}
+	c = Load(Flags{CheckCitations: true, ResolveRefs: true})
+	if strings.Contains(strings.Join(c.Warnings, "\n"), "stays unchecked") {
+		t.Errorf("warned with --resolve-refs: %q", c.Warnings)
+	}
+	bib := filepath.Join(t.TempDir(), "refs.bib")
+	if err := os.WriteFile(bib, []byte("@misc{a, title={A}}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []Flags{{CheckCitations: true, Bib: bib}, {CheckCitations: true, Zotero: t.TempDir()}} {
+		if c := Load(f); strings.Contains(strings.Join(c.Warnings, "\n"), "stays unchecked") {
+			t.Errorf("warned with %+v: %q", f, c.Warnings)
+		}
+	}
+	t.Setenv("DRAFT_CHECK_CITATIONS", "1")
+	t.Setenv("SEMANTIC_SCHOLAR_API_KEY", " key ")
+	if rc := Load(Flags{}).References; !rc.CheckSupport || rc.SemanticScholarKey != "key" {
+		t.Errorf("environment = %+v", rc)
+	}
+}
+
+func TestZoteroNeedsAFolder(t *testing.T) {
+	t.Setenv("DRAFT_NO_CONFIG", "1")
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	lib := filepath.Join(home, "Zotero")
+	if err := os.Mkdir(lib, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("DRAFT_ZOTERO", "")
+	if c := Load(Flags{Zotero: "~/Zotero"}); c.References.ZoteroDir != lib {
+		t.Errorf("ZoteroDir = %q, want %q", c.References.ZoteroDir, lib)
+	}
+	t.Setenv("DRAFT_ZOTERO", lib)
+	if c := Load(Flags{}); c.References.ZoteroDir != lib {
+		t.Errorf("from the environment: %q", c.References.ZoteroDir)
+	}
+	file := filepath.Join(home, "file")
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{file, filepath.Join(home, "missing")} {
+		c := Load(Flags{Zotero: p})
+		if c.References.ZoteroDir != "" || !strings.Contains(strings.Join(c.Warnings, "\n"), "--zotero") {
+			t.Errorf("%s: ZoteroDir %q, warnings %q", p, c.References.ZoteroDir, c.Warnings)
+		}
+	}
+	if firstSet(" ", "") != "" {
+		t.Error("firstSet")
+	}
+}

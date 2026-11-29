@@ -187,3 +187,16 @@ func lastWord(s string) string {
 	}
 	return words[len(words)-1]
 }
+
+// StripMarkers is text without its citation markers, and without the space
+// each leaves before punctuation: "Routing helps (Lu et al., 2024)." is
+// "Routing helps.".
+func StripMarkers(text string) string {
+	for _, m := range Markers(text) {
+		text = strings.Replace(text, m.Text, "", 1)
+	}
+	return markerGap.Replace(strings.Join(strings.Fields(text), " "))
+}
+
+// markerGap closes the space a removed marker leaves before punctuation.
+var markerGap = strings.NewReplacer(" ,", ",", " .", ".", " ;", ";", " :", ":")
