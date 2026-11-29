@@ -1,0 +1,10 @@
+{
+  "name": "article",
+  "description": "The house article: a thesis, a lead aside with the TL;DR and key takeaways, an Executive Summary, then analytical sections.",
+  "format": "Preserve this body format: H1, bold opening thesis, lead aside with TL;DR and key takeaways, Executive Summary blockquote, then deep analytical sections.",
+  "template": "# Title\n\n**...**\n\n<!-- lead-start -->\n<aside class=\"post-lead\" aria-label=\"Article summary\">\n<p class=\"post-lead-tldr\"><strong>TL;DR.</strong> ...</p>\n<p class=\"post-lead-heading\"><strong>Key takeaways</strong></p>\n<ul class=\"post-lead-takeaways\">\n  <li><strong>...</strong> ...</li>\n</ul>\n</aside>\n<!-- lead-end -->\n\n> **Executive Summary**\n>\n> - ...\n\n## ...\n\n...",
+  "task": "Write a {min}-{max} word article for technical readers and founders titled around the strongest angle supported by the CLAIMS. Match the templates' tone and structure, but use only the CLAIMS below.",
+  "post_lead": true,
+  "executive_summary": true,
+  "min_sections": 1
+}

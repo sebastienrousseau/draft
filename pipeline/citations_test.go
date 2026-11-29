@@ -17,6 +17,7 @@ import (
 	"github.com/sebastienrousseau/draft/provenance"
 	"github.com/sebastienrousseau/draft/refs"
 	"github.com/sebastienrousseau/draft/refs/resolve"
+	"github.com/sebastienrousseau/draft/skeleton"
 )
 
 const citingList = `Lu, C., Lange, R. (2024). The AI scientist. arXiv preprint arXiv:2408.06292.
@@ -369,5 +370,32 @@ func TestNoteKeepsTheFirstCitationAndIgnoresUnknownIDs(t *testing.T) {
 	c.note("rffffffffff", list)
 	if len(c.cited) != 1 || c.cited[0].ref.ID != list[1].ID {
 		t.Errorf("cited = %+v", c.cited)
+	}
+}
+
+func TestRelatedWorkSkeletonRequiresCitations(t *testing.T) {
+	cfg := testConfig(t)
+	rw, err := skeleton.Load("related-work", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The test article has one section and the house length; the rule
+	// under test is the citations.
+	rw.MinWords, rw.MaxWords, rw.MinSections = 0, 0, 1
+	cfg.Skeleton = rw
+	_, errText, _, _ := runCiting(t, cfg, []resolve.Lookup{stubLookup{works: []resolve.Work{luWork}}}, citingArticle(""))
+	if !strings.Contains(errText, "the related-work skeleton cites the works it describes: cite at least 1 of the works CITES gives, not 0") {
+		t.Errorf("an uncited related-work section was saved: %q", errText)
+	}
+	done, errText, _, _ := runCiting(t, cfg, []resolve.Lookup{stubLookup{works: []resolve.Work{luWork}}}, citingArticle("["+luID+"]"))
+	if errText != "" || done.OutputPath == "" {
+		t.Errorf("a cited related-work section failed: %q", errText)
+	}
+}
+
+func TestAnArticleSkeletonNeedsNoCitation(t *testing.T) {
+	_, errText, _, _ := runCiting(t, testConfig(t), []resolve.Lookup{stubLookup{works: []resolve.Work{luWork}}}, citingArticle(""))
+	if errText != "" {
+		t.Errorf("an uncited article failed: %q", errText)
 	}
 }

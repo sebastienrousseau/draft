@@ -28,6 +28,7 @@ import (
 	"github.com/sebastienrousseau/draft/prompt"
 	"github.com/sebastienrousseau/draft/refs/resolve"
 	"github.com/sebastienrousseau/draft/rules"
+	"github.com/sebastienrousseau/draft/skeleton"
 	"github.com/sebastienrousseau/draft/validate"
 )
 
@@ -141,10 +142,21 @@ type runState struct {
 	citations citeState
 }
 
+// withSkeleton defaults the style and the skeleton, and sets the word band
+// the skeleton asks for over the style's.
+func withSkeleton(cfg config.Config) config.Config {
+	cfg.Style = cfg.Style.OrDefault()
+	if cfg.Skeleton.Name == "" {
+		cfg.Skeleton = skeleton.Article()
+	}
+	cfg.Style.MinWords, cfg.Style.MaxWords = cfg.Skeleton.Band(cfg.Style.MinWords, cfg.Style.MaxWords)
+	return cfg
+}
+
 // NewRunner constructs a Runner over one ordered engine chain (see
 // engine.Chain), used for every request kind.
 func NewRunner(cfg config.Config, engines []engine.Engine, events chan<- Event) *Runner {
-	cfg.Style = cfg.Style.OrDefault()
+	cfg = withSkeleton(cfg)
 	shared := &chainState{engines: engines}
 	return &Runner{
 		cfg: cfg,
@@ -162,7 +174,7 @@ func NewRunner(cfg config.Config, engines []engine.Engine, events chan<- Event) 
 // request kind from cfg, so claim extraction can run against a local model
 // while the article itself is written by a session provider.
 func NewRoutedRunner(cfg config.Config, events chan<- Event) *Runner {
-	cfg.Style = cfg.Style.OrDefault()
+	cfg = withSkeleton(cfg)
 	chains := make(map[engine.Kind]*chainState, 3)
 	// Kinds configured to the same engine share one chainState, so a fallback
 	// discovered while extracting is not re-discovered when writing. Distinct

@@ -3,29 +3,6 @@
 
 package prompt
 
-// outputSkeleton is the exact body structure every draft must follow.
-const outputSkeleton = `# Title
-
-**...**
-
-<!-- lead-start -->
-<aside class="post-lead" aria-label="Article summary">
-<p class="post-lead-tldr"><strong>TL;DR.</strong> ...</p>
-<p class="post-lead-heading"><strong>Key takeaways</strong></p>
-<ul class="post-lead-takeaways">
-  <li><strong>...</strong> ...</li>
-</ul>
-</aside>
-<!-- lead-end -->
-
-> **Executive Summary**
->
-> - ...
-
-## ...
-
-...`
-
 // defaultStyleExample is used when no local template directory is available, so
 // the writer still receives concrete tone and structure guidance.
 const defaultStyleExample = `## Template example: house style

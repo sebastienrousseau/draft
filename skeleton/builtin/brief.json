@@ -1,0 +1,12 @@
+{
+  "name": "brief",
+  "description": "A one-page brief: the finding, why it matters, and what to do.",
+  "format": "Preserve this body format: H1, bold one-sentence finding, then three short sections: what was found, why it matters, and what follows from it.",
+  "template": "# Title\n\n**...**\n\n## ...\n\n...\n\n## ...\n\n...\n\n## ...\n\n...",
+  "task": "Write a {min}-{max} word brief for a busy decision-maker on the strongest finding the CLAIMS support. Use only the CLAIMS below.",
+  "min_words": 300,
+  "max_words": 600,
+  "post_lead": false,
+  "executive_summary": false,
+  "min_sections": 3
+}

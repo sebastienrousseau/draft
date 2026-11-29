@@ -1,0 +1,13 @@
+{
+  "name": "explainer",
+  "description": "An explainer for a general reader: what the work is, how it works, and what it does and does not show.",
+  "format": "Preserve this body format: H1, bold opening thesis, lead aside with TL;DR and key takeaways, then sections explaining what the work is, how it works, what it shows, and what it does not.",
+  "template": "# Title\n\n**...**\n\n<!-- lead-start -->\n<aside class=\"post-lead\" aria-label=\"Article summary\">\n<p class=\"post-lead-tldr\"><strong>TL;DR.</strong> ...</p>\n<p class=\"post-lead-heading\"><strong>Key takeaways</strong></p>\n<ul class=\"post-lead-takeaways\">\n  <li><strong>...</strong> ...</li>\n</ul>\n</aside>\n<!-- lead-end -->\n\n## ...\n\n...\n\n## What it does not show\n\n...",
+  "task": "Write a {min}-{max} word explainer for a curious general reader, with no jargon a CLAIM does not need. Use only the CLAIMS below.",
+  "post_lead": true,
+  "executive_summary": false,
+  "min_sections": 3,
+  "required_headings": [
+    "What it does not show"
+  ]
+}

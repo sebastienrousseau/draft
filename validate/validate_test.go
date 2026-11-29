@@ -4,10 +4,13 @@
 package validate
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/sebastienrousseau/draft/claims"
+	"github.com/sebastienrousseau/draft/rules"
+	"github.com/sebastienrousseau/draft/skeleton"
 )
 
 func TestEndsSentence(t *testing.T) {
@@ -215,5 +218,36 @@ func TestBannedPhrasesAreFilteredByPosition(t *testing.T) {
 	}
 	if !found {
 		t.Errorf("missed an unquoted banned phrase that also appears quoted: %v", Errors(alsoUnquoted))
+	}
+}
+
+func TestASkeletonSetsTheStructureADraftIsHeldTo(t *testing.T) {
+	rw, err := skeleton.Load("related-work", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	style := rules.DefaultStyle()
+	style.MinWords, style.MaxWords = 1, 100000
+	plain := "# Related work on routing\n\nA framing paragraph.\n\n## Learned routers\n\nText.\n\n## Fixed routers\n\nText.\n"
+	if errs := ErrorsWithSkeleton(plain, style, rw); len(errs) != 0 {
+		t.Errorf("a related-work section without a lead aside or summary failed: %q", errs)
+	}
+	if errs := ErrorsWithSkeleton(plain, style, skeleton.Article()); !slices.Contains(errs, "missing post-lead aside") || !slices.Contains(errs, "missing Executive Summary") {
+		t.Errorf("the article skeleton did not ask for its aside and summary: %q", errs)
+	}
+	one := "# Related work\n\n## Only one\n\nText.\n"
+	if errs := ErrorsWithSkeleton(one, style, rw); !slices.Contains(errs, "has 1 sections; the related-work skeleton needs at least 2") {
+		t.Errorf("errors %q", errs)
+	}
+	land, _ := skeleton.Load("landscape", "")
+	landscape := "# A field\n\n**Thesis.**\n\n> **Executive Summary**\n>\n> - x\n\n## One\n\nx\n\n## Two\n\nx\n\n## open questions\n\nx\n"
+	if errs := ErrorsWithSkeleton(landscape, style, land); len(errs) != 0 {
+		t.Errorf("landscape %q", errs)
+	}
+	if errs := ErrorsWithSkeleton(strings.Replace(landscape, "## open questions", "## Three", 1), style, land); !slices.Contains(errs, `missing the "Open questions" section the landscape skeleton requires`) {
+		t.Errorf("errors %q", errs)
+	}
+	if errs := ErrorsWithSkeleton("# T\n\nNo sections.\n", style, rw); !slices.Contains(errs, "missing section headings") {
+		t.Errorf("errors %q", errs)
 	}
 }

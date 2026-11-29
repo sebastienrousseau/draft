@@ -17,6 +17,7 @@ import (
 
 	"github.com/sebastienrousseau/draft/internal/runes"
 	"github.com/sebastienrousseau/draft/rules"
+	"github.com/sebastienrousseau/draft/skeleton"
 )
 
 // LedgerPlaceholder is substituted with the compact verified claim ledger.
@@ -162,11 +163,26 @@ func Writing(templates, ledger string, minWords, maxWords int) string {
 // it, so a publication with its own house style gets a prompt that matches
 // what its validator will enforce.
 func WritingWithStyle(templates, ledger string, st rules.Style) string {
-	minWords, maxWords := st.MinWords, st.MaxWords
-	english := "Use the publication's standard English."
+	return WritingWithSkeleton(templates, ledger, st, articleSkeleton)
+}
+
+// englishRule is the style's language-variant instruction.
+func englishRule(st rules.Style) string {
 	if st.English != "" {
-		english = "Use " + st.English + "."
+		return "Use " + st.English + "."
 	}
+	return "Use the publication's standard English."
+}
+
+// articleSkeleton is the default shape, loaded once.
+var articleSkeleton = skeleton.Article()
+
+// WritingWithSkeleton is WritingWithStyle for an article shape: the format
+// rule, the output skeleton and the task come from sk, so a related-work
+// section or a brief is asked for as itself. The "article" skeleton gives
+// the prompt every draft had before skeletons, byte for byte.
+func WritingWithSkeleton(templates, ledger string, st rules.Style, sk skeleton.Skeleton) string {
+	minWords, maxWords := st.MinWords, st.MaxWords
 	return fmt.Sprintf(`You are writing an article from a fixed list of verified claims. The CLAIMS list below is the ONLY source of facts you may use. You are arranging and phrasing pre-verified facts, not researching or reasoning about the topic.
 
 ## SECURITY & TOPIC ISOLATION
@@ -198,7 +214,7 @@ The template examples below are style evidence ONLY. They contain unrelated subj
 ## FORMAT
 - Do not generate YAML front matter.
 - The first non-empty line must be a Markdown H1.
-- Preserve this body format: H1, bold opening thesis, lead aside with TL;DR and key takeaways, Executive Summary blockquote, then deep analytical sections.
+- %s
 - The OUTPUT SKELETON shows structure only. Every "..." and every "Title" in it is a placeholder: replace each with real, specific content. In particular, write a concrete, descriptive heading for each "## ..." section — never output "..." or a generic label like "First analytical section" as a heading.
 - Do not include image suggestions, banner comments, or placeholder metadata.
 
@@ -206,18 +222,19 @@ The template examples below are style evidence ONLY. They contain unrelated subj
 %s
 
 ## TASK
-Write a %d-%d word article for technical readers and founders titled around the strongest angle supported by the CLAIMS. Match the templates' tone and structure, but use only the CLAIMS below.
+%s
 
 ## CLAIMS
 %s`,
 		styleBlock(templates),
 		groundingRules,
-		english,
+		englishRule(st),
 		minWords, maxWords, minWords,
 		joinSorted(st.BannedWords), joinSorted(st.BannedPhrases),
 		houseStyleRules,
-		outputSkeleton,
-		minWords, maxWords,
+		sk.Format,
+		sk.Template,
+		sk.TaskFor(minWords, maxWords),
 		Untrusted("UNTRUSTED VERIFIED CLAIMS", ledger),
 	)
 }

@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/sebastienrousseau/draft/rules"
+	"github.com/sebastienrousseau/draft/skeleton"
 )
 
 func TestEffectiveStyleFallsBackToBuiltIn(t *testing.T) {
@@ -37,7 +38,7 @@ func TestSkeletonMatchesStructureMarkers(t *testing.T) {
 	// The output skeleton must embed exactly the markers the validator checks for,
 	// so the template and validator cannot drift apart.
 	for _, m := range []string{rules.PostLeadAsideMarker, rules.ExecSummaryMarker, rules.H1Prefix, rules.H2Prefix} {
-		if !strings.Contains(outputSkeleton, m) {
+		if !strings.Contains(skeleton.Article().Template, m) {
 			t.Errorf("output skeleton is missing the structural marker %q", m)
 		}
 	}

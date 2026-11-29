@@ -65,7 +65,7 @@ corpus-live: ## Measure live recall on the corpus (needs a backend; costs a call
 # A cached test result makes gremlins see a fraction of the mutants and still
 # report 100%, so the gate would pass having tested almost nothing.
 mutation: ## Mutation-test the grounding gate, the reference reader, the support check and draft check
-	for pkg in ./claims ./refs ./refs/bibtex ./refs/resolve ./refs/support ./check; do \
+	for pkg in ./claims ./refs ./refs/bibtex ./refs/resolve ./refs/support ./check ./skeleton; do \
 	  GOFLAGS=-count=1 go run github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0 unleash $$pkg \
 	    --workers 4 --test-cpu 1 --threshold-efficacy 100 --threshold-mcover 100 || exit 1; \
 	done

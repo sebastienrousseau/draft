@@ -172,8 +172,8 @@ func saveEnhanced(path, originalFM, body string, site frontmatter.Site) error {
 
 // reviewViolations is every hard violation in an article: the house rules plus
 // the grounding checks, in one list so two articles can be compared.
-func reviewViolations(article string, records []claims.Record, style rules.Style, opts validate.Options) []string {
-	errs := validate.ErrorsWithStyle(article, style)
+func (r *Runner) reviewViolations(article string, records []claims.Record, style rules.Style, opts validate.Options) []string {
+	errs := validate.ErrorsWithSkeleton(article, style, r.cfg.Skeleton)
 	factErrs, _ := validate.FaithfulnessWithOptions(article, records, opts)
 	return append(errs, factErrs...)
 }

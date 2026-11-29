@@ -40,7 +40,7 @@ func (r *Runner) compose(ctx context.Context, records []claims.Record, ledger st
 	// The prompt aims below the limit; validation still enforces style.
 	aimed := style
 	aimed.MinWords, aimed.MaxWords = promptBudget(minWords, maxWords)
-	writePrompt = prompt.WritingWithStyle(templates, ledger, aimed)
+	writePrompt = prompt.WritingWithSkeleton(templates, ledger, aimed, r.cfg.Skeleton)
 	markdown, err = r.write(ctx, writePrompt, ledger)
 	if err != nil {
 		r.phase(PhaseWrite, "failed")
@@ -191,7 +191,7 @@ func (r *Runner) validateWithRetry(ctx context.Context, basePrompt, markdown str
 		// The checks read the article as prose, without citation markers,
 		// whose hex digits would read as numbers no claim states.
 		prose := stripCitations(markdown)
-		styleErrs := validate.ErrorsWithStyle(prose, style)
+		styleErrs := validate.ErrorsWithSkeleton(prose, style, r.cfg.Skeleton)
 		factErrs, warnings := validate.FaithfulnessWithOptions(prose, records, r.validateOptions())
 		limErrs, limWarnings := validate.LimitationRetention(prose, writerLedger(records))
 		warnings = append(warnings, limWarnings...)
@@ -231,7 +231,7 @@ func (r *Runner) rewrite(ctx context.Context, basePrompt, ledger string, errs []
 // generation on it. A rewrite is the most expensive call in the run.
 func (r *Runner) dedupe(markdown string, style rules.Style) string {
 	repaired, removed := repairDuplicatesWithMin(markdown, style.MinWords)
-	if removed == 0 || len(validate.ErrorsWithStyle(repaired, style)) > len(validate.ErrorsWithStyle(markdown, style)) {
+	if removed == 0 || len(validate.ErrorsWithSkeleton(repaired, style, r.cfg.Skeleton)) > len(validate.ErrorsWithSkeleton(markdown, style, r.cfg.Skeleton)) {
 		return markdown
 	}
 	r.log(fmt.Sprintf("removed %d near-duplicate paragraph(s) without regenerating", removed))
