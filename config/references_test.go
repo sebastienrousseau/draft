@@ -34,6 +34,7 @@ func TestBibFlagNeedsAFileThatExists(t *testing.T) {
 	t.Setenv("DRAFT_NO_CONFIG", "1")
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // the home directory on Windows
 	bib := filepath.Join(home, "refs.bib")
 	if err := os.WriteFile(bib, []byte("@misc{a, title={A}}"), 0o600); err != nil {
 		t.Fatal(err)

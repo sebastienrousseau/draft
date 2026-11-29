@@ -120,7 +120,7 @@ func TestRunCitesAResolvedReferenceThroughItsClaim(t *testing.T) {
 		}
 	}
 	// The saved article numbers the citation and carries the list draft wrote.
-	body, err := os.ReadFile(strings.Replace(strings.Replace(done.OutputPath, "/final/", "/source/", 1), "-final.md", "-body.md", 1))
+	body, err := os.ReadFile(bodyPath(done.OutputPath))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,6 +177,12 @@ func TestRunCitesAResolvedReferenceThroughItsClaim(t *testing.T) {
 	}
 }
 
+// bodyPath is the body file saved beside a final document.
+func bodyPath(final string) string {
+	set := filepath.Dir(filepath.Dir(final))
+	return filepath.Join(set, "source", strings.TrimSuffix(filepath.Base(final), "-final.md")+"-body.md")
+}
+
 func slicesContain(list []string, s string) bool {
 	for _, v := range list {
 		if v == s {
@@ -206,7 +212,7 @@ func TestRunAllowingUncheckedCitesTheSourcesEntry(t *testing.T) {
 	if errText != "" {
 		t.Fatalf("run failed: %s", errText)
 	}
-	body, _ := os.ReadFile(strings.Replace(strings.Replace(done.OutputPath, "/final/", "/source/", 1), "-final.md", "-body.md", 1))
+	body, _ := os.ReadFile(bodyPath(done.OutputPath))
 	if !strings.Contains(string(body), "1. Lu, C., Lange, R. (2024). The AI scientist. arXiv preprint arXiv:2408.06292. (not checked)") {
 		t.Errorf("unchecked entry not rendered as such:\n%s", body)
 	}
