@@ -375,9 +375,11 @@ func SupportVersion() string {
 }
 
 func supportWith(claim, passages string) string {
-	return `You are checking a citation. A paper cites the WORK below as the source of the CLAIM. Decide whether the WORK, in the passages shown, states the CLAIM.
+	return `You are checking a citation. A paper cites the WORK below as the source of the CLAIM. Decide whether the WORK, in the passages shown, states what the CLAIM attributes to it.
 
-The CLAIM is SUPPORTED only if a passage states it or directly entails it: the same subject, the same direction, every number the CLAIM gives, and no cause, significance or certainty the passage does not carry itself. If the passages say something else, say it only of a different setting, or do not mention it, the CLAIM is UNSUPPORTED. Passages separated by […] are not continuous.
+The CLAIM is the citing paper's sentence, and part of it may be the citing paper's own view: a judgement of the WORK, a comparison with other work, or what the citing paper says about it ("which the source says is rare", "unlike ours"). That part is not for the WORK to state; judge only what the CLAIM says the WORK does, finds or proposes.
+
+That is SUPPORTED only if a passage states it or directly entails it: the same subject, the same direction, every number it gives, and no cause, significance or certainty the passage does not carry itself. If the passages say something else, say it only of a different setting, or do not mention it, the CLAIM is UNSUPPORTED. Passages separated by […] are not continuous.
 
 Answer in exactly two lines and nothing else:
 VERDICT: SUPPORTED or UNSUPPORTED

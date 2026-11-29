@@ -591,8 +591,8 @@ An article cites a work only when a verified claim's quote cites it and the
 work is known to exist. The writer is never asked which work supports a
 sentence; it is given the answer or nothing
 ([ADR 0013](docs/adr/0013-references-as-verified-records.md)). With
-`--check-citations`, a citation is also kept only when the cited work can be
-quoted for the claim
+`--check-citations`, a citation is recorded as supported only when the cited
+work can be quoted for the claim
 ([ADR 0014](docs/adr/0014-citations-held-to-a-quote-from-the-cited-work.md)).
 
 1. The reader keeps each source's reference list apart from its sections, so
@@ -620,8 +620,10 @@ quoted for the claim
    one from arXiv or an open-access link), else its abstract. The model
    proposes a quote for the claim citing it, and the citation stands only if
    the quote is in the work and carries the claim's numbers. A citation whose
-   full text does not support it is removed and named in the log; one checked
-   only against an abstract is kept as unconfirmed.
+   full text yields no such quote is named in the log for you to check, and
+   marked unsupported in the attribution; one checked only against an
+   abstract is unconfirmed. No citation is removed: on the first live run one
+   of two "unsupported" verdicts was wrong.
 7. On save the citations are rendered in the house style and a
    `## References` list is written from the resolved records: numbered
    (`[1]`, the default) or, with `"citation_style": "author-year"` in the
@@ -649,8 +651,8 @@ draft --bib refs.bib --check-citations paper.pdf
 draft --zotero ~/Zotero --resolve-refs --check-citations paper.pdf
 ```
 
-Not measured yet: how often the support check removes a citation that was
-right. A work cited only by a preprint title the journal changed resolves by
+Not measured yet, beyond one run: how often the model calls a right
+citation unsupported. A work cited only by a preprint title the journal changed resolves by
 volume and page; one no lookup has a record of (many books, DataCite DOIs,
 web pages) stays unresolved.
 

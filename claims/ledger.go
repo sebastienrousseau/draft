@@ -6,6 +6,8 @@ package claims
 import (
 	"fmt"
 	"strings"
+
+	"github.com/sebastienrousseau/draft/refs"
 )
 
 // RenderLedger produces the full, human-readable verified claim ledger.
@@ -54,7 +56,14 @@ func writePromptRecord(b *strings.Builder, rec Record) {
 }
 
 func writeBlock(b *strings.Builder, rec Record, forPrompt bool) {
-	b.WriteString("CLAIM: " + rec.Claim + "\n")
+	claim := rec.Claim
+	if forPrompt {
+		// The writer cites with the CITES markers alone. A claim that kept
+		// its source's "(Weng et al., 2024)" was copied into the article,
+		// which sends the draft back; the quote stays verbatim.
+		claim = refs.StripMarkers(claim)
+	}
+	b.WriteString("CLAIM: " + claim + "\n")
 	b.WriteString("SOURCE_QUOTE: \"" + rec.SourceQuote + "\"\n")
 	b.WriteString("TYPE: " + rec.Type + "\n")
 	b.WriteString("STRENGTH: " + rec.Strength + "\n")

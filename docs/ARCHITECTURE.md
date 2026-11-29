@@ -122,12 +122,12 @@ pinned by a test.
    nothing else; the reference list is written from the resolved records,
    never by the model. A reference looked up and not found never becomes
    citable ([ADR 0013](adr/0013-references-as-verified-records.md)). With
-   `--check-citations`, a citation whose cited full text yields no verified
-   quote for its claim is removed before the list is written
+   `--check-citations`, a citation is recorded as supported only when a
+   quote from the cited work verifies for its claim
    ([ADR 0014](adr/0014-citations-held-to-a-quote-from-the-cited-work.md)).
    `TestANotFoundReferenceIsNeverCitable`,
    `TestAMarkerTheWriterWasNotGivenIsRewritten`,
-   `TestRunRemovesACitationItsFullTextDoesNotSupport`.
+   `TestDecideSupportsOnlyAQuoteThatVerifies`.
 
 What the invariants do not cover, on purpose: none of them checks that a
 claim *means* what its quote says. Invariant 1 is about wording, so a real

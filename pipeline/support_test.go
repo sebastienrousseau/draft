@@ -67,12 +67,14 @@ func TestRunKeepsACitationItsFullTextSupports(t *testing.T) {
 	if s == nil || s.Verdict != support.Supported || s.Tier != support.FullText || s.Quote != "routing helps small models and scales well" || len(s.Digest) != 64 {
 		t.Errorf("attribution support = %+v", s)
 	}
-	if !hasLog(logs, "citation support: 1 supported, 0 unconfirmed from the abstract, 0 unchecked, 0 removed") {
+	if !hasLog(logs, "citation support: 1 supported, 0 unconfirmed from the abstract, 0 unchecked, 0 not supported by the full text") {
 		t.Errorf("logs: %q", logs)
 	}
 }
 
-func TestRunRemovesACitationItsFullTextDoesNotSupport(t *testing.T) {
+// A citation the full text does not support is kept and flagged: the
+// model's verdict is a reason to look, not proof.
+func TestRunFlagsACitationItsFullTextDoesNotSupport(t *testing.T) {
 	w := luWork
 	w.FullText = writeFullText(t)
 	eng := &fakeEngine{name: "fake", extractResponse: citingExtraction, writer: citingArticle("[" + luID + "]"), editResponse: "VERDICT: UNSUPPORTED\nQUOTE:"}
@@ -81,12 +83,16 @@ func TestRunRemovesACitationItsFullTextDoesNotSupport(t *testing.T) {
 		t.Fatalf("run failed: %s", errText)
 	}
 	body, _ := os.ReadFile(bodyPath(done.OutputPath))
-	if strings.Contains(string(body), "[1]") || strings.Contains(string(body), "["+luID+"]") || strings.Contains(string(body), "## References") ||
-		!strings.Contains(string(body), "and scales well.") {
-		t.Errorf("an unsupported citation was kept:\n%s", body)
+	if !strings.Contains(string(body), "scales well [1].") || !strings.Contains(string(body), "## References") {
+		t.Errorf("an unsupported citation was not kept:\n%s", body)
 	}
-	if !hasLog(logs, "citation removed: the full text of") || !hasLog(logs, "1 removed") {
+	if !hasLog(logs, "check this citation: no passage of the full text of") || !hasLog(logs, "1 not supported by the full text") {
 		t.Errorf("logs: %q", logs)
+	}
+	var att provenance.Attribution
+	readJSON(t, done.AttributionPath, &att)
+	if s := att.Citations[0].Support; s == nil || s.Verdict != support.Unsupported || s.Tier != support.FullText || s.Quote != "" {
+		t.Errorf("attribution support = %+v", s)
 	}
 }
 
@@ -322,16 +328,13 @@ func TestCompleteAsksALookupThatHasTheText(t *testing.T) {
 	}
 }
 
-func TestCitedInOrderAndDropCitation(t *testing.T) {
+func TestCitedInOrder(t *testing.T) {
 	r := &Runner{}
 	r.citations.byID = map[string]*citedRef{"r0000000001": {}, "r0000000002": {}}
 	r.citations.given = map[string]bool{"r0000000001": true, "r0000000002": true, "r0000000003": true}
 	md := "A [r0000000002] b [r0000000001] [r0000000002] c [r0000000003] d [r0000000009]."
 	if got := strings.Join(r.citedInOrder(md), " "); got != "r0000000002 r0000000001" {
 		t.Errorf("cited %q", got)
-	}
-	if got := dropCitation(md, "r0000000002"); got != "A b [r0000000001] c [r0000000003] d [r0000000009]." {
-		t.Errorf("dropped %q", got)
 	}
 }
 
@@ -384,5 +387,24 @@ func TestLookupsAreBuiltOnceWithTheirOwnRates(t *testing.T) {
 	r.cfg.References.Resolve = true
 	if got := len(r.activeLookups(context.Background())); got != 3 {
 		t.Errorf("without a key, %d lookups", got)
+	}
+}
+
+func TestSupportReadsTheClaimWithoutItsCitations(t *testing.T) {
+	cases := map[string]string{
+		"CycleResearcher (Weng et al., 2024) requires a reference list.": "CycleResearcher requires a reference list.",
+		"Routing helps [3, 7] , and scales [12].":                        "Routing helps, and scales.",
+		"No markers at 85% here.":                                        "No markers at 85% here.",
+	}
+	for in, want := range cases {
+		if got := refs.StripMarkers(in); got != want {
+			t.Errorf("StripMarkers(%q) = %q, want %q", in, got, want)
+		}
+	}
+	r, eng, _ := supportRunner(t, checkingConfig(t), "VERDICT: SUPPORTED\nQUOTE: CycleResearcher requires a structured reference list", false)
+	got := r.supportFor(context.Background(), &citedRef{res: resolve.Resolution{Work: &resolve.Work{Abstract: "CycleResearcher requires a structured reference list as input."}}},
+		[]string{"CycleResearcher (Weng et al., 2024) requires a structured reference list"})
+	if got.Verdict != support.Supported || strings.Contains(eng.lastEditPrompt, "2024") {
+		t.Errorf("a claim's own citation year blocked its support: %+v", got)
 	}
 }

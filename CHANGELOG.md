@@ -16,10 +16,11 @@ series until `0.0.999`.
   the quote is in the work and carries the claim's numbers. The work is
   read at the best tier there is (its full text from your `.bib` or Zotero
   library, or with `--resolve-refs` from arXiv or an open-access link; else
-  its abstract), and the tier is recorded. A citation its full text does
-  not support is removed and named in the log; one checked against an
-  abstract only is kept as unconfirmed. The attribution records each
-  citation's verdict, tier, quote and the digest of the text read.
+  its abstract), and the tier is recorded. A citation whose full text
+  yields no such quote is named in the log for you to check; none is
+  removed, because on the first live run one of two such verdicts was
+  wrong. The attribution records each citation's verdict, tier, quote and
+  the digest of the text read.
   ([ADR 0014](docs/adr/0014-citations-held-to-a-quote-from-the-cited-work.md))
 - `--resolve-refs` also asks OpenAlex, and Semantic Scholar when
   `SEMANTIC_SCHOLAR_API_KEY` is set; the key goes in a request header and
@@ -37,6 +38,13 @@ series until `0.0.999`.
   kept only where it is a stretch of the entry.
 - A `.bib` entry's `abstract` and `file` fields are read, the file as the
   work's full text.
+
+### Changed
+
+- The writer is shown each claim without the citations its source wrote
+  into it ("(Weng et al., 2024)"); it cites with the markers it is given.
+  A live run had copied them three times and run out of retries. Quotes
+  are shown verbatim, as before.
 
 ### Fixed
 

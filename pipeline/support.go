@@ -49,15 +49,17 @@ const (
 var extractText = pdf.Extract
 
 // checkSupport checks each reference the article cites, when the run asks,
-// and returns the article without the citations a cited work's full text
-// does not support.
-func (r *Runner) checkSupport(ctx context.Context, md string) string {
+// and names in the log every citation a cited work's full text does not
+// support. The citation is kept, and marked in the attribution: a model's
+// "unsupported" is a reason to look, not proof, and on the first live run
+// one of two such verdicts was wrong.
+func (r *Runner) checkSupport(ctx context.Context, md string) {
 	if !r.cfg.References.CheckSupport {
-		return md
+		return
 	}
 	ids := r.citedInOrder(md)
 	if len(ids) == 0 {
-		return md
+		return
 	}
 	r.log(fmt.Sprintf("checking that %d cited work(s) say what the article cites them for", len(ids)))
 	ctx, cancel := context.WithTimeout(ctx, supportBudget)
@@ -66,12 +68,10 @@ func (r *Runner) checkSupport(ctx context.Context, md string) string {
 		cr := r.citations.byID[id]
 		cr.support = r.supportFor(ctx, cr, r.citations.citing[id])
 		if cr.support.Verdict == support.Unsupported {
-			md = dropCitation(md, id)
-			r.warn(fmt.Sprintf("citation removed: the full text of %q does not support %q", clipText(cr.describe(), 100), clipText(cr.support.Claim, 120)))
+			r.warn(fmt.Sprintf("check this citation: no passage of the full text of %q was found to support %q", clipText(cr.describe(), 100), clipText(cr.support.Claim, 120)))
 		}
 	}
 	r.reportSupport(ids)
-	return md
 }
 
 // citedInOrder is the references the article cites that the writer was
@@ -88,11 +88,6 @@ func (r *Runner) citedInOrder(md string) []string {
 	return ids
 }
 
-// dropCitation removes every marker for id, with the space before it.
-func dropCitation(md, id string) string {
-	return regexp.MustCompile(` ?\[`+regexp.QuoteMeta(id)+`\]`).ReplaceAllString(md, "")
-}
-
 // supportFor checks the claims citing a reference until the work supports
 // one. A work with no text to read is unchecked, never assumed either way.
 func (r *Runner) supportFor(ctx context.Context, cr *citedRef, claimTexts []string) support.Result {
@@ -107,6 +102,9 @@ func (r *Runner) supportFor(ctx context.Context, cr *citedRef, claimTexts []stri
 		if i == maxSupportClaims {
 			break
 		}
+		// "(Weng et al., 2024)" names the cited work; its year is not one
+		// the work must state.
+		claim = refs.StripMarkers(claim)
 		passages := support.Passages(text, claim, supportPassageChars)
 		answer, err := r.askSupport(ctx, digest, claim, passages)
 		if err != nil {
@@ -300,7 +298,7 @@ func (r *Runner) reportSupport(ids []string) {
 	for _, id := range ids {
 		counts[r.citations.byID[id].support.Verdict]++
 	}
-	r.log(fmt.Sprintf("citation support: %d supported, %d unconfirmed from the abstract, %d unchecked, %d removed",
+	r.log(fmt.Sprintf("citation support: %d supported, %d unconfirmed from the abstract, %d unchecked, %d not supported by the full text",
 		counts[support.Supported], counts[support.Unconfirmed], counts[support.Unchecked], counts[support.Unsupported]))
 }
 
