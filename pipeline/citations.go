@@ -61,6 +61,9 @@ type citedRef struct {
 	citable bool
 	// support is what the support check found, when it ran.
 	support support.Result
+	// label is the citation's text in author-year style ("Lu et al.,
+	// 2024a"), set when the article is rendered in it.
+	label string
 }
 
 // keepList keeps a source's reference list for linking once claims verify.

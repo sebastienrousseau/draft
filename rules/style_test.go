@@ -78,6 +78,7 @@ func TestLoadStyleRejects(t *testing.T) {
 		"inverted band":  `{"min_words": 900, "max_words": 100}`,
 		"zero min":       `{"min_words": 0}`,
 		"malformed json": `{"max_words":`,
+		"unknown style":  `{"citation_style": "harvard"}`,
 	}
 	for name, content := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -111,5 +112,19 @@ func TestStyleOrDefaultAndBannedForms(t *testing.T) {
 	}
 	if len(Style{}.BannedWordForms()) != 0 {
 		t.Error("no banned words means no forms")
+	}
+}
+
+func TestCitationStyleDefaultsToNumbered(t *testing.T) {
+	if DefaultStyle().CitationStyle != CitationNumbered {
+		t.Errorf("default %q", DefaultStyle().CitationStyle)
+	}
+	s, err := LoadStyle(writeStyle(t, `{"citation_style": " author-year "}`))
+	if err != nil || s.CitationStyle != CitationAuthorYear {
+		t.Errorf("%q %v", s.CitationStyle, err)
+	}
+	s, err = LoadStyle(writeStyle(t, `{"max_words": 3000}`))
+	if err != nil || s.CitationStyle != CitationNumbered {
+		t.Errorf("an unset style: %q %v", s.CitationStyle, err)
 	}
 }

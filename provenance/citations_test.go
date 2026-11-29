@@ -70,3 +70,24 @@ func TestReferenceIngredientFallsBackToTheURL(t *testing.T) {
 		t.Errorf("ingredients = %+v", got)
 	}
 }
+
+func TestAuthorYearMarkersMatchOnlyRenderedCitations(t *testing.T) {
+	m := AuthorYearMarkers([]string{"Lu et al., 2024a", "Smith, 2023"})
+	for _, s := range []string{"(Lu et al., 2024a)", "(Smith, 2023; Lu et al., 2024a)"} {
+		if m.FindString("x "+s+" y") != s {
+			t.Errorf("%q not matched", s)
+		}
+	}
+	for _, s := range []string{"(Lu et al., 2024)", "(in 2023)", "Smith, 2023"} {
+		if m.MatchString(s) {
+			t.Errorf("%q matched", s)
+		}
+	}
+	if AuthorYearMarkers(nil).MatchString("") || AuthorYearMarkers(nil).MatchString("(Lu, 2024)") {
+		t.Error("an empty label set matched")
+	}
+	att := AttributeCitedAs("Growth reached 12% in the trial (Smith, 2023).\n\n## References\n\n- Smith (2023). T.\n", nil, []string{"Smith, 2023"})
+	if len(att.Sentences) != 1 || strings.Join(att.Sentences[0].UngroundedNumbers, ",") != "12" {
+		t.Errorf("sentences %+v", att.Sentences)
+	}
+}

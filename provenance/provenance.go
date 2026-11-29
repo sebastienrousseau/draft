@@ -103,15 +103,18 @@ func Claims(records []claims.Record) []Claim {
 
 // Attribute maps every prose sentence of body to the claims it rests on.
 func Attribute(body string, records []claims.Record) Attribution {
-	return attribute(body, records, false)
+	return attribute(body, records, nil)
 }
 
-func attribute(body string, records []claims.Record, cited bool) Attribution {
+// attribute attributes body; markers, when set, matches the citations draft
+// rendered in it, so they are not read as stated numbers.
+func attribute(body string, records []claims.Record, markers *regexp.Regexp) Attribution {
+	cited := markers != nil
 	sum := sha256.Sum256([]byte(body))
 	att := Attribution{Schema: Schema, ArticleSHA256: hex.EncodeToString(sum[:]), Claims: Claims(records)}
 	index, allNumbers := indexClaims(records)
 	for _, span := range sentences(proseOf(body, cited)) {
-		s := attributeSentence(span, index, allNumbers, cited)
+		s := attributeSentence(span, index, allNumbers, markers)
 		s.Index = len(att.Sentences)
 		att.count(s)
 		att.Sentences = append(att.Sentences, s)
@@ -153,10 +156,10 @@ func indexClaims(records []claims.Record) ([]indexed, map[string]bool) {
 
 // attributeSentence finds the claims one sentence rests on and the numbers
 // it states that no claim does.
-func attributeSentence(span span, index []indexed, allNumbers map[string]bool, cited bool) Sentence {
+func attributeSentence(span span, index []indexed, allNumbers map[string]bool, markers *regexp.Regexp) Sentence {
 	s := Sentence{Text: span.text, Start: span.start, End: span.end}
 	sTokens := tokens(span.text)
-	sNumbers := claims.Numbers(statedText(span.text, cited))
+	sNumbers := claims.Numbers(statedText(span.text, markers))
 	for n := range sNumbers {
 		if !allNumbers[n] {
 			s.UngroundedNumbers = append(s.UngroundedNumbers, n)

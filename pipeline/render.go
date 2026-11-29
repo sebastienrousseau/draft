@@ -10,15 +10,24 @@ import (
 	"github.com/sebastienrousseau/draft/claims"
 	"github.com/sebastienrousseau/draft/provenance"
 	"github.com/sebastienrousseau/draft/refs/resolve"
+	"github.com/sebastienrousseau/draft/rules"
 )
 
 // referencesTitle heads the list renderCitations adds.
 const referencesTitle = provenance.ReferencesHeading
 
-// renderCitations numbers the article's markers in the order they first
-// appear and adds the list they point at, written from the resolved
-// records, never by the model. It returns the references in list order.
+// renderCitations renders the article's markers in the house style and
+// adds the list they point at, written from the resolved records, never by
+// the model. It returns the references in list order.
 func (r *Runner) renderCitations(md string) (string, []*citedRef) {
+	if r.cfg.Style.CitationStyle == rules.CitationAuthorYear {
+		return r.renderAuthorYear(md)
+	}
+	return r.renderNumbered(md)
+}
+
+// renderNumbered numbers the markers in the order they first appear.
+func (r *Runner) renderNumbered(md string) (string, []*citedRef) {
 	var used []*citedRef
 	number := map[string]int{}
 	body := citeMarker.ReplaceAllStringFunc(md, func(m string) string {
@@ -94,6 +103,9 @@ func workLink(w *resolve.Work) string {
 func attribute(saved string, records []claims.Record, cited []*citedRef) provenance.Attribution {
 	if len(cited) == 0 {
 		return provenance.Attribute(saved, records)
+	}
+	if cited[0].label != "" {
+		return attributeAuthorYear(saved, records, cited)
 	}
 	att := provenance.AttributeCited(saved, records)
 	for _, s := range att.Sentences {
