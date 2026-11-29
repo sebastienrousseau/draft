@@ -37,10 +37,13 @@ type Reference struct {
 	FirstAuthor string `json:"first_author,omitempty"`
 	Title       string `json:"title,omitempty"`
 	// Year is the year of publication, 0 when none is found.
-	Year  int    `json:"year,omitempty"`
-	DOI   string `json:"doi,omitempty"`
-	ArXiv string `json:"arxiv,omitempty"`
-	URL   string `json:"url,omitempty"`
+	Year int `json:"year,omitempty"`
+	// YearLetter tells one author's works of a year apart: "a" in
+	// "2025a". Empty when the list gives none.
+	YearLetter string `json:"year_letter,omitempty"`
+	DOI        string `json:"doi,omitempty"`
+	ArXiv      string `json:"arxiv,omitempty"`
+	URL        string `json:"url,omitempty"`
 	// Abstract and File come from a BibTeX entry's abstract and file
 	// fields: what the user's own library holds of the work. They are not
 	// part of the entry's identity, and are not stored.

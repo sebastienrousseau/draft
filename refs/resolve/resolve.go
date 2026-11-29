@@ -20,6 +20,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"strings"
 	"time"
 
 	"github.com/sebastienrousseau/draft/refs"
@@ -61,6 +62,10 @@ type Work struct {
 	// neither is stored.
 	Abstract string `json:"-"`
 	FullText string `json:"-"`
+	// Retracted is set when the source records a retraction of the work:
+	// Crossref's "updated-by" of type retraction, or OpenAlex's
+	// is_retracted.
+	Retracted bool `json:"retracted,omitempty"`
 }
 
 // Resolution is what resolving one reference found.
@@ -121,9 +126,14 @@ func (r *Resolver) Resolve(ctx context.Context, ref refs.Reference) Resolution {
 func decide(ref refs.Reference, works []Work) (Resolution, bool) {
 	var hits []Work
 	for _, w := range works {
-		if Match(ref, w) && !sameWork(hits, w) {
-			hits = append(hits, w)
+		if !Match(ref, w) {
+			continue
 		}
+		if i := sameWork(hits, w); i >= 0 {
+			hits[i] = published(hits[i], w)
+			continue
+		}
+		hits = append(hits, w)
 	}
 	switch len(hits) {
 	case 0:
@@ -134,15 +144,42 @@ func decide(ref refs.Reference, works []Work) (Resolution, bool) {
 	return Resolution{Status: Ambiguous}, true
 }
 
-// sameWork reports whether w is already among hits, as one work a source
-// lists twice (a preprint and its DOI record agree on both).
-func sameWork(hits []Work, w Work) bool {
-	for _, h := range hits {
-		if h.DOI == w.DOI && h.ArXiv == w.ArXiv && h.Title == w.Title {
-			return true
+// sameWork is the index of w among hits, or -1: the same record listed
+// twice, or one work's preprint and its published version, which share a
+// title and first author but not a DOI. Two published records of one title
+// stay two: a conference paper and its journal version are both citable.
+func sameWork(hits []Work, w Work) int {
+	for i, h := range hits {
+		same := h.DOI == w.DOI && h.ArXiv == w.ArXiv && h.Title == w.Title
+		preprint := isPreprint(h) || isPreprint(w)
+		versions := preprint && squash(h.Title) != "" && squash(h.Title) == squash(w.Title) && firstOf(h.Authors) == firstOf(w.Authors)
+		if same || versions {
+			return i
 		}
 	}
-	return false
+	return -1
+}
+
+// published is the version of a work to cite: the published one when one
+// of the two is a preprint and the other is not, else the first.
+func published(a, b Work) Work {
+	if isPreprint(a) && !isPreprint(b) && b.DOI != "" {
+		return b
+	}
+	return a
+}
+
+// isPreprint reports a record that says it is a preprint: arXiv's own DOI
+// (10.48550), or an arXiv id and no other DOI.
+func isPreprint(w Work) bool {
+	return strings.HasPrefix(strings.ToLower(w.DOI), "10.48550/") || (w.DOI == "" && w.ArXiv != "")
+}
+
+func firstOf(authors []string) string {
+	if len(authors) == 0 {
+		return ""
+	}
+	return strings.ToLower(authors[0])
 }
 
 func (r *Resolver) now() time.Time {

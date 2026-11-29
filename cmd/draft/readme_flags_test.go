@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 )
 
@@ -25,7 +26,8 @@ func TestEveryFlagIsInTheReadmeTable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rows := readmeFlagRows(string(readme))
+	main, _ := splitCheckSection(string(readme))
+	rows := readmeFlagRows(main)
 	if len(rows) < 20 {
 		t.Fatalf("found only %d flag rows in the README; the scan is broken", len(rows))
 	}
@@ -41,6 +43,50 @@ func TestEveryFlagIsInTheReadmeTable(t *testing.T) {
 			t.Errorf("the README flag table documents --%s, which the CLI does not accept", name)
 		}
 	}
+}
+
+// TestEveryCheckFlagIsInTheReadmeTable holds `draft check`'s flags to the
+// table in the README's "Checking a manuscript" section the same way.
+func TestEveryCheckFlagIsInTheReadmeTable(t *testing.T) {
+	readme, err := os.ReadFile(filepath.Join("..", "..", "README.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, section := splitCheckSection(string(readme))
+	rows := readmeFlagRows(section)
+	var o checkOptions
+	fs := newCheckFlagSet(&o, io.Discard)
+	fs.VisitAll(func(f *flag.Flag) {
+		if !rows[f.Name] {
+			t.Errorf("draft check --%s has no row in the README's check flag table", f.Name)
+		}
+	})
+	for name := range rows {
+		if fs.Lookup(name) == nil {
+			t.Errorf("the README's check flag table documents --%s, which draft check does not accept", name)
+		}
+	}
+	if len(rows) == 0 {
+		t.Error("no check flag table found")
+	}
+}
+
+// checkHeading opens the README section on `draft check`.
+const checkHeading = "\n## Checking a manuscript\n"
+
+// splitCheckSection is the README without its `draft check` section, and
+// that section, up to the next second-level heading.
+func splitCheckSection(readme string) (rest, section string) {
+	start := strings.Index(readme, checkHeading)
+	if start < 0 {
+		return readme, ""
+	}
+	end := strings.Index(readme[start+len(checkHeading):], "\n## ")
+	if end < 0 {
+		return readme[:start], readme[start:]
+	}
+	end += start + len(checkHeading)
+	return readme[:start] + readme[end:], readme[start:end]
 }
 
 // readmeFlagRows returns the flag names that begin a row of a Markdown table

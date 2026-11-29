@@ -264,14 +264,22 @@ covered by the [stability policy](README.md#stability-guarantees).
 
 1. Land the change through a pull request with CI green.
 2. Update `CHANGELOG.md` — Keep a Changelog form, one heading per release.
-3. Tag `vX.Y.Z` and push it.
-4. `release.yml` builds six binaries, generates SBOMs, signs the checksum file
+3. Write the release's highlights in `.github/release-highlights/vX.Y.Z.md`:
+   2 to 4 lines of `* **Headline**: one or two plain sentences.`, no em
+   dashes. The release fails before publishing anything without them.
+4. Tag `vX.Y.Z` and push it.
+5. `release.yml` builds six binaries, generates SBOMs, signs the checksum file
    with keyless Sigstore, notarizes the macOS binaries, and attests build
    provenance. It is gated on the protected `release` environment.
+6. Its last job writes the notes with `scripts/release-notes.py`: the
+   highlights, then every pull request merged since the last tag, the
+   SHA-256 of every asset and the compare link, titled `draft X.Y.Z`. It then
+   reads the release back and fails if the title or notes are wrong.
+   `python3 scripts/release-notes.py check vX.Y.Z` runs the same check.
 
 Before the first use of new release machinery, run the workflow's dry-run mode
 (`workflow_dispatch` with `dry_run: true`), which exercises everything except
-publishing.
+publishing; set `check_notes_of` to a tag to check that release's notes.
 
 ### Recovering a failed release
 

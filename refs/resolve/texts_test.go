@@ -5,6 +5,8 @@ package resolve
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -204,4 +206,49 @@ func TestFetcherBoundsTheBodyItReads(t *testing.T) {
 	if (&Fetcher{}).maxBody() != maxBody {
 		t.Error("default body limit")
 	}
+}
+
+func TestRecordsCarryARetraction(t *testing.T) {
+	cr, err := crossrefWork([]byte(`{"message":{"DOI":"10.1/x","title":["T"],"updated-by":[{"type":"correction"},{"type":"Retraction"}]}}`))
+	if err != nil || !cr[0].Retracted {
+		t.Errorf("crossref %+v %v", cr, err)
+	}
+	if plain, _ := crossrefWork([]byte(`{"message":{"DOI":"10.1/x","updated-by":[{"type":"correction"}]}}`)); plain[0].Retracted {
+		t.Error("a correction read as a retraction")
+	}
+	var it openAlexWork
+	if err := json.Unmarshal([]byte(`{"display_name":"T","is_retracted":true}`), &it); err != nil || !it.work().Retracted {
+		t.Errorf("openalex %+v %v", it, err)
+	}
+}
+
+func TestDOIExistsAsksTheHandleSystem(t *testing.T) {
+	srv := server(t, map[string]string{"/10.5281%2Fzenodo.1": `{"responseCode":1,"handle":"10.5281/zenodo.1"}`, "/10.1%2Fempty": `{"responseCode":200}`, "/10.1%2Fbad": "{"})
+	f := fetcher(nil)
+	for doi, want := range map[string]bool{"10.5281/zenodo.1": true, "10.1/empty": false, "10.1/none": false} {
+		if got, err := f.DOIExists(context.Background(), srv.URL+"/", doi); err != nil || got != want {
+			t.Errorf("%s: %v %v", doi, got, err)
+		}
+	}
+	if _, err := f.DOIExists(context.Background(), srv.URL+"/", "10.1/bad"); err == nil {
+		t.Error("an unreadable answer read")
+	}
+	down := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusBadRequest) }))
+	defer down.Close()
+	if _, err := f.DOIExists(context.Background(), down.URL+"/", "10.1/x"); err == nil {
+		t.Error("a failed request gave no error")
+	}
+	asked := &recording{}
+	_, _ = (&Fetcher{Attempts: 1, Client: &http.Client{Transport: asked}}).DOIExists(context.Background(), "", "10.1/x")
+	if asked.url != "https://doi.org/api/handles/10.1%2Fx" {
+		t.Errorf("asked %q, not the public handle API", asked.url)
+	}
+}
+
+// recording refuses every request and keeps the address of the last.
+type recording struct{ url string }
+
+func (r *recording) RoundTrip(req *http.Request) (*http.Response, error) {
+	r.url = req.URL.String()
+	return nil, errors.New("offline")
 }

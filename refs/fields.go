@@ -21,10 +21,10 @@ var (
 	// yearIn are the places a year of publication sits, strongest first:
 	// "(2020)" in APA and Nature, ". 2026. " in ACM and ACL.
 	yearIn = []*regexp.Regexp{
-		regexp.MustCompile(`\(((?:1[89]|20)\d{2})[a-z]?\)`),
-		regexp.MustCompile(`\.\s((?:1[89]|20)\d{2})[a-z]?\.(?:\s|$)`),
+		regexp.MustCompile(`\(((?:1[89]|20)\d{2})([a-z]?)\)`),
+		regexp.MustCompile(`\.\s((?:1[89]|20)\d{2})([a-z]?)\.(?:\s|$)`),
 	}
-	anyYear = regexp.MustCompile(`\b((?:1[89]|20)\d{2})[a-z]?\b`)
+	anyYear = regexp.MustCompile(`\b((?:1[89]|20)\d{2})([a-z]?)\b`)
 	// quotedTitle is a title in quotation marks, as IEEE sets it.
 	quotedTitle = regexp.MustCompile(`[“"]([^”"]{8,300}?)[,.]?[”"]`)
 	// notATitle opens text that is a link, an identifier or punctuation.
@@ -42,7 +42,7 @@ func fields(text string) Reference {
 		ArXiv: strings.TrimRight(firstMatch(arxivPat, text, 1), trailing),
 	}
 	ref.URL = firstLink(text)
-	ref.Year = year(text)
+	ref.Year, ref.YearLetter = year(text)
 	ref.Title = title(text)
 	ref.FirstAuthor = firstAuthor(text)
 	return ref
@@ -69,18 +69,22 @@ func firstLink(text string) string {
 // year is the entry's year of publication: where a style puts it, or else
 // the last year in the entry that is not part of an identifier, a link or
 // a retrieval date.
-func year(text string) int {
+//
+// letter is the letter a list adds to tell one author's works of a year
+// apart: "a" for "2025a".
+func year(text string) (int, string) {
 	plain := blank(text, doiPat, arxivPat, urlPat, accessed)
 	for _, pat := range yearIn {
 		if m := pat.FindStringSubmatch(plain); m != nil {
-			return atoi(m[1])
+			return atoi(m[1]), m[2]
 		}
 	}
 	all := anyYear.FindAllStringSubmatch(plain, -1)
 	if len(all) == 0 {
-		return 0
+		return 0, ""
 	}
-	return atoi(all[len(all)-1][1])
+	last := all[len(all)-1]
+	return atoi(last[1]), last[2]
 }
 
 // blank replaces what each pattern matches with spaces of the same length,

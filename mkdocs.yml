@@ -57,6 +57,7 @@ nav:
       - Development: DEVELOPMENT.md
       - Architecture: docs/ARCHITECTURE.md
       - Comparison: docs/COMPARISON.md
+      - Check report: docs/check-report.md
       - Routing and resume: docs/SPEC-routing-and-resume.md
       - Audit 2026-11: docs/AUDIT-2026-11.md
       - Audit 2026-09: docs/AUDIT-2026-09.md
@@ -76,6 +77,7 @@ nav:
       - 0012 Canonical JSON ledger: docs/adr/0012-canonical-json-claim-ledger.md
       - 0013 Verified references: docs/adr/0013-references-as-verified-records.md
       - 0014 Citation support: docs/adr/0014-citations-held-to-a-quote-from-the-cited-work.md
+      - 0015 draft check findings: docs/adr/0015-draft-check-findings.md
       - Template: docs/adr/template.md
   - Distribution:
       - Packaging: docs/packaging.md

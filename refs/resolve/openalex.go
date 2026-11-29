@@ -94,15 +94,16 @@ type openAlexWork struct {
 	IDs struct {
 		ArXiv string `json:"arxiv"`
 	} `json:"ids"`
-	Abstract map[string][]int `json:"abstract_inverted_index"`
-	OA       *struct {
+	Abstract  map[string][]int `json:"abstract_inverted_index"`
+	Retracted bool             `json:"is_retracted"`
+	OA        *struct {
 		PDF string `json:"pdf_url"`
 	} `json:"best_oa_location"`
 }
 
 func (it openAlexWork) work() Work {
 	w := Work{Title: strings.Join(strings.Fields(it.Title), " "), Year: it.Year, URL: it.ID,
-		DOI: doiOf(it.DOI), Volume: it.Biblio.Volume, Page: it.Biblio.Page, Abstract: invertedText(it.Abstract)}
+		DOI: doiOf(it.DOI), Volume: it.Biblio.Volume, Page: it.Biblio.Page, Abstract: invertedText(it.Abstract), Retracted: it.Retracted}
 	if it.Location.Source != nil {
 		w.Venue = it.Location.Source.Name
 	}

@@ -13,6 +13,10 @@ on:
         description: "Build and archive without publishing"
         type: boolean
         default: true
+      check_notes_of:
+        description: "Also check the published title and notes of this tag (e.g. v0.0.55)"
+        type: string
+        default: ""
 
 # Read-only by default; the release job widens only what it needs.
 permissions: read-all
@@ -29,6 +33,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - name: Require the release's highlights
+        # Only the highlights are written by hand; without them the notes
+        # job at the end would fail after the release is public, so fail
+        # here, before anything is published.
+        if: github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          f=".github/release-highlights/${GITHUB_REF_NAME}.md"
+          test -s "$f" || { echo "::error::$f is missing: write the 2 to 4 highlights before tagging"; exit 1; }
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           # An exact toolchain, so a rebuild of a tag compiles with the same
@@ -59,7 +72,8 @@ jobs:
       - name: Verify the archives carry their documentation
         run: |
           set -euo pipefail
-          archive=$(ls dist/draft_*_linux_amd64.tar.gz | head -1)
+          archives=(dist/draft_*_linux_amd64.tar.gz)
+          archive="${archives[0]}"
           # List once into a file rather than piping per entry. `grep -q` exits
           # on its first match, which closes the pipe; GNU tar then fails with
           # "stdout: write error" and pipefail turns a found file into a
@@ -232,6 +246,52 @@ jobs:
           for artifact in draft_*.tar.gz draft_*.zip "$pkg"; do
             gh attestation verify "$artifact" --repo "$GITHUB_REPOSITORY"
           done
+
+  release-notes:
+    # Every release carries the same notes: Highlights, What's Changed,
+    # Checksums and the Full Changelog link, titled "draft <version>".
+    # 0.0.51 to 0.0.55 shipped with one-character notes because nothing
+    # wrote or checked them. This runs once every asset is uploaded, so the
+    # checksums are final, writes the notes, then reads the release back
+    # and fails if its title or notes are wrong.
+    needs: verify-release
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Write the release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/release-notes.py compose "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --title "draft ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"
+      - name: Check the published title and notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/release-notes.py check "$GITHUB_REF_NAME"
+
+  check-notes:
+    # A dry run can check an existing release's notes, so the check can be
+    # exercised without a tag; on a release with empty notes it fails.
+    if: github.event_name == 'workflow_dispatch' && inputs.check_notes_of != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Check the published title and notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.check_notes_of }}
+        run: python3 scripts/release-notes.py check "$TAG"
 
   notify-tap:
     # Bump the Homebrew cask the moment a release is verified, instead of

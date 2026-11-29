@@ -67,6 +67,7 @@ var flagHelp = [][2]string{
 	{"--zotero <dir>", "Zotero data folder; its library resolves references offline"},
 	{"--check-citations", "check each cited work says what the citing claim says"},
 	{"--no-cache", "re-extract instead of reusing cached claims"},
+	{"--stats", "summarise runs' cost and time per engine from --json records"},
 	{"--clear-cache", "delete every cached claim extraction and exit"},
 	{"--num-ctx <n>", "Ollama context window (default 8192)"},
 	{"--num-predict <n>", "Ollama max output tokens (default 6000)"},

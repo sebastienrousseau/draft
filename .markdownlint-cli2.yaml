@@ -18,6 +18,10 @@ ignores:
   # them enforces prose rules on data and, worse, invites "fixing" a fixture
   # until the test it pins no longer means anything.
   - "**/testdata/**"
+  # Release highlights are bullet lines pasted into a GitHub release body,
+  # one bullet per line as the release format requires; they are not pages,
+  # and scripts/release-notes.py checks their shape.
+  - ".github/release-highlights/**"
 
 config:
   # Go is tab-indented by gofmt, so every fenced Go block necessarily contains

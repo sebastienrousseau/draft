@@ -1,0 +1,257 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/sebastienrousseau/draft/check"
+	"github.com/sebastienrousseau/draft/config"
+	"github.com/sebastienrousseau/draft/engine"
+	"github.com/sebastienrousseau/draft/internal/extractcache"
+	"github.com/sebastienrousseau/draft/internal/pdf"
+	"github.com/sebastienrousseau/draft/prompt"
+	"github.com/sebastienrousseau/draft/refs"
+	"github.com/sebastienrousseau/draft/refs/bibtex"
+	"github.com/sebastienrousseau/draft/refs/resolve"
+	"github.com/sebastienrousseau/draft/refs/support"
+)
+
+// checkOptions is what `draft check` is asked to do.
+type checkOptions struct {
+	sources, bib, data, zotero, reader, failOn string
+	offline, jsonOut, sarifOut, noSupport      bool
+	files                                      []string
+}
+
+// checkHTTP is the HTTP client `draft check` asks lookups with, and
+// checkAttempts the tries of each request (0 is the fetcher's default); a
+// test replaces both.
+var (
+	checkHTTP     = &http.Client{}
+	checkAttempts = 0
+)
+
+// runCheck is `draft check`: verify manuscripts draft did not write.
+func runCheck(argv []string, stdout, stderr io.Writer) int {
+	o, code := parseCheck(argv, stderr)
+	if code >= 0 {
+		return code
+	}
+	cfg := config.Load(config.Flags{Reader: o.reader})
+	cfg.Version = version
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	defer cancel()
+	opts, err := checkSetup(ctx, cfg, o, stderr)
+	if err != nil {
+		fmt.Fprintln(stderr, "draft check:", err)
+		return check.ExitUsage
+	}
+	var reports []check.Report
+	for _, f := range o.files {
+		text, err := pdf.ExtractWith(ctx, f, cfg.Reader)
+		if err != nil {
+			fmt.Fprintf(stderr, "draft check: %s: %v\n", f, err)
+			return check.ExitUsage
+		}
+		reports = append(reports, check.Check(ctx, f, text, opts))
+	}
+	if err := writeReports(reports, o, stdout); err != nil {
+		fmt.Fprintln(stderr, "draft check:", err)
+		return check.ExitUsage
+	}
+	return worstExit(reports, o.failOn)
+}
+
+// parseCheck reads the subcommand's flags; code is -1 when the check should
+// run, else the exit code to return.
+func parseCheck(argv []string, stderr io.Writer) (checkOptions, int) {
+	var o checkOptions
+	fs := newCheckFlagSet(&o, stderr)
+	if err := fs.Parse(argv); err != nil {
+		return o, check.ExitUsage
+	}
+	o.files = fs.Args()
+	switch {
+	case len(o.files) == 0:
+		fmt.Fprintln(stderr, "usage: draft check [flags] paper.pdf|paper.tex|paper.md|paper.docx ...")
+		return o, check.ExitUsage
+	case !check.ValidFailOn(o.failOn):
+		fmt.Fprintf(stderr, "draft check: --fail-on %q: want fabricated, unsupported or any\n", o.failOn)
+		return o, check.ExitUsage
+	case o.jsonOut && o.sarifOut:
+		fmt.Fprintln(stderr, "draft check: choose one of --json and --sarif")
+		return o, check.ExitUsage
+	}
+	return o, -1
+}
+
+// newCheckFlagSet declares the subcommand's flags, storing each into o.
+func newCheckFlagSet(o *checkOptions, stderr io.Writer) *flag.FlagSet {
+	fs := flag.NewFlagSet("draft check", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	fs.StringVar(&o.sources, "sources", "", "folder of local copies of cited works, named by arXiv id, DOI (/ as _), key or label")
+	fs.StringVar(&o.bib, "bib", "", "BibTeX file of the manuscript's references, which you vouch for")
+	fs.StringVar(&o.data, "data", "", "data file every number the manuscript states must appear in")
+	fs.StringVar(&o.zotero, "zotero", "", "Zotero data folder to resolve references against, offline")
+	fs.StringVar(&o.reader, "reader", "", "document reader: pdftotext (default) or docling")
+	fs.StringVar(&o.failOn, "fail-on", check.FailFabricated, "exit 1 at this level: fabricated, unsupported (any error) or any")
+	fs.BoolVar(&o.offline, "offline", false, "use local sources only (--bib, --zotero, --sources); send nothing over the network")
+	fs.BoolVar(&o.jsonOut, "json", false, "write the report as JSON (draft.check-report/v1)")
+	fs.BoolVar(&o.sarifOut, "sarif", false, "write the report as SARIF 2.1.0, for code scanning")
+	fs.BoolVar(&o.noSupport, "no-support", false, "do not ask a model whether cited works support their sentences")
+	return fs
+}
+
+// checkSetup builds the lookups, texts, supporter and data the check uses.
+func checkSetup(ctx context.Context, cfg config.Config, o checkOptions, stderr io.Writer) (check.Options, error) {
+	opts := check.Options{Offline: o.offline, Generator: "draft " + version}
+	if err := localLookups(ctx, o, &opts); err != nil {
+		return opts, err
+	}
+	cache := extractcache.Open(cfg.CacheDir)
+	texts := check.SourceTexts{Dir: o.sources, Extract: pdf.Extract}
+	if !o.offline {
+		f := func(interval time.Duration, header map[string]string) *resolve.Fetcher {
+			return &resolve.Fetcher{Client: checkHTTP, UserAgent: "draft/" + version, Interval: interval, Cache: cache, Header: header, Attempts: checkAttempts}
+		}
+		opts.Lookups = append(opts.Lookups, &resolve.ArXiv{Fetcher: f(3*time.Second, nil)},
+			&resolve.Crossref{Fetcher: f(time.Second, nil), Mailto: cfg.References.CrossrefMailto},
+			&resolve.OpenAlex{Fetcher: f(200*time.Millisecond, nil)})
+		if key := cfg.References.SemanticScholarKey; key != "" {
+			opts.Lookups = append(opts.Lookups, &resolve.SemanticScholar{Fetcher: f(1100*time.Millisecond, map[string]string{"x-api-key": key})})
+		}
+		doi := f(time.Second, nil)
+		opts.DOIExists = func(ctx context.Context, d string) (bool, error) { return doi.DOIExists(ctx, "", d) }
+		texts.Download = downloader(&resolve.Fetcher{Client: checkHTTP, UserAgent: "draft/" + version, Interval: time.Second, MaxBody: 64 << 20, Attempts: checkAttempts})
+	}
+	opts.Texts = texts
+	if !o.noSupport {
+		opts.Supporter = engineSupporter(engine.ChainFor(cfg, engine.KindEdit))
+		if opts.Supporter == nil {
+			fmt.Fprintln(stderr, "draft check: no model is available, so whether cited works support their sentences is not checked")
+		}
+	}
+	if o.data != "" {
+		b, err := os.ReadFile(o.data)
+		if err != nil {
+			return opts, err
+		}
+		opts.Data = string(b)
+	}
+	return opts, nil
+}
+
+// localLookups adds the user's .bib and Zotero library, which send nothing.
+func localLookups(ctx context.Context, o checkOptions, opts *check.Options) error {
+	if o.bib != "" {
+		records, body, err := readBibFile(o.bib)
+		if err != nil {
+			return err
+		}
+		opts.Bib = records
+		opts.Lookups = append(opts.Lookups, &resolve.BibFile{Records: records, Body: body})
+	}
+	if o.zotero != "" {
+		lib, err := resolve.Zotero(ctx, o.zotero)
+		if err != nil {
+			return err
+		}
+		opts.Lookups = append(opts.Lookups, lib)
+	}
+	return nil
+}
+
+func readBibFile(path string) ([]refs.Reference, []byte, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, nil, err
+	}
+	entries, err := bibtex.Parse(string(data))
+	if err != nil && len(entries) == 0 {
+		return nil, nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return refs.FromBibTeX(entries, filepath.Base(path)), data, nil
+}
+
+func downloader(f *resolve.Fetcher) func(context.Context, string) (string, error) {
+	return func(ctx context.Context, u string) (string, error) {
+		body, err := f.Get(ctx, u)
+		if err != nil {
+			return "", err
+		}
+		return check.ReadPDF(ctx, body, pdf.Extract)
+	}
+}
+
+// chainSupporter asks the edit chain's engines in turn.
+type chainSupporter []engine.Engine
+
+func engineSupporter(chain []engine.Engine) check.Supporter {
+	if len(chain) == 0 {
+		return nil
+	}
+	return chainSupporter(chain)
+}
+
+func (c chainSupporter) Support(ctx context.Context, claim string, passages []string) (string, error) {
+	req := engine.Request{Kind: engine.KindEdit, Prompt: prompt.Support(claim, support.Join(passages)), Temperature: 0.1, NumPredict: 400}
+	var errs []error
+	for _, e := range c {
+		res, err := e.Generate(ctx, req)
+		if err == nil {
+			return res.Text, nil
+		}
+		errs = append(errs, fmt.Errorf("%s: %w", e.Name(), err))
+	}
+	return "", errors.Join(errs...)
+}
+
+// writeReports writes one report per manuscript: JSON lines, one SARIF log
+// with a run each, or text.
+func writeReports(reports []check.Report, o checkOptions, w io.Writer) error {
+	if o.sarifOut {
+		return check.WriteSARIF(w, version, reports...)
+	}
+	for _, r := range reports {
+		var err error
+		if o.jsonOut {
+			err = r.WriteJSON(w)
+		} else {
+			err = r.WriteText(w, o.failOn)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// worstExit is the exit code over every report: findings first, then an
+// incomplete check, then clean.
+func worstExit(reports []check.Report, failOn string) int {
+	worst := check.ExitClean
+	for _, r := range reports {
+		code := r.Exit(failOn)
+		if code == check.ExitFindings || (code == check.ExitUnavailable && worst == check.ExitClean) {
+			worst = code
+		}
+	}
+	return worst
+}
+
+// isCheck reports whether argv asks for the check subcommand. A source file
+// literally named "check" is passed as ./check.
+func isCheck(argv []string) bool {
+	return len(argv) > 0 && strings.TrimSpace(argv[0]) == "check"
+}

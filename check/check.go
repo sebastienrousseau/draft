@@ -1,0 +1,196 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+// Package check verifies a manuscript draft did not write: that its
+// references name real works, its citations point at entries, and the works
+// it cites say what it cites them for.
+//
+// Every finding comes from a fixed rule over the manuscript's own text and
+// what the lookups return; a model is asked only to propose a quote for the
+// support check, and the quote is then held to the verbatim gate
+// (refs/support). A reference no lookup could ask about is never reported as
+// clean: Report.Unavailable says the check is incomplete.
+package check
+
+import (
+	"context"
+	"sort"
+
+	"github.com/sebastienrousseau/draft/internal/pdf"
+	"github.com/sebastienrousseau/draft/refs"
+	"github.com/sebastienrousseau/draft/refs/resolve"
+)
+
+// Schema names the report format, a stable contract (docs/check-report.md).
+const Schema = "draft.check-report/v1"
+
+// The severities a finding can have.
+const (
+	Error = "error"
+	Warn  = "warn"
+)
+
+// The finding codes. Each is documented with its rule in docs/check-report.md.
+const (
+	RefFabricated   = "REF-FABRICATED"
+	RefMismatch     = "REF-MISMATCH"
+	RefAmbiguous    = "REF-AMBIGUOUS"
+	RefRetracted    = "REF-RETRACTED"
+	RefUnverifiable = "REF-UNVERIFIABLE"
+	RefUncited      = "REF-UNCITED"
+	CiteDangling    = "CITE-DANGLING"
+	CiteUnsupported = "CITE-UNSUPPORTED"
+	CiteWeak        = "CITE-WEAK"
+	NumUnsourced    = "NUM-UNSOURCED"
+	HedgeUpgrade    = "HEDGE-UPGRADE"
+	QuoteUnsourced  = "QUOTE-UNSOURCED"
+	Injection       = "INJECTION"
+)
+
+// Finding is one thing wrong with the manuscript.
+type Finding struct {
+	Code     string `json:"code"`
+	Severity string `json:"severity"`
+	// Line is the line of the extracted text the finding is on, from 1; 0
+	// when it concerns the reference list as a whole.
+	Line     int    `json:"line,omitempty"`
+	Sentence string `json:"sentence,omitempty"`
+	// Reference is the entry concerned, as the list gives it.
+	Reference string `json:"reference,omitempty"`
+	Reason    string `json:"reason"`
+	// Evidence is what the finding rests on: a record's address, a quote.
+	Evidence string `json:"evidence,omitempty"`
+}
+
+// Summary counts what was checked.
+type Summary struct {
+	References  int `json:"references"`
+	Cited       int `json:"cited"`
+	Resolved    int `json:"resolved"`
+	Unavailable int `json:"unavailable"`
+	Unchecked   int `json:"unchecked"`
+	Supported   int `json:"supported"`
+	Errors      int `json:"errors"`
+	Warnings    int `json:"warnings"`
+}
+
+// Report is the outcome of checking one manuscript.
+type Report struct {
+	Schema    string    `json:"schema"`
+	Source    string    `json:"source"`
+	Generator string    `json:"generator"`
+	Summary   Summary   `json:"summary"`
+	Findings  []Finding `json:"findings"`
+	// Unavailable is set when a lookup could not be asked about some
+	// reference and the check was not run offline: the report is then
+	// incomplete, and is never clean.
+	Unavailable bool `json:"unavailable"`
+	// Notes say what was not checked and why.
+	Notes []string `json:"notes,omitempty"`
+}
+
+// Supporter proposes a quote from a cited work's passages for a claim, as
+// the support check asks (prompt.Support); refs/support decides the answer.
+type Supporter interface {
+	Support(ctx context.Context, claim string, passages []string) (string, error)
+}
+
+// Texts gives what can be read of a cited work, and how much of it: its
+// full text, its abstract, or nothing (refs/support tiers).
+type Texts interface {
+	Text(ctx context.Context, ref refs.Reference, work *resolve.Work) (text, tier string)
+}
+
+// Options are what the check may use.
+type Options struct {
+	// Lookups resolve the references. None means every reference is
+	// unchecked.
+	Lookups []resolve.Lookup
+	// Offline says the lookups are local only, so a reference they do not
+	// know is unchecked, not unavailable.
+	Offline bool
+	// Bib is a bibliography the author vouches for; its entries join the
+	// manuscript's own list for citation markers.
+	Bib []refs.Reference
+	// Supporter and Texts run the support check; without both it is not run.
+	Supporter Supporter
+	Texts     Texts
+	// DOIExists asks the DOI system about a DOI no lookup knows, so a
+	// DataCite DOI is not reported as made up. Without it such a DOI is
+	// unverifiable.
+	DOIExists DOIChecker
+	// Data is the text of a data file every stated number must appear in.
+	Data string
+	// Generator names the program, for the report.
+	Generator string
+}
+
+// Check checks a manuscript's extracted text.
+func Check(ctx context.Context, name, text string, opts Options) Report {
+	rep := Report{Schema: Schema, Source: name, Generator: opts.Generator, Findings: []Finding{}}
+	rep.add(injections(text)...)
+	doc := pdf.SplitDocument(name, text)
+	list := append(refs.Parse(doc.References, name), opts.Bib...)
+	rep.Summary.References = len(list)
+	if len(list) == 0 {
+		rep.Notes = append(rep.Notes, "no reference list was found")
+	}
+	body := bodyLines(text, doc)
+	cites := citations(body, list)
+	rep.add(danglingCitations(body, list)...)
+	rep.add(uncited(list, cites, name)...)
+	checked := resolveAll(ctx, list, opts)
+	rep.add(referenceFindings(checked)...)
+	rep.count(checked, cites)
+	if opts.Supporter != nil && opts.Texts != nil {
+		fs, supported := supportFindings(ctx, cites, checked, opts)
+		rep.add(fs...)
+		rep.Summary.Supported = supported
+	} else {
+		rep.Notes = append(rep.Notes, "support not checked: no model or no source of cited texts")
+	}
+	rep.add(numberFindings(body, opts.Data)...)
+	rep.Unavailable = rep.Summary.Unavailable > 0 && !opts.Offline
+	rep.finish()
+	return rep
+}
+
+func (rep *Report) add(fs ...Finding) { rep.Findings = append(rep.Findings, fs...) }
+
+// finish orders the findings, errors first then by line, and counts them.
+func (rep *Report) finish() {
+	sort.SliceStable(rep.Findings, func(i, j int) bool {
+		a, b := rep.Findings[i], rep.Findings[j]
+		if a.Severity != b.Severity {
+			return a.Severity == Error
+		}
+		return a.Line < b.Line
+	})
+	for _, f := range rep.Findings {
+		if f.Severity == Error {
+			rep.Summary.Errors++
+		} else {
+			rep.Summary.Warnings++
+		}
+	}
+}
+
+func (rep *Report) count(checked []checkedRef, cites []citation) {
+	seen := map[string]bool{}
+	for _, c := range cites {
+		for _, ref := range c.refs {
+			seen[ref.ID] = true
+		}
+	}
+	rep.Summary.Cited = len(seen)
+	for _, c := range checked {
+		switch c.res.Status {
+		case resolve.Resolved:
+			rep.Summary.Resolved++
+		case resolve.Unavailable:
+			rep.Summary.Unavailable++
+		case resolve.Unchecked:
+			rep.Summary.Unchecked++
+		}
+	}
+}

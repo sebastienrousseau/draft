@@ -139,3 +139,7 @@ func abs(n int) int {
 	}
 	return n
 }
+
+// squash is a title's matching words run together, so two records of one
+// work compare equal however they set case and punctuation.
+func squash(title string) string { return strings.Join(words(title), "") }

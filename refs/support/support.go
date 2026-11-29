@@ -55,6 +55,12 @@ type Result struct {
 	Claim string `json:"claim,omitempty"`
 	// Quote is the verified span of the cited text, when Supported.
 	Quote string `json:"quote,omitempty"`
+	// Proposed is the quote the model gave, verified or not, so a reader
+	// can see why a citation was not supported: the model found nothing,
+	// or quoted words the work does not contain.
+	Proposed string `json:"proposed,omitempty"`
+	// Said is the model's own verdict, before the quote was checked.
+	Said string `json:"said,omitempty"`
 	// Digest is the SHA-256 of the cited text that was read.
 	Digest string `json:"digest,omitempty"`
 }
@@ -66,6 +72,7 @@ type Result struct {
 func Decide(tier, answer, claim string, passages []string) Result {
 	res := Result{Tier: tier, Claim: claim, Verdict: failed(tier)}
 	verdict, quote := readAnswer(answer)
+	res.Proposed, res.Said = quote, verdict
 	if verdict != Supported {
 		return res
 	}

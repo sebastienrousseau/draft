@@ -5,6 +5,7 @@ package refs
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/sebastienrousseau/draft/refs/bibtex"
@@ -150,6 +151,29 @@ func TestStripMarkersLeavesTheSentence(t *testing.T) {
 	for in, want := range cases {
 		if got := StripMarkers(in); got != want {
 			t.Errorf("StripMarkers(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestMarkerEntriesAndUnresolvedParts(t *testing.T) {
+	list := Parse("[1] Lu, C. (2024). The AI scientist.\n[2] Yamada, Y. (2025). The AI scientist v2.\n[3] Smith, A. (2023). Routing.", "p")
+	list[0].Key = "lu24"
+	for _, tc := range []struct {
+		text       string
+		entries    int
+		unresolved string
+	}{
+		{"as shown [1, 2, 9]", 2, "9"},
+		{`see \cite{lu24,nope}`, 1, "nope"},
+		{"(Lu et al., 2024; Brown, 2020)", 1, "Brown, 2020"},
+		{"[3]", 1, ""},
+	} {
+		m := Markers(tc.text)[0]
+		if got := len(m.Entries(list)); got != tc.entries {
+			t.Errorf("%q: %d entries", tc.text, got)
+		}
+		if got := strings.Join(m.Unresolved(list), ";"); got != tc.unresolved {
+			t.Errorf("%q: unresolved %q, want %q", tc.text, got, tc.unresolved)
 		}
 	}
 }

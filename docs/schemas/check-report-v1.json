@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://draftlib.com/schemas/check-report-v1.json",
+  "title": "draft.check-report/v1",
+  "description": "The report `draft check --json` writes for one manuscript. See docs/check-report.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "source", "generator", "summary", "findings", "unavailable"],
+  "properties": {
+    "schema": {"type": "string", "enum": ["draft.check-report/v1"]},
+    "source": {"type": "string"},
+    "generator": {"type": "string"},
+    "unavailable": {"type": "boolean"},
+    "notes": {"type": "array", "items": {"type": "string"}},
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["references", "cited", "resolved", "unavailable", "unchecked", "supported", "errors", "warnings"],
+      "properties": {
+        "references": {"type": "integer"},
+        "cited": {"type": "integer"},
+        "resolved": {"type": "integer"},
+        "unavailable": {"type": "integer"},
+        "unchecked": {"type": "integer"},
+        "supported": {"type": "integer"},
+        "errors": {"type": "integer"},
+        "warnings": {"type": "integer"}
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "severity", "reason"],
+        "properties": {
+          "code": {"type": "string", "enum": ["REF-FABRICATED", "REF-MISMATCH", "REF-AMBIGUOUS", "REF-RETRACTED", "REF-UNVERIFIABLE", "REF-UNCITED", "CITE-DANGLING", "CITE-UNSUPPORTED", "CITE-WEAK", "NUM-UNSOURCED", "HEDGE-UPGRADE", "QUOTE-UNSOURCED", "INJECTION"]},
+          "severity": {"type": "string", "enum": ["error", "warn"]},
+          "line": {"type": "integer"},
+          "sentence": {"type": "string"},
+          "reference": {"type": "string"},
+          "reason": {"type": "string"},
+          "evidence": {"type": "string"}
+        }
+      }
+    }
+  }
+}

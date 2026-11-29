@@ -75,6 +75,9 @@ func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 // run is the testable core of the command: it parses argv, plans jobs, and
 // dispatches to the headless runner or the TUI, returning a process exit code.
 func run(argv []string, stdout, stderr io.Writer) int {
+	if isCheck(argv) {
+		return runCheck(argv[1:], stdout, stderr)
+	}
 	var o options
 	fs := newFlagSet(&o, stderr)
 	if err := fs.Parse(argv); err != nil {
@@ -118,7 +121,7 @@ type options struct {
 	flags                                                    config.Flags
 	showVersion, headless, jsonOut, dryRun                   bool
 	requireSignature                                         bool
-	clearCache, doctor, manPage, trustConfig                 bool
+	clearCache, doctor, manPage, trustConfig, stats          bool
 	reviewPath, frontmatterPath, completionShell, verifyPath string
 	attestPath, reviewedBy, seoPath                          string
 	args                                                     []string
@@ -159,6 +162,7 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.StringVar(&o.frontmatterPath, "combine", "", "alias for --frontmatter")
 	fs.BoolVar(&o.headless, "print", false, "run without the TUI; print draft paths to stdout")
 	fs.BoolVar(&o.jsonOut, "json", false, "run without the TUI; print one JSON object per job to stdout")
+	fs.BoolVar(&o.stats, "stats", false, "summarise the cost and time of runs from the records --json wrote, per engine, and exit")
 	fs.StringVar(&o.verifyPath, "verify", "", "check an article against the provenance written beside it, and exit")
 	fs.BoolVar(&o.requireSignature, "require-signature", false, "with --verify: fail a set that has no valid signed credential")
 	fs.StringVar(&o.seoPath, "seo", "", "check final articles against Google Search guidance, and exit")
@@ -213,6 +217,8 @@ func runOnFile(o options, stdout, stderr io.Writer) (code int, done bool) {
 		return runFrontmatter(o, stdout, stderr), true
 	case o.trustConfig:
 		return runTrustConfig(stdout, stderr), true
+	case o.stats:
+		return runStats(o.args, o.jsonOut, stdout, stderr), true
 	}
 	return 0, false
 }
@@ -382,6 +388,7 @@ var usageExamples = [][2]string{
 	{"draft --engine ollama paper.pdf", "force the local model"},
 	{"draft --review draft.md paper.pdf", "enhance an existing draft"},
 	{"draft --frontmatter source/x-body.md", "regenerate the yaml + final set"},
+	{"draft check paper.pdf", "verify a manuscript's references and citations"},
 }
 
 // usage prints the branded help: the logo and wordmark, then coral section
@@ -405,7 +412,7 @@ func usage(w io.Writer) {
 
 	usageBanner(w)
 
-	fmt.Fprintf(w, "%s\n  draft [flags] <source> [more-sources...]\n\n", head("USAGE"))
+	fmt.Fprintf(w, "%s\n  draft [flags] <source> [more-sources...]\n  draft check [flags] <manuscript> [more...]   (see draft check -h)\n\n", head("USAGE"))
 	fmt.Fprintf(w, "  %s\n  %s\n\n",
 		dim("Bare filenames resolve against ~/Drop/Drafts/Sources."),
 		dim("Each source becomes its own draft, processed as a queue."))

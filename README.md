@@ -7,7 +7,8 @@
 
 <p align="center">
   Research papers in. Publication-ready Markdown out.<br/>
-  Every sentence grounded in a fact it can prove.
+  Every sentence traces to a verified quote. Every citation resolves to a real work.<br/>
+  Check any manuscript with <code>draft check</code>.
 </p>
 
 <!-- markdownlint-disable MD013 -->
@@ -41,6 +42,7 @@
 - [Usage](#usage)
 - [Article sets](#article-sets)
 - [Provenance](#provenance)
+- [Checking a manuscript](#checking-a-manuscript)
 - [Performance](#performance)
 - [Configuration](#configuration)
 - [Architecture](#architecture)
@@ -387,49 +389,50 @@ the run log.
 draft [flags] <source> [more-sources...]
 ```
 
-| Flag                     | Description                                                 |
-| ------------------------ | ----------------------------------------------------------- |
-| `--engine <mode>`        | `auto` (default), `ollama`, a provider, or `api:<provider>` |
-| `--model <name>`         | Session-provider model override (e.g. `opus`)               |
-| `--reader <name>`        | Document reader: `pdftotext` (default) or `docling`         |
-| `--style <file>`         | JSON house style: word band, banned vocabulary, language    |
-| `--experimental`         | Let auto mode use experimental providers                    |
-| `--strict-numbers`       | Fail a draft carrying a number found in no verified claim   |
-| `--second-gate`          | Drop verified claims a local model finds unsupported        |
-| `--resolve-refs`         | Check cited references with arXiv, Crossref and OpenAlex    |
-| `--allow-unchecked-refs` | Let the article cite references that could not be checked   |
-| `--bib <file>`           | BibTeX file you vouch for; resolves its references offline  |
-| `--zotero <dir>`         | Zotero data folder; resolves its references offline         |
-| `--check-citations`      | Check each cited work says what the citing claim says       |
-| `--out <dir>`            | Directory to write drafts into (default `~/Drop/Drafts`)    |
-| `--sources-dir <dir>`    | Directory bare filenames resolve against                    |
-| `--no-cache`             | Re-extract instead of reusing cached claims                 |
-| `--clear-cache`          | Delete every cached claim extraction and exit               |
-| `--doctor`               | Check that this machine can run draft, and exit             |
-| `--trust-config`         | Trust `./draft.toml` as it now stands, and exit             |
-| `--num-ctx <n>`          | Ollama context window (default `8192`)                      |
-| `--num-predict <n>`      | Ollama max output tokens (default `6000`)                   |
-| `--force-new`            | Draft even if today's folder already has one                |
-| `--merge`                | Combine all sources into one draft                          |
-| `--resume`               | Reuse a verified claim ledger from an earlier attempt       |
-| `--dry-run`              | Report what a run would do, without calling a model         |
-| `--extract-engine <m>`   | Backend for claim extraction (default: `--engine`)          |
-| `--write-engine <m>`     | Backend for writing the article (default: `--engine`)       |
-| `--review <draft>`       | Enhance an existing draft with surgical edits               |
-| `--frontmatter <f>`      | Regenerate frontmatter + final document from an article     |
-| `--verify <f>`           | Check an article against its provenance, and exit           |
-| `--require-signature`    | With `--verify`, fail a set with no valid signed credential |
-| `--seo <f>...`           | Check final articles against Google Search guidance         |
-| `--attest <f>`           | Record a human review of the article as it stands           |
-| `--reviewed-by <id>`     | With `--attest`: who takes editorial responsibility         |
-| `--combine <f>`          | Alias for `--frontmatter`                                   |
-| `--keep-artifacts`       | Keep the JSON claim ledger and its text view after a draft  |
-| `--print`                | Run without the TUI; print draft paths to stdout            |
-| `--json`                 | Run without the TUI; one JSON object per job on stdout      |
-| `--completion <sh>`      | Print a completion script: `bash`, `zsh`, or `fish`         |
-| `--man`                  | Print a roff manual page on stdout, and exit                |
-| `--version`              | Print version and exit                                      |
-| `-h, --help`             | Show help                                                   |
+| Flag                     | Description                                                            |
+| ------------------------ | ---------------------------------------------------------------------- |
+| `--engine <mode>`        | `auto` (default), `ollama`, a provider, or `api:<provider>`            |
+| `--model <name>`         | Session-provider model override (e.g. `opus`)                          |
+| `--reader <name>`        | Document reader: `pdftotext` (default) or `docling`                    |
+| `--style <file>`         | JSON house style: word band, banned vocabulary, language               |
+| `--experimental`         | Let auto mode use experimental providers                               |
+| `--strict-numbers`       | Fail a draft carrying a number found in no verified claim              |
+| `--second-gate`          | Drop verified claims a local model finds unsupported                   |
+| `--resolve-refs`         | Check cited references with arXiv, Crossref and OpenAlex               |
+| `--allow-unchecked-refs` | Let the article cite references that could not be checked              |
+| `--bib <file>`           | BibTeX file you vouch for; resolves its references offline             |
+| `--zotero <dir>`         | Zotero data folder; resolves its references offline                    |
+| `--check-citations`      | Check each cited work says what the citing claim says                  |
+| `--out <dir>`            | Directory to write drafts into (default `~/Drop/Drafts`)               |
+| `--sources-dir <dir>`    | Directory bare filenames resolve against                               |
+| `--no-cache`             | Re-extract instead of reusing cached claims                            |
+| `--stats`                | Median and p90 time, tokens and cost per engine, from `--json` records |
+| `--clear-cache`          | Delete every cached claim extraction and exit                          |
+| `--doctor`               | Check that this machine can run draft, and exit                        |
+| `--trust-config`         | Trust `./draft.toml` as it now stands, and exit                        |
+| `--num-ctx <n>`          | Ollama context window (default `8192`)                                 |
+| `--num-predict <n>`      | Ollama max output tokens (default `6000`)                              |
+| `--force-new`            | Draft even if today's folder already has one                           |
+| `--merge`                | Combine all sources into one draft                                     |
+| `--resume`               | Reuse a verified claim ledger from an earlier attempt                  |
+| `--dry-run`              | Report what a run would do, without calling a model                    |
+| `--extract-engine <m>`   | Backend for claim extraction (default: `--engine`)                     |
+| `--write-engine <m>`     | Backend for writing the article (default: `--engine`)                  |
+| `--review <draft>`       | Enhance an existing draft with surgical edits                          |
+| `--frontmatter <f>`      | Regenerate frontmatter + final document from an article                |
+| `--verify <f>`           | Check an article against its provenance, and exit                      |
+| `--require-signature`    | With `--verify`, fail a set with no valid signed credential            |
+| `--seo <f>...`           | Check final articles against Google Search guidance                    |
+| `--attest <f>`           | Record a human review of the article as it stands                      |
+| `--reviewed-by <id>`     | With `--attest`: who takes editorial responsibility                    |
+| `--combine <f>`          | Alias for `--frontmatter`                                              |
+| `--keep-artifacts`       | Keep the JSON claim ledger and its text view after a draft             |
+| `--print`                | Run without the TUI; print draft paths to stdout                       |
+| `--json`                 | Run without the TUI; one JSON object per job on stdout                 |
+| `--completion <sh>`      | Print a completion script: `bash`, `zsh`, or `fish`                    |
+| `--man`                  | Print a roff manual page on stdout, and exit                           |
+| `--version`              | Print version and exit                                                 |
+| `-h, --help`             | Show help                                                              |
 
 `--claude-model` is a deprecated alias for `--model`. It still parses, is
 absent from `draft --help`, and may be removed in a future release.
@@ -655,6 +658,81 @@ Not measured yet, beyond one run: how often the model calls a right
 citation unsupported. A work cited only by a preprint title the journal
 changed resolves by volume and page; one no lookup has a record of (many
 books, DataCite DOIs, web pages) stays unresolved.
+
+---
+
+## Checking a manuscript
+
+`draft check` verifies a manuscript draft did not write: a paper from
+another tool or a person, as PDF, LaTeX, Markdown or DOCX. It reads the
+reference list and every citation, looks each reference up, and asks
+whether the works cited say what the citing sentences say.
+
+```sh
+draft check paper.pdf
+draft check --bib refs.bib --sources cited/ --json paper.tex > report.json
+draft check --sarif paper.pdf > report.sarif   # GitHub code scanning
+```
+
+Every finding comes from a fixed rule. A reference is only called
+fabricated when its own identifier is false: a DOI that no registration
+agency issued (asked of `doi.org` itself, so a DataCite DOI Crossref lacks
+is not mistaken for one), or an arXiv id with no paper. An entry without an
+identifier that no lookup knows is unverifiable, never fabricated: it may be
+a book or a report they do not index.
+
+| Code               | Severity | What it means                                                          |
+| ------------------ | -------- | ---------------------------------------------------------------------- |
+| `REF-FABRICATED`   | error    | The entry's DOI was never issued, or its arXiv id has no paper         |
+| `REF-MISMATCH`     | error    | The entry's DOI or arXiv id names a different work                     |
+| `REF-RETRACTED`    | error    | The cited work has been retracted (Crossref or OpenAlex)               |
+| `CITE-DANGLING`    | error    | A citation names no entry of the reference list                        |
+| `QUOTE-UNSOURCED`  | error    | A quotation is not in the cited work                                   |
+| `INJECTION`        | error    | Invisible characters, or text addressed to a model reading the paper   |
+| `CITE-UNSUPPORTED` | warn     | The model found no passage of the cited work stating it; check by hand |
+| `NUM-UNSOURCED`    | warn     | A number not in the cited work (an error with `--data`, against it)    |
+| `REF-AMBIGUOUS`    | warn     | Two records match the entry                                            |
+| `REF-UNVERIFIABLE` | warn     | No lookup has a record of the entry                                    |
+| `REF-UNCITED`      | warn     | No citation names the entry                                            |
+| `CITE-WEAK`        | warn     | The cited work's abstract does not state the sentence                  |
+| `HEDGE-UPGRADE`    | warn     | The sentence states as settled what the cited work hedges              |
+
+The support check asks the run's edit model to propose a quote from the
+cited work, and the quote must be found in the work and carry the
+sentence's numbers. Its `CITE-UNSUPPORTED` is a warning, a list to check by
+hand: on the PaperOrchestra paper, whose citations are presumably right,
+33 of the 39 citations checked against full texts were not supported (29
+where the model found no passage, 4 where its quote was not in the work),
+because a citing sentence often mixes what the work says with the
+author's view of it. It reads the work's full text from `--sources`, the
+user's `--bib` or `--zotero` library, or an open-access PDF, else its
+abstract. `--no-support` skips it.
+
+| Flag              | Meaning                                                                                                                          |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `--sources <dir>` | Local copies of cited works, named by arXiv id, DOI (`/` as `_`) or key                                                          |
+| `--bib <file>`    | The manuscript's BibTeX bibliography, which you vouch for                                                                        |
+| `--zotero <dir>`  | A Zotero data folder to resolve references against                                                                               |
+| `--data <file>`   | A data file every number the manuscript states must appear in                                                                    |
+| `--offline`       | Local sources only; nothing is sent over the network                                                                             |
+| `--fail-on <l>`   | Exit 1 at `fabricated` (default), `unsupported` (any error, and `CITE-UNSUPPORTED`) or `any`                                     |
+| `--json`          | Write `draft.check-report/v1` ([schema](https://github.com/sebastienrousseau/draft/blob/main/docs/schemas/check-report-v1.json)) |
+| `--sarif`         | Write SARIF 2.1.0                                                                                                                |
+| `--reader <name>` | Document reader: `pdftotext` (default) or `docling`                                                                              |
+| `--no-support`    | Do not ask a model whether cited works support their sentences                                                                   |
+
+Exit codes: `0` clean at the `--fail-on` level, `1` findings at or above
+it, `2` a usage or input error, and `3` when some reference could not be
+looked up and `--offline` was not given: an incomplete check is never
+reported clean. Without `--offline` it sends each reference entry, and
+nothing else from the manuscript, to arXiv, Crossref, OpenAlex and
+`doi.org` (and Semantic Scholar with `SEMANTIC_SCHOLAR_API_KEY`), and
+downloads the open-access PDFs of the works it checks. The report format
+is described in [docs/check-report.md](docs/check-report.md).
+
+Not measured yet: how often `REF-FABRICATED` is right on real papers, which
+needs the labelled set planned in DraftBench. A file named `check` in the
+sources folder is now passed as `./check`.
 
 ---
 
