@@ -20,6 +20,10 @@
 #                would escape the number check.
 #   sme          small and medium-sized enterprise, a group a survey counts,
 #                in rules.PopulationNouns ("SMEs").
+#   eferences    "R EFERENCES": the small-capitals heading pdftotext makes
+#                of an IEEE "REFERENCES", which internal/pdf must recognise.
+#   commun       "Commun. ACM", the journal abbreviation reference entries
+#                carry, in refs' tests.
 [codespell]
-ignore-words-list = rouge,wont,cant,isnt,arent,dont,unparseable,mesure,nd,sme
+ignore-words-list = rouge,wont,cant,isnt,arent,dont,unparseable,mesure,nd,sme,eferences,commun
 skip = ./.git,./.gen,./node_modules,./bin,./build,./coverage.out,./coverage.filtered.out,./go.sum,*.pdf,./claims/testdata,./claims/testdata/corpus,./internal/pdf/testdata,./.crush
