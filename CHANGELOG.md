@@ -56,6 +56,13 @@ series until `0.0.999`.
   source; a report that thanks its authors on page one is no longer cut
   after its title page.
 - The docs site's Decisions menu lists ADR 0012.
+- The faithfulness checks are back to v0.0.52's speed. v0.0.53's
+  separate-population and baseline checks each attributed the whole
+  article, even when no claim could give them anything to find, which
+  made them over seven times slower; they now share one attribution and
+  skip it when no claim needs it.
+- A reference list that a reader runs onto one line after a form feed,
+  as xpdf's pdftotext does, is found.
 
 ## [0.0.53] - 2026-11-28
 
