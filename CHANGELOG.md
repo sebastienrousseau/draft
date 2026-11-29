@@ -6,8 +6,31 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+## [0.0.56] - 2026-11-29
+
 ### Added
 
+- `draft check paper.pdf` verifies a manuscript draft did not write, as
+  PDF, LaTeX, Markdown or DOCX: it reads the reference list and every
+  citation, resolves each entry, and reports by fixed rules in thirteen
+  codes. A reference is `REF-FABRICATED` only when its own identifier is
+  false: a DOI no registration agency issued (asked of `doi.org`, so a
+  DataCite DOI is not taken for one) or an arXiv id with no paper; one no
+  lookup knows, without such an identifier, is `REF-UNVERIFIABLE`.
+  `REF-MISMATCH`, `REF-RETRACTED`, `REF-AMBIGUOUS`, `REF-UNCITED` and
+  `CITE-DANGLING` follow the records and the list. With a model, the
+  support check reads each cited work (from `--sources`, `--bib`,
+  `--zotero` or an open-access PDF) for `CITE-UNSUPPORTED`, `CITE-WEAK`,
+  `HEDGE-UPGRADE`, `QUOTE-UNSOURCED` and `NUM-UNSOURCED`; `--data` holds
+  every number to a data file; `INJECTION` is invisible characters or text
+  addressed to a model reading the paper. Exit 0 clean, 1 findings at
+  `--fail-on` (`fabricated` by default), 2 usage, and 3 when a lookup
+  could not be asked, so an incomplete check is never clean. `--json`
+  writes `draft.check-report/v1`, whose JSON Schema is in `docs/schemas`;
+  `--sarif` writes SARIF 2.1.0 for code scanning.
+  ([ADR 0015](docs/adr/0015-draft-check-findings.md))
+- `draft --stats runs/*.json` gives the median and 90th-percentile time,
+  tokens and cost per engine from the records `draft --json` writes.
 - Every release now carries its notes. The release workflow writes them
   with `scripts/release-notes.py` from the hand-written highlights in
   `.github/release-highlights/<tag>.md`, the pull requests merged since the
@@ -16,6 +39,29 @@ series until `0.0.999`.
   is missing or wrong. A tag without highlights fails before anything is
   published. 0.0.51 to 0.0.55 shipped with one-character notes; theirs are
   written from their changelog entries.
+
+### Changed
+
+- A citation's year letter counts: "(Tang et al., 2025a)" and "2025b" are
+  two works, where before neither could be linked.
+- A preprint and its published version, both found by a lookup, are one
+  work, and the published one is cited; two of the PaperOrchestra paper's
+  references were ambiguous for this.
+- The README's opening lines say what draft keeps, and a test holds each
+  promise to the code.
+
+### Fixed
+
+- A reference-list entry that ends in a link no longer swallows the next
+  one; the 112-source corpus gains five correctly split entries.
+
+### Measured
+
+- `draft check` on the PaperOrchestra paper, online, with Claude and the
+  PDFs of 12 of its cited works: 26 references, 22 resolved, no
+  fabrication. The support check found no supporting passage for 33 of
+  the 39 citations it read in full, though they are presumably right, so
+  `CITE-UNSUPPORTED` is a warning to check by hand. 3 min 5 s.
 
 ## [0.0.55] - 2026-11-29
 

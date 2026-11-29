@@ -23,6 +23,7 @@ Format: [MADR](https://adr.github.io/madr/)-flavoured, deliberately short.
 | [0012](0012-canonical-json-claim-ledger.md)                   | Bind provenance to a canonical JSON claim ledger                             | Accepted |
 | [0013](0013-references-as-verified-records.md)                | Cite only what a verified quote cites and a lookup resolves                  | Accepted |
 | [0014](0014-citations-held-to-a-quote-from-the-cited-work.md) | Record a citation as supported only when the cited work can be quoted for it | Accepted |
+| [0015](0015-draft-check-findings.md)                          | `draft check` calls a reference fabricated only on a false identifier        | Accepted |
 
 ## Writing a new one
 

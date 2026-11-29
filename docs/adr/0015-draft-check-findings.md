@@ -1,0 +1,59 @@
+# 0015. `draft check` calls a reference fabricated only on a false identifier
+
+- **Status:** Accepted
+- **Date:** 2026-11-29
+
+## Context
+
+`draft check` verifies manuscripts draft did not write. Its findings will
+be read as accusations: a venue desk-rejecting a paper, a reviewer
+doubting an author. A verifier that calls real references fabricated is
+worse than none. Two of its judgements are hard: whether an entry no
+lookup knows was made up, and whether a cited work supports its sentence.
+
+Lookups miss real works. Crossref has no record of a DataCite DOI
+(Zenodo, figshare), of most books, or of web pages; on 40 sampled entries
+in v0.0.54, 9 were not found and 7 of those were real. And the support
+check, run on the PaperOrchestra paper against the full texts of the works
+it cites, found no supporting passage for 33 of 39 citations, though the
+paper's citations are presumably right: a citing sentence mixes what the
+work says with the author's view of it.
+
+## Decision
+
+- `REF-FABRICATED` needs the entry's own identifier to be false: a DOI the
+  DOI system's handle API (`doi.org`, which knows every registration
+  agency) says was never issued, or an arXiv id with no paper. An entry
+  without an identifier that no lookup knows is `REF-UNVERIFIABLE`, a
+  warning. When the DOI system cannot be asked, a DOI no lookup knows is
+  unverifiable, not fabricated.
+- `REF-MISMATCH` is an identifier that a lookup returns a record for, which
+  `resolve.Match` says is not the entry.
+- `CITE-UNSUPPORTED` is a warning, a list to check by hand, and fails a run
+  only at `--fail-on unsupported`. Each one carries what the model answered:
+  no passage found, or a quote the work does not contain.
+- The default `--fail-on fabricated` exits 1 only on `REF-FABRICATED` and
+  `REF-MISMATCH`, the two findings a fixed rule proves.
+- A lookup that could not be asked makes the check incomplete, exit 3,
+  never clean, unless `--offline` says local sources are all there is.
+
+## Alternatives considered
+
+- **Fabricated when every lookup says not found.** Lost on the 7 real
+  entries of 9 not found in v0.0.54's sample.
+- **`CITE-UNSUPPORTED` as an error, as the plan had it.** Lost on the
+  PaperOrchestra run: an error the tool raises on most correct citations
+  teaches users to ignore it.
+- **A title-similarity threshold for fabrication (no match above 0.5).**
+  Lost because a preprint retitled for publication falls below it, and a
+  fabricated entry with a real paper's title passes it.
+
+## Consequences
+
+- `draft check` will miss a fabricated entry that carries no identifier,
+  or a real DOI of a different paper with a matching title. The first is
+  reported as unverifiable, so it is still in front of the reader.
+- The precision and recall of `REF-FABRICATED` are not measured; the
+  labelled set (WP-E3.4) needs DraftBench's annotators.
+- The support check's verdicts need human review until DraftBench measures
+  how often the model is wrong.
