@@ -67,6 +67,7 @@ var flagHelp = [][2]string{
 	{"--bib <file>", "BibTeX file you vouch for; resolves its references offline"},
 	{"--zotero <dir>", "Zotero data folder; its library resolves references offline"},
 	{"--check-citations", "check each cited work says what the citing claim says"},
+	{"--discover <n>", "also read up to n cited works as sources, through their verified claims"},
 	{"--no-cache", "re-extract instead of reusing cached claims"},
 	{"--stats", "summarise runs' cost and time per engine from --json records"},
 	{"--clear-cache", "delete every cached claim extraction and exit"},

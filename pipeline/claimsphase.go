@@ -37,6 +37,7 @@ func (r *Runner) groundClaims(ctx context.Context, job Job, sections []pdf.Secti
 			"try --reader docling for tables or scanned pages, or another --extract-engine", ErrNoVerifiedClaims, dropped)
 	}
 	r.linkCitations(ctx, records)
+	records = r.discover(ctx, records)
 	if len(r.citations.cited) > 0 && r.ledgerPath != "" {
 		// The ledger was saved as claims verified, before their citations
 		// were linked and resolved; save it again so it binds them too.

@@ -381,13 +381,13 @@ type Flags struct {
 	StrictNumbers bool
 	NoCache       bool
 	SecondGate    bool
-	// ResolveRefs, AllowUncheckedRefs, Bib, Zotero and CheckCitations set
-	// ReferenceConfig.
+	// ResolveRefs to Discover set ReferenceConfig (config/references.go).
 	ResolveRefs        bool
 	AllowUncheckedRefs bool
 	Bib                string
 	Zotero             string
 	CheckCitations     bool
+	Discover           int
 }
 
 // defaultCacheDir is the per-user cache location, following the platform

@@ -404,6 +404,7 @@ draft [flags] <source> [more-sources...]
 | `--bib <file>`           | BibTeX file you vouch for; resolves its references offline                                               |
 | `--zotero <dir>`         | Zotero data folder; resolves its references offline                                                      |
 | `--check-citations`      | Check each cited work says what the citing claim says                                                    |
+| `--discover <n>`         | Also read up to n of the cited works as sources, through their own verified claims                       |
 | `--out <dir>`            | Directory to write drafts into (default `~/Drop/Drafts`)                                                 |
 | `--sources-dir <dir>`    | Directory bare filenames resolve against                                                                 |
 | `--no-cache`             | Re-extract instead of reusing cached claims                                                              |
@@ -612,6 +613,13 @@ source's title, lead author and year as its first page gives them. A
 sentence that compares sources by name must rest on a claim from each source
 it names, or the draft is sent back, and the attribution lists the sources
 each sentence draws on.
+
+`--discover 3` also reads, as sources of their own, up to three of the works
+the seed's verified claims cite most, from their full texts (an open-access
+PDF with `--resolve-refs`, or a file your `.bib` or Zotero library holds). A
+work joins only through claims verified against its own text; one that
+yields none is left out and named in the log. Nothing is searched for: the
+candidates are the seed's own resolved references.
 
 ### Citations
 
