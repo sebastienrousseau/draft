@@ -652,9 +652,9 @@ draft --zotero ~/Zotero --resolve-refs --check-citations paper.pdf
 ```
 
 Not measured yet, beyond one run: how often the model calls a right
-citation unsupported. A work cited only by a preprint title the journal changed resolves by
-volume and page; one no lookup has a record of (many books, DataCite DOIs,
-web pages) stays unresolved.
+citation unsupported. A work cited only by a preprint title the journal
+changed resolves by volume and page; one no lookup has a record of (many
+books, DataCite DOIs, web pages) stays unresolved.
 
 ---
 
