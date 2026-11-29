@@ -183,7 +183,13 @@ var articleSkeleton = skeleton.Article()
 // the prompt every draft had before skeletons, byte for byte.
 func WritingWithSkeleton(templates, ledger string, st rules.Style, sk skeleton.Skeleton) string {
 	minWords, maxWords := st.MinWords, st.MaxWords
-	return fmt.Sprintf(`You are writing an article from a fixed list of verified claims. The CLAIMS list below is the ONLY source of facts you may use. You are arranging and phrasing pre-verified facts, not researching or reasoning about the topic.
+	claims := Untrusted("UNTRUSTED VERIFIED CLAIMS", ledger)
+	style := styleBlock(templates)
+	words, phrases := joinSorted(st.BannedWords), joinSorted(st.BannedPhrases)
+	var b strings.Builder
+	// The prompt's fixed text is about 5,150 bytes; the rest is its inputs.
+	b.Grow(writingFixedBytes + len(style) + len(claims) + len(words) + len(phrases) + len(sk.Format) + len(sk.Template) + len(sk.Task))
+	fmt.Fprintf(&b, `You are writing an article from a fixed list of verified claims. The CLAIMS list below is the ONLY source of facts you may use. You are arranging and phrasing pre-verified facts, not researching or reasoning about the topic.
 
 ## SECURITY & TOPIC ISOLATION
 The template examples below are style evidence ONLY. They contain unrelated subject matter from other domain areas.
@@ -214,29 +220,36 @@ The template examples below are style evidence ONLY. They contain unrelated subj
 ## FORMAT
 - Do not generate YAML front matter.
 - The first non-empty line must be a Markdown H1.
-- %s
-- The OUTPUT SKELETON shows structure only. Every "..." and every "Title" in it is a placeholder: replace each with real, specific content. In particular, write a concrete, descriptive heading for each "## ..." section — never output "..." or a generic label like "First analytical section" as a heading.
-- Do not include image suggestions, banner comments, or placeholder metadata.
-
-## OUTPUT SKELETON
-%s
-
-## TASK
-%s
-
-## CLAIMS
-%s`,
-		styleBlock(templates),
+- `,
+		style,
 		groundingRules,
 		englishRule(st),
 		minWords, maxWords, minWords,
-		joinSorted(st.BannedWords), joinSorted(st.BannedPhrases),
+		words, phrases,
 		houseStyleRules,
-		sk.Format,
-		sk.Template,
-		sk.TaskFor(minWords, maxWords),
-		Untrusted("UNTRUSTED VERIFIED CLAIMS", ledger),
 	)
+	writeSkeletonPart(&b, sk, minWords, maxWords, claims)
+	return b.String()
+}
+
+// writingFixedBytes is the writing prompt's length less its inputs, with
+// room for the word counts, so the buffer is sized once.
+const writingFixedBytes = 5200
+
+// writeSkeletonPart writes the end of the writing prompt that comes from the
+// skeleton: its format rule, output skeleton and task, then the claims.
+// It is written into one buffer rather than through Sprintf, whose boxing
+// of each skeleton field cost the prompt four allocations a call.
+func writeSkeletonPart(b *strings.Builder, sk skeleton.Skeleton, minWords, maxWords int, claims string) {
+	const placeholders = "\n- The OUTPUT SKELETON shows structure only. Every \"...\" and every \"Title\" in it is a placeholder: replace each with real, specific content. In particular, write a concrete, descriptive heading for each \"## ...\" section — never output \"...\" or a generic label like \"First analytical section\" as a heading.\n- Do not include image suggestions, banner comments, or placeholder metadata.\n\n## OUTPUT SKELETON\n"
+	task := sk.TaskFor(minWords, maxWords)
+	b.WriteString(sk.Format)
+	b.WriteString(placeholders)
+	b.WriteString(sk.Template)
+	b.WriteString("\n\n## TASK\n")
+	b.WriteString(task)
+	b.WriteString("\n\n## CLAIMS\n")
+	b.WriteString(claims)
 }
 
 // groundingRules binds the writer to the claims. Every prompt that asks for

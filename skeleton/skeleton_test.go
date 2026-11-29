@@ -92,3 +92,13 @@ func TestLoadRefusesWhatIsNotASkeleton(t *testing.T) {
 		t.Error("a broken user skeleton fell back to a built-in")
 	}
 }
+
+func TestTaskForFillsTheBandAndLeavesOtherBraces(t *testing.T) {
+	s := Skeleton{Task: "Write {min}-{max} words {not a field} {max}."}
+	if got := s.TaskFor(600, 1500); got != "Write 600-1500 words {not a field} 1500." {
+		t.Errorf("TaskFor = %q", got)
+	}
+	if got := (Skeleton{Task: "No band"}).TaskFor(1, 2); got != "No band" {
+		t.Errorf("TaskFor = %q", got)
+	}
+}

@@ -143,9 +143,33 @@ func (s Skeleton) validate() error {
 	return nil
 }
 
-// TaskFor is the TASK sentence for a word band.
+// TaskFor is the TASK sentence for a word band. It builds the sentence in
+// one buffer: it runs for every writing prompt, and a Replacer per call
+// cost the prompt more allocations than the rest of it.
 func (s Skeleton) TaskFor(minWords, maxWords int) string {
-	return strings.NewReplacer("{min}", strconv.Itoa(minWords), "{max}", strconv.Itoa(maxWords)).Replace(s.Task)
+	var b strings.Builder
+	b.Grow(len(s.Task) + 8)
+	rest := s.Task
+	for {
+		i := strings.IndexByte(rest, '{')
+		if i < 0 {
+			break
+		}
+		b.WriteString(rest[:i])
+		switch {
+		case strings.HasPrefix(rest[i:], "{min}"):
+			b.WriteString(strconv.Itoa(minWords))
+			rest = rest[i+len("{min}"):]
+		case strings.HasPrefix(rest[i:], "{max}"):
+			b.WriteString(strconv.Itoa(maxWords))
+			rest = rest[i+len("{max}"):]
+		default:
+			b.WriteByte('{')
+			rest = rest[i+1:]
+		}
+	}
+	b.WriteString(rest)
+	return b.String()
 }
 
 // Band is the skeleton's word band over the house style's: either bound the

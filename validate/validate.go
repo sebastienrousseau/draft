@@ -103,6 +103,14 @@ func structureErrors(md string, sk skeleton.Skeleton) []string {
 // sectionErrors reports too few "## " sections, or a required one missing.
 // No sections at all keeps the message it always had.
 func sectionErrors(md string, sk skeleton.Skeleton) []string {
+	if sk.MinSections <= 1 && len(sk.RequiredHeadings) == 0 {
+		// Any one section will do, as the article needs: say so without
+		// listing every heading, as this runs on every draft and retry.
+		if h2Pat.MatchString(md) {
+			return nil
+		}
+		return []string{"missing section headings"}
+	}
 	headings := h2Pat.FindAllString(md, -1)
 	if len(headings) == 0 {
 		return []string{"missing section headings"}
