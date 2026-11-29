@@ -43,6 +43,12 @@ type Fetcher struct {
 	Attempts int
 	// Timeout bounds one try; 0 means requestSeconds.
 	Timeout time.Duration
+	// Header is sent with every request, as an API key is. It is never
+	// part of the cache key or of an error, so a key cannot reach a log.
+	Header map[string]string
+	// MaxBody bounds a response; 0 means maxBody. A full text needs more
+	// than a record.
+	MaxBody int64
 	// sleep waits, as a variable so tests do not.
 	sleep func(context.Context, time.Duration) error
 
@@ -129,17 +135,20 @@ func (f *Fetcher) try(ctx context.Context, url string) (body []byte, wait time.D
 		return nil, -1, err
 	}
 	req.Header.Set("User-Agent", f.UserAgent)
+	for k, v := range f.Header {
+		req.Header.Set(k, v)
+	}
 	resp, err := f.client().Do(req)
 	if err != nil {
 		return nil, 0, err
 	}
 	defer resp.Body.Close()
-	return readResponse(resp)
+	return readResponse(resp, f.maxBody())
 }
 
-func readResponse(resp *http.Response) ([]byte, time.Duration, error) {
+func readResponse(resp *http.Response, limit int64) ([]byte, time.Duration, error) {
 	if resp.StatusCode == http.StatusOK {
-		body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody))
+		body, err := io.ReadAll(io.LimitReader(resp.Body, limit))
 		return body, 0, err
 	}
 	if resp.StatusCode == http.StatusNotFound {
@@ -210,6 +219,13 @@ func (f *Fetcher) attempts() int {
 		return f.Attempts
 	}
 	return maxAttempts
+}
+
+func (f *Fetcher) maxBody() int64 {
+	if f.MaxBody > 0 {
+		return f.MaxBody
+	}
+	return maxBody
 }
 
 func (f *Fetcher) timeout() time.Duration {

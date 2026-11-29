@@ -25,6 +25,8 @@ func FromBibTeX(entries []bibtex.Entry, source string) []Reference {
 			Year:        atoi(firstMatch(anyYear, f("year"), 1)),
 			DOI:         strings.TrimPrefix(strings.TrimPrefix(f("doi"), "https://doi.org/"), "http://dx.doi.org/"),
 			URL:         f("url"),
+			Abstract:    f("abstract"),
+			File:        bibFile(e.Fields["file"]),
 		}
 		if strings.EqualFold(f("archiveprefix"), "arxiv") || strings.EqualFold(f("eprinttype"), "arxiv") {
 			ref.ArXiv = f("eprint")
@@ -34,6 +36,20 @@ func FromBibTeX(entries []bibtex.Entry, source string) []Reference {
 		out = append(out, ref)
 	}
 	return out
+}
+
+// bibFile is the first file a BibTeX file field names. Zotero and JabRef
+// write "Description:path:type", files separated by ";", with a colon in
+// the path escaped as "\:" ("C\:\\papers\\x.pdf"); a field without that
+// shape is a plain path.
+func bibFile(field string) string {
+	first, _, _ := strings.Cut(strings.TrimSpace(field), ";")
+	parts := strings.Split(strings.ReplaceAll(first, `\:`, "\x00"), ":")
+	path := parts[0]
+	if len(parts) == 3 {
+		path = parts[1]
+	}
+	return strings.TrimSpace(strings.ReplaceAll(strings.ReplaceAll(path, "\x00", ":"), `\\`, `\`))
 }
 
 // texCommand is a command that wraps its argument for display only.

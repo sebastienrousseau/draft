@@ -54,6 +54,13 @@ type Work struct {
 	DOI    string `json:"doi,omitempty"`
 	ArXiv  string `json:"arxiv,omitempty"`
 	URL    string `json:"url,omitempty"`
+	// Abstract is the work's abstract as the source gives it, markup
+	// removed, and FullText is where the work itself can be read: a URL, or
+	// a local file a .bib entry names. Both feed the support check
+	// (refs/support) and are read afresh from the record each run, so
+	// neither is stored.
+	Abstract string `json:"-"`
+	FullText string `json:"-"`
 }
 
 // Resolution is what resolving one reference found.

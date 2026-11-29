@@ -41,6 +41,11 @@ type Reference struct {
 	DOI   string `json:"doi,omitempty"`
 	ArXiv string `json:"arxiv,omitempty"`
 	URL   string `json:"url,omitempty"`
+	// Abstract and File come from a BibTeX entry's abstract and file
+	// fields: what the user's own library holds of the work. They are not
+	// part of the entry's identity, and are not stored.
+	Abstract string `json:"-"`
+	File     string `json:"-"`
 }
 
 // EntryID names a reference entry by its text.

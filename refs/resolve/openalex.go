@@ -1,0 +1,144 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+package resolve
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/url"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/sebastienrousseau/draft/refs"
+)
+
+// OpenAlex looks references up in OpenAlex's public API, which needs no
+// key: by DOI when the entry has one, else by a search for its title. Its
+// records carry abstracts and open-access links, which the support check
+// reads.
+type OpenAlex struct {
+	Fetcher *Fetcher
+	// BaseURL is the API's root; "" means the public one.
+	BaseURL string
+}
+
+// OpenAlexAPI is OpenAlex's public API.
+const OpenAlexAPI = "https://api.openalex.org"
+
+// Name is "openalex".
+func (o *OpenAlex) Name() string { return "openalex" }
+
+// Find returns the record for the entry's DOI, or the works a search for
+// its title, else its text, ranks first.
+func (o *OpenAlex) Find(ctx context.Context, ref refs.Reference) ([]Work, []byte, error) {
+	base := o.BaseURL
+	if base == "" {
+		base = OpenAlexAPI
+	}
+	if ref.DOI != "" {
+		body, err := o.Fetcher.Get(ctx, base+"/works/doi:"+url.PathEscape(ref.DOI))
+		if errors.Is(err, ErrNotFound) {
+			return nil, nil, nil
+		}
+		if err != nil {
+			return nil, nil, err
+		}
+		var it openAlexWork
+		if err := json.Unmarshal(body, &it); err != nil {
+			return nil, nil, err
+		}
+		return []Work{it.work()}, body, nil
+	}
+	q := url.Values{"search": {clip(firstNonBlank(ref.Title, ref.Raw), maxQuery)}, "per-page": {strconv.Itoa(queryRows)}}
+	body, err := o.Fetcher.Get(ctx, base+"/works?"+q.Encode())
+	if err != nil {
+		return nil, nil, err
+	}
+	var list struct {
+		Results []openAlexWork `json:"results"`
+	}
+	if err := json.Unmarshal(body, &list); err != nil {
+		return nil, nil, err
+	}
+	works := make([]Work, 0, len(list.Results))
+	for _, it := range list.Results {
+		works = append(works, it.work())
+	}
+	return works, body, nil
+}
+
+// openAlexWork is the part of an OpenAlex work record Match and the
+// support check need.
+type openAlexWork struct {
+	Title   string `json:"display_name"`
+	DOI     string `json:"doi"`
+	Year    int    `json:"publication_year"`
+	ID      string `json:"id"`
+	Authors []struct {
+		Author struct {
+			Name string `json:"display_name"`
+		} `json:"author"`
+	} `json:"authorships"`
+	Location struct {
+		Source *struct {
+			Name string `json:"display_name"`
+		} `json:"source"`
+	} `json:"primary_location"`
+	Biblio struct {
+		Volume string `json:"volume"`
+		Page   string `json:"first_page"`
+	} `json:"biblio"`
+	IDs struct {
+		ArXiv string `json:"arxiv"`
+	} `json:"ids"`
+	Abstract map[string][]int `json:"abstract_inverted_index"`
+	OA       *struct {
+		PDF string `json:"pdf_url"`
+	} `json:"best_oa_location"`
+}
+
+func (it openAlexWork) work() Work {
+	w := Work{Title: strings.Join(strings.Fields(it.Title), " "), Year: it.Year, URL: it.ID,
+		DOI: doiOf(it.DOI), Volume: it.Biblio.Volume, Page: it.Biblio.Page, Abstract: invertedText(it.Abstract)}
+	if it.Location.Source != nil {
+		w.Venue = it.Location.Source.Name
+	}
+	if it.OA != nil {
+		w.FullText = it.OA.PDF
+	}
+	for _, a := range it.Authors {
+		if f := strings.Fields(a.Author.Name); len(f) > 0 {
+			w.Authors = append(w.Authors, f[len(f)-1])
+		}
+	}
+	return w
+}
+
+// doiOf is a DOI without the resolver prefix OpenAlex writes it with.
+func doiOf(s string) string {
+	return strings.TrimPrefix(strings.TrimPrefix(s, "https://doi.org/"), "http://doi.org/")
+}
+
+// invertedText rebuilds an abstract OpenAlex stores as each word's
+// positions.
+func invertedText(index map[string][]int) string {
+	type at struct {
+		pos  int
+		word string
+	}
+	var words []at
+	for w, ps := range index {
+		for _, p := range ps {
+			words = append(words, at{p, w})
+		}
+	}
+	sort.Slice(words, func(i, j int) bool { return words[i].pos < words[j].pos })
+	out := make([]string, len(words))
+	for i, w := range words {
+		out[i] = w.word
+	}
+	return strings.Join(out, " ")
+}

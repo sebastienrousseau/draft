@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -97,6 +98,7 @@ type crossrefItem struct {
 	Volume    string   `json:"volume"`
 	Page      string   `json:"page"`
 	Article   string   `json:"article-number"`
+	Abstract  string   `json:"abstract"`
 	Issued    struct {
 		DateParts [][]int `json:"date-parts"`
 	} `json:"issued"`
@@ -129,7 +131,8 @@ func crossrefList(body []byte) ([]Work, error) {
 }
 
 func (it crossrefItem) work() Work {
-	w := Work{DOI: it.DOI, URL: it.URL, Title: first(it.Title), Venue: first(it.Container), Volume: it.Volume, Page: firstNonBlank(it.Page, it.Article)}
+	w := Work{DOI: it.DOI, URL: it.URL, Title: first(it.Title), Venue: first(it.Container), Volume: it.Volume, Page: firstNonBlank(it.Page, it.Article),
+		Abstract: StripMarkup(it.Abstract)}
 	for _, a := range it.Author {
 		if name := firstNonBlank(a.Family, a.Name); name != "" {
 			w.Authors = append(w.Authors, name)
@@ -139,6 +142,16 @@ func (it crossrefItem) work() Work {
 		w.Year = it.Issued.DateParts[0][0]
 	}
 	return w
+}
+
+// markupTag is an XML or HTML tag, as Crossref abstracts carry JATS.
+var markupTag = regexp.MustCompile(`<[^<>]{1,200}>`)
+
+// StripMarkup is s without its tags, whitespace folded, and a leading
+// "Abstract" heading dropped, as JATS abstracts open with one.
+func StripMarkup(s string) string {
+	s = strings.Join(strings.Fields(markupTag.ReplaceAllString(s, " ")), " ")
+	return strings.TrimSpace(strings.TrimPrefix(s, "Abstract"))
 }
 
 func first(s []string) string {

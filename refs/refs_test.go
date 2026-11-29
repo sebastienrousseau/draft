@@ -248,3 +248,19 @@ func TestEntriesRunTogetherOnOneLineAreSplit(t *testing.T) {
 		t.Errorf("entries = %+v", got)
 	}
 }
+
+func TestBibFileReadsTheFirstFileAFieldNames(t *testing.T) {
+	cases := map[string]string{
+		"":             "",
+		"papers/x.pdf": "papers/x.pdf",
+		" Full Text:files/12/z.pdf:application/pdf;Snapshot:s.html:text/html": "files/12/z.pdf",
+		`:C\:\\papers\\x.pdf:PDF`: `C:\papers\x.pdf`,
+		`C\:\\papers\\x.pdf`:      `C:\papers\x.pdf`,
+		"a:b":                     "a",
+	}
+	for in, want := range cases {
+		if got := bibFile(in); got != want {
+			t.Errorf("bibFile(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
