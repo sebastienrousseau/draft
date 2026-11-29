@@ -77,16 +77,23 @@ func readJobRecords(path string) ([]jobRecord, error) {
 	return out, sc.Err()
 }
 
+// samples are one engine's successful runs, as numbers to summarise.
+type samples struct{ minutes, tokens, usd []float64 }
+
+func (s *samples) add(r jobRecord) {
+	s.minutes = append(s.minutes, float64(r.DurationMS)/60000)
+	if r.Usage != nil {
+		s.tokens = append(s.tokens, float64(r.Usage.InputTokens+r.Usage.OutputTokens))
+		s.usd = append(s.usd, r.Usage.CostUSD)
+	}
+}
+
 // aggregate groups the records by engine.
 func aggregate(records []jobRecord) map[string]engineStats {
-	type samples struct{ minutes, tokens, usd []float64 }
 	by := map[string]*samples{}
 	out := map[string]engineStats{}
 	for _, r := range records {
-		e := r.Engine
-		if e == "" {
-			e = "unknown"
-		}
+		e := engineOf(r)
 		st := out[e]
 		st.Runs++
 		if by[e] == nil {
@@ -94,22 +101,27 @@ func aggregate(records []jobRecord) map[string]engineStats {
 		}
 		if r.OK {
 			st.OK++
-			s := by[e]
-			s.minutes = append(s.minutes, float64(r.DurationMS)/60000)
-			if r.Usage != nil {
-				s.tokens = append(s.tokens, float64(r.Usage.InputTokens+r.Usage.OutputTokens))
-				s.usd = append(s.usd, r.Usage.CostUSD)
-			}
+			by[e].add(r)
 		}
 		out[e] = st
 	}
 	for e, s := range by {
-		st := out[e]
-		st.MedianMin, st.P90Min = round2(percentile(s.minutes, 50)), round2(percentile(s.minutes, 90))
-		st.Tokens, st.USD = int(percentile(s.tokens, 50)), round2(percentile(s.usd, 50))
-		out[e] = st
+		out[e] = summarise(out[e], s)
 	}
 	return out
+}
+
+func engineOf(r jobRecord) string {
+	if r.Engine == "" {
+		return "unknown"
+	}
+	return r.Engine
+}
+
+func summarise(st engineStats, s *samples) engineStats {
+	st.MedianMin, st.P90Min = round2(percentile(s.minutes, 50)), round2(percentile(s.minutes, 90))
+	st.Tokens, st.USD = int(percentile(s.tokens, 50)), round2(percentile(s.usd, 50))
+	return st
 }
 
 // percentile is the nearest-rank percentile of xs, 0 for none.
