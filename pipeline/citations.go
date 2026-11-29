@@ -191,6 +191,9 @@ func (r *Runner) resolveCited(ctx context.Context) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, resolveBudget)
 	defer cancel()
+	if res != nil {
+		r.completeCited(ctx)
+	}
 	for _, cr := range r.citations.cited {
 		cr.res = res.Resolve(ctx, cr.ref)
 		unknown := cr.res.Status == resolve.Unchecked || cr.res.Status == resolve.Unavailable

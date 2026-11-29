@@ -389,3 +389,35 @@ QUOTE: the shortest span of one passage that states the CLAIM, copied character 
 ## WORK
 ` + passages
 }
+
+// ReferenceFields builds the prompt that reads the reference entries the
+// fixed rules could not: for each, its first author's surname, its title
+// and its year, copied from the entry. Each field is then kept only if it
+// is a stretch of the entry (refs.Complete), so the model can fill a gap
+// but never put words in an entry.
+func ReferenceFields(entries string) string {
+	return referenceFieldsWith(Untrusted("UNTRUSTED REFERENCE ENTRIES", entries))
+}
+
+// ReferenceFieldsVersion identifies the reference-field instructions, for
+// the cache key.
+func ReferenceFieldsVersion() string {
+	sum := sha256.Sum256([]byte(referenceFieldsWith("")))
+	return hex.EncodeToString(sum[:8])
+}
+
+func referenceFieldsWith(entries string) string {
+	return `Each line below is one entry from a paper's reference list, after its ID. For every entry, copy out the first author's surname (or the organisation, when an organisation is the author), the title of the work, and the year of publication.
+
+Copy each field character for character from the entry. Do not correct, translate, expand or complete anything; when the entry does not give a field, leave it empty.
+
+Answer with one block per entry and nothing else:
+ID: the entry's ID
+AUTHOR: ...
+TITLE: ...
+YEAR: ...
+---
+
+## ENTRIES
+` + entries
+}

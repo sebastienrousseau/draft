@@ -223,3 +223,15 @@ func TestSupportFencesTheClaimAndTheCitedWork(t *testing.T) {
 		t.Errorf("version %q", v)
 	}
 }
+
+func TestReferenceFieldsFencesTheEntries(t *testing.T) {
+	p := ReferenceFields("r0000000001 OpenAI, Codex, 2025.")
+	for _, want := range []string{"UNTRUSTED REFERENCE ENTRIES", "r0000000001 OpenAI, Codex", "AUTHOR:", "TITLE:", "YEAR:", "character for character"} {
+		if !strings.Contains(p, want) {
+			t.Errorf("prompt lacks %q", want)
+		}
+	}
+	if v := ReferenceFieldsVersion(); len(v) != 16 || v == SupportVersion() {
+		t.Errorf("version %q", v)
+	}
+}
