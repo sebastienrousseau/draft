@@ -99,7 +99,10 @@ type crossrefItem struct {
 	Page      string   `json:"page"`
 	Article   string   `json:"article-number"`
 	Abstract  string   `json:"abstract"`
-	Issued    struct {
+	UpdatedBy []struct {
+		Type string `json:"type"`
+	} `json:"updated-by"`
+	Issued struct {
 		DateParts [][]int `json:"date-parts"`
 	} `json:"issued"`
 }
@@ -133,6 +136,11 @@ func crossrefList(body []byte) ([]Work, error) {
 func (it crossrefItem) work() Work {
 	w := Work{DOI: it.DOI, URL: it.URL, Title: first(it.Title), Venue: first(it.Container), Volume: it.Volume, Page: firstNonBlank(it.Page, it.Article),
 		Abstract: StripMarkup(it.Abstract)}
+	for _, u := range it.UpdatedBy {
+		if strings.EqualFold(u.Type, "retraction") {
+			w.Retracted = true
+		}
+	}
 	for _, a := range it.Author {
 		if name := firstNonBlank(a.Family, a.Name); name != "" {
 			w.Authors = append(w.Authors, name)

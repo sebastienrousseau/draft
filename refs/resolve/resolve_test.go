@@ -298,3 +298,39 @@ func TestTitleShareSurvivesWordsJoinedOrSplit(t *testing.T) {
 		}
 	}
 }
+
+func TestAPreprintAndItsPublishedVersionAreOneWork(t *testing.T) {
+	entry := ref("J. Beel, M.-Y. Kan, and M. Baumgart. Evaluating sakana's ai scientist: Bold claims, mixed results, and a promising future? In ACM SIGIR Forum, volume 59, pages 1–20, 2025.")
+	preprint := Work{Title: "Evaluating Sakana's AI Scientist: Bold Claims, Mixed Results, and a Promising Future?", Authors: []string{"Beel", "Kan"}, Year: 2025, DOI: "10.48550/arxiv.2502.14297"}
+	journal := Work{Title: "Evaluating Sakana’s AI Scientist: Bold Claims, Mixed Results, and a Promising Future?", Authors: []string{"Beel"}, Year: 2025, DOI: "10.1145/3769733.3769747"}
+	for _, order := range [][]Work{{preprint, journal}, {journal, preprint}} {
+		got, ok := decide(entry, order)
+		if !ok || got.Status != Resolved || got.Work.DOI != "10.1145/3769733.3769747" {
+			t.Errorf("%v: %+v", ok, got)
+		}
+	}
+	if got, _ := decide(entry, []Work{journal, {Title: journal.Title, Authors: []string{"Beel"}, Year: 2025, DOI: "10.1/second"}}); got.Status != Ambiguous {
+		t.Errorf("two published records of one title: %s", got.Status)
+	}
+	cases := []struct{ a, b, want Work }{
+		{Work{DOI: "10.1/a"}, Work{DOI: "10.48550/b"}, Work{DOI: "10.1/a"}},
+		{Work{ArXiv: "2401.1"}, Work{DOI: "10.1/b"}, Work{DOI: "10.1/b"}},
+		{Work{DOI: "10.48550/a"}, Work{ArXiv: "2401.1"}, Work{DOI: "10.48550/a"}},
+		{Work{DOI: "10.48550/a"}, Work{}, Work{DOI: "10.48550/a"}},
+	}
+	for _, c := range cases {
+		if got := published(c.a, c.b); got.DOI != c.want.DOI || got.ArXiv != c.want.ArXiv {
+			t.Errorf("published(%+v, %+v) = %+v", c.a, c.b, got)
+		}
+	}
+	if !isPreprint(Work{DOI: "10.48550/ARXIV.1"}) || !isPreprint(Work{ArXiv: "1"}) || isPreprint(Work{DOI: "10.1/x", ArXiv: "1"}) || isPreprint(Work{}) {
+		t.Error("isPreprint")
+	}
+	arxiv := Work{Title: "A Title", Authors: []string{"Lu"}, ArXiv: "2401.1"}
+	if sameWork([]Work{{Title: "A title", Authors: []string{"LU"}, DOI: "10.1/x"}}, arxiv) != 0 || sameWork([]Work{{Title: "", ArXiv: "2"}}, Work{ArXiv: "3"}) != -1 || firstOf(nil) != "" {
+		t.Error("helpers")
+	}
+	if got, _ := decide(entry, []Work{preprint, {Title: preprint.Title, Authors: []string{"Other"}, Year: 2025, DOI: "10.1/x"}}); got.Status == Resolved && got.Work.DOI == "10.1/x" {
+		t.Error("a published record by another first author replaced the preprint")
+	}
+}
