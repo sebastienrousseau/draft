@@ -4,6 +4,7 @@
 package pipeline
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -58,7 +59,7 @@ func TestDiscoveredSourceCitableOnlyWithVerifiedClaims(t *testing.T) {
 func TestDiscoveryIsOffByDefault(t *testing.T) {
 	r := &Runner{}
 	records := []claims.Record{{Claim: "x"}}
-	if got := r.discover(nil, records); len(got) != 1 {
+	if got := r.discover(context.Background(), records); len(got) != 1 {
 		t.Error("discovery ran unasked")
 	}
 }
@@ -75,7 +76,7 @@ func TestCandidatesAreTheMostCitedFirst(t *testing.T) {
 	r := &Runner{refLookups: []resolve.Lookup{}}
 	r.citations.cited = []*citedRef{a, b, c, none, missing}
 	records := []claims.Record{{Claim: "Routing helps small models", Cites: "rc rb"}, {Claim: "Models again", Cites: "rc"}}
-	got := r.candidates(nil, records)
+	got := r.candidates(context.Background(), records)
 	var ids []string
 	for _, cand := range got {
 		ids = append(ids, cand.cr.ref.ID)
@@ -97,7 +98,7 @@ func TestCandidatesAreTheMostCitedFirst(t *testing.T) {
 func TestADiscoveredWorkThatCannotBeReadIsSkipped(t *testing.T) {
 	r := NewRunner(testConfig(t), []engine.Engine{&fakeEngine{name: "fake"}}, make(chan Event, 16))
 	cr := &citedRef{ref: refs.Reference{ID: "rx"}, res: resolve.Resolution{Work: &resolve.Work{FullText: filepath.Join(t.TempDir(), "none.txt")}}}
-	if got := r.readDiscovered(nil, cr); got != nil {
+	if got := r.readDiscovered(context.Background(), cr); got != nil {
 		t.Errorf("a missing file gave %v", got)
 	}
 	short := filepath.Join(t.TempDir(), "short.txt")
@@ -105,7 +106,7 @@ func TestADiscoveredWorkThatCannotBeReadIsSkipped(t *testing.T) {
 		t.Fatal(err)
 	}
 	cr.res.Work.FullText = short
-	if got := r.readDiscovered(nil, cr); got != nil {
+	if got := r.readDiscovered(context.Background(), cr); got != nil {
 		t.Errorf("a cover page gave %v", got)
 	}
 }
