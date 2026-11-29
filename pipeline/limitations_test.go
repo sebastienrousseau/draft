@@ -61,7 +61,7 @@ func TestTheWriterIsGivenLimitationsFromTheEndOfALongLedger(t *testing.T) {
 		records = append(records, claims.Record{Claim: "result " + strings.Repeat("x", i%7), SourceQuote: "quote", Type: "result", Strength: "demonstrated"})
 	}
 	records = append(records, claims.Record{Claim: "Only one hardware platform was measured.", SourceQuote: "one hardware platform", Type: "limitation", Strength: "demonstrated"})
-	if !strings.Contains(promptLedger(records), "Only one hardware platform was measured.") {
+	if !strings.Contains((&Runner{}).promptLedger(records), "Only one hardware platform was measured.") {
 		t.Error("the limitation at the end of the ledger did not reach the writer")
 	}
 	if got := writerLedger(records); len(got) != maxPromptClaims || got[len(got)-1].Type != "limitation" {

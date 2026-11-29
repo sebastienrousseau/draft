@@ -51,9 +51,13 @@ func (r *Runner) groundClaims(ctx context.Context, job Job, sections []pdf.Secti
 //
 // Claims from several sources (--merge) are grouped by source, each with a
 // quota, so one long source cannot crowd out the rest.
-func promptLedger(records []claims.Record) string {
+func (r *Runner) promptLedger(records []claims.Record) string {
 	if merged(records) {
-		return claims.RenderMergedPromptLedger(records)
+		about := map[string]string{}
+		for name, info := range r.sources {
+			about[name] = info.describe()
+		}
+		return claims.RenderMergedPromptLedger(records, about)
 	}
 	return claims.RenderPromptLedger(records, maxPromptClaims, maxPromptClaimChars)
 }

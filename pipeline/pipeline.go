@@ -82,6 +82,8 @@ type Runner struct {
 	cacheHits atomic.Int64
 	// refLookups, when set, replaces the lookups the configuration would
 	// build, so a test resolves references without the network.
+	// sources is what each source's first page says it is, by file name.
+	sources    map[string]sourceInfo
 	refLookups []resolve.Lookup
 	// refClient, when set, is the HTTP client reference sources and full
 	// texts are fetched with, so a test can answer for them.
@@ -362,7 +364,14 @@ func (r *Runner) Close() error {
 
 // validateOptions is the validation policy for this run.
 func (r *Runner) validateOptions() validate.Options {
-	return validate.Options{StrictNumbers: r.cfg.StrictNumbers}
+	opts := validate.Options{StrictNumbers: r.cfg.StrictNumbers}
+	if len(r.sources) > 1 {
+		opts.SourceNames = map[string][]string{}
+		for name, info := range r.sources {
+			opts.SourceNames[name] = info.names()
+		}
+	}
+	return opts
 }
 
 func (r *Runner) log(msg string) { r.emit(LogEvent(msg)) }

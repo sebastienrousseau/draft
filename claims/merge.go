@@ -132,8 +132,9 @@ func classify(records []Record, idx []int) (lims, demo, other []int) {
 
 // RenderMergedPromptLedger is the compact ledger for a writer given several
 // sources: the records SelectMerged chooses, grouped under a line naming
-// each source and how many of its claims are shown.
-func RenderMergedPromptLedger(records []Record) string {
+// each source, what about says of it (its title, author and year), and how
+// many of its claims are shown.
+func RenderMergedPromptLedger(records []Record, about map[string]string) string {
 	selected := SelectMerged(records, MergePerSource, MergeTotal, MergeChars)
 	total := map[string]int{}
 	for _, r := range records {
@@ -147,7 +148,11 @@ func RenderMergedPromptLedger(records []Record) string {
 	b.WriteString(promptLedgerHeader)
 	fmt.Fprintf(&b, "Included records: %d of %d, from %d sources\n\n", len(selected), len(records), len(total))
 	for _, s := range Sources(records) {
-		fmt.Fprintf(&b, "## SOURCE: %s (%d of its %d verified claims)\n\n", s, len(shown[s]), total[s])
+		desc := ""
+		if a := about[s]; a != "" {
+			desc = ": " + a
+		}
+		fmt.Fprintf(&b, "## SOURCE: %s%s (%d of its %d verified claims)\n\n", s, desc, len(shown[s]), total[s])
 		for _, r := range shown[s] {
 			writePromptRecord(&b, r)
 		}

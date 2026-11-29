@@ -68,7 +68,7 @@ func (r *Runner) review(ctx context.Context, job Job) error {
 		return err
 	}
 	r.log(fmt.Sprintf("verified %d claim(s), dropped %d", len(records), dropped))
-	ledger := promptLedger(records)
+	ledger := r.promptLedger(records)
 	r.phase(PhaseClaims, "done")
 
 	// The sections are mined for claims and go no further: the editor sees

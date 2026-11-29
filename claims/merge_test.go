@@ -100,8 +100,8 @@ func TestPickQuotaPutsLimitationsAndDemonstratedFirst(t *testing.T) {
 
 func TestRenderMergedPromptLedgerGroupsBySource(t *testing.T) {
 	records := append(sourceRecords("a.pdf", 3, "demonstrated"), sourceRecords("b.pdf", 2, "demonstrated")...)
-	got := RenderMergedPromptLedger(records)
-	ia, ib := strings.Index(got, "## SOURCE: a.pdf (3 of its 3 verified claims)"), strings.Index(got, "## SOURCE: b.pdf (2 of its 2 verified claims)")
+	got := RenderMergedPromptLedger(records, map[string]string{"a.pdf": "“Routing”, Lee et al., 2024"})
+	ia, ib := strings.Index(got, "## SOURCE: a.pdf: “Routing”, Lee et al., 2024 (3 of its 3 verified claims)"), strings.Index(got, "## SOURCE: b.pdf (2 of its 2 verified claims)")
 	if ia < 0 || ib < ia || !strings.Contains(got, "Included records: 5 of 5, from 2 sources") {
 		t.Fatalf("ledger:\n%s", got)
 	}

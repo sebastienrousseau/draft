@@ -119,10 +119,7 @@ func (r *Runner) sections(ctx context.Context, sources []string) ([]pdf.Section,
 	failed := 0
 
 	for _, src := range sources {
-		if sum, err := fileSHA256(src); err == nil {
-			r.sourceDigests = append(r.sourceDigests, SourceDigest{Path: src, SHA256: sum})
-		}
-		text, err := pdf.ExtractWith(ctx, src, r.cfg.Reader)
+		secs, err := r.readSource(ctx, src)
 		if err != nil {
 			// Cancellation is not a skippable per-file problem.
 			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
@@ -138,9 +135,7 @@ func (r *Runner) sections(ctx context.Context, sources []string) ([]pdf.Section,
 			r.warn(fmt.Sprintf("skipped %s: %v", filepath.Base(src), err))
 			continue
 		}
-		doc := pdf.SplitDocument(filepath.Base(src), text)
-		all = append(all, doc.Sections...)
-		r.citations.keepList(src, doc)
+		all = append(all, secs...)
 	}
 
 	if len(all) == 0 && failed > 0 {
@@ -152,6 +147,25 @@ func (r *Runner) sections(ctx context.Context, sources []string) ([]pdf.Section,
 		return nil, fmt.Errorf("no readable text extracted from the source(s): %w", firstErr)
 	}
 	return all, nil
+}
+
+// readSource reads and splits one source, and records its digest, what its
+// first page says it is, and its reference list.
+func (r *Runner) readSource(ctx context.Context, src string) ([]pdf.Section, error) {
+	if sum, err := fileSHA256(src); err == nil {
+		r.sourceDigests = append(r.sourceDigests, SourceDigest{Path: src, SHA256: sum})
+	}
+	text, err := pdf.ExtractWith(ctx, src, r.cfg.Reader)
+	if err != nil {
+		return nil, err
+	}
+	doc := pdf.SplitDocument(filepath.Base(src), text)
+	if r.sources == nil {
+		r.sources = map[string]sourceInfo{}
+	}
+	r.sources[filepath.Base(src)] = readSourceInfo(text)
+	r.citations.keepList(src, doc)
+	return doc.Sections, nil
 }
 
 // extractClaims mines quote-verified claims from every section. The first

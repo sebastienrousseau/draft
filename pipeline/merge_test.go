@@ -42,7 +42,7 @@ func TestAMergedRunGroupsTheWritersClaimsBySource(t *testing.T) {
 	if errText != "" {
 		t.Fatalf("run failed: %s", errText)
 	}
-	for _, want := range []string{"from 2 sources", "## SOURCE: routing.txt (1 of its 1 verified claims)", "## SOURCE: caching.txt (1 of its 1 verified claims)"} {
+	for _, want := range []string{"from 2 sources", "## SOURCE: routing.txt: “Routing reached a score of 0.82 on the test set.” (1 of its 1 verified claims)", "## SOURCE: caching.txt: “Caching cut latency"} {
 		if !strings.Contains(eng.lastWritePrompt, want) {
 			t.Errorf("the write prompt lacks %q", want)
 		}

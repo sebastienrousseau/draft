@@ -316,7 +316,7 @@ func utf8Start(b byte) bool { return b&0xC0 != 0x80 }
 // writerText is the ledger every writing prompt carries: the claims, then
 // what each reference the shown claims may cite names.
 func (r *Runner) writerText(records []claims.Record) string {
-	return promptLedger(records) + r.referencesBlock(writerLedger(records))
+	return r.promptLedger(records) + r.referencesBlock(writerLedger(records))
 }
 
 // referencesBlock lists the references the shown claims may cite, and
