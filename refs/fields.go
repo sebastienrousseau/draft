@@ -99,25 +99,103 @@ func atoi(s string) int {
 
 // title is the entry's title: in quotation marks (IEEE); after the year
 // in ACM and ACL (". 2026. Title.") or APA ("(2020). Title."); after the
-// colon that ends an LNCS author list ("Liu, J., Schoar, A.: Title."); or
-// else the sentence after the authors. A candidate that opens with a link
+// colon that ends an LNCS author list ("Liu, J., Schoar, A.: Title.") or a
+// corporate author; after an initials-first list, up to the next comma
+// ("D. He, J. Doe, Title, Venue"); or else the sentence after the authors. A candidate that opens with a link
 // or punctuation is the venue's tail, not a title.
 func title(text string) string {
 	if m := quotedTitle.FindStringSubmatch(text); m != nil {
 		return strings.TrimSpace(m[1])
 	}
-	for _, at := range []func(string) int{afterPattern(yearIn[1]), afterPattern(yearIn[0]), afterPattern(lncsAuthors), authorsEnd} {
+	for _, at := range []func(string) int{afterPattern(yearIn[1]), afterPattern(yearIn[0]), afterPattern(lncsAuthors), afterPattern(corporateAuthor)} {
 		if end := at(text); end > 0 {
 			if t := sentence(strings.TrimLeft(text[end:], ". ")); t != "" {
 				return t
 			}
 		}
 	}
+	if end := initialsFirstAuthors(text); end > 0 {
+		if t := clause(text[end:]); t != "" {
+			return t
+		}
+	}
+	if end := listEnd(surnameFirst, nextSurnameFirst, text); end > 0 {
+		if t := sentence(text[end:]); t != "" {
+			return t
+		}
+	}
+	if end := authorsEnd(text); end > 0 {
+		return sentence(strings.TrimLeft(text[end:], ". "))
+	}
 	return ""
 }
 
-// lncsAuthors is an author list that ends in an initial and a colon.
-var lncsAuthors = regexp.MustCompile(`^[^:]{0,300}?\p{Lu}\.:\s`)
+var (
+	// lncsAuthors is an author list that ends in an initial and a colon.
+	lncsAuthors = regexp.MustCompile(`^[^:]{0,300}?\p{Lu}\.:\s`)
+	// corporateAuthor is an organisation named before a colon, as in
+	// "Basel Committee on Banking Supervision: Basel III: ...".
+	corporateAuthor = regexp.MustCompile(`^\p{Lu}[^:.,()\d]{2,60}:\s`)
+	// initialsFirst is an author list that gives initials first and ends
+	// in a comma before the title, as Elsevier and the mathematics journals
+	// set it: "D. Bartoli, T. Héger, and M. Takáts, On the metric ...".
+	initialsFirst = regexp.MustCompile(strings.Join([]string{`^(?:`, initialsName, `(?:,\s(?:and\s)?|\sand\s))*`, initialsName, `,\s`}, ""))
+	// anotherAuthor opens text that is still the author list.
+	anotherAuthor = regexp.MustCompile(`^(?:and\s|\p{Lu}\.)`)
+	// surnameFirst is an author list that gives the surname first and ends
+	// in initials before the title, as Nature and ICML set it: "Holzner,
+	// N., Maier, S. & Feuerriegel, S. Generative AI ...".
+	surnameFirst = regexp.MustCompile(strings.Join([]string{`^(?:`, surnameName, `(?:,\s(?:and\s|&\s)?|,?\s(?:and|&)\s))*`, surnameName, `\s`}, ""))
+	// nextSurnameFirst opens text that is still such a list.
+	nextSurnameFirst = regexp.MustCompile(strings.Join([]string{`^(?:and\s|&\s|`, surnameName, `)`}, ""))
+	// titleTail is what a title candidate carries past its end: a volume,
+	// pages, an edition, or a parenthesis with a year in it.
+	titleTail = regexp.MustCompile(`(?:,\s(?:volume|vol\.|pages|pp\.)\s.*|\s\((?:\d+(?:st|nd|rd|th)\s+ed\.|[^()]*\b(?:1[89]|20)\d{2}[a-z]?\b)[^)]*\)?.*|,\s(?:1[89]|20)\d{2}[a-z]?)$`)
+)
+
+// initialsName is one author written "J. C. Polkinghorne", "S.-C. Dai" or
+// "R. de Joannis de Verclos".
+const initialsName = `\p{Lu}\.(?:\s?-?\p{Lu}\.)*\s(?:[\p{L}'’-]+\s){0,3}\p{Lu}[\p{L}'’-]+`
+
+// surnameName is one author written "Brown, T. B." or "Alam, M.S.".
+// A surname is one word, so a full name ("Waleed Hilal, S. Andrew
+// Gadsden") does not read as a surname and its initials.
+const surnameName = `\p{Lu}[\p{L}'’-]+,\s\p{Lu}\.(?:\s?-?\p{Lu}\.)*`
+
+// initialsFirstAuthors is where an initials-first author list ends, or 0
+// when text does not open with one or the match stops inside it.
+func initialsFirstAuthors(text string) int {
+	return listEnd(initialsFirst, anotherAuthor, text)
+}
+
+// listEnd is where the author list list matches at the start of text
+// ends, or 0 when there is none or more of the list follows, which means
+// the match stopped inside it.
+func listEnd(list, more *regexp.Regexp, text string) int {
+	loc := list.FindStringIndex(text)
+	if loc == nil || more.MatchString(text[loc[1]:]) {
+		return 0
+	}
+	return loc[1]
+}
+
+// clause is s up to its first comma or full stop, if it reads as a
+// title: the title of an initials-first entry ends at either, and a
+// question mark inside it ("Are You a Real Software Engineer? Best
+// Practices ...") does not end it.
+func clause(s string) string {
+	s = strings.TrimSpace(strings.TrimLeftFunc(s, unicode.IsControl))
+	for _, sep := range []string{", ", ". "} {
+		if i := strings.Index(s, sep); i >= 0 {
+			s = s[:i]
+		}
+	}
+	s = strings.TrimSpace(titleTail.ReplaceAllString(s, ""))
+	if len(s) < 8 || notATitle.MatchString(s) {
+		return ""
+	}
+	return s
+}
 
 func afterPattern(pat *regexp.Regexp) func(string) int {
 	return func(text string) int {
@@ -128,12 +206,14 @@ func afterPattern(pat *regexp.Regexp) func(string) int {
 	}
 }
 
-// sentence is s up to its first sentence end, if it reads as a title.
+// sentence is s up to its first sentence end, without a tail that is not
+// title, if it reads as a title.
 func sentence(s string) string {
-	s = strings.TrimSpace(s)
+	s = strings.TrimSpace(strings.TrimLeftFunc(s, unicode.IsControl))
 	if end := sentenceEnd(s); end > 0 {
 		s = s[:end]
 	}
+	s = strings.TrimSpace(titleTail.ReplaceAllString(s, ""))
 	if len(s) < 8 || notATitle.MatchString(s) {
 		return ""
 	}
