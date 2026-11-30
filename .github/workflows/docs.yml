@@ -52,6 +52,9 @@ jobs:
       - name: Test the release-notes script
         run: python3 scripts/test_release_notes.py
 
+      - name: Test the benchmark gate
+        run: python3 scripts/test_bench_gate.py
+
   # The manual is built on every pull request so it cannot rot between
   # releases, and published only from main. Its pages are the repository's own
   # Markdown, assembled by scripts/build-manual.py, so a chapter can never

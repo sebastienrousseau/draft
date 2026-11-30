@@ -119,10 +119,7 @@ func (r *Runner) sections(ctx context.Context, sources []string) ([]pdf.Section,
 	failed := 0
 
 	for _, src := range sources {
-		if sum, err := fileSHA256(src); err == nil {
-			r.sourceDigests = append(r.sourceDigests, SourceDigest{Path: src, SHA256: sum})
-		}
-		text, err := pdf.ExtractWith(ctx, src, r.cfg.Reader)
+		secs, err := r.readSource(ctx, src)
 		if err != nil {
 			// Cancellation is not a skippable per-file problem.
 			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
@@ -138,9 +135,7 @@ func (r *Runner) sections(ctx context.Context, sources []string) ([]pdf.Section,
 			r.warn(fmt.Sprintf("skipped %s: %v", filepath.Base(src), err))
 			continue
 		}
-		doc := pdf.SplitDocument(filepath.Base(src), text)
-		all = append(all, doc.Sections...)
-		r.citations.keepList(src, doc)
+		all = append(all, secs...)
 	}
 
 	if len(all) == 0 && failed > 0 {
@@ -154,6 +149,25 @@ func (r *Runner) sections(ctx context.Context, sources []string) ([]pdf.Section,
 	return all, nil
 }
 
+// readSource reads and splits one source, and records its digest, what its
+// first page says it is, and its reference list.
+func (r *Runner) readSource(ctx context.Context, src string) ([]pdf.Section, error) {
+	if sum, err := fileSHA256(src); err == nil {
+		r.sourceDigests = append(r.sourceDigests, SourceDigest{Path: src, SHA256: sum})
+	}
+	text, err := pdf.ExtractWith(ctx, src, r.cfg.Reader)
+	if err != nil {
+		return nil, err
+	}
+	doc := pdf.SplitDocument(filepath.Base(src), text)
+	if r.sources == nil {
+		r.sources = map[string]sourceInfo{}
+	}
+	r.sources[filepath.Base(src)] = readSourceInfo(text)
+	r.citations.keepList(src, doc)
+	return doc.Sections, nil
+}
+
 // extractClaims mines quote-verified claims from every section. The first
 // section runs through the engine chain to settle on a working backend; the
 // remaining sections then run concurrently on that backend when it is a session
@@ -162,65 +176,95 @@ func (r *Runner) sections(ctx context.Context, sources []string) ([]pdf.Section,
 // fails a parallel call is retried through the chain, so a mid-run provider drop
 // still degrades to Ollama.
 func (r *Runner) extractClaims(ctx context.Context, job Job, sections []pdf.Section, outputDir string, xchain *chainState) ([]claims.Record, int, error) {
-	raw := make([]string, len(sections))
-
-	r.cacheHits.Store(0)
-	extract := func(body string) (string, error) { return r.extractOne(ctx, body, nil, xchain) }
-
-	// A declined section is a section with no claims. The model has said it
-	// will not restate this text; the rest of the paper is still there, and
-	// the ledger stays honest because nothing is invented to fill the gap.
-	refused := func(i int, err error) bool {
-		if !errors.Is(err, engine.ErrRefused) {
-			return false
-		}
-		r.warn(fmt.Sprintf("claim section %d/%d: %v; recorded as having no claims", i+1, len(sections), err))
-		return true
+	records, dropped, err := r.extractRecords(ctx, sections, xchain)
+	if err != nil {
+		return nil, 0, err
 	}
+	return r.finishLedger(ctx, r.ownLedgerPath(outputDir, job), records, dropped)
+}
+
+// extractRecords extracts and verifies every section's claims, without
+// saving a ledger, so sources found later in a run can join one.
+func (r *Runner) extractRecords(ctx context.Context, sections []pdf.Section, xchain *chainState) ([]claims.Record, int, error) {
+	raw := make([]string, len(sections))
+	r.cacheHits.Store(0)
+	x := sectionExtractor{r: r, ctx: ctx, sections: sections, xchain: xchain}
 
 	// Section 0 settles the engine via the chain.
 	r.log(fmt.Sprintf("claim section 1/%d", len(sections)))
-	text0, err := extract(sections[0].Body)
-	if err != nil && !refused(0, err) {
-		return nil, 0, fmt.Errorf("claim extraction failed: %w", err)
-	}
-	raw[0] = text0
-
-	// Pin the backend section 0 settled on. Parallel workers call it directly
-	// rather than going through the chain, so they cannot race on the cursor.
-	conc := r.extractConcurrency(xchain)
-	pinned := xchain.active()
-	if pinned == nil {
-		return nil, 0, errors.New("no extraction engine available")
-	}
-	if conc > 1 && len(sections) > 1 {
-		r.log(fmt.Sprintf("extracting %d section(s) with %d workers via %s", len(sections)-1, conc, pinned.Name()))
-	}
-
-	var failed []int
-	if conc > 1 {
-		failed = r.extractParallel(ctx, sections, raw, pinned, conc, xchain, refused)
-	} else if err := r.extractSequential(sections, raw, extract, refused); err != nil {
+	if err := x.through(0, raw); err != nil {
 		return nil, 0, err
 	}
-
+	failed, err := x.rest(raw)
+	if err != nil {
+		return nil, 0, err
+	}
 	// Retry any parallel failures through the chain (handles a provider drop).
 	sort.Ints(failed)
 	for _, i := range failed {
 		r.log(fmt.Sprintf("retrying claim section %d/%d", i+1, len(sections)))
-		text, err := extract(sections[i].Body)
-		if err != nil && !refused(i, err) {
-			return nil, 0, fmt.Errorf("claim extraction failed: %w", err)
+		if err := x.through(i, raw); err != nil {
+			return nil, 0, err
 		}
-		raw[i] = text
 	}
-
 	if hits := r.cacheHits.Load(); hits > 0 {
 		r.log(fmt.Sprintf("reused %d cached extraction(s); use --no-cache to force a fresh run", hits))
 	}
-
 	records, dropped := r.assembleRecords(sections, raw)
-	return r.finishLedger(ctx, r.ownLedgerPath(outputDir, job), records, dropped)
+	return records, dropped, nil
+}
+
+// sectionExtractor extracts the sections of one call to extractRecords.
+type sectionExtractor struct {
+	r        *Runner
+	ctx      context.Context
+	sections []pdf.Section
+	xchain   *chainState
+}
+
+func (x sectionExtractor) extract(body string) (string, error) {
+	return x.r.extractOne(x.ctx, body, nil, x.xchain)
+}
+
+// refused reports a declined section, which is a section with no claims.
+// The model has said it will not restate this text; the rest of the paper
+// is still there, and the ledger stays honest because nothing is invented
+// to fill the gap.
+func (x sectionExtractor) refused(i int, err error) bool {
+	if !errors.Is(err, engine.ErrRefused) {
+		return false
+	}
+	x.r.warn(fmt.Sprintf("claim section %d/%d: %v; recorded as having no claims", i+1, len(x.sections), err))
+	return true
+}
+
+// through extracts section i through the engine chain.
+func (x sectionExtractor) through(i int, raw []string) error {
+	text, err := x.extract(x.sections[i].Body)
+	if err != nil && !x.refused(i, err) {
+		return fmt.Errorf("claim extraction failed: %w", err)
+	}
+	raw[i] = text
+	return nil
+}
+
+// rest extracts the sections after the first on the backend it settled on,
+// in parallel when the backend allows, and returns those that failed.
+// Parallel workers call the pinned backend directly rather than going
+// through the chain, so they cannot race on the cursor.
+func (x sectionExtractor) rest(raw []string) ([]int, error) {
+	conc := x.r.extractConcurrency(x.xchain)
+	pinned := x.xchain.active()
+	if pinned == nil {
+		return nil, errors.New("no extraction engine available")
+	}
+	if conc > 1 && len(x.sections) > 1 {
+		x.r.log(fmt.Sprintf("extracting %d section(s) with %d workers via %s", len(x.sections)-1, conc, pinned.Name()))
+	}
+	if conc > 1 {
+		return x.r.extractParallel(x.ctx, x.sections, raw, pinned, conc, x.xchain, x.refused), nil
+	}
+	return nil, x.r.extractSequential(x.sections, raw, x.extract, x.refused)
 }
 
 // extractConcurrency is the number of parallel extraction workers for the settled

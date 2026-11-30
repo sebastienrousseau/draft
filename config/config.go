@@ -18,6 +18,7 @@ import (
 
 	"github.com/sebastienrousseau/draft/frontmatter"
 	"github.com/sebastienrousseau/draft/rules"
+	"github.com/sebastienrousseau/draft/skeleton"
 )
 
 // Engine selection sentinels. Any other value names a specific session provider
@@ -93,6 +94,13 @@ type Config struct {
 	Style rules.Style
 	// StylePath is the file the style was loaded from, for display and doctor.
 	StylePath string
+	// Skeleton is the shape the article takes, from --skeleton /
+	// DRAFT_SKELETON or the config file's skeleton key: a built-in name, a
+	// name under ~/.config/draft/skeletons/, or a .json path. SkeletonErr
+	// says why the one asked for could not be loaded, which stops the run
+	// rather than silently writing another shape.
+	Skeleton    skeleton.Skeleton
+	SkeletonErr error
 
 	Model        string // session-provider model override ("" = provider default)
 	OllamaModel  string // writing model for the Ollama backend
@@ -209,6 +217,7 @@ func Load(flags Flags) Config {
 	// Flags win over environment.
 	c.applyBackendFlags(flags)
 	c.Style, c.StylePath = resolveStyle(warn, firstNonEmpty(flags.Style, firstNonEmpty(os.Getenv("DRAFT_STYLE"), fc.get("style", ""))), home)
+	c.Skeleton, c.SkeletonErr = skeleton.Load(expandSkeleton(firstNonEmpty(flags.Skeleton, firstNonEmpty(os.Getenv("DRAFT_SKELETON"), fc.get("skeleton", ""))), home), skeletonDir())
 	c.ContextLength = flagInt(warn, "--num-ctx", flags.ContextLength, c.ContextLength, 512, maxContextLen)
 	c.PredictLength = flagInt(warn, "--num-predict", flags.PredictLength, c.PredictLength, 1024, maxPredictLen)
 	if d := strings.TrimSpace(flags.DraftsDir); d != "" {
@@ -356,6 +365,7 @@ type Flags struct {
 	WriteEngine   string
 	Reader        string
 	Style         string
+	Skeleton      string
 	Model         string
 	ContextLength int
 	PredictLength int
@@ -371,13 +381,13 @@ type Flags struct {
 	StrictNumbers bool
 	NoCache       bool
 	SecondGate    bool
-	// ResolveRefs, AllowUncheckedRefs, Bib, Zotero and CheckCitations set
-	// ReferenceConfig.
+	// ResolveRefs to Discover set ReferenceConfig (config/references.go).
 	ResolveRefs        bool
 	AllowUncheckedRefs bool
 	Bib                string
 	Zotero             string
 	CheckCitations     bool
+	Discover           int
 }
 
 // defaultCacheDir is the per-user cache location, following the platform

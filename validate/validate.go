@@ -13,6 +13,7 @@ import (
 
 	"github.com/sebastienrousseau/draft/internal/mdspan"
 	"github.com/sebastienrousseau/draft/rules"
+	"github.com/sebastienrousseau/draft/skeleton"
 )
 
 var (
@@ -55,7 +56,18 @@ func Errors(md string) []string {
 // — so the common case pays nothing for the configurability. A custom style
 // compiles its banned-word matcher on demand.
 func ErrorsWithStyle(md string, style rules.Style) []string {
-	errs := structureErrors(md)
+	return ErrorsWithSkeleton(md, style, articleSkeleton)
+}
+
+// articleSkeleton is the default shape, loaded once.
+var articleSkeleton = skeleton.Article()
+
+// ErrorsWithSkeleton is ErrorsWithStyle for an article shape: the structure
+// a draft is held to comes from sk, the word band and vocabulary from the
+// style. The "article" skeleton holds a draft to what ErrorsWithStyle always
+// did.
+func ErrorsWithSkeleton(md string, style rules.Style, sk skeleton.Skeleton) []string {
+	errs := structureErrors(md, sk)
 	if e := lengthError(md, style); e != "" {
 		errs = append(errs, e)
 	}
@@ -68,26 +80,60 @@ func ErrorsWithStyle(md string, style rules.Style) []string {
 	return append(errs, vocabularyErrors(md, style)...)
 }
 
-// structureErrors reports the parts of a grounded article's shape that are
-// missing or left as skeleton.
-func structureErrors(md string) []string {
+// structureErrors reports the parts of the skeleton's shape that are
+// missing or left as placeholders.
+func structureErrors(md string, sk skeleton.Skeleton) []string {
 	var errs []string
 	if !strings.HasPrefix(md, rules.H1Prefix) {
 		errs = append(errs, "body-only mode must start with a Markdown H1")
 	}
-	if !strings.Contains(md, rules.PostLeadAsideMarker) {
+	if sk.PostLead && !strings.Contains(md, rules.PostLeadAsideMarker) {
 		errs = append(errs, "missing post-lead aside")
 	}
-	if !strings.Contains(md, rules.ExecSummaryMarker) {
+	if sk.ExecutiveSummary && !strings.Contains(md, rules.ExecSummaryMarker) {
 		errs = append(errs, "missing Executive Summary")
 	}
-	if !h2Pat.MatchString(md) {
-		errs = append(errs, "missing section headings")
-	}
+	errs = append(errs, sectionErrors(md, sk)...)
 	if placeholderPat.MatchString(md) {
 		errs = append(errs, "contains an unfilled skeleton placeholder (title, heading, or thesis)")
 	}
 	return errs
+}
+
+// sectionErrors reports too few "## " sections, or a required one missing.
+// No sections at all keeps the message it always had.
+func sectionErrors(md string, sk skeleton.Skeleton) []string {
+	if sk.MinSections <= 1 && len(sk.RequiredHeadings) == 0 {
+		// Any one section will do, as the article needs: say so without
+		// listing every heading, as this runs on every draft and retry.
+		if h2Pat.MatchString(md) {
+			return nil
+		}
+		return []string{"missing section headings"}
+	}
+	headings := h2Pat.FindAllString(md, -1)
+	if len(headings) == 0 {
+		return []string{"missing section headings"}
+	}
+	var errs []string
+	if len(headings) < sk.MinSections {
+		errs = append(errs, fmt.Sprintf("has %d sections; the %s skeleton needs at least %d", len(headings), sk.Name, sk.MinSections))
+	}
+	for _, want := range sk.RequiredHeadings {
+		if !hasHeading(headings, want) {
+			errs = append(errs, fmt.Sprintf("missing the %q section the %s skeleton requires", want, sk.Name))
+		}
+	}
+	return errs
+}
+
+func hasHeading(headings []string, want string) bool {
+	for _, h := range headings {
+		if strings.EqualFold(strings.TrimSpace(strings.TrimLeft(h, "#")), want) {
+			return true
+		}
+	}
+	return false
 }
 
 // lengthError reports a word count outside the style's band, or "".

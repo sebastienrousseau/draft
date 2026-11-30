@@ -109,12 +109,7 @@ func (r *Runner) linkCitations(ctx context.Context, records []claims.Record) {
 
 // sourceOf is the source file a section label names: "paper.pdf section 3"
 // is "paper.pdf".
-func sourceOf(label string) string {
-	if i := strings.LastIndex(label, " section "); i >= 0 {
-		return label[:i]
-	}
-	return label
-}
+func sourceOf(label string) string { return claims.SourceOf(label) }
 
 func (c *citeState) note(id string, list []refs.Reference) {
 	if c.byID[id] != nil {
@@ -321,7 +316,7 @@ func utf8Start(b byte) bool { return b&0xC0 != 0x80 }
 // writerText is the ledger every writing prompt carries: the claims, then
 // what each reference the shown claims may cite names.
 func (r *Runner) writerText(records []claims.Record) string {
-	return promptLedger(records) + r.referencesBlock(writerLedger(records))
+	return r.promptLedger(records) + r.referencesBlock(writerLedger(records))
 }
 
 // referencesBlock lists the references the shown claims may cite, and
@@ -400,6 +395,7 @@ func (r *Runner) checkCitations(md string) []string {
 	if len(r.citations.given) == 0 {
 		return errs
 	}
+	errs = append(errs, r.tooFewCitations(md)...)
 	plain := stripCitations(md)
 	for _, m := range refs.Markers(plain) {
 		add(fmt.Sprintf("the article writes its own citation %q: cite only with the markers CITES gives", m.Text))
@@ -421,4 +417,21 @@ func manifestReferences(cited []*citedRef) []provenance.CitedReference {
 		out = append(out, mr)
 	}
 	return out
+}
+
+// tooFewCitations holds a skeleton that cites (related-work) to its
+// minimum, or to every reference the writer was given when there are
+// fewer.
+func (r *Runner) tooFewCitations(md string) []string {
+	want := min(r.cfg.Skeleton.MinCitations, len(r.citations.given))
+	cited := map[string]bool{}
+	for _, m := range citeMarker.FindAllStringSubmatch(md, -1) {
+		if r.citations.given[m[1]] {
+			cited[m[1]] = true
+		}
+	}
+	if len(cited) >= want {
+		return nil
+	}
+	return []string{fmt.Sprintf("the %s skeleton cites the works it describes: cite at least %d of the works CITES gives, not %d", r.cfg.Skeleton.Name, want, len(cited))}
 }

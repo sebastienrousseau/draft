@@ -31,6 +31,11 @@ type Options struct {
 	// StrictQuotes makes a quotation that no verified source quote contains
 	// block the save instead of merely warning. See unsourcedQuotations.
 	StrictQuotes bool
+
+	// SourceNames maps each source of a merged article to the words that
+	// name it in prose, for the comparison-sentence rule. Fewer than two
+	// sources means there is nothing to compare.
+	SourceNames map[string][]string
 }
 
 // indexOutsideProtected returns the offset of the first occurrence of term in s
@@ -88,6 +93,7 @@ func FaithfulnessWithOptions(article string, records []claims.Record, opts Optio
 	// only if either needs it.
 	att := newAttribution(article, records)
 	warnings = append(warnings, separatePopulations(att)...)
+	errs = append(errs, comparisons(att, opts.SourceNames)...)
 	errs, warnings = route(opts.StrictNumbers, ungroundedNumbers(article, records, opts.StrictNumbers), errs, warnings)
 	errs, warnings = route(opts.StrictNumbers, baselines(att), errs, warnings)
 	errs, warnings = route(opts.StrictQuotes, unsourcedQuotations(article, records), errs, warnings)

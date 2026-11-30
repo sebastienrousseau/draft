@@ -276,3 +276,22 @@ func sha256Hex(b []byte) string {
 	sum := sha256.Sum256(b)
 	return hex.EncodeToString(sum[:])
 }
+
+func TestASentenceListsTheSourcesItsClaimsComeFrom(t *testing.T) {
+	records := []claims.Record{
+		{Claim: "Routing cut latency by 40 percent", SourceQuote: "routing cut latency by 40 percent", Section: "a.pdf section 2"},
+		{Claim: "Caching raised throughput by 25 percent", SourceQuote: "caching raised throughput by 25 percent", Section: "b.pdf section 1"},
+	}
+	body := "Routing cut latency by 40 percent, and caching raised throughput by 25 percent.\n\nA framing sentence with nothing in it.\n"
+	att := Attribute(body, records)
+	if got := strings.Join(att.Sentences[0].Sources, ","); got != "a.pdf,b.pdf" {
+		t.Errorf("sources %q (claims %v)", got, att.Sentences[0].Claims)
+	}
+	if len(att.Sentences[1].Sources) != 0 {
+		t.Errorf("an unattributed sentence has sources %v", att.Sentences[1].Sources)
+	}
+	single := Attribute(body, records[:1])
+	if len(single.Sentences[0].Sources) != 0 {
+		t.Error("a single-source article lists sources")
+	}
+}

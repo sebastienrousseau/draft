@@ -63,6 +63,10 @@ type Sentence struct {
 	// verified claim at all. It is the same signal --strict-numbers fails a
 	// draft on, reported per sentence rather than per article.
 	UngroundedNumbers []string `json:"ungrounded_numbers,omitempty"`
+	// Sources names the sources the sentence's claims come from, when the
+	// ledger draws on more than one (--merge): a sentence that rests on two
+	// papers lists both. Empty for a single-source article.
+	Sources []string `json:"sources,omitempty"`
 }
 
 // Attribution is the per-sentence map from article to ledger.
@@ -119,6 +123,7 @@ func attribute(body string, records []claims.Record, markers *regexp.Regexp) Att
 		att.count(s)
 		att.Sentences = append(att.Sentences, s)
 	}
+	addSources(att.Sentences, records)
 	return att
 }
 

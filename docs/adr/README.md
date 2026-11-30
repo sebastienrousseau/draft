@@ -24,6 +24,7 @@ Format: [MADR](https://adr.github.io/madr/)-flavoured, deliberately short.
 | [0013](0013-references-as-verified-records.md)                | Cite only what a verified quote cites and a lookup resolves                  | Accepted |
 | [0014](0014-citations-held-to-a-quote-from-the-cited-work.md) | Record a citation as supported only when the cited work can be quoted for it | Accepted |
 | [0015](0015-draft-check-findings.md)                          | `draft check` calls a reference fabricated only on a false identifier        | Accepted |
+| [0016](0016-skeletons-and-merged-synthesis.md)                | Article shapes are data, and a merged article is held to each source         | Accepted |
 
 ## Writing a new one
 

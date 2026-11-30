@@ -1,0 +1,13 @@
+{
+  "name": "related-work",
+  "description": "An academic related-work section: prior work grouped by approach, every paragraph citing the works it describes.",
+  "format": "Preserve this body format: H1 naming the topic, a short framing paragraph, then sections that group prior work by approach. Every paragraph cites the works it describes, with the markers CITES gives.",
+  "template": "# Title\n\n...\n\n## ...\n\n...\n\n## ...\n\n...",
+  "task": "Write a {min}-{max} word related-work section for an academic paper on the topic of the CLAIMS. Group the work by approach, say what each work does and how it differs from the others, and cite each work you describe. Use only the CLAIMS below.",
+  "min_words": 600,
+  "max_words": 1500,
+  "post_lead": false,
+  "executive_summary": false,
+  "min_sections": 2,
+  "min_citations": 3
+}

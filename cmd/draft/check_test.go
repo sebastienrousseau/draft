@@ -200,3 +200,11 @@ func TestWorstExit(t *testing.T) {
 		}
 	}
 }
+
+func TestAMisspeltSkeletonStopsTheRun(t *testing.T) {
+	t.Setenv("DRAFT_NO_CONFIG", "1")
+	var out, errOut bytes.Buffer
+	if code := run([]string{"--skeleton", "relatd-work", "paper.pdf"}, &out, &errOut); code != 2 || !strings.Contains(errOut.String(), "--skeleton") {
+		t.Errorf("exit %d: %s", code, errOut.String())
+	}
+}

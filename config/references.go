@@ -33,6 +33,9 @@ type ReferenceConfig struct {
 	// --resolve-refs asks Semantic Scholar too; it is sent in a header to
 	// that API only, and never logged.
 	SemanticScholarKey string
+	// Discover is how many of the works the verified claims cite to read as
+	// sources of their own (--discover), most cited first; 0 reads none.
+	Discover int
 	// CheckSupport asks, for each citation the article makes, whether the
 	// cited work's text says what the citing claim says, and removes a
 	// citation its full text does not support.
@@ -45,6 +48,7 @@ func loadReferences(warn func(string, ...any), flags Flags, home string) Referen
 		AllowUnchecked: flags.AllowUncheckedRefs,
 		CrossrefMailto: strings.TrimSpace(os.Getenv("DRAFT_CROSSREF_MAILTO")),
 		CheckSupport:   flags.CheckCitations || envBool("DRAFT_CHECK_CITATIONS"),
+		Discover:       max(flags.Discover, 0),
 
 		SemanticScholarKey: strings.TrimSpace(os.Getenv("SEMANTIC_SCHOLAR_API_KEY")),
 	}
@@ -56,10 +60,22 @@ func loadReferences(warn func(string, ...any), flags Flags, home string) Referen
 			rc.BibPath = ""
 		}
 	}
-	if rc.CheckSupport && !rc.Resolve && rc.BibPath == "" && rc.ZoteroDir == "" {
+	warnNothingToRead(warn, rc)
+	return rc
+}
+
+// warnNothingToRead warns when an option reads cited works and the run has
+// no way to read any.
+func warnNothingToRead(warn func(string, ...any), rc ReferenceConfig) {
+	if rc.Resolve || rc.BibPath != "" || rc.ZoteroDir != "" {
+		return
+	}
+	if rc.CheckSupport {
 		warn("--check-citations reads cited works through --resolve-refs, --bib or --zotero; with none, every citation stays unchecked")
 	}
-	return rc
+	if rc.Discover > 0 {
+		warn("--discover reads cited works through --resolve-refs, --bib or --zotero; with none, nothing is discovered")
+	}
 }
 
 // existingDir is p, expanded, when it names a folder; else "" and a warning.

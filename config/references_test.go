@@ -74,6 +74,12 @@ func TestSupportCheckAndLibrariesAreOptIn(t *testing.T) {
 			t.Errorf("warned with %+v: %q", f, c.Warnings)
 		}
 	}
+	if c := Load(Flags{Discover: 3}); c.References.Discover != 3 || !strings.Contains(strings.Join(c.Warnings, "\n"), "nothing is discovered") {
+		t.Errorf("discovery with nothing to read: %+v %q", c.References, c.Warnings)
+	}
+	if c := Load(Flags{Discover: -2, ResolveRefs: true}); c.References.Discover != 0 || strings.Contains(strings.Join(c.Warnings, "\n"), "discovered") {
+		t.Errorf("a negative --discover: %+v %q", c.References, c.Warnings)
+	}
 	t.Setenv("DRAFT_CHECK_CITATIONS", "1")
 	t.Setenv("SEMANTIC_SCHOLAR_API_KEY", " key ")
 	if rc := Load(Flags{}).References; !rc.CheckSupport || rc.SemanticScholarKey != "key" {

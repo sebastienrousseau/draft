@@ -1,0 +1,13 @@
+{
+  "name": "landscape",
+  "description": "A map of a field across several sources: the themes, where the sources stand on each, and the questions they leave open.",
+  "format": "Preserve this body format: H1, bold opening thesis, Executive Summary blockquote, then one section per theme saying what each source finds and where they agree or differ, and a final section headed \"Open questions\".",
+  "template": "# Title\n\n**...**\n\n> **Executive Summary**\n>\n> - ...\n\n## ...\n\n...\n\n## ...\n\n...\n\n## Open questions\n\n...",
+  "task": "Write a {min}-{max} word landscape of the field the CLAIMS cover, for readers who need to know where the sources stand. Name each source when you state its finding, and compare sources only where a CLAIM from each supports the comparison. Use only the CLAIMS below.",
+  "post_lead": false,
+  "executive_summary": true,
+  "min_sections": 3,
+  "required_headings": [
+    "Open questions"
+  ]
+}

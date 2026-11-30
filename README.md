@@ -389,50 +389,52 @@ the run log.
 draft [flags] <source> [more-sources...]
 ```
 
-| Flag                     | Description                                                            |
-| ------------------------ | ---------------------------------------------------------------------- |
-| `--engine <mode>`        | `auto` (default), `ollama`, a provider, or `api:<provider>`            |
-| `--model <name>`         | Session-provider model override (e.g. `opus`)                          |
-| `--reader <name>`        | Document reader: `pdftotext` (default) or `docling`                    |
-| `--style <file>`         | JSON house style: word band, banned vocabulary, language               |
-| `--experimental`         | Let auto mode use experimental providers                               |
-| `--strict-numbers`       | Fail a draft carrying a number found in no verified claim              |
-| `--second-gate`          | Drop verified claims a local model finds unsupported                   |
-| `--resolve-refs`         | Check cited references with arXiv, Crossref and OpenAlex               |
-| `--allow-unchecked-refs` | Let the article cite references that could not be checked              |
-| `--bib <file>`           | BibTeX file you vouch for; resolves its references offline             |
-| `--zotero <dir>`         | Zotero data folder; resolves its references offline                    |
-| `--check-citations`      | Check each cited work says what the citing claim says                  |
-| `--out <dir>`            | Directory to write drafts into (default `~/Drop/Drafts`)               |
-| `--sources-dir <dir>`    | Directory bare filenames resolve against                               |
-| `--no-cache`             | Re-extract instead of reusing cached claims                            |
-| `--stats`                | Median and p90 time, tokens and cost per engine, from `--json` records |
-| `--clear-cache`          | Delete every cached claim extraction and exit                          |
-| `--doctor`               | Check that this machine can run draft, and exit                        |
-| `--trust-config`         | Trust `./draft.toml` as it now stands, and exit                        |
-| `--num-ctx <n>`          | Ollama context window (default `8192`)                                 |
-| `--num-predict <n>`      | Ollama max output tokens (default `6000`)                              |
-| `--force-new`            | Draft even if today's folder already has one                           |
-| `--merge`                | Combine all sources into one draft                                     |
-| `--resume`               | Reuse a verified claim ledger from an earlier attempt                  |
-| `--dry-run`              | Report what a run would do, without calling a model                    |
-| `--extract-engine <m>`   | Backend for claim extraction (default: `--engine`)                     |
-| `--write-engine <m>`     | Backend for writing the article (default: `--engine`)                  |
-| `--review <draft>`       | Enhance an existing draft with surgical edits                          |
-| `--frontmatter <f>`      | Regenerate frontmatter + final document from an article                |
-| `--verify <f>`           | Check an article against its provenance, and exit                      |
-| `--require-signature`    | With `--verify`, fail a set with no valid signed credential            |
-| `--seo <f>...`           | Check final articles against Google Search guidance                    |
-| `--attest <f>`           | Record a human review of the article as it stands                      |
-| `--reviewed-by <id>`     | With `--attest`: who takes editorial responsibility                    |
-| `--combine <f>`          | Alias for `--frontmatter`                                              |
-| `--keep-artifacts`       | Keep the JSON claim ledger and its text view after a draft             |
-| `--print`                | Run without the TUI; print draft paths to stdout                       |
-| `--json`                 | Run without the TUI; one JSON object per job on stdout                 |
-| `--completion <sh>`      | Print a completion script: `bash`, `zsh`, or `fish`                    |
-| `--man`                  | Print a roff manual page on stdout, and exit                           |
-| `--version`              | Print version and exit                                                 |
-| `-h, --help`             | Show help                                                              |
+| Flag                     | Description                                                                                              |
+| ------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `--engine <mode>`        | `auto` (default), `ollama`, a provider, or `api:<provider>`                                              |
+| `--model <name>`         | Session-provider model override (e.g. `opus`)                                                            |
+| `--reader <name>`        | Document reader: `pdftotext` (default) or `docling`                                                      |
+| `--style <file>`         | JSON house style: word band, banned vocabulary, language                                                 |
+| `--experimental`         | Let auto mode use experimental providers                                                                 |
+| `--strict-numbers`       | Fail a draft carrying a number found in no verified claim                                                |
+| `--second-gate`          | Drop verified claims a local model finds unsupported                                                     |
+| `--resolve-refs`         | Check cited references with arXiv, Crossref and OpenAlex                                                 |
+| `--allow-unchecked-refs` | Let the article cite references that could not be checked                                                |
+| `--skeleton <name>`      | Article shape: `article` (default), `landscape`, `related-work`, `brief`, `explainer`, or a `.json` file |
+| `--bib <file>`           | BibTeX file you vouch for; resolves its references offline                                               |
+| `--zotero <dir>`         | Zotero data folder; resolves its references offline                                                      |
+| `--check-citations`      | Check each cited work says what the citing claim says                                                    |
+| `--discover <n>`         | Also read up to n of the cited works as sources, through their own verified claims                       |
+| `--out <dir>`            | Directory to write drafts into (default `~/Drop/Drafts`)                                                 |
+| `--sources-dir <dir>`    | Directory bare filenames resolve against                                                                 |
+| `--no-cache`             | Re-extract instead of reusing cached claims                                                              |
+| `--stats`                | Median and p90 time, tokens and cost per engine, from `--json` records                                   |
+| `--clear-cache`          | Delete every cached claim extraction and exit                                                            |
+| `--doctor`               | Check that this machine can run draft, and exit                                                          |
+| `--trust-config`         | Trust `./draft.toml` as it now stands, and exit                                                          |
+| `--num-ctx <n>`          | Ollama context window (default `8192`)                                                                   |
+| `--num-predict <n>`      | Ollama max output tokens (default `6000`)                                                                |
+| `--force-new`            | Draft even if today's folder already has one                                                             |
+| `--merge`                | Combine all sources into one draft                                                                       |
+| `--resume`               | Reuse a verified claim ledger from an earlier attempt                                                    |
+| `--dry-run`              | Report what a run would do, without calling a model                                                      |
+| `--extract-engine <m>`   | Backend for claim extraction (default: `--engine`)                                                       |
+| `--write-engine <m>`     | Backend for writing the article (default: `--engine`)                                                    |
+| `--review <draft>`       | Enhance an existing draft with surgical edits                                                            |
+| `--frontmatter <f>`      | Regenerate frontmatter + final document from an article                                                  |
+| `--verify <f>`           | Check an article against its provenance, and exit                                                        |
+| `--require-signature`    | With `--verify`, fail a set with no valid signed credential                                              |
+| `--seo <f>...`           | Check final articles against Google Search guidance                                                      |
+| `--attest <f>`           | Record a human review of the article as it stands                                                        |
+| `--reviewed-by <id>`     | With `--attest`: who takes editorial responsibility                                                      |
+| `--combine <f>`          | Alias for `--frontmatter`                                                                                |
+| `--keep-artifacts`       | Keep the JSON claim ledger and its text view after a draft                                               |
+| `--print`                | Run without the TUI; print draft paths to stdout                                                         |
+| `--json`                 | Run without the TUI; one JSON object per job on stdout                                                   |
+| `--completion <sh>`      | Print a completion script: `bash`, `zsh`, or `fish`                                                      |
+| `--man`                  | Print a roff manual page on stdout, and exit                                                             |
+| `--version`              | Print version and exit                                                                                   |
+| `-h, --help`             | Show help                                                                                                |
 
 `--claude-model` is a deprecated alias for `--model`. It still parses, is
 absent from `draft --help`, and may be removed in a future release.
@@ -587,6 +589,37 @@ something draft can decide.
 ```sh
 draft --attest 2026-07-29/final/2026-07-29-<slug>-final.md --reviewed-by "Ada Example"
 ```
+
+### Skeletons and merged sources
+
+An article's shape is a skeleton: the structure the writer is shown and the
+rules its draft is held to. `article`, the default, is the shape every draft
+has had: a thesis, a lead aside, an Executive Summary and analytical
+sections. The others are `landscape` (themes across sources, ending in
+"Open questions"), `related-work` (an academic section, grouped by approach,
+that must cite the works it describes), `brief` (one page) and `explainer`.
+A skeleton is a JSON file; one of the same name in
+`~/.config/draft/skeletons/` replaces a built-in, and `--skeleton my.json`
+names your own.
+
+```sh
+draft --merge --skeleton related-work --bib refs.bib a.pdf b.pdf c.pdf
+draft --merge --skeleton landscape a.pdf b.pdf
+```
+
+With `--merge`, the writer is given up to 30 claims from each source and 90
+in all, so one long source cannot crowd out a short one, grouped under each
+source's title, lead author and year as its first page gives them. A
+sentence that compares sources by name must rest on a claim from each source
+it names, or the draft is sent back, and the attribution lists the sources
+each sentence draws on.
+
+`--discover 3` also reads, as sources of their own, up to three of the works
+the seed's verified claims cite most, from their full texts (an open-access
+PDF with `--resolve-refs`, or a file your `.bib` or Zotero library holds). A
+work joins only through claims verified against its own text; one that
+yields none is left out and named in the log. Nothing is searched for: the
+candidates are the seed's own resolved references.
 
 ### Citations
 
@@ -937,6 +970,7 @@ module, no TOML library.
 | `DRAFT_RESOLVE_REFS`        | —                               | `1` to check cited references online (`--resolve-refs`) |
 | `DRAFT_CROSSREF_MAILTO`     | —                               | Contact address sent to Crossref when set, never else   |
 | `DRAFT_ZOTERO`              | —                               | Zotero data folder (`--zotero`)                         |
+| `DRAFT_SKELETON`            | `article`                       | Article shape (`--skeleton`)                            |
 | `DRAFT_CHECK_CITATIONS`     | —                               | `1` to check cited works support their claims           |
 | `SEMANTIC_SCHOLAR_API_KEY`  | —                               | Lets `--resolve-refs` ask Semantic Scholar too          |
 | `DRAFT_C2PA_CERT`           | —                               | PEM certificate chain for signing the C2PA credential   |
