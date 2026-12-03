@@ -94,7 +94,7 @@ nfpms:
     package_name: draft
     vendor: Sebastien Rousseau
     homepage: https://draftlib.com
-    maintainer: Sebastien Rousseau <sebastian.rousseau@gmail.com>
+    maintainer: Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
     description: |-
       Turn research papers into grounded Markdown drafts.
       Claims are admitted only when their supporting quote occurs verbatim in

@@ -3,7 +3,7 @@
 #
 # Template. Replace pkgver and the checksum, then makepkg -si.
 # Build from source rather than the release binary, per AUR convention.
-# Maintainer: Sebastien Rousseau <sebastian.rousseau@gmail.com>
+# Maintainer: Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 pkgname=draft
 pkgver=0.0.32
 pkgrel=1

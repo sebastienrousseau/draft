@@ -9,7 +9,7 @@ type: software
 authors:
   - given-names: Sebastien
     family-names: Rousseau
-    email: sebastian.rousseau@gmail.com
+    email: sebastienrousseau@users.noreply.github.com
     orcid: null
 repository-code: https://github.com/sebastienrousseau/draft
 url: https://draftlib.com

@@ -10,7 +10,7 @@
 
 Report security vulnerabilities by opening a
 [private advisory](https://github.com/sebastienrousseau/draft/security/advisories/new)
-or by emailing **<sebastian.rousseau@gmail.com>**.
+or through [GitHub private vulnerability reporting](https://github.com/sebastienrousseau/draft/security/advisories/new).
 
 Do not open a public issue for security reports.
 
