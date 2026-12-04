@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Sebastien Rousseau
 # SPDX-License-Identifier: MIT OR Apache-2.0
-"""Generate two-column.pdf, the fixture for column and truncation handling.
+"""Generate the PDF fixtures: two-column.pdf, for column and truncation
+handling; no-text-layer.pdf, a scan; and three-pages.pdf, for page numbers.
 
 The fixture deliberately mimics the shape of a real conference paper that
 broke extraction in production:
@@ -107,8 +108,29 @@ def page3():
     ])
 
 
-def build():
-    objs, streams = [], [page1(), page2(), page3()]
+# One sentence per page, each found on its page alone, so a claim quoting
+# it must carry that page's number. The third ends mid-sentence and runs on
+# to a fourth page, so a quote that crosses a page break has a page too.
+PAGES = [
+    "Introduction",
+    "The router reached an accuracy of 0.82 on the first page.",
+    "The baseline reached an accuracy of 0.74 on the second page.",
+    "The gap between them held across all three",
+    "random seeds we tried on the last page.",
+]
+
+
+def three_pages():
+    return [
+        text_block(LEFT_X, TOP_Y, [PAGES[0], PAGES[1]]),
+        text_block(LEFT_X, TOP_Y, [PAGES[2]]),
+        text_block(LEFT_X, TOP_Y, [PAGES[3]]),
+        text_block(LEFT_X, TOP_Y, [PAGES[4]]),
+    ]
+
+
+def build(streams=None):
+    objs, streams = [], streams or [page1(), page2(), page3()]
     n_pages = len(streams)
     kids = " ".join(f"{4 + i} 0 R" for i in range(n_pages))
 
@@ -185,3 +207,6 @@ if __name__ == "__main__":
     with open("no-text-layer.pdf", "wb") as fh:
         fh.write(build_scanned())
     print("wrote no-text-layer.pdf")
+    with open("three-pages.pdf", "wb") as fh:
+        fh.write(build(three_pages()))
+    print("wrote three-pages.pdf")

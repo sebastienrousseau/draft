@@ -193,6 +193,9 @@ type Section struct {
 	// Data marks a section of a results file (see package data), whose
 	// table cells are data claims rather than a reader's table.
 	Data bool
+	// FirstPage is the page the section starts on, from 1, counting the
+	// form feeds pdftotext writes between pages; 0 when the source has none.
+	FirstPage int
 }
 
 // SplitSections drops trailing reference/appendix matter, splits on well-known

@@ -38,9 +38,12 @@ adding a field or a finding code is not.
   the citations a quote from the cited work verified.
 - `findings` are errors first, then warnings, each in line order. `line`
   is the line of the extracted text, from 1; a finding about the reference
-  list as a whole has none. `sentence` is the citing sentence, `reference`
-  the entry as the list gives it, and `evidence` what the finding rests on:
-  a record's address, or the quote.
+  list as a whole has none. `page` is the page that line is on, from 1, for
+  a PDF read with pdftotext, which marks where each page ends; it is absent
+  for a manuscript without pages (Markdown, TeX, a Docling conversion).
+  `sentence` is the citing sentence, `reference` the entry as the list
+  gives it, and `evidence` what the finding rests on: a record's address,
+  or the quote.
 - `unavailable` is true when a lookup could not be asked about some
   reference and `--offline` was not given. The report is then incomplete,
   and `draft check` exits 3 unless it found something at the `--fail-on`

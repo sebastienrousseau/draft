@@ -12,6 +12,12 @@ series until `0.0.999`.
   when the claim ledger was kept, checks its values against the ledger's
   data claims; a derivation that no longer holds fails verification, and
   `--verify --json` reports them under `derivations`.
+- Claims and `draft check` findings carry the page they are on. A PDF read
+  with pdftotext marks where each page ends, so each claim in the ledger
+  gets the `page` its quote starts on, re-derived on resume rather than
+  trusted from the file, and each finding gets the `page` its line is on,
+  in the text report (`page 2, line 4`) and the JSON. Other sources, and
+  the Docling reader, carry no page.
 
 ## [0.0.58] - 2026-12-04
 

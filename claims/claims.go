@@ -32,6 +32,9 @@ type Record struct {
 	// by the pipeline; a resumed or parsed record never carries it, because
 	// it is derived afresh.
 	Cites string
+	// Page is the source page the quote starts on, from 1; 0 when the
+	// source has no pages. Derived from the section, like Section.
+	Page int
 }
 
 var (
@@ -181,6 +184,7 @@ func firstSupporting(block string, sections []Section) (Record, bool) {
 	for _, s := range sections {
 		if recs, _ := Parse(block, s.Body); len(recs) == 1 {
 			recs[0].Section = s.Label
+			recs[0].Page = PageOf(recs[0].SourceQuote, s.Body, s.FirstPage)
 			return recs[0], true
 		}
 	}

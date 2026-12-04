@@ -67,11 +67,7 @@ func (r *Runner) resumeOrExtract(ctx context.Context, job Job, sections []pdf.Se
 		return r.extractClaims(ctx, job, sections, outputDir, xchain)
 	}
 
-	labelled := make([]claims.Section, len(sections))
-	for i, s := range sections {
-		labelled[i] = claims.Section{Label: s.Label, Body: s.Body}
-	}
-	records, dropped, err := claims.ResumeLedger(data, labelled)
+	records, dropped, err := claims.ResumeLedger(data, claimSections(sections))
 	if err != nil {
 		r.warn(fmt.Sprintf("the saved ledger could not be read (%v); extracting afresh", err))
 		return r.extractClaims(ctx, job, sections, outputDir, xchain)
@@ -439,4 +435,13 @@ func (r *Runner) extractKey(body string, e engine.Engine, req engine.Request) st
 		return ""
 	}
 	return extractcache.Key(body, r.cfg.Reader, extractVersion(req), e.Name(), engine.ResolveModel(r.cfg, e))
+}
+
+// claimSections is the sections as package claims verifies against them.
+func claimSections(sections []pdf.Section) []claims.Section {
+	out := make([]claims.Section, len(sections))
+	for i, s := range sections {
+		out[i] = claims.Section{Label: s.Label, Body: s.Body, FirstPage: s.FirstPage}
+	}
+	return out
 }
