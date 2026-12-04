@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -66,6 +67,11 @@ func TestVisionReadersNeedAReadablePDF(t *testing.T) {
 // Without pdftoppm no page can be rendered: the run says so rather than
 // keeping pdftotext's text under another reader's name.
 func TestOlmOCRNeedsPdftoppm(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		// A lone link to pdftotext.exe cannot run there: Poppler's DLLs sit
+		// beside it. The check under test does not depend on the platform.
+		t.Skip("needs a PATH holding pdftotext without pdftoppm")
+	}
 	plain, err := exec.LookPath("pdftotext")
 	if err != nil {
 		t.Skip("pdftotext not installed")
