@@ -387,6 +387,7 @@ var usageExamples = [][2]string{
 	{`draft "2603.23420.pdf"`, "one paper"},
 	{"draft a.pdf b.pdf c.pdf", "three drafts, queued"},
 	{"draft 2604.05018", "download an arXiv paper first"},
+	{"draft --merge paper.pdf results.csv", "ground numbers in a results file"},
 	{"draft --merge notes.md paper.pdf", "combine into a single draft"},
 	{"draft --engine ollama paper.pdf", "force the local model"},
 	{"draft --review draft.md paper.pdf", "enhance an existing draft"},

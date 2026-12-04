@@ -188,14 +188,16 @@ func (r *Runner) validateWithRetry(ctx context.Context, basePrompt, markdown str
 			markdown = next
 		}
 		markdown = r.dedupe(markdown, style)
-		// The checks read the article as prose, without citation markers,
-		// whose hex digits would read as numbers no claim states.
-		prose := stripCitations(markdown)
+		var deriveErrs []string
+		markdown, r.derived, deriveErrs = resolveDerivations(markdown, values(writerLedger(records)))
+		// The checks read the article as prose, without citation or derive
+		// markers, whose hex digits would read as numbers no claim states.
+		prose := stripDerivations(stripCitations(markdown))
 		styleErrs := validate.ErrorsWithSkeleton(prose, style, r.cfg.Skeleton)
 		factErrs, warnings := validate.FaithfulnessWithOptions(prose, records, r.validateOptions())
 		limErrs, limWarnings := validate.LimitationRetention(prose, writerLedger(records))
 		warnings = append(warnings, limWarnings...)
-		errs = append(append(append(append([]string{}, styleErrs...), factErrs...), limErrs...), r.checkCitations(markdown)...)
+		errs = append(append(append(append(append([]string{}, styleErrs...), factErrs...), limErrs...), r.checkCitations(markdown)...), deriveErrs...)
 		if len(errs) == 0 {
 			for _, w := range warnings {
 				r.warn("review: " + w)

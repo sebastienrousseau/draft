@@ -26,6 +26,7 @@ Format: [MADR](https://adr.github.io/madr/)-flavoured, deliberately short.
 | [0015](0015-draft-check-findings.md)                          | `draft check` calls a reference fabricated only on a false identifier        | Accepted |
 | [0016](0016-skeletons-and-merged-synthesis.md)                | Article shapes are data, and a merged article is held to each source         | Accepted |
 | [0017](0017-source-fetcher.md)                                | Fetch a named source over HTTPS, from public addresses only                  | Accepted |
+| [0018](0018-data-claims-and-derivations.md)                   | Read results files as tables, and recompute every derived number             | Accepted |
 
 ## Writing a new one
 

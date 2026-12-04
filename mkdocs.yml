@@ -80,6 +80,7 @@ nav:
       - 0015 draft check findings: docs/adr/0015-draft-check-findings.md
       - 0016 Skeletons and synthesis: docs/adr/0016-skeletons-and-merged-synthesis.md
       - 0017 Source fetcher: docs/adr/0017-source-fetcher.md
+      - 0018 Data claims and derivations: docs/adr/0018-data-claims-and-derivations.md
       - Template: docs/adr/template.md
   - Distribution:
       - Packaging: docs/packaging.md

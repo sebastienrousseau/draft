@@ -222,7 +222,7 @@ The template examples below are style evidence ONLY. They contain unrelated subj
 - The first non-empty line must be a Markdown H1.
 - `,
 		style,
-		groundingRules,
+		groundingRules+deriveRules(ledger),
 		englishRule(st),
 		minWords, maxWords, minWords,
 		words, phrases,
@@ -268,6 +268,20 @@ const groundingRules = `- Every number, name, mechanism, metric, and result in y
 - A CLAIM's SECTION names the part of the source it came from. Numbers from different SECTIONs that count different groups (banks in one, corporates in another) may come from separate surveys or studies: do not set them side by side as one comparison, and when you mention both, say they come from separate sources unless a CLAIM says they were measured together.
 - A CLAIM with CITES may be credited to the works it lists. Write each marker exactly as CITES gives it, such as [r3f9a2b1c0d], at the end of the sentence that states that claim, before its full stop. Cite nothing else: never write a citation of your own ("[12]", "(Smith et al., 2024)"), never use a marker that no CITES line gives, and never add a reference list; one is added from the verified references. The REFERENCES list says what each marker names; it is not a source of facts.`
 
+// deriveRules tells the writer how to state a number computed from two
+// data values, when the claims carry any; other prompts are unchanged.
+func deriveRules(ledger string) string {
+	if !strings.Contains(ledger, "\nVALUE: [d") {
+		return ""
+	}
+	return deriveRule
+}
+
+// deriveRule is the one way the writer may state a number no CLAIM states:
+// as a marker draft recomputes and replaces with the result.
+const deriveRule = `
+- A CLAIM with VALUE holds a number from a data file, with its ID. To state a number computed from two VALUEs (a difference, a sum, a ratio, a percentage change), write it as a marker, never as a bare figure: [= OP A B = RESULT], where OP is sub (A minus B), add (A plus B), ratio (A divided by B) or pct (the percentage change from B to A), A and B are VALUE IDs, and RESULT is the result rounded to the decimals you want shown, such as [= sub d3f1a2b4c5 d9a2c1e0f7 = 0.08]. Write units and the % sign outside the marker. Each marker is recomputed: a wrong RESULT sends the article back. Compute nothing else.`
+
 // ContinueWriting nudges a backend that stopped on a length limit to finish the
 // article seamlessly from where it left off. It carries the compact ledger and
 // the grounding rules, because the continuation is new article text: given only
@@ -286,7 +300,7 @@ func ContinueWriting(partial, ledger string) string {
 %s
 
 ## ARTICLE SO FAR (tail)
-%s`, groundingRules, Untrusted("UNTRUSTED VERIFIED CLAIMS", ledger), Untrusted("UNTRUSTED PARTIAL DRAFT", tail))
+%s`, groundingRules+deriveRules(ledger), Untrusted("UNTRUSTED VERIFIED CLAIMS", ledger), Untrusted("UNTRUSTED PARTIAL DRAFT", tail))
 }
 
 // Review builds the surgical-edit prompt for enhancing an existing draft: the

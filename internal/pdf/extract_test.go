@@ -28,6 +28,35 @@ func TestExtractTextAndMarkdown(t *testing.T) {
 	}
 }
 
+func TestExtractDataFiles(t *testing.T) {
+	dir := t.TempDir()
+	files := map[string]string{
+		"r.csv":  "model,acc\nbase,0.10\n",
+		"r.tsv":  "model\tacc\nbase\t0.10\n",
+		"r.json": `[{"model":"base","acc":0.10}]`,
+	}
+	for name, body := range files {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		got, err := Extract(context.Background(), p)
+		if err != nil || got != "| model | acc |\n| --- | --- |\n| base | 0.10 |" {
+			t.Errorf("%s: %q, %v", name, got, err)
+		}
+	}
+	bad := filepath.Join(dir, "bad.csv")
+	if err := os.WriteFile(bad, []byte("a,b\n1,2,3\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Extract(context.Background(), bad); err == nil || !strings.Contains(err.Error(), "reading bad.csv") {
+		t.Errorf("a malformed file: err = %v", err)
+	}
+	if _, err := Extract(context.Background(), filepath.Join(dir, "missing.csv")); err == nil {
+		t.Error("a missing data file must be an error")
+	}
+}
+
 func TestExtractUnsupported(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "f.xyz")
 	os.WriteFile(p, []byte("x"), 0o644)

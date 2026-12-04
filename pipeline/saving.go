@@ -173,6 +173,7 @@ func (r *Runner) saveProvenance(outputDir, stem, title, saved string, records []
 		return
 	}
 	att := attribute(saved, records, cited)
+	acceptDerived(&att, r.derived)
 	reader := r.cfg.Reader
 	if reader == "" {
 		reader = pdf.ReaderPDFToText
@@ -188,7 +189,7 @@ func (r *Runner) saveProvenance(outputDir, stem, title, saved string, records []
 		PromptVersion: prompt.ClaimVersion(), LedgerSHA256: r.ledgerDigest,
 		Sources: sources, When: now, Attribution: &att,
 		LimitationsGiven: limGiven, LimitationsCarried: limCarried,
-		References: manifestReferences(cited),
+		References: manifestReferences(cited), Derivations: r.derived,
 	})
 	write := func(name string, v any) string {
 		path := filepath.Join(dir, stem+name)

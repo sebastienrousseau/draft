@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/sebastienrousseau/draft/claims"
+	"github.com/sebastienrousseau/draft/data"
 	"github.com/sebastienrousseau/draft/rules"
 )
 
@@ -352,6 +353,9 @@ type ManifestInput struct {
 	LimitationsCarried int
 	// References are the works the article cites, as resolved.
 	References []CitedReference
+	// Derivations are the numbers the article computes from data values,
+	// each recomputed before it was accepted.
+	Derivations []data.Derivation
 }
 
 // Manifest is a C2PA manifest definition in the shape c2patool reads: the
@@ -415,6 +419,9 @@ type Grounding struct {
 	// References are the works the article cites and what resolved each,
 	// with the digest of the record relied on. Omitted when it cites none.
 	References []CitedReference `json:"references,omitempty"`
+	// Derivations are the article's computed numbers, with the values
+	// each was computed from, so a reader can redo the arithmetic.
+	Derivations []data.Derivation `json:"derivations,omitempty"`
 	// Signed records that a signed credential was issued for this manifest,
 	// so a credential deleted later reads as missing, not as a set that was
 	// never signed. Set by MarkSigned; omitted when false, so an unsigned
@@ -445,6 +452,7 @@ func NewManifest(in ManifestInput) Manifest {
 		LimitationsGiven:   in.LimitationsGiven,
 		LimitationsCarried: in.LimitationsCarried,
 		References:         in.References,
+		Derivations:        in.Derivations,
 	}
 	if in.Attribution != nil {
 		for _, c := range in.Attribution.Claims {
@@ -475,25 +483,4 @@ func NewManifest(in ManifestInput) Manifest {
 	}
 	m.Ingredients = append(m.Ingredients, referenceIngredients(in.References)...)
 	return m
-}
-
-func baseName(path string) string {
-	if i := strings.LastIndexAny(path, `/\`); i >= 0 {
-		return path[i+1:]
-	}
-	return path
-}
-
-func formatOf(path string) string {
-	switch strings.ToLower(path[strings.LastIndex(path, ".")+1:]) {
-	case "pdf":
-		return "application/pdf"
-	case "docx":
-		return "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-	case "md":
-		return "text/markdown"
-	case "txt":
-		return "text/plain"
-	}
-	return ""
 }

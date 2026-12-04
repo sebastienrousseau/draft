@@ -73,6 +73,9 @@ func writeBlock(b *strings.Builder, rec Record, forPrompt bool) {
 	if ids := strings.Fields(rec.Cites); forPrompt && len(ids) > 0 {
 		b.WriteString("CITES: [" + strings.Join(ids, "] [") + "]\n")
 	}
+	if v, ok := Value(rec); forPrompt && ok {
+		b.WriteString("VALUE: [" + ValueID(rec) + "] " + v + "\n")
+	}
 	b.WriteString("---\n")
 }
 
@@ -119,7 +122,7 @@ func isLineBreak(r rune) bool {
 // single line. Quotes are not refused this way: a quote is the source's words,
 // held to the source by Verify.
 func spellsField(claim string) bool {
-	for _, name := range []string{"CLAIM:", "SOURCE_QUOTE:", "TYPE:", "STRENGTH:", "SECTION:", "CITES:"} {
+	for _, name := range []string{"CLAIM:", "SOURCE_QUOTE:", "TYPE:", "STRENGTH:", "SECTION:", "CITES:", "VALUE:"} {
 		if strings.Contains(claim, name) {
 			return true
 		}

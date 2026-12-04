@@ -195,3 +195,20 @@ func TestDuplicateParagraphsMany(t *testing.T) {
 		t.Errorf("expected the aggregate duplicate message, got %v", errs)
 	}
 }
+
+func TestDerivedNumbersAreNotUngrounded(t *testing.T) {
+	recs := []claims.Record{{Claim: "Ours scored 0.82.", SourceQuote: "Ours scored 0.82", Type: "metric", Strength: "demonstrated"}}
+	article := "Ours scored 0.82, 0.08 above the base."
+	if got := ungroundedNumbers(article, recs, true); len(got) != 1 || !strings.Contains(got[0], "0.08") {
+		t.Fatalf("without the derivation: %q", got)
+	}
+	if got := ungroundedNumbers(article, recs, true, "0.08"); got != nil {
+		t.Fatalf("with it: %q", got)
+	}
+	_, warnings := FaithfulnessWithOptions(article, recs, Options{Derived: []string{"0.08"}})
+	for _, w := range warnings {
+		if strings.Contains(w, "0.08") {
+			t.Errorf("warning %q", w)
+		}
+	}
+}

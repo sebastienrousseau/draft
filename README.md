@@ -392,13 +392,22 @@ the run log.
 draft [flags] <source> [more-sources...]
 ```
 
-A source is a file (PDF, DOCX, TeX, Markdown or text), or an address
+A source is a file (PDF, DOCX, TeX, Markdown, text, or a CSV, TSV or JSON
+results file), or an address
 `draft` downloads first: an arXiv identifier (`2604.05018`,
 `arxiv:hep-th/9901001`), a DOI (`doi:10.…`, fetched from the open-access
 copy OpenAlex lists, never from behind a paywall) or an `https` URL to a
 PDF. The download is saved in the Sources directory as
 `<name>-<sha8>.pdf` and its address is recorded in the manifest. A file
 that exists always wins over an address of the same name.
+
+A results file is read as a table: each numeric cell becomes a claim
+naming its row (the first column) and column, quoting its row. The writer
+may state a number computed from two cells (a difference, sum, ratio or
+percentage change) only as a marker that `draft` recomputes before the
+article is accepted; a wrong result sends the draft back, and each
+derivation is recorded in the manifest
+([ADR 0018](docs/adr/0018-data-claims-and-derivations.md)).
 
 | Flag                     | Description                                                                                              |
 | ------------------------ | -------------------------------------------------------------------------------------------------------- |

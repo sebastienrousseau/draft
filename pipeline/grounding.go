@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/sebastienrousseau/draft/claims"
+	"github.com/sebastienrousseau/draft/data"
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/internal/extractcache"
 	"github.com/sebastienrousseau/draft/internal/pdf"
@@ -160,6 +161,11 @@ func (r *Runner) readSource(ctx context.Context, src string) ([]pdf.Section, err
 		return nil, err
 	}
 	doc := pdf.SplitDocument(filepath.Base(src), text)
+	if data.IsDataExt(strings.ToLower(filepath.Ext(src))) {
+		for i := range doc.Sections {
+			doc.Sections[i].Data = true
+		}
+	}
 	if r.sources == nil {
 		r.sources = map[string]sourceInfo{}
 	}

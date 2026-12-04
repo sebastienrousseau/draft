@@ -17,8 +17,20 @@ series until `0.0.999`.
   the address as the source's `url` and the ingredient's `document_id`.
   ([ADR 0017](docs/adr/0017-source-fetcher.md))
 
+- CSV, TSV and JSON results files are sources. Each numeric cell becomes a
+  `data` claim naming its row and column and quoting its row, held to the
+  same verbatim gate as every claim. The writer may state a number it
+  computes from two cells only as a marker, `[= sub A B = 0.08]` (also
+  `add`, `ratio`, `pct`), which draft recomputes exactly before accepting
+  the article and records under `derivations` in the manifest; a wrong
+  result sends the draft back. The writing prompt gains this rule only
+  when the claims carry values.
+  ([ADR 0018](docs/adr/0018-data-claims-and-derivations.md))
+
 ### Security
 
+- A claim that spells `VALUE:` is refused, like the other ledger field
+  names, so it cannot pass for a data value in the writer's ledger.
 - The source fetcher connects over HTTPS only, to public addresses only:
   it resolves the host itself and refuses loopback, private, link-local,
   shared and unique-local addresses on the address it dials, uses no
