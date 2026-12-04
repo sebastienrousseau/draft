@@ -6,6 +6,25 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+### Added
+
+- A source can be named by address: an arXiv identifier (`draft
+  2604.05018`, `arxiv:hep-th/9901001`), a DOI (`doi:10.…` or
+  `https://doi.org/10.…`, fetched from the open-access PDF OpenAlex lists,
+  and refused when there is none) or an `https` URL to a PDF. It is saved
+  in the Sources directory as `<name>-<sha8>.pdf` and read like a local
+  file; a file that exists keeps meaning that file. The manifest records
+  the address as the source's `url` and the ingredient's `document_id`.
+  ([ADR 0017](docs/adr/0017-source-fetcher.md))
+
+### Security
+
+- The source fetcher connects over HTTPS only, to public addresses only:
+  it resolves the host itself and refuses loopback, private, link-local,
+  shared and unique-local addresses on the address it dials, uses no
+  proxy, follows at most five redirects, each to HTTPS, and stops at
+  256 MiB.
+
 ## [0.0.57] - 2026-11-29
 
 ### Added

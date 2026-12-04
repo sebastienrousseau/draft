@@ -179,7 +179,7 @@ func (r *Runner) saveProvenance(outputDir, stem, title, saved string, records []
 	}
 	sources := make([]provenance.Source, 0, len(r.sourceDigests))
 	for _, s := range r.sourceDigests {
-		sources = append(sources, provenance.Source{Path: manifestSourcePath(absOr(dir), absOr(s.Path)), SHA256: s.SHA256})
+		sources = append(sources, provenance.Source{Path: manifestSourcePath(absOr(dir), absOr(s.Path)), SHA256: s.SHA256, URL: s.URL})
 	}
 	limGiven, limCarried := validate.LimitationCounts(saved, writerLedger(records))
 	man := provenance.NewManifest(provenance.ManifestInput{

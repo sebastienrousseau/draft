@@ -56,6 +56,9 @@ var PhaseNames = [phaseCount]string{
 type Job struct {
 	Sources    []string // absolute paths
 	ReviewPath string   // if set, enhance this existing draft instead of generating
+	// Origins maps a source fetched from the network to the address it
+	// came from, so the provenance can name it.
+	Origins map[string]string
 }
 
 // Runner executes jobs against an ordered chain of engines, advancing to the
@@ -96,6 +99,8 @@ type Runner struct {
 // start of each Run call so nothing from an earlier job in a queue can leak
 // into the next.
 type runState struct {
+	// origins is the current job's Origins.
+	origins map[string]string
 	// engineName tracks the backend that actually produced the current output.
 	engineName string
 	// wroteWith is the engine that wrote the current article when it was not
@@ -233,6 +238,7 @@ func (r *Runner) Run(ctx context.Context, job Job) {
 	r.runState = runState{
 		done:    ctx.Done(),
 		started: time.Now(),
+		origins: job.Origins,
 	}
 
 	// The cursor is deliberately NOT reset here. A Runner reused across a queue

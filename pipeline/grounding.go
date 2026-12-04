@@ -153,7 +153,7 @@ func (r *Runner) sections(ctx context.Context, sources []string) ([]pdf.Section,
 // first page says it is, and its reference list.
 func (r *Runner) readSource(ctx context.Context, src string) ([]pdf.Section, error) {
 	if sum, err := fileSHA256(src); err == nil {
-		r.sourceDigests = append(r.sourceDigests, SourceDigest{Path: src, SHA256: sum})
+		r.sourceDigests = append(r.sourceDigests, SourceDigest{Path: src, SHA256: sum, URL: r.origins[src]})
 	}
 	text, err := pdf.ExtractWith(ctx, src, r.cfg.Reader)
 	if err != nil {

@@ -42,6 +42,9 @@ type (
 	SourceDigest struct {
 		Path   string
 		SHA256 string
+		// URL is the address a fetched source was downloaded from; empty
+		// for a file the user already had.
+		URL string `json:",omitempty"`
 	}
 	// DoneEvent is the terminal success event.
 	DoneEvent struct {

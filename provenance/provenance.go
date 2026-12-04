@@ -329,6 +329,7 @@ func sentences(body string) []span {
 type Source struct {
 	Path   string `json:"path"`
 	SHA256 string `json:"sha256"`
+	URL    string `json:"url,omitempty"` // where a fetched source came from
 }
 
 // ManifestInput is everything the manifest binds together.
@@ -384,7 +385,7 @@ type Ingredient struct {
 	Title        string `json:"title"`
 	Relationship string `json:"relationship"`
 	Format       string `json:"format,omitempty"`
-	// DocumentID names a cited work by its DOI or arXiv link.
+	// DocumentID names a cited work's DOI or arXiv link, or a fetched source's URL.
 	DocumentID string `json:"document_id,omitempty"`
 }
 
@@ -470,7 +471,7 @@ func NewManifest(in ManifestInput) Manifest {
 		},
 	}
 	for _, s := range in.Sources {
-		m.Ingredients = append(m.Ingredients, Ingredient{Title: baseName(s.Path), Relationship: "inputTo", Format: formatOf(s.Path)})
+		m.Ingredients = append(m.Ingredients, Ingredient{Title: baseName(s.Path), Relationship: "inputTo", Format: formatOf(s.Path), DocumentID: s.URL})
 	}
 	m.Ingredients = append(m.Ingredients, referenceIngredients(in.References)...)
 	return m

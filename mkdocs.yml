@@ -79,6 +79,7 @@ nav:
       - 0014 Citation support: docs/adr/0014-citations-held-to-a-quote-from-the-cited-work.md
       - 0015 draft check findings: docs/adr/0015-draft-check-findings.md
       - 0016 Skeletons and synthesis: docs/adr/0016-skeletons-and-merged-synthesis.md
+      - 0017 Source fetcher: docs/adr/0017-source-fetcher.md
       - Template: docs/adr/template.md
   - Distribution:
       - Packaging: docs/packaging.md
