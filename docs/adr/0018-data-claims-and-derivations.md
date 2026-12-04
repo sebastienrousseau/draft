@@ -36,8 +36,9 @@ validation, draft recomputes each marker in exact rational arithmetic,
 rounds it to the decimals the result is written with (halves away from
 zero), and either replaces the marker with the result or sends the
 article back with the right answer. Accepted results count as grounded
-numbers, and each derivation, with the values it used, is recorded in the
-`com.draftlib.grounding` assertion as `derivations`.
+numbers, and each derivation, with the values it used, is recorded once,
+however often the article repeats it, in the `com.draftlib.grounding`
+assertion as `derivations`.
 
 ## Alternatives considered
 

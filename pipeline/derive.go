@@ -35,6 +35,9 @@ func values(records []claims.Record) map[string]string {
 func resolveDerivations(md string, shown map[string]string) (string, []data.Derivation, []string) {
 	var derived []data.Derivation
 	var errs []string
+	// The manifest attests computations, not where they appear, so a
+	// figure the article repeats is recorded once.
+	seen := map[data.Derivation]bool{}
 	out := deriveMarker.ReplaceAllStringFunc(md, func(m string) string {
 		g := deriveMarker.FindStringSubmatch(m)
 		d := data.Derivation{Op: g[1], A: g[2], B: g[3], AValue: shown[g[2]], BValue: shown[g[3]], Result: g[4]}
@@ -42,7 +45,10 @@ func resolveDerivations(md string, shown map[string]string) (string, []data.Deri
 			errs = append(errs, err.Error())
 			return m
 		}
-		derived = append(derived, d)
+		if !seen[d] {
+			seen[d] = true
+			derived = append(derived, d)
+		}
 		return d.Result
 	})
 	return out, derived, errs

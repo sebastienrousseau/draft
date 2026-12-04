@@ -185,3 +185,16 @@ func TestAcceptDerived(t *testing.T) {
 		t.Fatalf("att = %+v", att)
 	}
 }
+
+func TestARepeatedDerivationIsRecordedOnce(t *testing.T) {
+	shown := map[string]string{"d0000000001": "3", "d0000000002": "2"}
+	md, derived, errs := resolveDerivations("[= add d0000000001 d0000000002 = 5] then [= add d0000000001 d0000000002 = 5] and [= add d0000000001 d0000000002 = 5.0]", shown)
+	if md != "5 then 5 and 5.0" || errs != nil {
+		t.Fatalf("md %q, errs %q", md, errs)
+	}
+	// The manifest attests computations, not positions: the same one at the
+	// same precision once, another precision on its own.
+	if len(derived) != 2 || derived[1].Result != "5.0" {
+		t.Fatalf("derived = %+v", derived)
+	}
+}
