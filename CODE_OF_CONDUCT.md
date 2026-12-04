@@ -52,10 +52,11 @@ individual is officially representing the community in public spaces.
 ## Reporting
 
 Instances of abusive, harassing, or otherwise unacceptable behaviour may
-be reported privately to the project maintainer at
-[GitHub private reporting](https://github.com/sebastienrousseau/draft/security/advisories/new). All reports will be reviewed and
-investigated promptly and fairly. Maintainers are obligated to respect
-the privacy and security of anyone who reports an incident.
+be reported privately to the project maintainer through
+[GitHub private reporting](https://github.com/sebastienrousseau/draft/security/advisories/new).
+All reports will be reviewed and investigated promptly and fairly.
+Maintainers are obligated to respect the privacy and security of anyone
+who reports an incident.
 
 ## Enforcement guidelines
 
