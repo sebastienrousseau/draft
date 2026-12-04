@@ -80,3 +80,23 @@ func TestAClaimSpellingValueIsRefused(t *testing.T) {
 		t.Fatalf("kept %+v", recs)
 	}
 }
+
+func TestLedgerValues(t *testing.T) {
+	cell := dataRec("For ours, accuracy is 0.82.")
+	table := dataRec("For ours, f1 is 0.7.")
+	table.Kind = KindTable
+	text := Record{Claim: "Ours is 0.82.", SourceQuote: "Ours is 0.82", Type: "metric", Strength: "demonstrated"}
+	l, err := RenderLedgerJSON(Ledger{Claims: []Record{cell, table, text}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := LedgerValues(l)
+	if err != nil || len(got) != 1 || got[ValueID(cell)] != "0.82" {
+		t.Fatalf("%v, %v", got, err)
+	}
+	for _, bad := range []string{"CLAIM: a text ledger\n---", "{not json", `{"schema": 1, "claims": []}`} {
+		if _, err := LedgerValues([]byte(bad)); err == nil {
+			t.Errorf("%q read", bad)
+		}
+	}
+}

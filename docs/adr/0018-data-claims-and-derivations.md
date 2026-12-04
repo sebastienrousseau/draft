@@ -57,6 +57,12 @@ assertion as `derivations`.
 
 ## Consequences
 
+- `draft --verify` recomputes each recorded derivation, so an edited result
+  fails verification. When the claim ledger was kept and matches its
+  digest, it also checks each derivation's values against the data claims
+  its IDs name, so an edit that keeps the arithmetic consistent (a value
+  and its result moved together) fails too. The verification record
+  reports both under `derivations`.
 - The writing prompt gains the derive rule only when the claims carry
   values; every other prompt is byte-identical, so existing runs are
   unchanged. A change to the writing prompt still calls for

@@ -547,8 +547,11 @@ still checks the article. The manifest records each source relative to its own
 folder, so it does not carry your home directory, and `--verify` resolves it
 from there; a manifest from before 0.0.49 holds absolute paths, which still
 resolve. A source that is not a regular file, or is over 1 GiB, is refused by
-name rather than read. It exits non-zero if the article, the ledger or a
-source no longer matches.
+name rather than read. It recomputes every number the article derived from
+data ([ADR 0018](docs/adr/0018-data-claims-and-derivations.md)) and, when the
+claim ledger was kept and matches, checks that each one's values are the
+ledger's. It exits non-zero if the article, the ledger or a source no longer
+matches, or a derived number no longer holds.
 
 When a signed `.c2pa` credential sits beside the set and `c2patool` is
 installed, `--verify` also validates its signature and trust chain: an altered

@@ -6,6 +6,8 @@ package claims
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
+	"fmt"
 	"strings"
 )
 
@@ -48,4 +50,27 @@ func Value(rec Record) (value string, ok bool) {
 		n = "-" + n
 	}
 	return n, true
+}
+
+// LedgerValues is the value of every data claim in a JSON ledger, by
+// ValueID: what the IDs in a recorded derivation named when the article was
+// written. Only the JSON ledger records which claims are data; a text
+// ledger is an error rather than an empty map, so a caller cannot mistake
+// "not checked" for "nothing to check".
+func LedgerValues(ledger []byte) (map[string]string, error) {
+	var w wireLedger
+	if err := json.Unmarshal(ledger, &w); err != nil {
+		return nil, fmt.Errorf("ledger is not valid JSON: %w", err)
+	}
+	if w.Schema != LedgerSchema {
+		return nil, fmt.Errorf("ledger schema %d, want %d", w.Schema, LedgerSchema)
+	}
+	values := map[string]string{}
+	for _, wr := range w.Claims {
+		rec := Record{Claim: wr.Claim, Kind: wr.Kind}
+		if v, ok := Value(rec); ok {
+			values[ValueID(rec)] = v
+		}
+	}
+	return values, nil
 }

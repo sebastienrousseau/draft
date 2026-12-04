@@ -6,6 +6,13 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+### Added
+
+- `draft --verify` recomputes every derived number the manifest records and,
+  when the claim ledger was kept, checks its values against the ledger's
+  data claims; a derivation that no longer holds fails verification, and
+  `--verify --json` reports them under `derivations`.
+
 ## [0.0.58] - 2026-12-04
 
 ### Added

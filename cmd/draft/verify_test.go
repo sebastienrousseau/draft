@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sebastienrousseau/draft/data"
 	"github.com/sebastienrousseau/draft/internal/c2pa"
 	"github.com/sebastienrousseau/draft/internal/c2pa/c2patest"
 	"github.com/sebastienrousseau/draft/provenance"
@@ -863,5 +864,39 @@ func TestRunVerifyChecksTheJSONLedgerBesideItsTextView(t *testing.T) {
 	out.Reset()
 	if code := runVerify(final, verifyOptions{}, &out, &errb); code != 1 || !strings.Contains(out.String(), "does not match the recorded digest") {
 		t.Errorf("a changed JSON ledger should fail, exit %d:\n%s", code, out.String())
+	}
+}
+
+// writeDerivingSet is writeSet with one derivation recorded in the manifest.
+func writeDerivingSet(t *testing.T, result string) string {
+	t.Helper()
+	day, stem := writeSet(t, "# Title\n\nOurs beat the base by 0.08.", false)
+	saved := "# Title\n\nOurs beat the base by 0.08.\n"
+	att := provenance.Attribute(saved, nil)
+	man := provenance.NewManifest(provenance.ManifestInput{
+		Title: "x", Body: saved, Version: "0.0.58", Engine: "claude", Attribution: &att,
+		Derivations: []data.Derivation{{Op: "sub", A: "d1", B: "d2", AValue: "0.82", BValue: "0.74", Result: result}},
+	})
+	mb, _ := json.MarshalIndent(man, "", "  ")
+	p := filepath.Join(day, "provenance", stem+"-c2pa.json")
+	if err := os.WriteFile(p, mb, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func TestRunVerifyRecomputesDerivations(t *testing.T) {
+	var out, errb strings.Builder
+	if code := runVerify(writeDerivingSet(t, "0.08"), verifyOptions{}, &out, &errb); code != 0 || !strings.Contains(out.String(), "1 recomputed and correct (no ledger kept to check their values)") {
+		t.Fatalf("exit %d:\n%s%s", code, out.String(), errb.String())
+	}
+	out.Reset()
+	if code := runVerify(writeDerivingSet(t, "0.09"), verifyOptions{}, &out, &errb); code != 1 ||
+		!strings.Contains(out.String(), "= 0.08, not 0.09") || !strings.Contains(out.String(), "A number derived from data no longer holds") {
+		t.Fatalf("an edited derivation: exit %d:\n%s", code, out.String())
+	}
+	out.Reset()
+	if code := runVerifyJSON(writeDerivingSet(t, "0.09"), verifyOptions{}, &out, &errb); code != 1 || !strings.Contains(out.String(), `"recomputed": 1`) {
+		t.Fatalf("JSON record: exit %d:\n%s", code, out.String())
 	}
 }
