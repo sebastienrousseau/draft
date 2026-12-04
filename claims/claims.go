@@ -19,8 +19,8 @@ type Record struct {
 	SourceQuote string
 	Type        string
 	Strength    string
-	// Kind is KindTable for a cell TableClaims mined, and empty for a
-	// sentence the extractor quoted.
+	// Kind is KindTable for a cell TableClaims mined, KindData for such a
+	// cell of a results file, and empty for a sentence the extractor quoted.
 	Kind string
 	// Section is the label of the source section the quote verified in,
 	// set by the pipeline and by ResumeLedger; empty when not known.

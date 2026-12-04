@@ -122,8 +122,8 @@ func manReference(b *strings.Builder) {
 	section(b, "REQUIREMENTS",
 		roff("pdftotext (Poppler) for PDF sources and textutil for DOCX on macOS, plus "+
 			"either an installed agent CLI or a running Ollama server. Markdown, "+
-			"plain-text and LaTeX (.tex) sources are read directly and need no "+
-			"external tool. Run draft --doctor to see what is present."))
+			"plain-text, LaTeX (.tex), HTML, EPUB, CSV, TSV and JSON sources are "+
+			"read directly and need no external tool. Run draft --doctor to see what is present."))
 
 	section(b, "SIGNING",
 		roff("Set DRAFT_C2PA_CERT and DRAFT_C2PA_KEY to a PEM certificate chain "+

@@ -236,3 +236,14 @@ func TestReferenceFieldsFencesTheEntries(t *testing.T) {
 		t.Errorf("version %q", v)
 	}
 }
+
+func TestDeriveRuleOnlyWhenTheClaimsCarryValues(t *testing.T) {
+	plain := "CLAIM: x\n---\n"
+	withValue := "CLAIM: For a, b is 1.\nVALUE: [d0123456789] 1\n---\n"
+	if strings.Contains(Writing("", plain, 10, 20), "[= OP A B = RESULT]") || strings.Contains(ContinueWriting("x", plain), "[= OP A B = RESULT]") {
+		t.Error("a ledger without values must not get the derive rule")
+	}
+	if !strings.Contains(Writing("", withValue, 10, 20), "[= OP A B = RESULT]") || !strings.Contains(ContinueWriting("x", withValue), "[= OP A B = RESULT]") {
+		t.Error("a ledger with values must get the derive rule, first draft and continuation alike")
+	}
+}

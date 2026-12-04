@@ -84,8 +84,9 @@ func ValidateReader(name string) error {
 // what the ceiling is for, not a slow but healthy conversion.
 const doclingTimeout = 15 * time.Minute
 
-// Extract returns the normalised plain text of a .pdf, .docx, .md, .txt, or
-// .tex file using the default reader. Unknown suffixes yield an error so the
+// Extract returns the normalised plain text of a .pdf, .docx, .md, .txt,
+// .tex, .html or .epub file, or a .csv, .tsv or .json results file rendered
+// as tables, using the default reader. Unknown suffixes yield an error so the
 // caller can skip them cleanly.
 func Extract(ctx context.Context, path string) (string, error) {
 	return ExtractWith(ctx, path, ReaderPDFToText)
@@ -111,56 +112,11 @@ func ExtractWith(ctx context.Context, path, reader string) (string, error) {
 	if strings.TrimSpace(reader) == ReaderDocling && (ext == ".pdf" || ext == ".docx") {
 		return extractDocling(ctx, path)
 	}
-	switch ext {
-	case ".md", ".txt":
-		b, err := readCapped(path)
-		if err != nil {
-			return "", err
-		}
-		return NormaliseSpace(string(b)), nil
-	case ".tex":
-		// LaTeX carries maths as exact text, which is the whole reason to
-		// accept it: pdftotext scrambles a formula and a layout reader only
-		// approximates it. deTeX strips comments and the preamble and leaves
-		// the body verbatim, so a SOURCE_QUOTE still matches byte for byte.
-		b, err := readCapped(path)
-		if err != nil {
-			return "", err
-		}
-		text := NormaliseSpace(deTeX(string(b)))
-		if text == "" {
-			return "", ErrNoTextLayer
-		}
-		return text, nil
-	case ".pdf":
-		// Reading order, not physical layout. `-layout` preserves the visual
-		// arrangement, which on a two-column paper splices the left and right
-		// columns onto shared lines — sentences then break mid-thought and
-		// merge with unrelated text, so a claim's SOURCE_QUOTE can never match
-		// the source verbatim. Poppler's default flows each column in turn.
-		out, err := runTool(ctx, 120*time.Second, "pdftotext", path, "-")
-		if err != nil {
-			return "", fmt.Errorf("pdftotext: %w", err)
-		}
-		text := NormaliseSpace(out)
-		if text == "" {
-			return "", ErrNoTextLayer
-		}
-		return text, nil
-	case ".docx":
-		// textutil is macOS-only; elsewhere DOCX is unsupported rather than a
-		// confusing "command not found".
-		if operatingSystem != "darwin" {
-			return "", fmt.Errorf("DOCX extraction requires macOS (textutil); convert to PDF or Markdown first")
-		}
-		out, err := runTool(ctx, 120*time.Second, "textutil", "-convert", "txt", "-stdout", path)
-		if err != nil {
-			return "", fmt.Errorf("textutil: %w", err)
-		}
-		return NormaliseSpace(out), nil
-	default:
+	read, ok := formats[ext]
+	if !ok {
 		return "", fmt.Errorf("unsupported source type %q", filepath.Ext(path))
 	}
+	return read(ctx, path, ext)
 }
 
 // extractDocling converts a document to Markdown with the Docling CLI and
@@ -234,6 +190,9 @@ var ErrNoTextLayer = errors.New(
 type Section struct {
 	Label string
 	Body  string
+	// Data marks a section of a results file (see package data), whose
+	// table cells are data claims rather than a reader's table.
+	Data bool
 }
 
 // SplitSections drops trailing reference/appendix matter, splits on well-known

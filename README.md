@@ -176,6 +176,9 @@ draft "2603.23420.pdf"
 # Three papers, three drafts, one queue.
 draft a.pdf b.pdf c.pdf
 
+# A paper by arXiv ID, open-access DOI or https URL, downloaded first.
+draft 2604.05018
+
 # Everything else.
 draft --help
 ```
@@ -388,6 +391,23 @@ the run log.
 ```text
 draft [flags] <source> [more-sources...]
 ```
+
+A source is a file (PDF, DOCX, TeX, Markdown, text, a saved web page
+(`.html`), an EPUB book, or a CSV, TSV or JSON results file), or an address
+`draft` downloads first: an arXiv identifier (`2604.05018`,
+`arxiv:hep-th/9901001`), a DOI (`doi:10.…`, fetched from the open-access
+copy OpenAlex lists, never from behind a paywall) or an `https` URL to a
+PDF. The download is saved in the Sources directory as
+`<name>-<sha8>.pdf` and its address is recorded in the manifest. A file
+that exists always wins over an address of the same name.
+
+A results file is read as a table: each numeric cell becomes a claim
+naming its row (the first column) and column, quoting its row. The writer
+may state a number computed from two cells (a difference, sum, ratio or
+percentage change) only as a marker that `draft` recomputes before the
+article is accepted; a wrong result sends the draft back, and each
+derivation is recorded in the manifest
+([ADR 0018](docs/adr/0018-data-claims-and-derivations.md)).
 
 | Flag                     | Description                                                                                              |
 | ------------------------ | -------------------------------------------------------------------------------------------------------- |
@@ -1536,6 +1556,11 @@ single source of truth; see [docs/packaging.md](docs/packaging.md).
   through a `0600` file inside the call's private directory. The experimental
   `amp`, `crush` and `qwen` offer no such route and still take it as an
   argument, so on a shared host prefer any of the others, or Ollama.
+- **Fetched sources are fenced.** A source named by URL, arXiv ID or DOI
+  is fetched over HTTPS only, from public addresses only (checked on the
+  address dialled, after DNS), through no proxy, with at most five
+  redirects and a 256 MiB cap, and kept only if it is a PDF
+  ([ADR 0017](docs/adr/0017-source-fetcher.md)).
 - **No tools are granted.** `draft` only ever asks a provider for text, so no
   provider is invoked with a flag that lets the agent act on your machine.
   `copilot --allow-all-tools` and `cursor-agent --force` (its own help calls

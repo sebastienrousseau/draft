@@ -22,11 +22,14 @@ import (
 // reads.
 const LedgerSchema = 2
 
-// The kinds of record: a sentence the extractor quoted, or a cell
-// TableClaims mined from a Markdown table.
+// The kinds of record: a sentence the extractor quoted, a cell
+// TableClaims mined from a Markdown table, or such a cell of a results
+// file (CSV, TSV, JSON), whose table is the file itself rather than a
+// reader's reading of a page.
 const (
 	KindText  = "text"
 	KindTable = "table"
+	KindData  = "data"
 )
 
 // Section is one source section a ledger is verified against: the label
@@ -109,8 +112,8 @@ func RenderLedgerJSON(l Ledger) ([]byte, error) {
 }
 
 func kindOf(rec Record) string {
-	if rec.Kind == KindTable {
-		return KindTable
+	if rec.Kind == KindTable || rec.Kind == KindData {
+		return rec.Kind
 	}
 	return KindText
 }
@@ -142,8 +145,8 @@ func ResumeLedger(data []byte, sections []Section) (records []Record, dropped in
 			dropped++
 			continue
 		}
-		if wr.Kind == KindTable {
-			got.Kind = KindTable
+		if wr.Kind == KindTable || wr.Kind == KindData {
+			got.Kind = wr.Kind
 		}
 		records = append(records, got)
 	}

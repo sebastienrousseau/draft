@@ -51,7 +51,9 @@ cmd/draft ──────────► pipeline ──────► engin
 | `rules`                 | The house vocabulary, length band, claim types, metric groups               | —                     |
 | `frontmatter`           | Split, generate and recombine YAML frontmatter                              | —                     |
 | `pipeline`              | Orchestrate a job; emit progress events                                     | all of the above      |
-| `internal/pdf`          | Extract text and split it into bounded sections                             | —                     |
+| `internal/pdf`          | Extract text and split it into bounded sections                             | `data`                |
+| `data`                  | Read CSV, TSV and JSON results as tables; recompute derived numbers         | —                     |
+| `internal/fetch`        | Download a source named by URL, arXiv ID or DOI, from public HTTPS only     | `internal/pdf`        |
 | `internal/extractcache` | Content-addressed reuse of extraction output                                | `internal/atomicfile` |
 | `internal/mdspan`       | Locate code and quoted spans that must not be rewritten                     | —                     |
 | `internal/runes`        | UTF-8-safe cut points                                                       | —                     |

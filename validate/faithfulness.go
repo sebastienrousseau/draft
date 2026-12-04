@@ -28,6 +28,11 @@ type Options struct {
 	// becomes the default.
 	StrictNumbers bool
 
+	// Derived are numbers the article may state though no claim does,
+	// because each was recomputed from the data values it was derived from
+	// (see package data).
+	Derived []string
+
 	// StrictQuotes makes a quotation that no verified source quote contains
 	// block the save instead of merely warning. See unsourcedQuotations.
 	StrictQuotes bool
@@ -94,7 +99,7 @@ func FaithfulnessWithOptions(article string, records []claims.Record, opts Optio
 	att := newAttribution(article, records)
 	warnings = append(warnings, separatePopulations(att)...)
 	errs = append(errs, comparisons(att, opts.SourceNames)...)
-	errs, warnings = route(opts.StrictNumbers, ungroundedNumbers(article, records, opts.StrictNumbers), errs, warnings)
+	errs, warnings = route(opts.StrictNumbers, ungroundedNumbers(article, records, opts.StrictNumbers, opts.Derived...), errs, warnings)
 	errs, warnings = route(opts.StrictNumbers, baselines(att), errs, warnings)
 	errs, warnings = route(opts.StrictQuotes, unsourcedQuotations(article, records), errs, warnings)
 	return errs, warnings
@@ -166,16 +171,12 @@ var orderedListMarker = regexp.MustCompile(`(?m)^[ \t]*\d+\.[ \t]`)
 //
 // Both are still reported when the result is only advisory, so nothing is
 // hidden from a reader of the warnings.
-func ungroundedNumbers(article string, records []claims.Record, blocking bool) []string {
-	allowed := map[string]bool{}
+func ungroundedNumbers(article string, records []claims.Record, blocking bool, derived ...string) []string {
+	texts := append([]string(nil), derived...)
 	for _, rec := range records {
-		for n := range claims.Numbers(rec.Claim) {
-			allowed[n] = true
-		}
-		for n := range claims.Numbers(rec.SourceQuote) {
-			allowed[n] = true
-		}
+		texts = append(texts, rec.Claim, rec.SourceQuote)
 	}
+	allowed := numbersIn(texts)
 	// Stripping list markers costs a pass over the article, so only do it when
 	// the answer blocks a save. In advisory mode everything is reported
 	// anyway, so nothing is hidden by leaving them in.
@@ -198,6 +199,17 @@ func ungroundedNumbers(article string, records []claims.Record, blocking bool) [
 	}
 	sort.Strings(ungrounded)
 	return []string{"numbers not found in any claim: " + strings.Join(ungrounded, ", ")}
+}
+
+// numbersIn is every number the texts state.
+func numbersIn(texts []string) map[string]bool {
+	out := map[string]bool{}
+	for _, t := range texts {
+		for n := range claims.Numbers(t) {
+			out[n] = true
+		}
+	}
+	return out
 }
 
 // yearLike reports a bare four-digit number in a plausible year range.

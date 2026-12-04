@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/sebastienrousseau/draft/claims"
+	"github.com/sebastienrousseau/draft/data"
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/internal/extractcache"
 	"github.com/sebastienrousseau/draft/internal/pdf"
@@ -153,13 +154,18 @@ func (r *Runner) sections(ctx context.Context, sources []string) ([]pdf.Section,
 // first page says it is, and its reference list.
 func (r *Runner) readSource(ctx context.Context, src string) ([]pdf.Section, error) {
 	if sum, err := fileSHA256(src); err == nil {
-		r.sourceDigests = append(r.sourceDigests, SourceDigest{Path: src, SHA256: sum})
+		r.sourceDigests = append(r.sourceDigests, SourceDigest{Path: src, SHA256: sum, URL: r.origins[src]})
 	}
 	text, err := pdf.ExtractWith(ctx, src, r.cfg.Reader)
 	if err != nil {
 		return nil, err
 	}
 	doc := pdf.SplitDocument(filepath.Base(src), text)
+	if data.IsDataExt(strings.ToLower(filepath.Ext(src))) {
+		for i := range doc.Sections {
+			doc.Sections[i].Data = true
+		}
+	}
 	if r.sources == nil {
 		r.sources = map[string]sourceInfo{}
 	}

@@ -88,6 +88,11 @@ func (r *Runner) assembleRecords(sections []pdf.Section, raw []string) ([]claims
 		// like any other claim, so this only ever adds grounded facts. Plain
 		// text sources carry no Markdown tables, so this is a no-op for them.
 		cells := withSection(claims.TableClaims(sec.Body), sec.Label)
+		if sec.Data {
+			for j := range cells {
+				cells[j].Kind = claims.KindData
+			}
+		}
 		records = append(records, cells...)
 		tableClaims += len(cells)
 	}

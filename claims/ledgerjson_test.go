@@ -104,6 +104,22 @@ func TestResumedJSONLedgerTakesSectionFromVerificationNotTheFile(t *testing.T) {
 	}
 }
 
+func TestResumedJSONLedgerKeepsTheDataKind(t *testing.T) {
+	recs := jsonLedgerRecords()
+	recs[0].Kind, recs[1].Kind = KindData, "invented"
+	data, _ := RenderLedgerJSON(Ledger{Claims: recs})
+	if !bytes.Contains(data, []byte(`"kind":"data"`)) || bytes.Contains(data, []byte("invented")) {
+		t.Fatalf("rendered kinds: %s", data)
+	}
+	records, _, err := ResumeLedger(data, jsonLedgerSections)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if records[0].Kind != KindData || records[1].Kind != "" {
+		t.Errorf("kinds = %q, %q; want data kept and an unknown kind read as text", records[0].Kind, records[1].Kind)
+	}
+}
+
 func TestForgedJSONRecordIsDropped(t *testing.T) {
 	recs := append(jsonLedgerRecords(),
 		Record{Claim: "The model reaches 99% accuracy.", SourceQuote: "The model reaches 99% accuracy on the test set.", Type: "result", Strength: "demonstrated"},

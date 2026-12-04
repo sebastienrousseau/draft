@@ -332,13 +332,9 @@ func runTUI(ctx context.Context, cancel context.CancelFunc, cfg config.Config, r
 // into jobs: one per source by default, a single merged job with --merge, or a
 // single review job when reviewPath is set (enhance that draft from the sources).
 func buildJobs(cfg config.Config, args []string, reviewPath string) ([]pipeline.Job, error) {
-	var sources []string
-	for _, arg := range args {
-		path, err := resolveSource(cfg, arg)
-		if err != nil {
-			return nil, err
-		}
-		sources = append(sources, path)
+	sources, origins, err := locateSources(cfg, args)
+	if err != nil {
+		return nil, err
 	}
 	if reviewPath != "" {
 		if len(sources) == 0 {
@@ -351,14 +347,14 @@ func buildJobs(cfg config.Config, args []string, reviewPath string) ([]pipeline.
 		if _, err := os.Stat(abs); err != nil {
 			return nil, fmt.Errorf("draft to review not found: %s", reviewPath)
 		}
-		return []pipeline.Job{{Sources: sources, ReviewPath: abs}}, nil
+		return []pipeline.Job{{Sources: sources, ReviewPath: abs, Origins: origins}}, nil
 	}
 	if cfg.Merge {
-		return []pipeline.Job{{Sources: sources}}, nil
+		return []pipeline.Job{{Sources: sources, Origins: origins}}, nil
 	}
 	jobs := make([]pipeline.Job, 0, len(sources))
 	for _, s := range sources {
-		jobs = append(jobs, pipeline.Job{Sources: []string{s}})
+		jobs = append(jobs, pipeline.Job{Sources: []string{s}, Origins: origins})
 	}
 	return jobs, nil
 }
@@ -390,6 +386,8 @@ func resolveSource(cfg config.Config, arg string) (string, error) {
 var usageExamples = [][2]string{
 	{`draft "2603.23420.pdf"`, "one paper"},
 	{"draft a.pdf b.pdf c.pdf", "three drafts, queued"},
+	{"draft 2604.05018", "download an arXiv paper first"},
+	{"draft --merge paper.pdf results.csv", "ground numbers in a results file"},
 	{"draft --merge notes.md paper.pdf", "combine into a single draft"},
 	{"draft --engine ollama paper.pdf", "force the local model"},
 	{"draft --review draft.md paper.pdf", "enhance an existing draft"},

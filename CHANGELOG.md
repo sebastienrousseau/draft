@@ -6,6 +6,44 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+### Added
+
+- A source can be named by address: an arXiv identifier (`draft
+  2604.05018`, `arxiv:hep-th/9901001`), a DOI (`doi:10.…` or
+  `https://doi.org/10.…`, fetched from the open-access PDF OpenAlex lists,
+  and refused when there is none) or an `https` URL to a PDF. It is saved
+  in the Sources directory as `<name>-<sha8>.pdf` and read like a local
+  file; a file that exists keeps meaning that file. The manifest records
+  the address as the source's `url` and the ingredient's `document_id`.
+  ([ADR 0017](docs/adr/0017-source-fetcher.md))
+
+- CSV, TSV and JSON results files are sources. Each numeric cell becomes a
+  `data` claim naming its row and column and quoting its row, held to the
+  same verbatim gate as every claim. The writer may state a number it
+  computes from two cells only as a marker, `[= sub A B = 0.08]` (also
+  `add`, `ratio`, `pct`), which draft recomputes exactly before accepting
+  the article and records under `derivations` in the manifest; a wrong
+  result sends the draft back. The writing prompt gains this rule only
+  when the claims carry values.
+  ([ADR 0018](docs/adr/0018-data-claims-and-derivations.md))
+- Saved web pages (`.html`, `.htm`, `.xhtml`) and EPUB books are sources.
+  A page keeps its main content (its `main` or `article`, where it marks
+  one) and drops scripts, navigation, asides and footers; a book is read
+  chapter by chapter in its spine order. Both are read with the standard
+  library and a tokenizer of our own, adding no dependency. An encrypted
+  (DRM) book is refused, and a book is never unpacked past the source size
+  limit. ([ADR 0019](docs/adr/0019-html-and-epub-readers.md))
+
+### Security
+
+- A claim that spells `VALUE:` is refused, like the other ledger field
+  names, so it cannot pass for a data value in the writer's ledger.
+- The source fetcher connects over HTTPS only, to public addresses only:
+  it resolves the host itself and refuses loopback, private, link-local,
+  shared and unique-local addresses on the address it dials, uses no
+  proxy, follows at most five redirects, each to HTTPS, and stops at
+  256 MiB.
+
 ## [0.0.57] - 2026-11-29
 
 ### Added

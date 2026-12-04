@@ -173,13 +173,14 @@ func (r *Runner) saveProvenance(outputDir, stem, title, saved string, records []
 		return
 	}
 	att := attribute(saved, records, cited)
+	acceptDerived(&att, r.derived)
 	reader := r.cfg.Reader
 	if reader == "" {
 		reader = pdf.ReaderPDFToText
 	}
 	sources := make([]provenance.Source, 0, len(r.sourceDigests))
 	for _, s := range r.sourceDigests {
-		sources = append(sources, provenance.Source{Path: manifestSourcePath(absOr(dir), absOr(s.Path)), SHA256: s.SHA256})
+		sources = append(sources, provenance.Source{Path: manifestSourcePath(absOr(dir), absOr(s.Path)), SHA256: s.SHA256, URL: s.URL})
 	}
 	limGiven, limCarried := validate.LimitationCounts(saved, writerLedger(records))
 	man := provenance.NewManifest(provenance.ManifestInput{
@@ -188,7 +189,7 @@ func (r *Runner) saveProvenance(outputDir, stem, title, saved string, records []
 		PromptVersion: prompt.ClaimVersion(), LedgerSHA256: r.ledgerDigest,
 		Sources: sources, When: now, Attribution: &att,
 		LimitationsGiven: limGiven, LimitationsCarried: limCarried,
-		References: manifestReferences(cited),
+		References: manifestReferences(cited), Derivations: r.derived,
 	})
 	write := func(name string, v any) string {
 		path := filepath.Join(dir, stem+name)
