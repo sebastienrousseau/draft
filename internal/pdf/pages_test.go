@@ -46,3 +46,15 @@ func TestFixtureSectionsKnowTheirPages(t *testing.T) {
 		t.Fatalf("sections: %+v", secs)
 	}
 }
+
+// A first page with no text, a cover image say, leaves the text starting
+// with a form feed. Trimming it would number every later page one too low.
+func TestALeadingBlankPageKeepsItsNumber(t *testing.T) {
+	text := NormaliseSpace("\f \nIntroduction\nThe body starts on page two.\fAnd runs onto page three.\n\f")
+	if !strings.HasPrefix(text, "\f") || strings.HasSuffix(text, "\f") {
+		t.Fatalf("normalised = %q, want the leading form feed kept and the trailing one trimmed", text)
+	}
+	if s := SplitDocument("p.pdf", text).Sections; len(s) == 0 || s[0].FirstPage != 2 {
+		t.Errorf("sections = %+v, want the first on page 2", s)
+	}
+}

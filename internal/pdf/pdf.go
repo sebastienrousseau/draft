@@ -24,6 +24,7 @@ import (
 	"runtime"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/sebastienrousseau/draft/internal/proc"
 	"github.com/sebastienrousseau/draft/internal/runes"
@@ -314,7 +315,10 @@ func NormaliseSpace(text string) string {
 	if multiBlank.MatchString(text) {
 		text = multiBlank.ReplaceAllString(text, "\n\n\n")
 	}
-	return strings.TrimSpace(text)
+	// A leading form feed is a first page with no text: trimming it would
+	// number every later page one too low.
+	text = strings.TrimLeftFunc(text, func(r rune) bool { return r != '\f' && unicode.IsSpace(r) })
+	return strings.TrimRightFunc(text, unicode.IsSpace)
 }
 
 // splitKeepHeadings splits before each recognised section heading while keeping
