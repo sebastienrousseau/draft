@@ -20,7 +20,8 @@ import (
 // be fetched: a harmless warning first, a long traceback, the cause last.
 // "scan" stands in for a PDF with no text layer: only an image placeholder
 // without OCR, and text with it. Each call's arguments are appended, one line
-// per call, to the file the function returns.
+// per call, to the file the function returns. A doc.json written beside
+// that file is copied out as the JSON document Docling writes with --to json.
 func fakeDocling(t *testing.T, body string) string {
 	t.Helper()
 	if runtime.GOOS == "windows" {
@@ -54,6 +55,7 @@ fi
 if [ "$body" = "nothing" ]; then exit 0; fi
 if [ "$body" = "renamed" ]; then printf 'Renamed output with a value of 7.' > "$out/converted-document.md"; exit 0; fi
 printf '%s' "$body" > "$out/$stem.md"
+if [ -f '` + filepath.Join(dir, "doc.json") + `' ]; then cp '` + filepath.Join(dir, "doc.json") + `' "$out/$stem.json"; fi
 `
 	if err := os.WriteFile(filepath.Join(dir, "docling"), []byte(script), 0o755); err != nil {
 		t.Fatal(err)

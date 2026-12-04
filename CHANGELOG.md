@@ -16,8 +16,9 @@ series until `0.0.999`.
   with pdftotext marks where each page ends, so each claim in the ledger
   gets the `page` its quote starts on, re-derived on resume rather than
   trusted from the file, and each finding gets the `page` its line is on,
-  in the text report (`page 2, line 4`) and the JSON. Other sources, and
-  the Docling reader, carry no page.
+  in the text report (`page 2, line 4`) and the JSON. The Docling reader
+  gives pages too, from the JSON document it writes beside its Markdown.
+  Sources that are not PDF carry no page.
 
 ## [0.0.58] - 2026-12-04
 

@@ -1,0 +1,166 @@
+{
+  "schema_name": "DoclingDocument",
+  "version": "1.10.0",
+  "name": "three-pages",
+  "origin": {
+    "mimetype": "application/pdf",
+    "binary_hash": 8511382871786416741,
+    "filename": "three-pages.pdf"
+  },
+  "furniture": {
+    "self_ref": "#/furniture",
+    "children": [],
+    "content_layer": "furniture",
+    "name": "_root_",
+    "label": "unspecified"
+  },
+  "body": {
+    "self_ref": "#/body",
+    "children": [
+      {
+        "$ref": "#/texts/0"
+      },
+      {
+        "$ref": "#/texts/1"
+      },
+      {
+        "$ref": "#/texts/2"
+      }
+    ],
+    "content_layer": "body",
+    "name": "_root_",
+    "label": "unspecified"
+  },
+  "groups": [],
+  "texts": [
+    {
+      "self_ref": "#/texts/0",
+      "parent": {
+        "$ref": "#/body"
+      },
+      "children": [],
+      "content_layer": "body",
+      "label": "text",
+      "prov": [
+        {
+          "page_no": 1,
+          "bbox": {
+            "l": 56.0,
+            "t": 726.462,
+            "r": 283.12400000000014,
+            "b": 704.137,
+            "coord_origin": "BOTTOMLEFT"
+          },
+          "charspan": [
+            0,
+            70
+          ]
+        }
+      ],
+      "orig": "Introduction The router reached an accuracy of 0.82 on the first page.",
+      "text": "Introduction The router reached an accuracy of 0.82 on the first page."
+    },
+    {
+      "self_ref": "#/texts/1",
+      "parent": {
+        "$ref": "#/body"
+      },
+      "children": [],
+      "content_layer": "body",
+      "label": "text",
+      "prov": [
+        {
+          "page_no": 2,
+          "bbox": {
+            "l": 56.0,
+            "t": 726.462,
+            "r": 307.64900000000017,
+            "b": 718.137,
+            "coord_origin": "BOTTOMLEFT"
+          },
+          "charspan": [
+            0,
+            60
+          ]
+        }
+      ],
+      "orig": "The baseline reached an accuracy of 0.74 on the second page.",
+      "text": "The baseline reached an accuracy of 0.74 on the second page."
+    },
+    {
+      "self_ref": "#/texts/2",
+      "parent": {
+        "$ref": "#/body"
+      },
+      "children": [],
+      "content_layer": "body",
+      "label": "text",
+      "prov": [
+        {
+          "page_no": 3,
+          "bbox": {
+            "l": 56.0,
+            "t": 726.462,
+            "r": 231.08599999999998,
+            "b": 718.137,
+            "coord_origin": "BOTTOMLEFT"
+          },
+          "charspan": [
+            0,
+            42
+          ]
+        },
+        {
+          "page_no": 4,
+          "bbox": {
+            "l": 56.0,
+            "t": 726.462,
+            "r": 216.083,
+            "b": 718.137,
+            "coord_origin": "BOTTOMLEFT"
+          },
+          "charspan": [
+            43,
+            82
+          ]
+        }
+      ],
+      "orig": "The gap between them held across all three random seeds we tried on the last page.",
+      "text": "The gap between them held across all three random seeds we tried on the last page."
+    }
+  ],
+  "pictures": [],
+  "tables": [],
+  "key_value_items": [],
+  "form_items": [],
+  "pages": {
+    "1": {
+      "size": {
+        "width": 612.0,
+        "height": 792.0
+      },
+      "page_no": 1
+    },
+    "2": {
+      "size": {
+        "width": 612.0,
+        "height": 792.0
+      },
+      "page_no": 2
+    },
+    "3": {
+      "size": {
+        "width": 612.0,
+        "height": 792.0
+      },
+      "page_no": 3
+    },
+    "4": {
+      "size": {
+        "width": 612.0,
+        "height": 792.0
+      },
+      "page_no": 4
+    }
+  }
+}

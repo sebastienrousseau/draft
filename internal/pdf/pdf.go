@@ -151,7 +151,8 @@ func convertDocling(ctx context.Context, path string, flags ...string) (string, 
 	// Images are what the layout model cannot turn into text; a placeholder
 	// keeps them out of the sections rather than inlining megabytes of
 	// base64 that no claim could ever quote.
-	args := append([]string{"--to", "md", "--output", dir, "--image-export-mode", "placeholder"}, flags...)
+	// The JSON document beside the Markdown says which page each item is on.
+	args := append([]string{"--to", "md", "--to", "json", "--output", dir, "--image-export-mode", "placeholder"}, flags...)
 	_, err = runTool(ctx, doclingTimeout, "docling", append(args, path)...)
 	if err != nil {
 		return "", fmt.Errorf("docling: %w", err)
@@ -169,7 +170,7 @@ func convertDocling(ctx context.Context, path string, flags ...string) (string, 
 			return "", fmt.Errorf("docling: %w", err)
 		}
 	}
-	text := NormaliseSpace(doclingPlaceholder.ReplaceAllString(string(b), ""))
+	text := NormaliseSpace(withDoclingPages(dir, path, doclingPlaceholder.ReplaceAllString(string(b), "")))
 	if strings.TrimSpace(text) == "" {
 		return "", ErrNoTextLayer
 	}
