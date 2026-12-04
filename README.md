@@ -407,7 +407,8 @@ may state a number computed from two cells (a difference, sum, ratio or
 percentage change) only as a marker that `draft` recomputes before the
 article is accepted; a wrong result sends the draft back, and each
 derivation is recorded in the manifest
-([ADR 0018](docs/adr/0018-data-claims-and-derivations.md)).
+([ADR 0018](docs/adr/0018-data-claims-and-derivations.md)). Parquet is not
+read: export the table to CSV first.
 
 | Flag                     | Description                                                                                              |
 | ------------------------ | -------------------------------------------------------------------------------------------------------- |
