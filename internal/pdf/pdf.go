@@ -84,9 +84,9 @@ func ValidateReader(name string) error {
 // what the ceiling is for, not a slow but healthy conversion.
 const doclingTimeout = 15 * time.Minute
 
-// Extract returns the normalised plain text of a .pdf, .docx, .md, .txt or
-// .tex file, or a .csv, .tsv or .json results file rendered as tables, using
-// the default reader. Unknown suffixes yield an error so the
+// Extract returns the normalised plain text of a .pdf, .docx, .md, .txt,
+// .tex, .html or .epub file, or a .csv, .tsv or .json results file rendered
+// as tables, using the default reader. Unknown suffixes yield an error so the
 // caller can skip them cleanly.
 func Extract(ctx context.Context, path string) (string, error) {
 	return ExtractWith(ctx, path, ReaderPDFToText)

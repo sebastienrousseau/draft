@@ -16,14 +16,18 @@ import (
 // its path and settled the reader. Markdown, text, LaTeX and results files
 // are read directly whatever the reader; PDF and DOCX go through it.
 var formats = map[string]func(ctx context.Context, path, ext string) (string, error){
-	".md":   readPlain,
-	".txt":  readPlain,
-	".tex":  readTeX,
-	".pdf":  readPDF,
-	".docx": readDOCX,
-	".csv":  readData,
-	".tsv":  readData,
-	".json": readData,
+	".md":    readPlain,
+	".txt":   readPlain,
+	".tex":   readTeX,
+	".pdf":   readPDF,
+	".docx":  readDOCX,
+	".csv":   readData,
+	".tsv":   readData,
+	".json":  readData,
+	".html":  readHTML,
+	".htm":   readHTML,
+	".xhtml": readHTML,
+	".epub":  readEPUB,
 }
 
 func readPlain(_ context.Context, path, _ string) (string, error) {

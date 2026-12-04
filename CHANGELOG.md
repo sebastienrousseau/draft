@@ -26,6 +26,13 @@ series until `0.0.999`.
   result sends the draft back. The writing prompt gains this rule only
   when the claims carry values.
   ([ADR 0018](docs/adr/0018-data-claims-and-derivations.md))
+- Saved web pages (`.html`, `.htm`, `.xhtml`) and EPUB books are sources.
+  A page keeps its main content (its `main` or `article`, where it marks
+  one) and drops scripts, navigation, asides and footers; a book is read
+  chapter by chapter in its spine order. Both are read with the standard
+  library and a tokenizer of our own, adding no dependency. An encrypted
+  (DRM) book is refused, and a book is never unpacked past the source size
+  limit. ([ADR 0019](docs/adr/0019-html-and-epub-readers.md))
 
 ### Security
 
