@@ -6,6 +6,8 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+## [0.0.58] - 2026-12-04
+
 ### Added
 
 - A source can be named by address: an arXiv identifier (`draft
