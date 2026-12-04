@@ -162,6 +162,23 @@ func (s outputSet) write(body, fmYAML string) error {
 	return err
 }
 
+// readerUsed names the reader the sources went through and, for a reader
+// that sends pages to a vision model, that model: the text claims were
+// grounded in is that model's reading, so the manifest says whose.
+func (r *Runner) readerUsed() (reader, model string) {
+	reader = r.cfg.Reader
+	switch reader {
+	case "":
+		reader = pdf.ReaderPDFToText
+	case pdf.ReaderOlmOCR, pdf.ReaderAuto:
+		model = r.cfg.OCR.Model
+		if model == "" {
+			model = pdf.DefaultOCRModel
+		}
+	}
+	return reader, model
+}
+
 // saveProvenance writes the attribution and the C2PA manifest definition for
 // a saved body. Neither can fail the job: the article is already on disk and
 // grounded, and a missing provenance file is a warning the reader can see,
@@ -174,10 +191,7 @@ func (r *Runner) saveProvenance(outputDir, stem, title, saved string, records []
 	}
 	att := attribute(saved, records, cited)
 	acceptDerived(&att, r.derived)
-	reader := r.cfg.Reader
-	if reader == "" {
-		reader = pdf.ReaderPDFToText
-	}
+	reader, readerModel := r.readerUsed()
 	sources := make([]provenance.Source, 0, len(r.sourceDigests))
 	for _, s := range r.sourceDigests {
 		sources = append(sources, provenance.Source{Path: manifestSourcePath(absOr(dir), absOr(s.Path)), SHA256: s.SHA256, URL: s.URL})
@@ -185,7 +199,7 @@ func (r *Runner) saveProvenance(outputDir, stem, title, saved string, records []
 	limGiven, limCarried := validate.LimitationCounts(saved, writerLedger(records))
 	man := provenance.NewManifest(provenance.ManifestInput{
 		Title: title, Body: saved, Version: r.cfg.Version,
-		Engine: r.writerName(), Model: r.writerModel(), Reader: reader,
+		Engine: r.writerName(), Model: r.writerModel(), Reader: reader, ReaderModel: readerModel,
 		PromptVersion: prompt.ClaimVersion(), LedgerSHA256: r.ledgerDigest,
 		Sources: sources, When: now, Attribution: &att,
 		LimitationsGiven: limGiven, LimitationsCarried: limCarried,

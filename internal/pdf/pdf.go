@@ -64,17 +64,32 @@ const (
 	// Python installation, and on first use a model download. It also reads
 	// DOCX on every platform, where the default path needs macOS.
 	ReaderDocling = "docling"
+	// ReaderOlmOCR sends each PDF page as an image to olmOCR, a vision
+	// model trained to read tables, maths and scans, through Ollama or a
+	// vLLM server. It needs a machine that holds the model. See ADR 0020.
+	ReaderOlmOCR = "olmocr"
+	// ReaderAuto is pdftotext, with the pages it reads badly (no text,
+	// flattened tables, formulae) read again by olmOCR.
+	ReaderAuto = "auto"
 )
 
 // Readers lists the reader names ValidateReader accepts, default first.
-func Readers() []string { return []string{ReaderPDFToText, ReaderDocling} }
+func Readers() []string {
+	return []string{ReaderPDFToText, ReaderDocling, ReaderOlmOCR, ReaderAuto}
+}
+
+// ReaderList is Readers for help text: "pdftotext (default), docling, ...".
+func ReaderList() string {
+	r := Readers()
+	return r[0] + " (default), " + strings.Join(r[1:len(r)-1], ", ") + " or " + r[len(r)-1]
+}
 
 // ValidateReader reports a reader name that does not exist. An empty name
 // means the default. It is checked once at start-up, so a typo is a clean
 // exit rather than a fall-back the user never asked for.
 func ValidateReader(name string) error {
 	switch strings.TrimSpace(name) {
-	case "", ReaderPDFToText, ReaderDocling:
+	case "", ReaderPDFToText, ReaderDocling, ReaderOlmOCR, ReaderAuto:
 		return nil
 	}
 	return fmt.Errorf("--reader / DRAFT_READER: unknown reader %q (want one of: %s)", name, strings.Join(Readers(), ", "))
@@ -95,7 +110,14 @@ func Extract(ctx context.Context, path string) (string, error) {
 
 // ExtractWith is Extract through a named reader. Markdown, text and LaTeX
 // sources are read directly whatever the reader; PDF and DOCX go through it.
+// The olmocr and auto readers use the default server; see ExtractReader.
 func ExtractWith(ctx context.Context, path, reader string) (string, error) {
+	return ExtractReader(ctx, path, reader, OCRServer{})
+}
+
+// ExtractReader is ExtractWith with the server the olmocr and auto readers
+// send pages to.
+func ExtractReader(ctx context.Context, path, reader string, ocr OCRServer) (string, error) {
 	if err := ValidateReader(reader); err != nil {
 		return "", err
 	}
@@ -110,8 +132,8 @@ func ExtractWith(ctx context.Context, path, reader string) (string, error) {
 	path = abs
 
 	ext := strings.ToLower(filepath.Ext(path))
-	if strings.TrimSpace(reader) == ReaderDocling && (ext == ".pdf" || ext == ".docx") {
-		return extractDocling(ctx, path)
+	if read := readerFor(strings.TrimSpace(reader), ext, ocr); read != nil {
+		return read(ctx, path)
 	}
 	read, ok := formats[ext]
 	if !ok {

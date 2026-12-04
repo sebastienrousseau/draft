@@ -3,6 +3,8 @@
 
 package main
 
+import "github.com/sebastienrousseau/draft/internal/pdf"
+
 // helpSections are the prose sections of --help after the flags, one entry
 // per printed line. The ENVIRONMENT list is checked against every variable
 // config reads by TestEveryConfigVariableIsDocumented.
@@ -20,7 +22,8 @@ var helpSections = []struct {
 		"DRAFT_ZOTERO, DRAFT_CHECK_CITATIONS, SEMANTIC_SCHOLAR_API_KEY, DRAFT_SKELETON,",
 		"DRAFT_DRAFTS_DIR, DRAFT_SOURCES_DIR, DRAFT_CACHE_DIR, DRAFT_NO_CACHE,",
 		"DRAFT_CONFIG, DRAFT_NO_CONFIG, DRAFT_C2PA_CERT, DRAFT_C2PA_KEY, DRAFT_C2PA_ALG,",
-		"DRAFT_SITE_* (publisher identity), DRAFT_SHOW_LOGO=0, OLLAMA_HOST",
+		"DRAFT_SITE_* (publisher identity), DRAFT_SHOW_LOGO=0, OLLAMA_HOST,",
+		"DRAFT_OCR_URL, DRAFT_OCR_MODEL",
 	}},
 	{"CONFIG", []string{
 		"~/.config/draft/config.toml (user), or a draft.toml (project) once trusted with",
@@ -55,7 +58,7 @@ var flagHelp = [][2]string{
 	{"--engine <mode>", "auto (default), ollama, or a provider name"},
 	{"--extract-engine <m>", "backend for claim extraction (default: --engine)"},
 	{"--write-engine <m>", "backend for writing (default: --engine)"},
-	{"--reader <name>", "document reader: pdftotext (default, fast) or docling (tables, structure)"},
+	{"--reader <name>", "document reader: " + pdf.ReaderList()},
 	{"--style <file>", "JSON house-style file: word band, banned vocabulary, language variant"},
 	{"--model <name>", "session-provider model override (e.g. opus)"},
 	{"--experimental", "let auto mode use experimental providers"},

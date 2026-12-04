@@ -65,7 +65,7 @@ if [ -f '` + filepath.Join(dir, "doc.json") + `' ]; then cp '` + filepath.Join(d
 }
 
 func TestValidateReader(t *testing.T) {
-	for _, ok := range []string{"", ReaderPDFToText, ReaderDocling} {
+	for _, ok := range []string{"", ReaderPDFToText, ReaderDocling, ReaderOlmOCR, ReaderAuto} {
 		if err := ValidateReader(ok); err != nil {
 			t.Errorf("ValidateReader(%q) = %v", ok, err)
 		}
@@ -74,7 +74,7 @@ func TestValidateReader(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), `"marker"`) || !strings.Contains(err.Error(), "docling") {
 		t.Errorf("an unknown reader should be named and the choices listed, got %v", err)
 	}
-	if got := Readers(); got[0] != ReaderPDFToText || len(got) != 2 {
+	if got := Readers(); got[0] != ReaderPDFToText || len(got) != 4 {
 		t.Errorf("Readers() = %v", got)
 	}
 	if _, err := ExtractWith(context.Background(), "x.pdf", "marker"); err == nil {

@@ -28,6 +28,7 @@ Format: [MADR](https://adr.github.io/madr/)-flavoured, deliberately short.
 | [0017](0017-source-fetcher.md)                                | Fetch a named source over HTTPS, from public addresses only                  | Accepted |
 | [0018](0018-data-claims-and-derivations.md)                   | Read results files as tables, and recompute every derived number             | Accepted |
 | [0019](0019-html-and-epub-readers.md)                         | Read HTML and EPUB with the standard library and a tokenizer of our own      | Accepted |
+| [0020](0020-vlm-reader.md)                                    | Read hard pages with olmOCR, chosen page by page                             | Accepted |
 
 ## Writing a new one
 

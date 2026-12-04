@@ -19,6 +19,21 @@ series until `0.0.999`.
   in the text report (`page 2, line 4`) and the JSON. The Docling reader
   gives pages too, from the JSON document it writes beside its Markdown.
   Sources that are not PDF carry no page.
+- `--reader olmocr` sends each PDF page, as an image, to olmOCR, a vision
+  model trained to read documents, through Ollama or a vLLM server
+  (`DRAFT_OCR_URL`, `DRAFT_OCR_MODEL`), and reads back Markdown with tables
+  and LaTeX maths. A page the model cannot read keeps pdftotext's text;
+  figure descriptions, which are the model's words, are dropped.
+  `--reader auto` keeps pdftotext and sends olmOCR only the pages it reads
+  badly: no text layer, a flattened table, or dense maths. `--doctor`
+  checks the server serves the model, and the manifest's grounding
+  assertion names it as `reader_model`. Neither is measured yet: the
+  model did not run on the 8 GiB machine they were built on.
+  ([ADR 0020](docs/adr/0020-vlm-reader.md))
+- `make bench-readers` scores the readers on a pinned 200-page subset of
+  olmOCR-Bench with the benchmark's own scorer, installed apart from
+  draft: pdftotext 25.1% and Docling 49.3% overall, neither passing a
+  maths test.
 
 ## [0.0.58] - 2026-12-04
 
