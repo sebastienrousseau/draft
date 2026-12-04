@@ -15,6 +15,7 @@ package check
 import (
 	"context"
 	"sort"
+	"strings"
 
 	"github.com/sebastienrousseau/draft/internal/pdf"
 	"github.com/sebastienrousseau/draft/refs"
@@ -53,7 +54,10 @@ type Finding struct {
 	Severity string `json:"severity"`
 	// Line is the line of the extracted text the finding is on, from 1; 0
 	// when it concerns the reference list as a whole.
-	Line     int    `json:"line,omitempty"`
+	Line int `json:"line,omitempty"`
+	// Page is the page that line is on, from 1, for a manuscript whose text
+	// marks its pages (pdftotext's form feeds); 0 when it does not.
+	Page     int    `json:"page,omitempty"`
 	Sentence string `json:"sentence,omitempty"`
 	// Reference is the entry concerned, as the list gives it.
 	Reference string `json:"reference,omitempty"`
@@ -151,11 +155,42 @@ func Check(ctx context.Context, name, text string, opts Options) Report {
 	}
 	rep.add(numberFindings(body, opts.Data)...)
 	rep.Unavailable = rep.Summary.Unavailable > 0 && !opts.Offline
+	rep.paginate(text)
 	rep.finish()
 	return rep
 }
 
 func (rep *Report) add(fs ...Finding) { rep.Findings = append(rep.Findings, fs...) }
+
+// paginate gives each finding on a line the page that line is on.
+func (rep *Report) paginate(text string) {
+	pages := linePages(text)
+	if pages == nil {
+		return
+	}
+	for i, f := range rep.Findings {
+		if f.Line > 0 && f.Line <= len(pages) {
+			rep.Findings[i].Page = pages[f.Line-1]
+		}
+	}
+}
+
+// linePages is the page each line of text is on, or nil for a text with no
+// form feeds. pdftotext puts the feed that ends a page at the start of the
+// next page's first line, so a feed counts from the line it is on.
+func linePages(text string) []int {
+	if !strings.Contains(text, "\f") {
+		return nil
+	}
+	lines := strings.Split(text, "\n")
+	pages := make([]int, len(lines))
+	page := 1
+	for i, l := range lines {
+		page += strings.Count(l, "\f")
+		pages[i] = page
+	}
+	return pages
+}
 
 // finish orders the findings, errors first then by line, and counts them.
 func (rep *Report) finish() {

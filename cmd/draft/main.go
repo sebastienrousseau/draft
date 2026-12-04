@@ -135,7 +135,7 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.StringVar(&o.flags.Engine, "engine", "", "backend: auto (default), ollama, a provider name, or api:<provider>")
 	fs.StringVar(&o.flags.ExtractEngine, "extract-engine", "", "backend for claim extraction (default: --engine)")
 	fs.StringVar(&o.flags.WriteEngine, "write-engine", "", "backend for writing the article (default: --engine)")
-	fs.StringVar(&o.flags.Reader, "reader", "", "document reader: pdftotext (default) or docling")
+	fs.StringVar(&o.flags.Reader, "reader", "", "document reader: "+pdf.ReaderList())
 	fs.StringVar(&o.flags.Style, "style", "", "JSON house-style file: word band, banned vocabulary, language")
 	fs.StringVar(&o.flags.Model, "model", "", "session-provider model override (e.g. opus)")
 	fs.StringVar(&o.flags.Model, "claude-model", "", "deprecated alias for --model")

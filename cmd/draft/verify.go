@@ -187,7 +187,7 @@ func runVerify(path string, opts verifyOptions, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stdout, "  "+brand.Help.Render("Verified. The article matches the provenance written beside it."))
 		return 0
 	}
-	fmt.Fprintln(stdout, "  "+brand.Accent.Render("Not verified.")+" The article or a source no longer matches its manifest.")
+	fmt.Fprintln(stdout, "  "+brand.Accent.Render("Not verified.")+" "+notVerifiedReason(report))
 	return 1
 }
 
@@ -275,6 +275,7 @@ func printVerifyReport(w io.Writer, path, manifestPath string, r provenance.Chec
 		attributed += fmt.Sprintf("; %d carry a figure no claim contains", g.SentencesWithUngroundedNumbers)
 	}
 	row(note, "attribution", attributed)
+	printDerivations(row, r)
 
 	if len(r.Sources) > 0 {
 		fmt.Fprintf(w, "\n%s\n", head("SOURCES"))
@@ -289,6 +290,36 @@ func printVerifyReport(w io.Writer, path, manifestPath string, r provenance.Chec
 			}
 		}
 	}
+}
+
+// printDerivations reports the numbers the article computed from data, each
+// recomputed; nothing when it computed none.
+func printDerivations(row func(status, label, detail string), r provenance.CheckReport) {
+	if r.Derivations == 0 {
+		return
+	}
+	for _, p := range r.DerivationProblems {
+		row("!!", "derivation", p)
+	}
+	if len(r.DerivationProblems) > 0 {
+		return
+	}
+	detail := fmt.Sprintf("%d recomputed and correct", r.Derivations)
+	if r.DerivationValuesChecked {
+		detail += "; their values match the claim ledger"
+	} else {
+		detail += " (no ledger kept to check their values)"
+	}
+	row("ok", "derivations", detail)
+}
+
+// notVerifiedReason names what failed, so a wrong derived number is not
+// reported as an edited article.
+func notVerifiedReason(r provenance.CheckReport) string {
+	if len(r.DerivationProblems) > 0 {
+		return "A number derived from data no longer holds; see the derivations above."
+	}
+	return "The article or a source no longer matches its manifest."
 }
 
 // printArticle prints how the article was made and whether it is still the

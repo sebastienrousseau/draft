@@ -80,14 +80,14 @@ func (r *Runner) assembleRecords(sections []pdf.Section, raw []string) ([]claims
 	tableClaims := 0
 	for i, sec := range sections {
 		secRecords, secDropped := claims.Parse(raw[i], sec.Body)
-		records = append(records, withSection(secRecords, sec.Label)...)
+		records = append(records, withSection(secRecords, sec)...)
 		dropped += secDropped
 		// A layout reader (Docling) preserves tables as Markdown, where the
 		// prose extraction cannot quote a cell. Mine those cells directly: the
 		// value is read from the parsed cell and re-verified against the source
 		// like any other claim, so this only ever adds grounded facts. Plain
 		// text sources carry no Markdown tables, so this is a no-op for them.
-		cells := withSection(claims.TableClaims(sec.Body), sec.Label)
+		cells := withSection(claims.TableClaims(sec.Body), sec)
 		if sec.Data {
 			for j := range cells {
 				cells[j].Kind = claims.KindData
@@ -102,10 +102,12 @@ func (r *Runner) assembleRecords(sections []pdf.Section, raw []string) ([]claims
 	return records, dropped
 }
 
-// withSection labels records with the section their quotes verified in.
-func withSection(records []claims.Record, label string) []claims.Record {
+// withSection labels records with the section their quotes verified in,
+// and the page each quote starts on.
+func withSection(records []claims.Record, sec pdf.Section) []claims.Record {
 	for i := range records {
-		records[i].Section = label
+		records[i].Section = sec.Label
+		records[i].Page = claims.PageOf(records[i].SourceQuote, sec.Body, sec.FirstPage)
 	}
 	return records
 }

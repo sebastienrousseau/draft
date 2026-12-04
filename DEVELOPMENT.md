@@ -195,6 +195,28 @@ comparing the two measures nothing. Baselines are specific to the engine and
 model that recorded them and drift as models change, which is why the check
 fails only on a collapse rather than on any difference.
 
+### The readers are benchmarked by hand
+
+`make bench-readers` scores pdftotext, Docling, olmOCR and `auto` on a pinned
+200-page subset of [olmOCR-Bench][olmocr-bench], with the benchmark's own
+scorer, so the numbers in [ADR 0020](docs/adr/0020-vlm-reader.md) can be
+rerun:
+
+```console
+uv venv -p 3.12 bench-venv && uv pip install -p bench-venv 'olmocr[bench]' numpy
+bench-venv/bin/python -m playwright install chromium
+hf download --repo-type dataset allenai/olmOCR-bench --local-dir olmOCR-bench
+make bench-readers BENCH=olmOCR-bench/bench_data BENCH_PY=bench-venv/bin/python
+```
+
+The scorer is AllenAI's Python package, installed apart from the repository:
+it is a measuring instrument, not something draft builds or ships. The run
+takes hours without a GPU and resumes where it stopped; `tools/benchreaders`
+says what it does, and `tools/benchreaders/subset.txt` pins each PDF by its
+SHA-256. It is not in CI, which has no model server.
+
+[olmocr-bench]: https://huggingface.co/datasets/allenai/olmOCR-bench
+
 ### The grounding gate is mutation-tested
 
 `claims` is the package that decides whether a claim is trustworthy, so line

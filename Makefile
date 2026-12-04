@@ -61,6 +61,15 @@ corpus: ## Run the grounding corpus against the recorded extractions
 corpus-live: ## Measure live recall on the corpus (needs a backend; costs a call per case)
 	DRAFT_CORPUS_LIVE=1 go test ./pipeline/ -run TestCorpusLiveRecall -v -timeout 20m
 
+.PHONY: bench-readers
+# BENCH is olmOCR-Bench's bench_data directory; the scorer is AllenAI's
+# olmocr[bench] in a Python of your own (BENCH_PY), never a dependency of
+# draft. A run takes hours: interrupted, it resumes where it stopped.
+bench-readers: ## Score the readers on the pinned olmOCR-Bench subset (needs BENCH, the scorer and an olmOCR server)
+	@test -n "$(BENCH)" || { echo "set BENCH to olmOCR-Bench's bench_data directory"; exit 1; }
+	go run ./tools/benchreaders run -bench "$(BENCH)" -subset tools/benchreaders/subset.txt -out "$(or $(OUT),.gen/bench-readers)"
+	"$(or $(BENCH_PY),python3)" -m olmocr.bench.benchmark --dir "$(or $(OUT),.gen/bench-readers)"
+
 .PHONY: mutation
 # A cached test result makes gremlins see a fraction of the mutants and still
 # report 100%, so the gate would pass having tested almost nothing.

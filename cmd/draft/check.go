@@ -59,7 +59,7 @@ func runCheck(argv []string, stdout, stderr io.Writer) int {
 	}
 	var reports []check.Report
 	for _, f := range o.files {
-		text, err := pdf.ExtractWith(ctx, f, cfg.Reader)
+		text, err := pdf.ExtractReader(ctx, f, cfg.Reader, pdf.OCRServer{URL: cfg.OCR.URL, Model: cfg.OCR.Model})
 		if err != nil {
 			fmt.Fprintf(stderr, "draft check: %s: %v\n", f, err)
 			return check.ExitUsage
@@ -104,7 +104,7 @@ func newCheckFlagSet(o *checkOptions, stderr io.Writer) *flag.FlagSet {
 	fs.StringVar(&o.bib, "bib", "", "BibTeX file of the manuscript's references, which you vouch for")
 	fs.StringVar(&o.data, "data", "", "data file every number the manuscript states must appear in")
 	fs.StringVar(&o.zotero, "zotero", "", "Zotero data folder to resolve references against, offline")
-	fs.StringVar(&o.reader, "reader", "", "document reader: pdftotext (default) or docling")
+	fs.StringVar(&o.reader, "reader", "", "document reader: "+pdf.ReaderList())
 	fs.StringVar(&o.failOn, "fail-on", check.FailFabricated, "exit 1 at this level: fabricated, unsupported (any error) or any")
 	fs.BoolVar(&o.offline, "offline", false, "use local sources only (--bib, --zotero, --sources); send nothing over the network")
 	fs.BoolVar(&o.jsonOut, "json", false, "write the report as JSON (draft.check-report/v1)")

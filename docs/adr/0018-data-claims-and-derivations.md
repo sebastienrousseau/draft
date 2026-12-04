@@ -57,10 +57,21 @@ assertion as `derivations`.
 
 ## Consequences
 
+- `draft --verify` recomputes each recorded derivation, so an edited result
+  fails verification. When the claim ledger was kept and matches its
+  digest, it also checks each derivation's values against the data claims
+  its IDs name, so an edit that keeps the arithmetic consistent (a value
+  and its result moved together) fails too. The verification record
+  reports both under `derivations`.
 - The writing prompt gains the derive rule only when the claims carry
   values; every other prompt is byte-identical, so existing runs are
   unchanged. A change to the writing prompt still calls for
   `make corpus-live` (AGENTS.md).
+- Parquet is not read. The standard library has no Parquet reader, and
+  the format needs Thrift decoding and, in most files, Snappy or Zstd
+  decompression; writing that in-house is a large parser of untrusted
+  binary input, and the maintainer chose not to add a dependency for it.
+  A Parquet table is exported to CSV first.
 - A `|` in a cell is rendered as `¦`, since it would split the row.
 - A cell with more than one number, or a decimal comma, has no value to
   derive from; its claim is still a claim.

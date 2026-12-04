@@ -341,6 +341,7 @@ type ManifestInput struct {
 	Engine        string
 	Model         string
 	Reader        string
+	ReaderModel   string // the vision model a reader sent pages to, if any
 	PromptVersion string
 	LedgerSHA256  string
 	Sources       []Source
@@ -405,6 +406,7 @@ type Grounding struct {
 	Engine                         string   `json:"engine,omitempty"`
 	Model                          string   `json:"model,omitempty"`
 	Reader                         string   `json:"reader,omitempty"`
+	ReaderModel                    string   `json:"reader_model,omitempty"`
 	Sources                        []Source `json:"sources,omitempty"`
 	Claims                         []string `json:"claims,omitempty"`
 	Sentences                      int      `json:"sentences"`
@@ -448,6 +450,7 @@ func NewManifest(in ManifestInput) Manifest {
 		Engine:             in.Engine,
 		Model:              in.Model,
 		Reader:             in.Reader,
+		ReaderModel:        in.ReaderModel,
 		Sources:            in.Sources,
 		LimitationsGiven:   in.LimitationsGiven,
 		LimitationsCarried: in.LimitationsCarried,

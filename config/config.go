@@ -84,9 +84,8 @@ type Config struct {
 	WriteEngine   string // DRAFT_WRITE_ENGINE
 	EditEngine    string // DRAFT_EDIT_ENGINE
 
-	// Reader names the document reader: "pdftotext" (default) or "docling".
-	// See internal/pdf for what each trades.
-	Reader string // DRAFT_READER
+	Reader string // DRAFT_READER: a document reader, as internal/pdf.Readers
+	OCR    OCR    // where the olmocr and auto readers send pages (ocr.go)
 
 	// Style is the editorial policy the writer follows and the validator
 	// enforces: word band, banned vocabulary, language variant. It defaults
@@ -216,6 +215,7 @@ func Load(flags Flags) Config {
 
 	// Flags win over environment.
 	c.applyBackendFlags(flags)
+	c.OCR = resolveOCR(warn, c.OllamaHost, c.Reader)
 	c.Style, c.StylePath = resolveStyle(warn, firstNonEmpty(flags.Style, firstNonEmpty(os.Getenv("DRAFT_STYLE"), fc.get("style", ""))), home)
 	c.Skeleton, c.SkeletonErr = skeleton.Load(expandSkeleton(firstNonEmpty(flags.Skeleton, firstNonEmpty(os.Getenv("DRAFT_SKELETON"), fc.get("skeleton", ""))), home), skeletonDir())
 	c.ContextLength = flagInt(warn, "--num-ctx", flags.ContextLength, c.ContextLength, 512, maxContextLen)

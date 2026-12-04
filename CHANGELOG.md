@@ -8,6 +8,37 @@ series until `0.0.999`.
 
 ### Added
 
+- `draft --verify` recomputes every derived number the manifest records and,
+  when the claim ledger was kept, checks its values against the ledger's
+  data claims; a derivation that no longer holds fails verification, and
+  `--verify --json` reports them under `derivations`.
+- Claims and `draft check` findings carry the page they are on. A PDF read
+  with pdftotext marks where each page ends, so each claim in the ledger
+  gets the `page` its quote starts on, re-derived on resume rather than
+  trusted from the file, and each finding gets the `page` its line is on,
+  in the text report (`page 2, line 4`) and the JSON. The Docling reader
+  gives pages too, from the JSON document it writes beside its Markdown.
+  Sources that are not PDF carry no page.
+- `--reader olmocr` sends each PDF page, as an image, to olmOCR, a vision
+  model trained to read documents, through Ollama or a vLLM server
+  (`DRAFT_OCR_URL`, `DRAFT_OCR_MODEL`), and reads back Markdown with tables
+  and LaTeX maths. A page the model cannot read keeps pdftotext's text;
+  figure descriptions, which are the model's words, are dropped.
+  `--reader auto` keeps pdftotext and sends olmOCR only the pages it reads
+  badly: no text layer, a flattened table, or dense maths. `--doctor`
+  checks the server serves the model, and the manifest's grounding
+  assertion names it as `reader_model`. Neither is measured yet: the
+  model did not run on the 8 GiB machine they were built on.
+  ([ADR 0020](docs/adr/0020-vlm-reader.md))
+- `make bench-readers` scores the readers on a pinned 200-page subset of
+  olmOCR-Bench with the benchmark's own scorer, installed apart from
+  draft: pdftotext 25.1% and Docling 49.3% overall, neither passing a
+  maths test.
+
+## [0.0.58] - 2026-12-04
+
+### Added
+
 - A source can be named by address: an arXiv identifier (`draft
   2604.05018`, `arxiv:hep-th/9901001`), a DOI (`doi:10.…` or
   `https://doi.org/10.…`, fetched from the open-access PDF OpenAlex lists,
