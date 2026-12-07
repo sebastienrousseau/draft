@@ -6,6 +6,9 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/sebastienrousseau/draft/internal/pdf"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -271,5 +274,19 @@ func TestRunReadersFlag(t *testing.T) {
 	args[len(args)-1] = "marker"
 	if code := run(context.Background(), args, &strings.Builder{}, &errb); code != 1 || !strings.Contains(errb.String(), `"marker" is not one of`) {
 		t.Errorf("an unknown reader: %d %s", code, errb.String())
+	}
+}
+
+// A page that outlasts the reader's limit is that page's failure: the
+// benchmark records it and goes on, where a dead server stops the run.
+func TestStopsRun(t *testing.T) {
+	timeout := fmt.Errorf("%w: no answer on the first page: %w", pdf.ErrOCRServer, pdf.ErrPageTimeout)
+	for err, want := range map[error]bool{
+		nil: false, timeout: false, errors.New("no text"): false,
+		fmt.Errorf("%w: connection refused", pdf.ErrOCRServer): true,
+	} {
+		if got := stopsRun(err); got != want {
+			t.Errorf("stopsRun(%v) = %v, want %v", err, got, want)
+		}
 	}
 }

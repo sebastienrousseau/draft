@@ -151,7 +151,7 @@ func readOne(ctx context.Context, out, reader, pdfName string, ocr pdf.OCRServer
 	start := time.Now()
 	text, err := pdf.ExtractReader(ctx, filepath.Join(out, "pdfs", pdfName), reader, ocr)
 	secs := time.Since(start).Seconds()
-	if errors.Is(err, pdf.ErrOCRServer) {
+	if stopsRun(err) {
 		return err
 	}
 	why := ""
@@ -189,6 +189,12 @@ func assembleAuto(out string, list []entry) error {
 		}
 	}
 	return nil
+}
+
+// stopsRun reports an error that would fail every page the same way: the
+// server's. A page that outlasted the reader's limit fails alone.
+func stopsRun(err error) bool {
+	return errors.Is(err, pdf.ErrOCRServer) && !errors.Is(err, pdf.ErrPageTimeout)
 }
 
 func firstLine(s string) string {

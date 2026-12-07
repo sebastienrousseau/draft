@@ -15,23 +15,82 @@ import (
 // reading does not depend on how the page is drawn.
 var errRotated = errors.New("olmocr: the page is rotated")
 
-// pageText takes the page text out of an olmOCR answer: YAML front matter
-// between "---" lines, then the page as Markdown. An answer without front
-// matter is malformed.
+// pageText takes the page text out of an olmOCR answer: front matter, then
+// the page as Markdown. The toolkit's model writes the front matter between
+// "---" lines; GGUF builds served by Ollama fence the whole answer, or the
+// front matter alone, without the lines. The front matter is found by its
+// keys, so all of these read, and an answer without it is malformed.
 func pageText(answer string) (string, error) {
-	rest, ok := strings.CutPrefix(strings.TrimLeft(answer, " \n"), "---\n")
-	if !ok {
-		return "", errors.New("olmocr: the answer has no front matter")
-	}
-	front, body, ok := strings.Cut(rest, "\n---")
-	if !ok {
-		return "", errors.New("olmocr: the answer's front matter is not closed")
+	lines := strings.Split(strings.TrimLeft(answer, " \n"), "\n")
+	front, rest, err := splitFront(lines)
+	if err != nil {
+		return "", err
 	}
 	if frontValue(front, "is_rotation_valid") == "false" {
 		return "", errRotated
 	}
-	body = strings.TrimPrefix(body, "-") // a "----" closing line
-	return cleanOCRMarkdown(body), nil
+	return cleanOCRMarkdown(rest), nil
+}
+
+// splitFront splits an answer's lines into its front matter and the page.
+func splitFront(lines []string) (front, page string, err error) {
+	fenced, dashed, i := opening(lines)
+	j := frontEnd(lines, i)
+	if j == i {
+		return "", "", errors.New("olmocr: the answer has no front matter")
+	}
+	front = strings.Join(lines[i:j], "\n")
+	closedByFence := j < len(lines) && isFence(lines[j])
+	switch {
+	case j < len(lines) && (isRule(lines[j]) || closedByFence):
+		j++
+	case dashed:
+		return "", "", errors.New("olmocr: the answer's front matter is not closed")
+	}
+	page = strings.Join(lines[j:], "\n")
+	if fenced && !closedByFence {
+		page = strings.TrimSuffix(strings.TrimRight(page, " \n"), "```")
+	}
+	return front, page, nil
+}
+
+// opening reads what comes before the front matter's keys: a fence round
+// the answer, then a "---" line. i is the first line after them.
+func opening(lines []string) (fenced, dashed bool, i int) {
+	if isFence(lines[0]) {
+		fenced, i = true, 1
+	}
+	if i < len(lines) && isRule(lines[i]) {
+		dashed, i = true, i+1
+	}
+	return fenced, dashed, i
+}
+
+// ocrFrontKeys are the keys the prompt asks the front matter for.
+var ocrFrontKeys = map[string]bool{
+	"primary_language": true, "is_rotation_valid": true, "rotation_correction": true,
+	"is_table": true, "is_diagram": true,
+}
+
+// frontEnd is the index of the first line from i that is not a front
+// matter key.
+func frontEnd(lines []string, i int) int {
+	for ; i < len(lines); i++ {
+		k, _, ok := strings.Cut(lines[i], ":")
+		if !ok || !ocrFrontKeys[strings.TrimSpace(k)] {
+			break
+		}
+	}
+	return i
+}
+
+func isFence(line string) bool { return strings.HasPrefix(strings.TrimSpace(line), "```") }
+
+// isRule is a front matter delimiter: "---", or the "----" some answers end
+// it with.
+func isRule(line string) bool {
+	t := strings.TrimSpace(line)
+	return len(t) >= 3 && strings.Trim(t, "-") == ""
 }
 
 // frontValue is one key's value in the front matter, lower-cased.

@@ -51,9 +51,6 @@ const (
 	olmocrImageDim = 1288
 	// olmocrMaxTokens is the toolkit's limit on one page's answer.
 	olmocrMaxTokens = 8000
-	// olmocrPageTimeout bounds one page. A 7B model on a laptop CPU takes
-	// minutes, not seconds.
-	olmocrPageTimeout = 10 * time.Minute
 	// olmocrMaxResponse caps what is read back for one page.
 	olmocrMaxResponse = 4 << 20
 )
@@ -113,17 +110,18 @@ func readPagesWithOCR(ctx context.Context, path string, srv OCRServer, pages []s
 	defer func() { _ = os.RemoveAll(dir) }()
 	c := ocrClient{srv: srv.withDefaults(), http: &http.Client{}}
 	out := append([]string(nil), pages...)
+	read := 0
 	for _, i := range pick {
 		img, err := renderPage(ctx, path, i+1, dir)
 		if err != nil {
 			return "", err
 		}
 		text, err := c.readPage(ctx, img)
-		if errors.Is(err, ErrOCRServer) {
-			return "", fmt.Errorf("%w; is it running, and has it the model? (ollama pull %s), or use --reader pdftotext", err, c.srv.Model)
+		if err := c.stopFor(err, read); err != nil {
+			return "", err
 		}
 		if err == nil {
-			out[i] = text
+			out[i], read = text, read+1
 		}
 	}
 	text := NormaliseSpace(strings.Join(out, "\f"))
@@ -154,6 +152,16 @@ type ocrClient struct {
 	http *http.Client
 }
 
+// olmocrPageTimeout bounds one page. A 7B model on a laptop takes minutes,
+// not seconds. A variable so that tests need not wait it out.
+var olmocrPageTimeout = 10 * time.Minute
+
+// ErrPageTimeout is a page that outlasted olmocrPageTimeout. Once the model
+// has read a page, it is that page's fault, and the page keeps pdftotext's
+// text; before, the run stops with ErrOCRServer too, since nothing shows the
+// server works.
+var ErrPageTimeout = errors.New("olmocr: the page took longer than the limit")
+
 // readPage asks for one page, raising the temperature after an answer that
 // is cut off or carries no front matter.
 func (c ocrClient) readPage(ctx context.Context, png []byte) (string, error) {
@@ -161,11 +169,23 @@ func (c ocrClient) readPage(ctx context.Context, png []byte) (string, error) {
 	for _, temp := range olmocrTemperatures {
 		var text string
 		text, err = c.attempt(ctx, png, temp)
-		if err == nil || errors.Is(err, ErrOCRServer) || errors.Is(err, errRotated) {
+		if err == nil || errors.Is(err, ErrOCRServer) || errors.Is(err, errRotated) || errors.Is(err, ErrPageTimeout) {
 			return text, err
 		}
 	}
 	return "", err
+}
+
+// stopFor is the error that stops a run, if err is one: a server failure,
+// or a page that outlasted the limit before the model had read any page.
+func (c ocrClient) stopFor(err error, read int) error {
+	if errors.Is(err, ErrPageTimeout) && read == 0 {
+		err = fmt.Errorf("%w at %s: no answer within %v on the first page: %w", ErrOCRServer, c.srv.URL, olmocrPageTimeout, err)
+	}
+	if errors.Is(err, ErrOCRServer) {
+		return fmt.Errorf("%w; is it running, and has it the model? (ollama pull %s), or use --reader pdftotext", err, c.srv.Model)
+	}
+	return nil
 }
 
 type chatResponse struct {
@@ -205,8 +225,8 @@ func (c ocrClient) attempt(ctx context.Context, png []byte, temp float64) (strin
 	return pageText(r.Choices[0].Message.Content)
 }
 
-func (c ocrClient) post(ctx context.Context, body []byte) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(ctx, olmocrPageTimeout)
+func (c ocrClient) post(parent context.Context, body []byte) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(parent, olmocrPageTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.srv.URL+"/chat/completions", bytes.NewReader(body))
 	if err != nil {
@@ -214,6 +234,9 @@ func (c ocrClient) post(ctx context.Context, body []byte) ([]byte, error) {
 	}
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := c.http.Do(req)
+	if errors.Is(err, context.DeadlineExceeded) && parent.Err() == nil {
+		return nil, ErrPageTimeout
+	}
 	if err != nil {
 		return nil, fmt.Errorf("%w at %s: %w", ErrOCRServer, c.srv.URL, err)
 	}

@@ -22,8 +22,11 @@ series until `0.0.999`.
 - `--reader olmocr` sends each PDF page, as an image, to olmOCR, a vision
   model trained to read documents, through Ollama or a vLLM server
   (`DRAFT_OCR_URL`, `DRAFT_OCR_MODEL`), and reads back Markdown with tables
-  and LaTeX maths. A page the model cannot read keeps pdftotext's text;
-  figure descriptions, which are the model's words, are dropped.
+  and LaTeX maths. A page the model cannot read, or that outlasts the
+  ten-minute page limit, keeps pdftotext's text; a first page that
+  outlasts it stops the run, since nothing shows the server works.
+  Answers fenced as the GGUF builds Ollama serves send them are read.
+  Figure descriptions, which are the model's words, are dropped.
   `--reader auto` keeps pdftotext and sends olmOCR only the pages it reads
   badly: no text layer, a flattened table, or dense maths. `--doctor`
   checks the server serves the model, and the manifest's grounding

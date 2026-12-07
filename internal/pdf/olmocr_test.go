@@ -8,13 +8,16 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"os/exec"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 // ocrRequest is what a test server sees of one page request.
@@ -24,6 +27,7 @@ type ocrRequest struct {
 	Temperature float64 `json:"temperature"`
 	Prompt      string
 	PNG         []byte
+	done        <-chan struct{} // closed when the client gives up
 }
 
 // fakeOCR is a chat completions server whose answer to the n-th request,
@@ -43,6 +47,7 @@ func newFakeOCR(t *testing.T, answer func(n int, req ocrRequest) (content, finis
 			return
 		}
 		req := decodeOCRRequest(t, r)
+		req.done = r.Context().Done()
 		f.mu.Lock()
 		n := len(f.reqs)
 		f.reqs = append(f.reqs, req)
@@ -211,6 +216,14 @@ func TestPageText(t *testing.T) {
 		{answer("<table><tr><td>&#33;[an encoded label](c)</td></tr></table>"), "|  |\n| --- |", ""},
 		{answer("Text\n\n<table><tr><th>Model</th><th>Acc</th></tr><tr><td>Router</td><td>0.82</td></tr></table>"),
 			"Text\n\n| Model | Acc |\n| --- | --- |\n| Router | 0.82 |", ""},
+		// Some builds of the model (the GGUF ones Ollama serves) wrap the
+		// whole answer in a Markdown code fence.
+		{"```markdown\n" + answer("Fenced.") + "\n```", "Fenced.", ""},
+		{"```\n" + answer("| a |\n| --- |") + "\n```\n", "| a |\n| --- |", ""},
+		{answer("Keeps\n```\ncode\n```"), "Keeps\n```\ncode\n```", ""},
+		{"```markdown\nprimary_language: en\nis_rotation_valid: True\n```\n\nAfter the fence.", "After the fence.", ""},
+		{"primary_language: en\nis_rotation_valid: false\n---\nBare.", "", "rotated"},
+		{"```\nno keys here\n```\nText", "", "no front matter"},
 		{"no front matter", "", "no front matter"},
 		{"---\nprimary_language: en\nunclosed", "", "not closed"},
 		{strings.Replace(answer("x"), "is_rotation_valid: True", "is_rotation_valid: false", 1), "", "rotated"},
@@ -226,6 +239,44 @@ func TestPageText(t *testing.T) {
 		if err != nil || got != c.want {
 			t.Errorf("pageText(%q) = %q, %v; want %q", c.answer, got, err, c.want)
 		}
+	}
+}
+
+// A real answer: olmOCR-2 7B (Q3_K_M, served by Ollama) on a table page of
+// olmOCR-Bench, fenced as that build sends it. Rejected, the page would have
+// silently kept pdftotext's flattened cells.
+func TestPageTextReadsARecordedAnswer(t *testing.T) {
+	b, err := os.ReadFile("testdata/olmocr-answer.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text, err := pageText(string(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"Table 5. Characteristics", "| Afzali et al. (2022) [75] | Rat (40) |"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the page lacks %q", want)
+		}
+	}
+	if strings.Contains(text, "```") || strings.Contains(text, "is_table") {
+		t.Errorf("the fence or front matter survived: %.200q", text)
+	}
+}
+
+// Another real answer from the same build: the front matter alone is in a
+// fence, without "---" lines, and the page follows it.
+func TestPageTextReadsFencedFrontMatter(t *testing.T) {
+	b, err := os.ReadFile("testdata/olmocr-answer-fenced-front.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text, err := pageText(string(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(text, "single symbol \\( \\omega") || strings.Contains(text, "```") || strings.Contains(text, "is_diagram") {
+		t.Errorf("text = %.200q", text)
 	}
 }
 
@@ -295,5 +346,56 @@ func TestOlmOCRRejectsMalformedCompletions(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "not a chat completion") {
 			t.Errorf("%s: %v", name, err)
 		}
+	}
+}
+
+// slowOn answers every request but the slow ones, which outlast the page
+// limit; a request that gave up stops waiting.
+func slowOn(slow ...int) func(int, ocrRequest) (string, string) {
+	return func(n int, req ocrRequest) (string, string) {
+		for _, s := range slow {
+			if n == s {
+				<-req.done
+			}
+		}
+		return answer(fmt.Sprintf("Model page, request %d.", n)), "stop"
+	}
+}
+
+// A page that outlasts the limit keeps pdftotext's text, as a page the
+// model cannot read does, and is not asked again: a retry would cost the
+// same wait. The other pages are still read by the model.
+func TestOlmOCRAPageThatTimesOutKeepsPdftotext(t *testing.T) {
+	needPoppler(t)
+	defer func(d time.Duration) { olmocrPageTimeout = d }(olmocrPageTimeout)
+	olmocrPageTimeout = 300 * time.Millisecond
+	f := newFakeOCR(t, slowOn(1))
+	text, err := ExtractReader(context.Background(), "testdata/three-pages.pdf", ReaderOlmOCR, f.server())
+	if err != nil {
+		t.Fatal(err)
+	}
+	pages := strings.Split(text, "\f")
+	if len(pages) != 4 || !strings.Contains(pages[0], "request 0") || !strings.Contains(pages[2], "request 2") ||
+		strings.TrimSpace(pages[1]) != "The baseline reached an accuracy of 0.74 on the second page." {
+		t.Fatalf("pages = %q", pages)
+	}
+	if n := len(f.requests()); n != 4 {
+		t.Errorf("%d requests, want 4, one a page: a timed-out page is not retried", n)
+	}
+}
+
+// A first page that outlasts the limit says nothing works yet: the run
+// stops, rather than waiting the limit out on every page.
+func TestOlmOCRAFirstPageThatTimesOutStopsTheRun(t *testing.T) {
+	needPoppler(t)
+	defer func(d time.Duration) { olmocrPageTimeout = d }(olmocrPageTimeout)
+	olmocrPageTimeout = 300 * time.Millisecond
+	f := newFakeOCR(t, slowOn(0))
+	_, err := ExtractReader(context.Background(), "testdata/three-pages.pdf", ReaderOlmOCR, f.server())
+	if !errors.Is(err, ErrOCRServer) || !errors.Is(err, ErrPageTimeout) || !strings.Contains(err.Error(), "first page") {
+		t.Errorf("err = %v", err)
+	}
+	if n := len(f.requests()); n != 1 {
+		t.Errorf("%d requests, want 1", n)
 	}
 }
