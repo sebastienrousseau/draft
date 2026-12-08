@@ -69,6 +69,14 @@ series until `0.0.999`.
 
 ### Fixed
 
+- The dashboard's engine picker no longer checks for Ollama while it
+  draws. The check waits up to half a second on an address that does
+  not answer, and the picker redraws on every spinner frame, so with
+  such an `OLLAMA_HOST` it stopped answering keys: on 2026-12-08 it had
+  not moved its cursor 0.3 s after a key, and was still open 4 s after
+  `q`. The check now runs in the background when the picker opens and
+  every 3 seconds while it stays open, and the badge reads `[checking]`
+  until the first answer. `Model.Update` leaves the complexity baseline.
 - A provider that writes without end is stopped once one call passes
   64 MiB, and the call fails with `ErrOutputTooLarge` instead of
   holding the run until its timeout. This covers one-shot CLIs, ACP
