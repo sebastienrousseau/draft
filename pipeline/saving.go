@@ -81,6 +81,7 @@ func (r *Runner) save(ctx context.Context, outputDir, markdown string, records [
 	if err := set.write(body, fmYAML); err != nil {
 		return "", 0, err
 	}
+	r.stem = set.stem
 
 	r.log("saved body: " + shortPath(r.cfg, set.body))
 	r.log("saved frontmatter: " + shortPath(r.cfg, set.frontmatter))

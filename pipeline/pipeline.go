@@ -149,6 +149,13 @@ type runState struct {
 	// citations are the sources' reference lists and what the verified
 	// claims cite from them (see citations.go).
 	citations citeState
+	// runLog records the job for the log saved beside its article; outputDir
+	// is the day folder once made, stem the saved set's name, and words its
+	// length (see runlog.go).
+	runLog    *runLog
+	outputDir string
+	stem      string
+	words     int
 }
 
 // withSkeleton defaults the style and the skeleton, and sets the word band
@@ -243,6 +250,7 @@ func (r *Runner) Run(ctx context.Context, job Job) {
 		done:    ctx.Done(),
 		started: time.Now(),
 		origins: job.Origins,
+		runLog:  newRunLog(),
 	}
 
 	// The cursor is deliberately NOT reset here. A Runner reused across a queue
@@ -255,6 +263,7 @@ func (r *Runner) Run(ctx context.Context, job Job) {
 		return
 	}
 	if err := r.run(ctx, job); err != nil {
+		r.saveFailedRunLog()
 		r.emit(ErrEvent(err.Error()))
 	}
 }
@@ -282,6 +291,7 @@ func (r *Runner) run(ctx context.Context, job Job) error {
 	if err := os.MkdirAll(outputDir, 0o755); err != nil {
 		return err
 	}
+	r.outputDir = outputDir
 
 	// Phase 2: extract and verify the claims the writer may use.
 	records, ledger, err := r.groundClaims(ctx, job, sections, outputDir)
@@ -333,6 +343,8 @@ func (r *Runner) validateAndSave(ctx context.Context, outputDir, writePrompt, ma
 	r.cleanupArtifacts()
 	r.log("saved " + shortPath(r.cfg, outputPath))
 	r.phase(PhaseSave, "done")
+	r.words = words
+	r.saveRunLog(outputDir)
 	r.emit(DoneEvent{
 		OutputPath:      outputPath,
 		Words:           words,
