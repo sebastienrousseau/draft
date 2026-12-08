@@ -48,8 +48,11 @@ func (m Model) handleOllamaStatus(msg ollamaStatusMsg) (tea.Model, tea.Cmd) {
 	if !m.selectingEngine {
 		return m, nil
 	}
-	return m, tea.Tick(ollamaRecheck, func(time.Time) tea.Msg { return probeOllama(m.cfg.OllamaHost)() })
+	return m, tea.Tick(ollamaRecheck, m.recheck)
 }
+
+// recheck is the probe the open picker schedules every ollamaRecheck.
+func (m Model) recheck(time.Time) tea.Msg { return probeOllama(m.cfg.OllamaHost)() }
 
 func (m Model) renderEngineSelectView(width int) string {
 	var b strings.Builder

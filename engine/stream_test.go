@@ -198,3 +198,18 @@ func TestUsageAdd(t *testing.T) {
 		t.Errorf("silent add changed the total: %+v", u)
 	}
 }
+
+// A delta that carries no text, such as a tool's JSON input or an empty
+// text delta, adds nothing to the answer and reaches no preview.
+func TestParseStreamJSONSkipsDeltasWithoutText(t *testing.T) {
+	stream := strings.Join([]string{
+		`{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"input_json_delta","text":"{}"}}}`,
+		`{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":""}}}`,
+		`{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"kept"}}}`,
+	}, "\n")
+	var chunks []string
+	text, _, _, err := parseStreamJSON(strings.NewReader(stream), func(s string) { chunks = append(chunks, s) })
+	if err != nil || text != "kept" || len(chunks) != 1 || chunks[0] != "kept" {
+		t.Errorf("text = %q, chunks = %q, err = %v; want only \"kept\"", text, chunks, err)
+	}
+}

@@ -6,6 +6,7 @@ package tui
 import (
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -271,5 +272,39 @@ func TestProgressBarFillsWithSolidBlocks(t *testing.T) {
 	bar := newModel(t, 1).progress.ViewAs(0.5)
 	if !strings.Contains(bar, "█") || strings.Contains(bar, "▌") {
 		t.Errorf("bar = %q, want solid blocks", bar)
+	}
+}
+
+// A phase index outside the pipeline's is ignored, not a panic.
+func TestPhaseEventOutOfRangeIsIgnored(t *testing.T) {
+	m := newModel(t, 1)
+	want := m.phases
+	for _, i := range []int{-1, pipeline.NumPhases} {
+		m = upd(m, pipeline.PhaseEvent{Index: i, Status: "running"})
+	}
+	if m.phases != want || !m.genStarted.IsZero() {
+		t.Errorf("phases = %v, genStarted = %v; want both untouched", m.phases, m.genStarted)
+	}
+}
+
+// The scheduled recheck is the same probe.
+func TestOllamaRecheckProbes(t *testing.T) {
+	calls := stubOllama(t, false)
+	if msg := newModel(t, 1).recheck(time.Time{}); msg != (ollamaStatusMsg{up: false}) || *calls != 1 {
+		t.Errorf("recheck = %#v after %d calls", msg, *calls)
+	}
+}
+
+// An installed cloud provider's badge depends on the network, whatever is
+// on the machine running the tests.
+func TestRenderEngineSelectViewCloudBadges(t *testing.T) {
+	m := newModel(t, 1)
+	m.selectingEngine = true
+	m.engineChoices = []engineChoice{{Name: "claude", Installed: true}}
+	for online, want := range map[bool]string{true: "[installed]", false: "[cloud - offline]"} {
+		m.online = online
+		if view := m.View().Content; !strings.Contains(view, want) {
+			t.Errorf("online=%v: %s badge missing: %s", online, want, view)
+		}
 	}
 }
