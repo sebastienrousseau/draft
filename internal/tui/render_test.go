@@ -4,8 +4,6 @@
 package tui
 
 import (
-	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -169,22 +167,20 @@ func TestRenderEngineSelectViewOnlineAndOffline(t *testing.T) {
 }
 
 func TestRenderEngineSelectViewOllamaBadges(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer server.Close()
-
 	m := newModel(t, 1)
 	m.selectingEngine = true
 	m.online = false
-	m.cfg.OllamaHost = server.URL
 	m.engineChoices = []engineChoice{{Name: "ollama", Installed: true}}
+	if view := m.View().Content; !strings.Contains(view, "[checking]") {
+		t.Errorf("unprobed Ollama badge missing: %s", view)
+	}
+
+	m = upd(m, ollamaStatusMsg{up: true})
 	if view := m.View().Content; !strings.Contains(view, "[running / ready]") {
 		t.Errorf("running Ollama badge missing: %s", view)
 	}
 
-	m.cfg.OllamaHost = "http://127.0.0.1:1"
-	m.engineChoices[0].Installed = true
+	m = upd(m, ollamaStatusMsg{up: false})
 	if view := m.View().Content; !strings.Contains(view, "[local / auto-start]") {
 		t.Errorf("Ollama auto-start badge missing: %s", view)
 	}
@@ -197,6 +193,50 @@ func TestRenderEngineSelectViewOllamaBadges(t *testing.T) {
 	m.engineChoices = []engineChoice{{Name: "missing", Installed: false}}
 	if view := m.View().Content; !strings.Contains(view, "[not found]") {
 		t.Errorf("missing provider badge not rendered: %s", view)
+	}
+}
+
+// stubOllama replaces the probe, counting its calls.
+func stubOllama(t *testing.T, up bool) *int {
+	t.Helper()
+	calls := 0
+	orig := ollamaRunning
+	ollamaRunning = func(string) bool { calls++; return up }
+	t.Cleanup(func() { ollamaRunning = orig })
+	return &calls
+}
+
+// The probe waits up to half a second on a host that does not answer, so
+// drawing must never make it: the picker redraws on every spinner frame.
+func TestViewNeverProbesOllama(t *testing.T) {
+	calls := stubOllama(t, true)
+	m := newModel(t, 1)
+	m.selectingEngine = true
+	m.engineChoices = []engineChoice{{Name: "ollama", Installed: true}}
+	for range 5 {
+		_ = m.View()
+	}
+	if *calls != 0 {
+		t.Errorf("View probed Ollama %d times", *calls)
+	}
+}
+
+// The probe runs as a command, and repeats while the picker is open so a
+// server started meanwhile shows as running.
+func TestOllamaProbeRunsOffTheView(t *testing.T) {
+	calls := stubOllama(t, true)
+	m := newModel(t, 1)
+	m.selectingEngine = true
+	m.cfg.OllamaHost = "http://h"
+	if msg := probeOllama(m.cfg.OllamaHost)(); msg != (ollamaStatusMsg{up: true}) || *calls != 1 {
+		t.Errorf("probe = %#v after %d calls", msg, *calls)
+	}
+	if _, cmd := m.Update(ollamaStatusMsg{up: true}); cmd == nil {
+		t.Error("an open picker should probe again")
+	}
+	m.selectingEngine = false
+	if _, cmd := m.Update(ollamaStatusMsg{up: true}); cmd != nil {
+		t.Error("a closed picker should stop probing")
 	}
 }
 

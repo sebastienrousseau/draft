@@ -6,9 +6,50 @@ package tui
 import (
 	"fmt"
 	"strings"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/sebastienrousseau/draft/engine"
 )
+
+// ollamaState is what the last probe of the Ollama server found.
+type ollamaState int
+
+const (
+	ollamaUnknown ollamaState = iota
+	ollamaDown
+	ollamaUp
+)
+
+// ollamaStatusMsg carries one probe's answer back to the model.
+type ollamaStatusMsg struct{ up bool }
+
+// ollamaRunning is the probe, a variable so tests need no server. It waits
+// up to half a second on a host that does not answer, which is why it runs
+// as a command and never from View, which runs on every spinner frame.
+var ollamaRunning = engine.IsOllamaRunning
+
+// ollamaRecheck is how often an open picker probes again, so a server the
+// user starts meanwhile shows as running.
+const ollamaRecheck = 3 * time.Second
+
+func probeOllama(host string) tea.Cmd {
+	return func() tea.Msg { return ollamaStatusMsg{up: ollamaRunning(host)} }
+}
+
+// handleOllamaStatus records a probe and, while the picker is open,
+// schedules the next.
+func (m Model) handleOllamaStatus(msg ollamaStatusMsg) (tea.Model, tea.Cmd) {
+	m.ollama = ollamaDown
+	if msg.up {
+		m.ollama = ollamaUp
+	}
+	if !m.selectingEngine {
+		return m, nil
+	}
+	return m, tea.Tick(ollamaRecheck, func(time.Time) tea.Msg { return probeOllama(m.cfg.OllamaHost)() })
+}
 
 func (m Model) renderEngineSelectView(width int) string {
 	var b strings.Builder
@@ -66,8 +107,10 @@ func (m Model) engineBadge(choice engineChoice) string {
 
 func (m Model) ollamaBadge(choice engineChoice) string {
 	switch {
-	case engine.IsOllamaRunning(m.cfg.OllamaHost):
+	case m.ollama == ollamaUp:
 		return okStyle.Render("[running / ready]")
+	case m.ollama == ollamaUnknown:
+		return subtleStyle.Render("[checking]")
 	case choice.Installed:
 		return subtleStyle.Render("[local / auto-start]")
 	}

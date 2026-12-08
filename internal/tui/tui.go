@@ -124,6 +124,7 @@ type Model struct {
 	engineChoices   []engineChoice
 	engineCursor    int
 	online          bool
+	ollama          ollamaState
 
 	width, height int
 	spinner       spinner.Model
@@ -209,7 +210,7 @@ func newInput() textinput.Model {
 // Init starts the first job or waits for engine selection.
 func (m Model) Init() tea.Cmd {
 	if m.selectingEngine {
-		return tea.Batch(m.spinner.Tick, progressTick())
+		return tea.Batch(m.spinner.Tick, progressTick(), probeOllama(m.cfg.OllamaHost))
 	}
 	return tea.Batch(m.startJob(0), waitForEvent(m.events), m.spinner.Tick, progressTick())
 }
@@ -327,39 +328,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.KeyPressMsg:
 		return m.handleKey(msg)
 	case tea.MouseWheelMsg:
-		switch msg.Button {
-		case tea.MouseWheelDown:
-			m.scroll += 3
-		case tea.MouseWheelUp:
-			m.scroll = max(0, m.scroll-3)
-		}
+		m.wheel(msg)
 		return m, nil
-	case pipeline.PhaseEvent:
-		if msg.Index >= 0 && msg.Index < len(m.phases) {
-			m.phases[msg.Index] = msg.Status
-			if msg.Index == pipeline.PhaseWrite && msg.Status == "running" {
-				m.genStarted = time.Now()
-			}
-		}
-		return m, waitForEvent(m.events)
-	case pipeline.LogEvent:
-		m.appendLog(string(msg))
-		return m, waitForEvent(m.events)
-	case pipeline.WarnEvent:
-		// Marked so a fallback or a failed save is visibly different from
-		// ordinary progress in the log pane.
-		m.appendLog("! " + string(msg))
-		return m, waitForEvent(m.events)
-	case pipeline.TokenEvent:
-		m.appendToken(string(msg))
-		return m, waitForEvent(m.events)
-	case pipeline.EngineEvent:
-		m.engineName = string(msg)
-		return m, waitForEvent(m.events)
-	case pipeline.DoneEvent:
-		return m.finishJob(jobResult{state: stateDone, outputPath: msg.OutputPath, words: msg.Words, engine: msg.Engine})
-	case pipeline.ErrEvent:
-		return m.finishJob(jobResult{state: stateFailed, errText: string(msg)})
 	case progress.FrameMsg:
 		pm, cmd := m.progress.Update(msg)
 		m.progress = pm
@@ -371,8 +341,57 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		sp, cmd := m.spinner.Update(msg)
 		m.spinner = sp
 		return m, cmd
+	case ollamaStatusMsg:
+		return m.handleOllamaStatus(msg)
 	}
-	return m, nil
+	return m.handlePipeline(msg)
+}
+
+// wheel scrolls the view three lines a notch.
+func (m *Model) wheel(msg tea.MouseWheelMsg) {
+	switch msg.Button {
+	case tea.MouseWheelDown:
+		m.scroll += 3
+	case tea.MouseWheelUp:
+		m.scroll = max(0, m.scroll-3)
+	}
+}
+
+// setPhase records a phase's status, and when writing starts, for the focus
+// timer.
+func (m *Model) setPhase(msg pipeline.PhaseEvent) {
+	if msg.Index < 0 || msg.Index >= len(m.phases) {
+		return
+	}
+	m.phases[msg.Index] = msg.Status
+	if msg.Index == pipeline.PhaseWrite && msg.Status == "running" {
+		m.genStarted = time.Now()
+	}
+}
+
+// handlePipeline reflects one event from the running job.
+func (m Model) handlePipeline(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case pipeline.PhaseEvent:
+		m.setPhase(msg)
+	case pipeline.LogEvent:
+		m.appendLog(string(msg))
+	case pipeline.WarnEvent:
+		// Marked so a fallback or a failed save is visibly different from
+		// ordinary progress in the log pane.
+		m.appendLog("! " + string(msg))
+	case pipeline.TokenEvent:
+		m.appendToken(string(msg))
+	case pipeline.EngineEvent:
+		m.engineName = string(msg)
+	case pipeline.DoneEvent:
+		return m.finishJob(jobResult{state: stateDone, outputPath: msg.OutputPath, words: msg.Words, engine: msg.Engine})
+	case pipeline.ErrEvent:
+		return m.finishJob(jobResult{state: stateFailed, errText: string(msg)})
+	default:
+		return m, nil
+	}
+	return m, waitForEvent(m.events)
 }
 
 func (m Model) finishJob(res jobResult) (tea.Model, tea.Cmd) {
