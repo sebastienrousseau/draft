@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/sebastienrousseau/draft/internal/brand"
 	"github.com/sebastienrousseau/draft/pipeline"
@@ -25,11 +25,11 @@ func TestRenderAllPhaseStates(t *testing.T) {
 	// Drive every phase through running so statusText and phaseLine cover all arms.
 	for i := 0; i < pipeline.NumPhases; i++ {
 		m = upd(m, pipeline.PhaseEvent{Index: i, Status: "running"})
-		_ = m.View()
+		_ = m.View().Content
 		m = upd(m, pipeline.PhaseEvent{Index: i, Status: "done"})
 	}
 	m.phases[pipeline.PhaseWrite] = "failed"
-	v := m.View()
+	v := m.View().Content
 	if !strings.Contains(v, brand.Wordmark) {
 		t.Error("view should render")
 	}
@@ -40,7 +40,7 @@ func TestLogoVisibleAtStandardTerminal(t *testing.T) {
 	// the view must still fit without needing to scroll.
 	m := newModel(t, 1)
 	m = upd(m, tea.WindowSizeMsg{Width: 80, Height: 24})
-	v := m.View()
+	v := m.View().Content
 	if !strings.Contains(v, logoLines[0]) {
 		t.Errorf("logo missing at 80x24:\n%s", v)
 	}
@@ -62,7 +62,7 @@ func TestViewFitsEveryHeight(t *testing.T) {
 		m := newModel(t, 2)
 		m = upd(m, tea.WindowSizeMsg{Width: 100, Height: h})
 		m.logs = []string{"resolved 1 source file(s)", "read 8 section(s)", "claim section 3/8"}
-		if v := m.View(); strings.Contains(v, "scroll ") {
+		if v := m.View().Content; strings.Contains(v, "scroll ") {
 			t.Errorf("height %d needs scrolling:\n%s", h, v)
 		}
 	}
@@ -72,7 +72,7 @@ func TestLogoDisabledByEnv(t *testing.T) {
 	t.Setenv("DRAFT_SHOW_LOGO", "0")
 	m := newModel(t, 1)
 	m = upd(m, tea.WindowSizeMsg{Width: 120, Height: 50})
-	if v := m.View(); strings.Contains(v, logoLines[0]) {
+	if v := m.View().Content; strings.Contains(v, logoLines[0]) {
 		t.Error("DRAFT_SHOW_LOGO=0 should suppress the logo")
 	}
 }
@@ -85,13 +85,13 @@ func TestScrollViewShortAndTall(t *testing.T) {
 	}
 	// Tall terminal: everything fits, no scroll footer.
 	m = upd(m, tea.WindowSizeMsg{Width: 120, Height: 200})
-	if strings.Contains(m.View(), "scroll ") {
+	if strings.Contains(m.View().Content, "scroll ") {
 		t.Error("tall view should not show a scroll footer")
 	}
 	// Short terminal: content overflows, scroll footer appears.
 	m = upd(m, tea.WindowSizeMsg{Width: 120, Height: 6})
-	m = upd(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("j")})
-	if !strings.Contains(m.View(), "scroll ") {
+	m = upd(m, press("j"))
+	if !strings.Contains(m.View().Content, "scroll ") {
 		t.Error("short view should show a scroll footer")
 	}
 }
@@ -123,7 +123,7 @@ func TestFailedSummaryRendersError(t *testing.T) {
 	m := newModel(t, 1)
 	m = upd(m, tea.WindowSizeMsg{Width: 100, Height: 40})
 	m = upd(m, pipeline.ErrEvent("something broke\nsecond line"))
-	v := m.View()
+	v := m.View().Content
 	if !strings.Contains(v, "failures") || !strings.Contains(v, "something broke") {
 		t.Errorf("failed summary missing error: %s", v)
 	}
@@ -144,7 +144,7 @@ func TestEnterWithEmptyInputIsNoop(t *testing.T) {
 	m := newModel(t, 1)
 	m = upd(m, pipeline.DoneEvent{OutputPath: "/o/a.md", Words: 500, Engine: "claude"})
 	before := len(m.jobs)
-	m = upd(m, tea.KeyMsg{Type: tea.KeyEnter}) // empty input
+	m = upd(m, press("enter")) // empty input
 	if len(m.jobs) != before {
 		t.Error("empty enter should not queue a job")
 	}
@@ -155,14 +155,14 @@ func TestRenderEngineSelectViewOnlineAndOffline(t *testing.T) {
 	m.selectingEngine = true
 	m = upd(m, tea.WindowSizeMsg{Width: 100, Height: 30})
 
-	vOnline := m.View()
+	vOnline := m.View().Content
 	if !strings.Contains(vOnline, "Select LLM Provider") || !strings.Contains(vOnline, "[Online]") {
 		t.Errorf("online view missing expected content: %s", vOnline)
 	}
 
 	m.online = false
 
-	vOffline := m.View()
+	vOffline := m.View().Content
 	if !strings.Contains(vOffline, "[Offline - Zero Network]") {
 		t.Errorf("offline view missing offline header: %s", vOffline)
 	}
@@ -179,23 +179,57 @@ func TestRenderEngineSelectViewOllamaBadges(t *testing.T) {
 	m.online = false
 	m.cfg.OllamaHost = server.URL
 	m.engineChoices = []engineChoice{{Name: "ollama", Installed: true}}
-	if view := m.View(); !strings.Contains(view, "[running / ready]") {
+	if view := m.View().Content; !strings.Contains(view, "[running / ready]") {
 		t.Errorf("running Ollama badge missing: %s", view)
 	}
 
 	m.cfg.OllamaHost = "http://127.0.0.1:1"
 	m.engineChoices[0].Installed = true
-	if view := m.View(); !strings.Contains(view, "[local / auto-start]") {
+	if view := m.View().Content; !strings.Contains(view, "[local / auto-start]") {
 		t.Errorf("Ollama auto-start badge missing: %s", view)
 	}
 
 	m.engineChoices[0].Installed = false
-	if view := m.View(); !strings.Contains(view, "[not installed]") {
+	if view := m.View().Content; !strings.Contains(view, "[not installed]") {
 		t.Errorf("missing Ollama badge not rendered: %s", view)
 	}
 
 	m.engineChoices = []engineChoice{{Name: "missing", Installed: false}}
-	if view := m.View(); !strings.Contains(view, "[not found]") {
+	if view := m.View().Content; !strings.Contains(view, "[not found]") {
 		t.Errorf("missing provider badge not rendered: %s", view)
+	}
+}
+
+// Bubble Tea v2 takes the alternate screen and the mouse from the view, not
+// from program options, so without them the dashboard would draw over the
+// shell's scrollback and the wheel would not scroll it.
+func TestViewTakesTheScreenAndTheMouse(t *testing.T) {
+	v := newModel(t, 1).View()
+	if !v.AltScreen || v.MouseMode != tea.MouseModeCellMotion {
+		t.Errorf("AltScreen = %v, MouseMode = %v; want the alternate screen and cell-motion mouse", v.AltScreen, v.MouseMode)
+	}
+}
+
+// Bubble Tea v2 names the space bar "space"; v1 reported " ". The bar pages
+// the view down, and picks an engine.
+func TestSpacePagesAndChooses(t *testing.T) {
+	m := newModel(t, 1)
+	m = upd(m, tea.WindowSizeMsg{Width: 100, Height: 10})
+	if m = upd(m, press("space")); m.scroll != 6 {
+		t.Errorf("scroll after space = %d, want a page of 6", m.scroll)
+	}
+	m.selectingEngine = true
+	m.engineChoices = []engineChoice{{Name: "auto", Installed: true}}
+	if m = upd(m, press("space")); m.selectingEngine {
+		t.Error("space did not choose the engine under the cursor")
+	}
+}
+
+// Bubble Tea v2's bar fills with half blocks by default; the dashboard keeps
+// the solid block it has always drawn.
+func TestProgressBarFillsWithSolidBlocks(t *testing.T) {
+	bar := newModel(t, 1).progress.ViewAs(0.5)
+	if !strings.Contains(bar, "█") || strings.Contains(bar, "▌") {
+		t.Errorf("bar = %q, want solid blocks", bar)
 	}
 }

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/sebastienrousseau/draft/pipeline"
 )
@@ -46,7 +46,7 @@ func TestModelTextNeverReachesTheTerminalRaw(t *testing.T) {
 	m2 = upd(m2, pipeline.ErrEvent("failed "+payload))
 	// The view styles itself with SGR sequences, so ESC alone is not the test:
 	// these are the payload's own controls.
-	v := m2.View()
+	v := m2.View().Content
 	for _, c := range []string{"\x07", "\x1b]", "\x1b[2J", "\r", "\u009b"} {
 		if strings.Contains(v, c) {
 			t.Errorf("the view carries %+q from the payload:\n%+q", c, v)

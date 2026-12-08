@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 )
 
 // captureFile swaps *target for a pipe while f runs and returns what was
@@ -60,7 +60,7 @@ type quitModel struct{}
 
 func (quitModel) Init() tea.Cmd                         { return tea.Quit }
 func (m quitModel) Update(tea.Msg) (tea.Model, tea.Cmd) { return m, nil }
-func (quitModel) View() string                          { return "" }
+func (quitModel) View() tea.View                        { return tea.NewView("") }
 
 func TestRunTeaProgramRunsTheModel(t *testing.T) {
 	m, err := runTeaProgram(quitModel{}, tea.WithInput(nil), tea.WithOutput(io.Discard), tea.WithoutSignalHandler())

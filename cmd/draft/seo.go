@@ -73,6 +73,7 @@ func printSEOJSON(w io.Writer, path string, fs []seo.Finding) {
 }
 
 func printSEO(w io.Writer, path string, fs []seo.Finding) {
+	w = brand.Writer(w)
 	fmt.Fprintln(w, path)
 	if len(fs) == 0 {
 		fmt.Fprintln(w, "  "+brand.Help.Render("Follows Google Search guidance."))

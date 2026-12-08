@@ -64,6 +64,7 @@ func dirWritable(dir string) error {
 // had committed to a run. --dry-run proves a source is readable; this proves
 // the machine is ready.
 func runDoctor(cfg config.Config, p probes, w io.Writer) int {
+	w = brand.Writer(w)
 	head := func(s string) string { return brand.Title.Render(s) }
 	dim := func(s string) string { return brand.Help.Render(s) }
 

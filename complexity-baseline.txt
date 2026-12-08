@@ -20,7 +20,7 @@ examples/frontmatter/main.go main cognitive=16 cyclomatic=16 lines=91
 frontmatter/generate.go GenerateWithOptions lines=159
 internal/atomicfile/atomicfile.go WriteSet cognitive=16 halstead=32
 internal/pdf/tex.go stripTeXComments cognitive=17 halstead=30.6
-internal/tui/tui.go Model.Update cyclomatic=21 halstead=30.8
+internal/tui/tui.go Model.Update cyclomatic=21
 internal/tui/tui.go Model.trimTail halstead=45.3
 pipeline/grounding.go Runner.extractOne cyclomatic=12
 pipeline/grounding.go Runner.sections cognitive=17

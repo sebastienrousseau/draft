@@ -22,7 +22,7 @@ import (
 	"syscall"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
@@ -324,7 +324,7 @@ func runTUI(ctx context.Context, cancel context.CancelFunc, cfg config.Config, r
 	defer cancel()
 	tui.Version = version
 	m := tui.New(ctx, cancel, cfg, runner, jobs, selectEngine)
-	_, err := runTeaProgram(m, tea.WithContext(ctx), tea.WithAltScreen(), tea.WithMouseCellMotion())
+	_, err := runTeaProgram(m, tea.WithContext(ctx))
 	return err
 }
 
@@ -410,6 +410,7 @@ func usageBanner(w io.Writer) {
 }
 
 func usage(w io.Writer) {
+	w = brand.Writer(w)
 	head := func(s string) string { return brand.Title.Render(s) }
 	flag := func(s string) string { return brand.Accent.Render(s) }
 	dim := func(s string) string { return brand.Help.Render(s) }
