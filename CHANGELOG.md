@@ -30,6 +30,14 @@ series until `0.0.999`.
   the pages it answered, at least a minute. In the benchmark a page
   that never finished held the run about 13 minutes; on the same times
   a later page would now give up after about four.
+- Seven entries leave the complexity baseline, which falls from 28 to
+  21: the stream-json parser (cognitive 44), the manifest's sentence
+  splitter (29), `ExtractMetadata` (29), the engine chain's failover
+  (27), `--doctor` (24), and the dashboard's engine picker with the
+  530-line `view.go` it sat in, now 462. None changes behaviour. The
+  old and new parser, splitter and `ExtractMetadata` were fuzzed against
+  each other, and `--doctor` compared over every probe outcome; the
+  failover and the picker rest on their existing tests.
 
 ### Fixed
 

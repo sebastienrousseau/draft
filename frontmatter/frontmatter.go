@@ -92,97 +92,99 @@ func Combine(frontmatterYAML, body string) string {
 // ExtractMetadata parses the Markdown body and extracts metadata for frontmatter generation.
 func ExtractMetadata(markdown string) Metadata {
 	_, body := Split(markdown)
-
-	// 1. Title
-	title := "Untitled Article"
-	if m := titlePat.FindStringSubmatch(body); len(m) >= 2 {
-		title = cleanText(m[1])
-	}
-
-	// 2. Subtitle / Thesis: the deck paragraph is the standfirst when present,
-	// otherwise the first standalone bold line.
-	subtitle := ""
-	if m := deckPat.FindStringSubmatch(body); len(m) >= 2 {
-		subtitle = cleanText(m[1])
-	}
-	if subtitle == "" {
-		if m := boldLinePat.FindStringSubmatch(body); len(m) >= 2 {
-			candidate := cleanText(m[1])
-			if !strings.HasPrefix(strings.ToLower(candidate), "author") &&
-				!strings.HasPrefix(strings.ToLower(candidate), "executive summary") {
-				subtitle = candidate
-			}
-		}
-	}
-
-	// 3. Description & Excerpt
-	desc := ""
-	if m := tldrPat.FindStringSubmatch(body); len(m) >= 2 {
-		desc = cleanText(m[1])
-	}
-	if desc == "" {
-		if m := execSummaryPat.FindStringSubmatch(body); len(m) >= 2 {
-			lines := strings.Split(m[1], "\n")
-			var items []string
-			for _, l := range lines {
-				l = strings.TrimSpace(l)
-				l = strings.TrimPrefix(l, ">")
-				l = strings.TrimPrefix(l, "-")
-				l = strings.TrimPrefix(l, "*")
-				l = cleanText(l)
-				if l != "" {
-					items = append(items, l)
-				}
-			}
-			if len(items) > 0 {
-				desc = strings.Join(items, " ")
-			}
-		}
-	}
-	if desc == "" && subtitle != "" {
-		desc = subtitle
-	}
-	if desc == "" {
-		desc = title
-	}
-	desc = describe(desc, 200)
-
+	title := articleTitle(body)
+	subtitle := standfirst(body)
+	desc := describe(description(body, title, subtitle), 200)
 	excerpt := desc
-	if subtitle != "" && len(subtitle) > len(desc) {
+	if len(subtitle) > len(desc) {
 		excerpt = subtitle
 	}
-	excerpt = shorten(excerpt, 220)
-
-	// 4. Keywords & Tags: title terms lead (they are topical by construction),
-	// then the most frequent content words from the body. H2 headings are
-	// deliberately not harvested — in practice they are sentence fragments,
-	// not keywords.
-	kwList := extractKeyTerms(title)
-	kwList = append(kwList, extractKeyTerms(body)...)
-	kwList = dedupeStrings(kwList)
-	if len(kwList) > 12 {
-		kwList = kwList[:12]
-	}
-
-	keywordsStr := strings.Join(kwList, ", ")
-	tagsStr := keywordsStr
-
-	// 5. Category
-	cat := inferCategory(title, body)
-
-	// 6. Slug
-	slug := Slugify(title)
-
+	keywords := strings.Join(keyTerms(title, body), ", ")
 	return Metadata{
 		Title:       title,
 		Subtitle:    subtitle,
 		Description: desc,
-		Excerpt:     excerpt,
-		Keywords:    keywordsStr,
-		Tags:        tagsStr,
-		Category:    cat,
-		Slug:        slug,
+		Excerpt:     shorten(excerpt, 220),
+		Keywords:    keywords,
+		Tags:        keywords,
+		Category:    inferCategory(title, body),
+		Slug:        Slugify(title),
 	}
+}
+
+func articleTitle(body string) string {
+	if m := titlePat.FindStringSubmatch(body); len(m) >= 2 {
+		return cleanText(m[1])
+	}
+	return "Untitled Article"
+}
+
+// standfirst is the subtitle: the deck paragraph when present, otherwise the
+// first standalone bold line, unless that is a byline or a section label.
+func standfirst(body string) string {
+	if m := deckPat.FindStringSubmatch(body); len(m) >= 2 {
+		if s := cleanText(m[1]); s != "" {
+			return s
+		}
+	}
+	m := boldLinePat.FindStringSubmatch(body)
+	if len(m) < 2 {
+		return ""
+	}
+	candidate := cleanText(m[1])
+	lower := strings.ToLower(candidate)
+	if strings.HasPrefix(lower, "author") || strings.HasPrefix(lower, "executive summary") {
+		return ""
+	}
+	return candidate
+}
+
+// description is the first of the TL;DR, the executive summary, the
+// subtitle and the title that has any text.
+func description(body, title, subtitle string) string {
+	if m := tldrPat.FindStringSubmatch(body); len(m) >= 2 {
+		if d := cleanText(m[1]); d != "" {
+			return d
+		}
+	}
+	for _, d := range []string{executiveSummary(body), subtitle} {
+		if d != "" {
+			return d
+		}
+	}
+	return title
+}
+
+// executiveSummary is the executive summary's lines, stripped of quote and
+// list markers, run together.
+func executiveSummary(body string) string {
+	m := execSummaryPat.FindStringSubmatch(body)
+	if len(m) < 2 {
+		return ""
+	}
+	var items []string
+	for _, l := range strings.Split(m[1], "\n") {
+		l = strings.TrimSpace(l)
+		l = strings.TrimPrefix(l, ">")
+		l = strings.TrimPrefix(l, "-")
+		l = strings.TrimPrefix(l, "*")
+		if l = cleanText(l); l != "" {
+			items = append(items, l)
+		}
+	}
+	return strings.Join(items, " ")
+}
+
+// keyTerms are the keywords and tags: title terms lead (they are topical by
+// construction), then the most frequent content words from the body, twelve
+// at most. H2 headings are deliberately not harvested: in practice they are
+// sentence fragments, not keywords.
+func keyTerms(title, body string) []string {
+	kw := dedupeStrings(append(extractKeyTerms(title), extractKeyTerms(body)...))
+	if len(kw) > 12 {
+		kw = kw[:12]
+	}
+	return kw
 }
 
 // parseFields extracts single-line "key: value" pairs from a frontmatter

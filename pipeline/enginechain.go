@@ -69,57 +69,77 @@ func (r *Runner) generateOn(ctx context.Context, req engine.Request, cs *chainSt
 		if err := ctx.Err(); err != nil {
 			return engine.Result{}, err
 		}
-		e := cs.engines[cs.cur]
-		res, err := e.Generate(ctx, req)
-		if err == nil && contentRefusal(req, res) {
-			// A provider with no typed stop reason declined in prose. Treat it
-			// exactly as a typed refusal so the routing below offers the prompt
-			// to the engines behind this one without demoting the chain.
-			err = fmt.Errorf("%s: %w", e.Name(), engine.ErrRefused)
-		}
+		res, err := r.tryEngine(ctx, req, cs.engines[cs.cur])
 		if err == nil {
-			if r.engineName != e.Name() {
-				r.engineName = e.Name()
-				r.emit(EngineEvent(e.Name()))
-			}
-			r.addUsage(res.Usage)
 			return res, nil
 		}
 		// The caller gave up; failing over would retry abandoned work.
 		if ctx.Err() != nil {
 			return engine.Result{}, err
 		}
-		// A refusal is the model's verdict on this prompt, not on the backend.
-		// Demoting the chain here downgrades every remaining job in the queue
-		// because one section of one paper described something the model
-		// would not touch, and with a single pinned engine it strands the
-		// queue with nothing to fall back to. Keep the cursor where it is and
-		// offer this one prompt to the engines behind it: another model may
-		// well answer, and the next prompt goes back to the preferred one.
 		if errors.Is(err, engine.ErrRefused) {
-			if res, alt, ok := r.tryAlternates(ctx, cs, cs.cur, req); ok {
-				if req.Kind == engine.KindWrite {
-					r.wroteWith = alt
-					r.emit(EngineEvent(alt.Name()))
-				}
-				return res, nil
-			}
-			return engine.Result{}, err
+			return r.offerDeclined(ctx, cs, req, err)
 		}
 		lastErr = err
-		r.warn(fmt.Sprintf("%s failed (%v)", e.Name(), err))
-		cs.cur++
-		cs.demotedAt = timeNow()
-		if cs.cur < len(cs.engines) {
-			r.engineName = cs.engines[cs.cur].Name()
-			r.emit(EngineEvent(r.engineName))
-			r.warn("falling back to " + r.engineName)
-		}
+		r.demote(cs, err)
 	}
 	if lastErr == nil {
 		lastErr = errors.New("no engine available")
 	}
 	return engine.Result{}, lastErr
+}
+
+// tryEngine runs req on e and, when it answers, makes e the engine on show
+// and counts its usage.
+func (r *Runner) tryEngine(ctx context.Context, req engine.Request, e engine.Engine) (engine.Result, error) {
+	res, err := e.Generate(ctx, req)
+	if err == nil && contentRefusal(req, res) {
+		// A provider with no typed stop reason declined in prose. Treat it
+		// exactly as a typed refusal so the routing below offers the prompt
+		// to the engines behind this one without demoting the chain.
+		err = fmt.Errorf("%s: %w", e.Name(), engine.ErrRefused)
+	}
+	if err != nil {
+		return engine.Result{}, err
+	}
+	if r.engineName != e.Name() {
+		r.engineName = e.Name()
+		r.emit(EngineEvent(e.Name()))
+	}
+	r.addUsage(res.Usage)
+	return res, nil
+}
+
+// offerDeclined handles a refusal, which is the model's verdict on this
+// prompt, not on the backend. Demoting the chain here downgrades every
+// remaining job in the queue because one section of one paper described
+// something the model would not touch, and with a single pinned engine it
+// strands the queue with nothing to fall back to. The cursor stays where it
+// is and this one prompt is offered to the engines behind it: another model
+// may well answer, and the next prompt goes back to the preferred one.
+func (r *Runner) offerDeclined(ctx context.Context, cs *chainState, req engine.Request, refusal error) (engine.Result, error) {
+	res, alt, ok := r.tryAlternates(ctx, cs, cs.cur, req)
+	if !ok {
+		return engine.Result{}, refusal
+	}
+	if req.Kind == engine.KindWrite {
+		r.wroteWith = alt
+		r.emit(EngineEvent(alt.Name()))
+	}
+	return res, nil
+}
+
+// demote moves the chain past its current engine, which failed with err,
+// and says which engine takes over.
+func (r *Runner) demote(cs *chainState, err error) {
+	r.warn(fmt.Sprintf("%s failed (%v)", cs.engines[cs.cur].Name(), err))
+	cs.cur++
+	cs.demotedAt = timeNow()
+	if cs.cur < len(cs.engines) {
+		r.engineName = cs.engines[cs.cur].Name()
+		r.emit(EngineEvent(r.engineName))
+		r.warn("falling back to " + r.engineName)
+	}
 }
 
 // tryAlternates offers one declined request to the engines after position
