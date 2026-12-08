@@ -16,6 +16,14 @@ series until `0.0.999`.
 
 ### Changed
 
+- An engine failure is routed by what it says about the backend
+  ([ADR 0021](docs/adr/0021-classify-engine-failures.md)). For the API
+  engines and Ollama, a 429 is tried once more after the server's
+  `Retry-After` (10 seconds if it gives none, and not at all past a
+  minute) and a 502, 503 or 504 once more after two seconds, before the
+  chain falls back. A 401, 403 or missing API key falls back with a
+  sign-in warning and is not tried again in the run. Session CLIs and
+  ACP agents report failures as text and keep the old handling.
 - **Minimum Go is now 1.26** (was 1.25). The dashboard moves from
   `github.com/charmbracelet/{bubbletea,bubbles,lipgloss}` v1, which their
   modules now mark deprecated, to `charm.land/{bubbletea,bubbles,lipgloss}/v2`,

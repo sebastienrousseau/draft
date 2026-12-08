@@ -153,9 +153,13 @@ retried per paper, and half-open so a blip does not demote a whole queue. A
 refusal (`engine.ErrRefused`, the model declining a prompt) is a verdict on
 the text, not the backend, and never moves the cursor: the declined prompt is
 offered to the engines behind the cursor, and a section nobody will answer is
-recorded as having no claims. Providers are either one-shot CLI invocations
-(`engine.Session`) or Agent Client Protocol agents (`engine.ACP`, one process
-per run, one session per call); see [ADR 0006](adr/0006-agent-client-protocol-transport.md).
+recorded as having no claims. Other failures are routed by
+`engine.Classify` ([ADR 0021](adr/0021-classify-engine-failures.md)): an
+HTTP backend's 429 or gateway error is retried once before the chain moves,
+and one the user is not signed in to is never returned to. Providers are
+either one-shot CLI invocations (`engine.Session`) or Agent Client Protocol
+agents (`engine.ACP`, one process per run, one session per call); see
+[ADR 0006](adr/0006-agent-client-protocol-transport.md).
 
 **`pdf.ExtractWith`** — the document reader seam. `pdftotext` is the default
 and `docling` the fidelity option; both feed the same sectioner, so the rest
