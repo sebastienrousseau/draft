@@ -49,6 +49,8 @@ series until `0.0.999`.
 - The coverage gate is 100% of statements, up from 98%, in CI and in
   `make cover`, which now excludes the C2PA test helper as CI does.
   Branches that could never run were deleted rather than covered.
+- The dashboard's libraries are at their latest 1.x patch releases:
+  bubbles 1.0.1, bubbletea 1.3.11 and lipgloss 1.1.1.
 
 ### Fixed
 
