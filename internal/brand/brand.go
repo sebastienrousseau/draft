@@ -7,10 +7,12 @@
 package brand
 
 import (
+	"io"
 	"os"
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/colorprofile"
 )
 
 // Palette: one coral accent over a quiet ramp of grays, with green and red
@@ -34,6 +36,19 @@ var (
 	OK     = lipgloss.NewStyle().Foreground(lipgloss.Color("42")).Bold(true)
 	Err    = lipgloss.NewStyle().Foreground(lipgloss.Color("196")).Bold(true)
 )
+
+// Writer is w made fit for styled text. Lip Gloss v2 styles always render in
+// full colour and leave it to the writer to cut that down, so text printed
+// with these styles goes through Writer: piped or redirected it loses its
+// colour, and NO_COLOR and a terminal's colour depth are honoured. Wrapping
+// twice would judge the inner writer, which is never a terminal, so a Writer
+// is returned as it is.
+func Writer(w io.Writer) io.Writer {
+	if cw, ok := w.(*colorprofile.Writer); ok {
+		return cw
+	}
+	return colorprofile.NewWriter(w, os.Environ())
+}
 
 // Wordmark is the name as it is set everywhere draft presents itself —
 // lowercase, no full stop, matching the command you actually type and the

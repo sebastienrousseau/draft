@@ -15,10 +15,11 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/charmbracelet/bubbles/progress"
-	"github.com/charmbracelet/bubbles/spinner"
-	"github.com/charmbracelet/bubbles/textinput"
-	tea "github.com/charmbracelet/bubbletea"
+	"charm.land/bubbles/v2/progress"
+	"charm.land/bubbles/v2/spinner"
+	"charm.land/bubbles/v2/textinput"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
@@ -139,15 +140,6 @@ func New(ctx context.Context, cancel context.CancelFunc, cfg config.Config, runn
 	sp.Spinner = spinner.MiniDot
 	sp.Style = accentStyle
 
-	pr := progress.New(progress.WithGradient(coral, coralSoft), progress.WithoutPercentage())
-	pr.Width = 44
-
-	ti := textinput.New()
-	ti.Placeholder = "type another source path, then press enter"
-	ti.Prompt = accentStyle.Render("› ")
-	ti.CharLimit = 500
-	ti.Width = 70
-
 	results := make([]jobResult, len(jobs))
 	for i, j := range jobs {
 		results[i] = jobResult{label: label(j), state: stateQueued}
@@ -175,8 +167,8 @@ func New(ctx context.Context, cancel context.CancelFunc, cfg config.Config, runn
 		results:         results,
 		events:          make(chan pipeline.Event, 256),
 		spinner:         sp,
-		progress:        pr,
-		input:           ti,
+		progress:        newProgress(),
+		input:           newInput(),
 		started:         time.Now(),
 		selectingEngine: selecting,
 		engineChoices:   choices,
@@ -191,6 +183,27 @@ func New(ctx context.Context, cancel context.CancelFunc, cfg config.Config, runn
 		m.results[0].state = stateRunning
 	}
 	return m
+}
+
+// newProgress is the generation bar. v2 fills with half blocks unless told
+// otherwise; the dashboard has always drawn solid ones.
+func newProgress() progress.Model {
+	return progress.New(
+		progress.WithColors(lipgloss.Color(coral), lipgloss.Color(coralSoft)),
+		progress.WithFillCharacters(progress.DefaultFullCharFullBlock, progress.DefaultEmptyCharBlock),
+		progress.WithoutPercentage(),
+		progress.WithWidth(44),
+	)
+}
+
+// newInput is the box that queues another source once every job is done.
+func newInput() textinput.Model {
+	ti := textinput.New()
+	ti.Placeholder = "type another source path, then press enter"
+	ti.Prompt = accentStyle.Render("› ")
+	ti.CharLimit = 500
+	ti.SetWidth(70)
+	return ti
 }
 
 // Init starts the first job or waits for engine selection.
@@ -309,15 +322,15 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 		if msg.Width > 24 {
-			m.progress.Width = min(56, msg.Width-24)
+			m.progress.SetWidth(min(56, msg.Width-24))
 		}
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		return m.handleKey(msg)
-	case tea.MouseMsg:
+	case tea.MouseWheelMsg:
 		switch msg.Button {
-		case tea.MouseButtonWheelDown:
+		case tea.MouseWheelDown:
 			m.scroll += 3
-		case tea.MouseButtonWheelUp:
+		case tea.MouseWheelUp:
 			m.scroll = max(0, m.scroll-3)
 		}
 		return m, nil
@@ -349,7 +362,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.finishJob(jobResult{state: stateFailed, errText: string(msg)})
 	case progress.FrameMsg:
 		pm, cmd := m.progress.Update(msg)
-		m.progress = pm.(progress.Model)
+		m.progress = pm
 		if !m.allDone {
 			return m, progressTick()
 		}

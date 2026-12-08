@@ -6,8 +6,6 @@ package tui
 import (
 	"strings"
 	"testing"
-
-	tea "github.com/charmbracelet/bubbletea"
 )
 
 // When the byte backstop's cut lands inside a rune, the rune's remaining
@@ -31,7 +29,7 @@ func TestChoosingOllamaWhenItCannotStart(t *testing.T) {
 	// Port 0 answers nothing, and EnsureOllamaRunning refuses to start a
 	// server there, so the test neither reaches nor launches a real one.
 	m.cfg.OllamaHost = "http://127.0.0.1:0"
-	m = upd(m, tea.KeyMsg{Type: tea.KeyEnter})
+	m = upd(m, press("enter"))
 	if m.selectingEngine || m.engineName != "ollama" || m.cfg.Engine != "ollama" {
 		t.Errorf("selecting = %v, engine = %q/%q; want ollama chosen", m.selectingEngine, m.engineName, m.cfg.Engine)
 	}
@@ -47,7 +45,7 @@ func TestChoosingOllamaWhenItCannotStart(t *testing.T) {
 // only live once every job is done.
 func TestUnboundKeyWhileRunningIsIgnored(t *testing.T) {
 	m := newModel(t, 1)
-	tm, cmd := m.handleKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("x")})
+	tm, cmd := m.handleKey(press("x"))
 	if got := tm.(Model); cmd != nil || got.input.Value() != "" || got.scroll != m.scroll {
 		t.Errorf("cmd = %v, input = %q, scroll = %d; want nothing changed", cmd, got.input.Value(), got.scroll)
 	}

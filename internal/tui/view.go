@@ -8,7 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
@@ -47,8 +48,18 @@ const (
 // styledLogo renders the brand logo block.
 func styledLogo(compact bool) string { return brand.Logo(compact) }
 
-// View implements tea.Model.
-func (m Model) View() string {
+// View implements tea.Model. Bubble Tea v2 takes the alternate screen and
+// the mouse mode from each view rather than from program options, so the
+// dashboard asks for them here.
+func (m Model) View() tea.View {
+	v := tea.NewView(m.render())
+	v.AltScreen = true
+	v.MouseMode = tea.MouseModeCellMotion
+	return v
+}
+
+// render draws the whole dashboard as text.
+func (m Model) render() string {
 	if m.width == 0 {
 		m.width = 100
 	}
@@ -236,7 +247,7 @@ func (m Model) renderPreviewPanel(width, height int) string {
 	b.WriteString(m.section("Live Draft", width-4))
 	b.WriteString(m.spinner.View() + " " + helpStyle.Render(m.statusText()) + "\n")
 	pct := generationPercent(m.article())
-	m.progress.Width = clamp(width-13, 12, 48) // leave room for the appended " 100%"
+	m.progress.SetWidth(clamp(width-13, 12, 48)) // leave room for the appended " 100%"
 	bar := m.progress.ViewAs(pct)
 	b.WriteString(bar + accentStyle.Render(fmt.Sprintf(" %3.0f%%", pct*100)) + "\n\n")
 	preview := strings.TrimSpace(m.preview)
@@ -279,7 +290,7 @@ func (m Model) renderSummary(width int) string {
 	b.WriteString("  " + ruleStyle.Render(strings.Repeat("─", clamp(width-8, 8, 58))) + "\n")
 	in := m.input
 	if width > 30 {
-		in.Width = width - 12
+		in.SetWidth(width - 12)
 	}
 	b.WriteString("  " + in.View() + "\n\n")
 	b.WriteString(shortcutBar([][2]string{

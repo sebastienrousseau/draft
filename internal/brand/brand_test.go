@@ -4,11 +4,12 @@
 package brand
 
 import (
+	"io"
 	"strings"
 	"testing"
 	"unicode/utf8"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
 )
 
 // Logo indexes LogoColors by line, so a mismatch panics at render time.
@@ -95,3 +96,19 @@ func TestStylesRenderTheirText(t *testing.T) {
 }
 
 func lineCount(s string) int { return len(strings.Split(strings.TrimRight(s, "\n"), "\n")) }
+
+// Lip Gloss v2 renders colour whatever the destination, so Writer is what
+// keeps it out of a pipe or a file: a buffer is not a terminal.
+func TestWriterDropsColourOffATerminal(t *testing.T) {
+	var buf strings.Builder
+	w := Writer(&buf)
+	if _, err := io.WriteString(w, Accent.Render("draft")); err != nil {
+		t.Fatal(err)
+	}
+	if got := buf.String(); got != "draft" {
+		t.Errorf("Writer(buffer) wrote %q, want plain %q", got, "draft")
+	}
+	if again := Writer(w); again != w {
+		t.Error("Writer wrapped its own writer again, which would judge the wrapper, not the terminal")
+	}
+}

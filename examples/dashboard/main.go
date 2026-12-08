@@ -27,7 +27,7 @@ import (
 	"strings"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
@@ -119,6 +119,6 @@ func run() error {
 
 	tui.Version = "demo"
 	m := tui.New(ctx, cancel, cfg, pipeline.NewRunner(cfg, []engine.Engine{demoEngine{}}, nil), jobs)
-	_, err = tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseCellMotion()).Run()
+	_, err = tea.NewProgram(m).Run()
 	return err
 }

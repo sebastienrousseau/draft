@@ -12,7 +12,7 @@ make build      # compile to ./bin/draft
 make test       # run the suite
 ```
 
-You need Go 1.25+. Runtime tools (`pdftotext`, a session CLI or Ollama) are only
+You need Go 1.26+. Runtime tools (`pdftotext`, a session CLI or Ollama) are only
 needed to actually draft; the test suite fakes them and needs neither a network
 nor an LLM.
 

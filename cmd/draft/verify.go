@@ -158,6 +158,7 @@ type verifyOptions struct {
 }
 
 func runVerify(path string, opts verifyOptions, stdout, stderr io.Writer) int {
+	stdout = brand.Writer(stdout)
 	report, bodyPath, manifestPath, err := loadSet(path)
 	if err != nil {
 		fmt.Fprintln(stderr, "draft:", err)

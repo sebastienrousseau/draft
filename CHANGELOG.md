@@ -16,6 +16,17 @@ series until `0.0.999`.
 
 ### Changed
 
+- **Minimum Go is now 1.26** (was 1.25). The dashboard moves from
+  `github.com/charmbracelet/{bubbletea,bubbles,lipgloss}` v1, which their
+  modules now mark deprecated, to `charm.land/{bubbletea,bubbles,lipgloss}/v2`,
+  whose `go` directive requires 1.26. The `msrv` CI job builds and tests
+  on Go 1.26, and the minimum-Go policy names this reason. The dashboard
+  looks and behaves as before; help, `--doctor`, `--verify` and `--seo`
+  still drop their colour when piped, now through a writer that also
+  honours `NO_COLOR`. Nine indirect modules leave the build, among them
+  `muesli/termenv` and `golang.org/x/text`, and four arrive:
+  `charmbracelet/ultraviolet`, `x/termios`, `x/windows` and
+  `golang.org/x/sync`.
 - [Release security](docs/RELEASE_SECURITY.md) says what a signing
   PKCS#12 must hold: the certificate alone or its whole chain up to Apple
   Root CA, since quill writes an unsatisfiable designated requirement

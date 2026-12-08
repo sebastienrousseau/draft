@@ -12,10 +12,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/charmbracelet/bubbles/progress"
-	"github.com/charmbracelet/bubbles/spinner"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/bubbles/v2/progress"
+	"charm.land/bubbles/v2/spinner"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
@@ -51,6 +51,38 @@ func upd(m Model, msg tea.Msg) Model {
 	return tm.(Model)
 }
 
+// namedKeys are the keys draft binds by name, as Bubble Tea v2 reports them.
+var namedKeys = map[string]tea.KeyPressMsg{
+	"enter":  {Code: tea.KeyEnter},
+	"esc":    {Code: tea.KeyEscape},
+	"ctrl+c": {Code: 'c', Mod: tea.ModCtrl},
+	"up":     {Code: tea.KeyUp},
+	"down":   {Code: tea.KeyDown},
+	"pgup":   {Code: tea.KeyPgUp},
+	"pgdown": {Code: tea.KeyPgDown},
+	"home":   {Code: tea.KeyHome},
+	"end":    {Code: tea.KeyEnd},
+	"space":  {Code: tea.KeySpace, Text: " "},
+}
+
+// press is the key press whose String is name: a named key, or typed text.
+func press(name string) tea.KeyPressMsg {
+	if k, ok := namedKeys[name]; ok {
+		return k
+	}
+	return tea.KeyPressMsg{Code: []rune(name)[0], Text: name}
+}
+
+// The key tests name keys as handleKey matches them, so each press must
+// report the name it was built from, or a test would pass on the wrong key.
+func TestPressReportsItsName(t *testing.T) {
+	for _, name := range []string{"enter", "esc", "ctrl+c", "up", "down", "pgup", "pgdown", "home", "end", "space", "q", "j", "~/new.pdf"} {
+		if got := press(name).String(); got != name {
+			t.Errorf("press(%q).String() = %q", name, got)
+		}
+	}
+}
+
 func TestInitAndSize(t *testing.T) {
 	m := newModel(t, 2)
 	if cmd := m.Init(); cmd == nil {
@@ -81,11 +113,11 @@ func TestPipelineEventsAndView(t *testing.T) {
 	if m.words == 0 {
 		t.Error("tokens should update word count")
 	}
-	if v := m.View(); !strings.Contains(v, brand.Wordmark) || !strings.Contains(v, "Live Draft") {
+	if v := m.View().Content; !strings.Contains(v, brand.Wordmark) || !strings.Contains(v, "Live Draft") {
 		t.Error("running view should render header and preview")
 	}
 	// Percentage must appear on the progress bar.
-	if !strings.Contains(m.View(), "%") {
+	if !strings.Contains(m.View().Content, "%") {
 		t.Error("progress percentage missing")
 	}
 }
@@ -114,7 +146,7 @@ func TestDoneAdvancesQueueThenAllDone(t *testing.T) {
 	if !m.allDone {
 		t.Error("should be all-done after last job")
 	}
-	v := m.View()
+	v := m.View().Content
 	if !strings.Contains(v, "Done.") && !strings.Contains(v, "failures") || !strings.Contains(v, "failed") {
 		t.Errorf("summary view wrong:\n%s", v)
 	}
@@ -132,8 +164,8 @@ func TestQueueAnotherSource(t *testing.T) {
 		t.Fatal("expected all-done")
 	}
 	// Type a ~/ path then press enter to queue a new job with tilde expanded.
-	m = upd(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("~/new.pdf")})
-	m = upd(m, tea.KeyMsg{Type: tea.KeyEnter})
+	m = upd(m, press("~/new.pdf"))
+	m = upd(m, press("enter"))
 	if len(m.jobs) != 2 || m.allDone {
 		t.Fatalf("enter should queue a new job and resume, jobs=%d allDone=%v", len(m.jobs), m.allDone)
 	}
@@ -151,25 +183,23 @@ func TestQueueAnotherSource(t *testing.T) {
 func TestScrollKeys(t *testing.T) {
 	m := newModel(t, 1)
 	m = upd(m, tea.WindowSizeMsg{Width: 100, Height: 10})
-	for _, k := range []string{"j", "down", "pgdown", " ", "end"} {
-		m = upd(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(k)})
+	for _, k := range []string{"j", "down", "pgdown", "space", "end"} {
+		m = upd(m, press(k))
 	}
 	if m.scroll == 0 {
 		t.Error("scroll should have advanced")
 	}
-	m = upd(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("home")})
-	// home maps via String(); use explicit keys for reliability:
-	m = upd(m, tea.KeyMsg{Type: tea.KeyHome})
+	m = upd(m, press("home"))
 	if m.scroll != 0 {
 		t.Errorf("home should reset scroll, got %d", m.scroll)
 	}
-	m = upd(m, tea.MouseMsg{Button: tea.MouseButtonWheelDown, Action: tea.MouseActionPress})
-	m = upd(m, tea.MouseMsg{Button: tea.MouseButtonWheelUp, Action: tea.MouseActionPress})
+	m = upd(m, tea.MouseWheelMsg{Button: tea.MouseWheelDown})
+	m = upd(m, tea.MouseWheelMsg{Button: tea.MouseWheelUp})
 }
 
 func TestQuitKeys(t *testing.T) {
 	m := newModel(t, 1)
-	for _, key := range []tea.KeyMsg{{Type: tea.KeyCtrlC}, {Type: tea.KeyEsc}, {Type: tea.KeyRunes, Runes: []rune("q")}} {
+	for _, key := range []tea.KeyPressMsg{press("ctrl+c"), press("esc"), press("q")} {
 		if _, cmd := m.Update(key); cmd == nil {
 			t.Errorf("key %v should quit", key)
 		}
@@ -182,7 +212,7 @@ func TestQuitCancelsWork(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	m := New(ctx, func() { cancelled = true; cancel() }, config.Config{}, pipeline.NewRunner(config.Config{}, []engine.Engine{fakeEngine{"claude"}}, nil), js)
-	if _, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("q")}); cmd == nil {
+	if _, cmd := m.Update(press("q")); cmd == nil {
 		t.Fatal("q should quit")
 	}
 	if !cancelled {
@@ -200,12 +230,12 @@ func TestSpinnerAndProgressTicks(t *testing.T) {
 	}
 	m.allDone = true
 	m = upd(m, progress.FrameMsg{})
-	_ = m.View()
+	_ = m.View().Content
 }
 
 func TestViewDefaultsWhenUnsized(t *testing.T) {
 	m := newModel(t, 1)
-	if v := m.View(); v == "" {
+	if v := m.View().Content; v == "" {
 		t.Error("view should render even before a size message")
 	}
 }
@@ -307,10 +337,10 @@ func TestHandleKeyUpAndPageUp(t *testing.T) {
 	m := newModel(t, 1)
 	m = upd(m, tea.WindowSizeMsg{Width: 100, Height: 8})
 	m.scroll = 50
-	m = upd(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("k")})
-	m = upd(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("b")})
-	m = upd(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("up")})
-	m = upd(m, tea.KeyMsg{Type: tea.KeyPgUp})
+	m = upd(m, press("k"))
+	m = upd(m, press("b"))
+	m = upd(m, press("up"))
+	m = upd(m, press("pgup"))
 	if m.scroll >= 50 {
 		t.Error("up/pgup should decrease scroll")
 	}
@@ -331,19 +361,19 @@ func TestEngineSelectionInteractive(t *testing.T) {
 		t.Error("expected selectingEngine to be true when selectEngine flag is passed")
 	}
 
-	view := m.View()
+	view := m.View().Content
 	if !strings.Contains(view, "Select LLM Provider") {
 		t.Errorf("view missing selection title: %s", view)
 	}
 
 	// Navigate down
-	m = upd(m, tea.KeyMsg{Type: tea.KeyDown})
+	m = upd(m, press("down"))
 	if m.engineCursor != 1 {
 		t.Errorf("expected cursor 1, got %d", m.engineCursor)
 	}
 
 	// Press enter to confirm selection
-	m = upd(m, tea.KeyMsg{Type: tea.KeyEnter})
+	m = upd(m, press("enter"))
 	if m.selectingEngine {
 		t.Error("expected selectingEngine to become false after enter")
 	}
@@ -370,22 +400,22 @@ func TestEngineSelectionInitNavigationAndCancel(t *testing.T) {
 		t.Fatal("selection mode should initialize its animation commands")
 	}
 
-	m = upd(m, tea.KeyMsg{Type: tea.KeyUp})
+	m = upd(m, press("up"))
 	if m.engineCursor != len(m.engineChoices)-1 {
 		t.Errorf("up from the first choice should wrap to the last, got %d", m.engineCursor)
 	}
-	m = upd(m, tea.KeyMsg{Type: tea.KeyDown})
+	m = upd(m, press("down"))
 	if m.engineCursor != 0 {
 		t.Errorf("down from the last choice should wrap to the first, got %d", m.engineCursor)
 	}
 	m.engineCursor = 1
-	m = upd(m, tea.KeyMsg{Type: tea.KeyUp})
+	m = upd(m, press("up"))
 	if m.engineCursor != 0 {
 		t.Errorf("up should move to the previous choice, got %d", m.engineCursor)
 	}
-	m = upd(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("?")})
+	m = upd(m, press("?"))
 
-	m = upd(m, tea.KeyMsg{Type: tea.KeyEsc})
+	m = upd(m, press("esc"))
 	if !canceled {
 		t.Error("escaping engine selection should cancel the run")
 	}
@@ -407,7 +437,7 @@ func TestEngineSelectionOfflineDefault(t *testing.T) {
 	}
 
 	// Confirm selecting ollama while offline
-	m = upd(m, tea.KeyMsg{Type: tea.KeyEnter})
+	m = upd(m, press("enter"))
 	if m.selectingEngine {
 		t.Error("expected selectingEngine to become false after enter on ollama")
 	}

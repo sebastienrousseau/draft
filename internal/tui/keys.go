@@ -7,13 +7,13 @@ import (
 	"path/filepath"
 	"strings"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/pipeline"
 )
 
-func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	if m.selectingEngine {
 		return m.handleEngineKey(msg)
 	}
@@ -46,7 +46,7 @@ func (m *Model) scrollFor(key string) bool {
 		m.scroll++
 	case "up", "k":
 		m.scroll = max(0, m.scroll-1)
-	case "pgdown", " ":
+	case "pgdown", "space":
 		m.scroll += page
 	case "pgup", "b":
 		m.scroll = max(0, m.scroll-page)
@@ -62,7 +62,7 @@ func (m *Model) scrollFor(key string) bool {
 
 // handleEngineKey moves through the engine list, or quits, before any job
 // has started.
-func (m Model) handleEngineKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (m Model) handleEngineKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "ctrl+c", "q", "esc":
 		if m.cancel != nil {
@@ -83,7 +83,7 @@ func (m Model) handleEngineKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.engineCursor = 0
 		}
 		return m, nil
-	case "enter", " ":
+	case "enter", "space":
 		return m.chooseEngine()
 	}
 	return m, nil
