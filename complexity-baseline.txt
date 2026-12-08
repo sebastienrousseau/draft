@@ -25,11 +25,9 @@ frontmatter/frontmatter.go ExtractMetadata cognitive=29 cyclomatic=19 halstead=3
 frontmatter/generate.go GenerateWithOptions lines=159
 internal/atomicfile/atomicfile.go WriteSet cognitive=16 halstead=32
 internal/pdf/tex.go stripTeXComments cognitive=17 halstead=30.6
-internal/tui/tui.go (file) filelines=529
 internal/tui/tui.go Model.Update cyclomatic=21 halstead=30.8
-internal/tui/tui.go Model.handleKey cognitive=36 cyclomatic=25 halstead=39 lines=94
 internal/tui/tui.go Model.trimTail halstead=45.3
-internal/tui/view.go (file) filelines=531
+internal/tui/view.go (file) filelines=530
 internal/tui/view.go Model.renderEngineSelectView cognitive=19 cyclomatic=12 lines=67
 pipeline/enginechain.go Runner.generateOn cognitive=27 cyclomatic=15 halstead=33.3 lines=66
 pipeline/grounding.go Runner.extractOne cyclomatic=12

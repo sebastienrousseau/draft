@@ -40,6 +40,11 @@ series until `0.0.999`.
   draft: pdftotext 25.1% and Docling 49.3% overall, neither passing a
   maths test.
 
+### Fixed
+
+- Choosing Ollama in the dashboard when it cannot be started now shows
+  why: the warning was logged and then cleared as the job started.
+
 ## [0.0.58] - 2026-12-04
 
 ### Added

@@ -420,10 +420,9 @@ func generationPercent(s string) float64 {
 	}
 	sections := strings.Count(s, "\n## ")
 	score += float64(min(sections, 4)) * 0.08
-	if score > 0.94 {
-		score = 0.94
-	}
-	return score
+	// 0.62 + 4 × 0.08 is exactly 0.94, so min keeps the cap without a
+	// branch no input can take.
+	return min(score, 0.94)
 }
 
 func clock(d time.Duration) string {
