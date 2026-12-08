@@ -6,6 +6,14 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+### Changed
+
+- [Release security](docs/RELEASE_SECURITY.md) says what a signing
+  PKCS#12 must hold: the certificate alone or its whole chain up to Apple
+  Root CA, since quill writes an unsatisfiable designated requirement
+  from a chain without its root, and that the previous certificate is
+  revoked only once no other repository signs with it.
+
 ## [0.0.58] - 2026-12-08
 
 ### Added
