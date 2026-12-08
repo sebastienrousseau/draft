@@ -8,6 +8,15 @@ series until `0.0.999`.
 
 ### Added
 
+- Each run leaves a log beside its article,
+  `provenance/<stem>-run.jsonl`: one JSON line per phase with its
+  duration and engine, one per engine switch or failure (by class only),
+  and a last line with the outcome, model, word count and reported
+  tokens. It carries no text from the sources, claims, article or a
+  provider's error, so it can go with a bug report. A run that fails
+  after making its day folder keeps the log there, private, as
+  `<date>-failed-run.jsonl`. Keys follow OpenTelemetry's names where
+  one exists (`error.type`, `gen_ai.*`); nothing imports it.
 - A page olmOCR has read is cached with the extractions, keyed by the
   page image, the prompt and the model, so a redraft or a second
   `draft check` of the same PDF sends none of those pages to the model

@@ -102,6 +102,9 @@ type Event any
 // renderer that cannot keep up must slow the preview, never the generation.
 // The complete text is returned by the engine regardless of what is dropped.
 func (r *Runner) emit(e Event) {
+	if name, ok := e.(EngineEvent); ok {
+		r.runLog.engine(string(name))
+	}
 	if r.events == nil {
 		return
 	}
@@ -128,12 +131,14 @@ func (r *Runner) phase(index int, status string) {
 		r.phaseStart = time.Now()
 	case "done", "failed":
 		if !r.phaseStart.IsZero() {
+			d := time.Since(r.phaseStart)
 			r.timings = append(r.timings, PhaseTiming{
 				Index:    index,
 				Name:     PhaseNames[index],
 				Status:   status,
-				Duration: time.Since(r.phaseStart),
+				Duration: d,
 			})
+			r.runLog.phase(index, status, d, r.engineName)
 			r.phaseStart = time.Time{}
 		}
 	}

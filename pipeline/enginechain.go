@@ -133,6 +133,7 @@ func (r *Runner) offerDeclined(ctx context.Context, cs *chainState, req engine.R
 // and says which engine takes over.
 func (r *Runner) demote(cs *chainState, err error) {
 	r.warn(fmt.Sprintf("%s failed (%v)", cs.engines[cs.cur].Name(), err))
+	r.runLog.failure(cs.engines[cs.cur].Name(), engine.Classify(err))
 	if engine.Classify(err) == engine.Auth {
 		// Waiting cannot sign the user in, so rehabilitation skips it.
 		cs.markSignedOut(cs.cur)

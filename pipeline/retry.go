@@ -47,6 +47,7 @@ func (r *Runner) tryWithRetry(ctx context.Context, req engine.Request, e engine.
 		return res, err
 	}
 	r.warn(fmt.Sprintf("%s: %v (%s); trying it again in %s", e.Name(), err, engine.Classify(err), wait))
+	r.runLog.failure(e.Name(), engine.Classify(err))
 	if sleep(ctx, wait) != nil {
 		return res, err
 	}
