@@ -155,9 +155,21 @@ temperature, as a cut-off answer is.
   text, within the 10-minute page limit; the smaller Q3 model, with the
   GPU's memory limit raised, took about 220 seconds a page. With 16 GiB
   the Q4 model runs on the GPU at about a minute a page.
-- A page the model cannot finish costs the 10-minute limit, sometimes
-  after a first attempt, before it falls back to `pdftotext`: dense tiny
-  text took about 13 minutes a page in the benchmark.
+- A page the model cannot finish costs its limit before it falls back to
+  `pdftotext`. The limit covers the page, retry included: 10 minutes
+  until the model has answered a page, then four times the median of the
+  pages it answered, at least a minute and at most 10. The benchmark ran
+  each one-page document alone, under a 10-minute limit for each attempt,
+  so dense tiny text held it about 13 minutes a page. On that run's times
+  the adaptive limit would be about 224 s, above the 172 s of the slowest
+  page the model finished, so it gives up sooner without losing a page.
+  A one-page document, or the first page of any, still waits 10 minutes.
 - `--dry-run` with `olmocr` reads every page, so it costs the same as a
-  run.
+  run the first time. Each page the model reads is cached under
+  `DRAFT_CACHE_DIR`, keyed by the page image, the prompt and the model,
+  so a second run or `draft check` of the same PDF makes no model call
+  for it. A page that fell back to `pdftotext` is not cached. A cached
+  page is source text, not a claim, so it is not re-verified; it is kept
+  in the same private directory as the extraction cache, and whoever can
+  write there can as easily change the PDF.
 - Figures are dropped, not described.

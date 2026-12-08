@@ -6,6 +6,14 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+### Added
+
+- A page olmOCR has read is cached with the extractions, keyed by the
+  page image, the prompt and the model, so a redraft or a second
+  `draft check` of the same PDF sends none of those pages to the model
+  again. A page that fell back to pdftotext is not cached and is asked
+  again next time. `--no-cache` and `--clear-cache` cover the pages too.
+
 ### Changed
 
 - [Release security](docs/RELEASE_SECURITY.md) says what a signing
@@ -13,6 +21,30 @@ series until `0.0.999`.
   Root CA, since quill writes an unsatisfiable designated requirement
   from a chain without its root, and that the previous certificate is
   revoked only once no other repository signs with it.
+- `SECURITY.md` states the disclosure policy (a 90-day embargo by
+  default, an advisory for every fix, reporters credited) and why the
+  EU Cyber Resilience Act's manufacturer duties do not apply to draft
+  while it is not monetised.
+- An olmOCR page's limit covers its retry too, and adapts: ten minutes
+  until the model has answered a page, then four times the median of
+  the pages it answered, at least a minute. In the benchmark a page
+  that never finished held the run about 13 minutes; on the same times
+  a later page would now give up after about four.
+- Seven entries leave the complexity baseline, which falls from 28 to
+  21: the stream-json parser (cognitive 44), the manifest's sentence
+  splitter (29), `ExtractMetadata` (29), the engine chain's failover
+  (27), `--doctor` (24), and the dashboard's engine picker with the
+  530-line `view.go` it sat in, now 462. None changes behaviour. The
+  old and new parser, splitter and `ExtractMetadata` were fuzzed against
+  each other, and `--doctor` compared over every probe outcome; the
+  failover and the picker rest on their existing tests.
+
+### Fixed
+
+- A provider that writes without end is stopped once one call passes
+  64 MiB, and the call fails with `ErrOutputTooLarge` instead of
+  holding the run until its timeout. This covers one-shot CLIs, ACP
+  agents and Ollama; each answer read was capped only per line before.
 
 ## [0.0.58] - 2026-12-08
 

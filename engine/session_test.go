@@ -114,6 +114,14 @@ func TestHelperProcess(t *testing.T) {
 		// parser gives up partway and the CLI is left blocked on a full pipe.
 		os.Stdout.WriteString(`{"type":"result","result":"` + strings.Repeat("x", 9<<20) + `"}` + "\n")
 		os.Stdout.WriteString(strings.Repeat("y\n", 1<<20))
+	case "flood":
+		// A CLI that never stops talking: far more than any answer, then the
+		// pipe held open, so only a cap on what is read ends the call early.
+		line := strings.Repeat("x", 1023) + "\n"
+		for range 8 << 10 {
+			os.Stdout.WriteString(line)
+		}
+		time.Sleep(30 * time.Second)
 	case "stream-json-refusal":
 		// Observed from claude 2.x: a refusal result, nothing on stderr,
 		// and a non-zero exit.

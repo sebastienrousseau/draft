@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -142,7 +143,7 @@ func (o *Ollama) Generate(ctx context.Context, req Request) (Result, error) {
 		data, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrorBodyBytes))
 		return Result{}, fmt.Errorf("ollama http %s: %s", resp.Status, strings.TrimSpace(string(data)))
 	}
-	return readOllamaStream(resp.Body, req.OnChunk)
+	return readOllamaStream(&cappedReader{r: resp.Body, left: providerOutputLimit}, req.OnChunk)
 }
 
 // requestBody is the /api/generate payload for req.
@@ -208,7 +209,9 @@ func readOllamaStream(r io.Reader, onChunk func(string)) (Result, error) {
 			EvalTokens   int    `json:"eval_count"`
 		}
 		if err := json.Unmarshal(scanner.Bytes(), &item); err != nil {
-			return Result{Text: out.String()}, err
+			// A read that failed hands the scanner its cut-off last line as if
+			// it were whole; the read error, not the broken JSON, is the cause.
+			return Result{Text: out.String()}, errors.Join(scanner.Err(), err)
 		}
 		if item.Error != "" {
 			return Result{Text: out.String()}, fmt.Errorf("%s", item.Error)

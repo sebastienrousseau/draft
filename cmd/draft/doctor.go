@@ -70,29 +70,51 @@ func runDoctor(cfg config.Config, p probes, w io.Writer) int {
 	row := func(status, label, detail string) {
 		fmt.Fprintf(w, "  %-3s %-22s %s\n", status, label, dim(detail))
 	}
-	ok, bad, note := "ok", "!!", "--"
 
 	fmt.Fprintf(w, "%s\n", head("SOURCE TOOLING"))
-	pdfOK := false
-	if path, err := p.lookPath("pdftotext"); err == nil {
-		pdfOK = true
-		row(ok, "pdftotext", path)
-	} else {
-		row(bad, "pdftotext", "not on PATH — PDFs cannot be read (install Poppler)")
-	}
-	if p.goos == "darwin" {
-		if path, err := p.lookPath("textutil"); err == nil {
-			row(ok, "textutil", path)
-		} else {
-			row(note, "textutil", "not on PATH — DOCX sources unavailable")
-		}
-	} else {
-		row(note, "textutil", "macOS only — DOCX sources unavailable on "+p.goos)
-	}
-
+	pdfOK := doctorSourceTools(p, row)
 	readerFix := doctorReaders(cfg, p, row)
 
 	fmt.Fprintf(w, "\n%s\n", head("BACKENDS"))
+	backendOK := doctorBackends(cfg, p, row)
+
+	fmt.Fprintf(w, "\n%s\n", head("PATHS"))
+	pathsOK := doctorPaths(cfg, p, row)
+
+	reportSettings(w, cfg, head, row)
+
+	fmt.Fprintln(w)
+	if why := notReady(pdfOK, readerFix, backendOK, pathsOK); why != "" {
+		fmt.Fprintln(w, "  "+brand.Accent.Render("Not ready.")+" "+why)
+		return 1
+	}
+	fmt.Fprintln(w, "  "+dim("Ready. Run `draft --dry-run <source>` to check a specific paper."))
+	return 0
+}
+
+// doctorSourceTools reports the tools that read sources, and whether PDFs
+// can be read.
+func doctorSourceTools(p probes, row func(status, label, detail string)) bool {
+	pdfOK := false
+	if path, err := p.lookPath("pdftotext"); err == nil {
+		pdfOK = true
+		row("ok", "pdftotext", path)
+	} else {
+		row("!!", "pdftotext", "not on PATH — PDFs cannot be read (install Poppler)")
+	}
+	if p.goos != "darwin" {
+		row("--", "textutil", "macOS only — DOCX sources unavailable on "+p.goos)
+	} else if path, err := p.lookPath("textutil"); err == nil {
+		row("ok", "textutil", path)
+	} else {
+		row("--", "textutil", "not on PATH — DOCX sources unavailable")
+	}
+	return pdfOK
+}
+
+// doctorBackends reports the session providers and Ollama, and whether any
+// backend can write.
+func doctorBackends(cfg config.Config, p probes, row func(status, label, detail string)) bool {
 	installed := 0
 	for _, prov := range engine.Providers() {
 		if !p.providerOK(prov.Name) {
@@ -103,24 +125,28 @@ func runDoctor(cfg config.Config, p probes, w io.Writer) int {
 		if prov.Experimental {
 			detail += " (experimental; auto mode skips it without --experimental)"
 		}
-		row(ok, prov.Name, detail)
+		row("ok", prov.Name, detail)
 	}
 	if installed == 0 {
-		row(note, "session providers", "none installed — draft will use Ollama")
+		row("--", "session providers", "none installed — draft will use Ollama")
 	}
-
-	ollamaOK := false
-	if _, err := p.lookPath("ollama"); err != nil {
-		row(note, "ollama", "not on PATH — no offline fallback")
-	} else if p.ollamaUp(cfg.OllamaHost) {
-		ollamaOK = true
-		row(ok, "ollama", "responding at "+cfg.OllamaHost)
-	} else {
-		row(note, "ollama", "installed but not responding at "+cfg.OllamaHost+" (draft will start it)")
-		ollamaOK = true
+	// Ollama counts once it is installed: draft starts a server that is not
+	// responding.
+	switch _, err := p.lookPath("ollama"); {
+	case err != nil:
+		row("--", "ollama", "not on PATH — no offline fallback")
+		return installed > 0
+	case p.ollamaUp(cfg.OllamaHost):
+		row("ok", "ollama", "responding at "+cfg.OllamaHost)
+	default:
+		row("--", "ollama", "installed but not responding at "+cfg.OllamaHost+" (draft will start it)")
 	}
+	return true
+}
 
-	fmt.Fprintf(w, "\n%s\n", head("PATHS"))
+// doctorPaths reports the directories a run writes to, and whether the ones
+// it needs are writable. The cache is optional.
+func doctorPaths(cfg config.Config, p probes, row func(status, label, detail string)) bool {
 	pathsOK := true
 	for _, d := range []struct{ label, dir string }{
 		{"drafts (--out)", cfg.DraftsDir},
@@ -128,29 +154,19 @@ func runDoctor(cfg config.Config, p probes, w io.Writer) int {
 	} {
 		if err := p.writable(d.dir); err != nil {
 			pathsOK = false
-			row(bad, d.label, d.dir+" — "+err.Error())
+			row("!!", d.label, d.dir+" — "+err.Error())
 			continue
 		}
-		row(ok, d.label, d.dir)
+		row("ok", d.label, d.dir)
 	}
 	if cfg.CacheDir == "" {
-		row(note, "cache", "disabled; every run re-extracts")
+		row("--", "cache", "disabled; every run re-extracts")
 	} else if err := p.writable(cfg.CacheDir); err != nil {
-		row(note, "cache", cfg.CacheDir+" — "+err.Error()+" (runs will not be cached)")
+		row("--", "cache", cfg.CacheDir+" — "+err.Error()+" (runs will not be cached)")
 	} else {
-		row(ok, "cache", cfg.CacheDir)
+		row("ok", "cache", cfg.CacheDir)
 	}
-
-	reportSettings(w, cfg, head, row)
-
-	fmt.Fprintln(w)
-	backendOK := installed > 0 || ollamaOK
-	if why := notReady(pdfOK, readerFix, backendOK, pathsOK); why != "" {
-		fmt.Fprintln(w, "  "+brand.Accent.Render("Not ready.")+" "+why)
-		return 1
-	}
-	fmt.Fprintln(w, "  "+dim("Ready. Run `draft --dry-run <source>` to check a specific paper."))
-	return 0
+	return pathsOK
 }
 
 // doctorReaders reports the optional readers and returns what the chosen one

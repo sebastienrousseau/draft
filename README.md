@@ -847,6 +847,13 @@ so a stale entry can only ever produce *fewer* verified claims, never an
 ungrounded one — the same property that makes `--resume` safe. Entries expire
 after 30 days. `--no-cache` skips it; `--clear-cache` empties it.
 
+The pages `--reader olmocr` and `--reader auto` send to olmOCR are cached in
+the same place, keyed by the page image, the prompt and the model, so a
+redraft sends none of them again. A cached page differs from a cached
+extraction in one way: it is the source text claims are verified against,
+not something verified against it. It sits in the same private directory
+as the extractions, so whoever could alter it could alter the PDF as well.
+
 ### What a run costs
 
 Two end-to-end runs on the same 65-page paper (arXiv:2604.05018, CC BY 4.0,

@@ -191,8 +191,8 @@ func (s *Session) collect(ctx context.Context, cmd *exec.Cmd, onChunk func(strin
 		return Result{}, err
 	}
 
-	res, streamErr := s.parse(stdout, onChunk)
-	stopToolTurn(cmd, streamErr)
+	res, streamErr := s.parse(&cappedReader{r: stdout, left: providerOutputLimit}, onChunk)
+	stopEarly(cmd, streamErr)
 	// A parser that gave up partway leaves the CLI blocked on a full pipe,
 	// where it would sit until the call timeout. Drain it so the CLI can exit.
 	_, _ = io.Copy(io.Discard, stdout)
@@ -229,10 +229,11 @@ func (s *Session) collect(ctx context.Context, cmd *exec.Cmd, onChunk func(strin
 	return res, nil
 }
 
-// stopToolTurn kills a CLI whose turn started a tool rather than draining it:
-// the tool may still be running, and nothing it does from here on is wanted.
-func stopToolTurn(cmd *exec.Cmd, streamErr error) {
-	if errors.Is(streamErr, ErrToolUse) {
+// stopEarly kills a CLI rather than draining it when nothing more it says is
+// wanted: a turn that started a tool may still be running it, and a CLI past
+// the output cap could keep writing until the call times out.
+func stopEarly(cmd *exec.Cmd, streamErr error) {
+	if errors.Is(streamErr, ErrToolUse) || errors.Is(streamErr, ErrOutputTooLarge) {
 		_ = proc.Kill(cmd)
 	}
 }
@@ -240,7 +241,7 @@ func stopToolTurn(cmd *exec.Cmd, streamErr error) {
 // isStreamVerdict reports whether the stream itself said why the call
 // failed, which then outranks the CLI's exit status.
 func isStreamVerdict(err error) bool {
-	return errors.Is(err, ErrRefused) || errors.Is(err, ErrToolUse)
+	return errors.Is(err, ErrRefused) || errors.Is(err, ErrToolUse) || errors.Is(err, ErrOutputTooLarge)
 }
 
 // parse reads the CLI's answer in whichever output format it speaks.
@@ -275,82 +276,104 @@ func (s *Session) parse(r io.Reader, onChunk func(string)) (res Result, err erro
 func parseStreamJSON(r io.Reader, onChunk func(string)) (text string, truncated bool, usage Usage, err error) {
 	scanner := bufio.NewScanner(r)
 	scanner.Buffer(make([]byte, 0, 64*1024), 8*1024*1024)
-	var acc strings.Builder
-	var result string
-	var haveResult, isError, refused bool
+	st := streamState{onChunk: onChunk}
 	for scanner.Scan() {
-		var ev struct {
-			Type  string `json:"type"`
-			Event struct {
-				Type  string `json:"type"`
-				Delta struct {
-					Type       string `json:"type"`
-					Text       string `json:"text"`
-					StopReason string `json:"stop_reason"`
-				} `json:"delta"`
-			} `json:"event"`
-			Subtype    string  `json:"subtype"`
-			IsError    bool    `json:"is_error"`
-			Result     string  `json:"result"`
-			StopReason string  `json:"stop_reason"`
-			TotalCost  float64 `json:"total_cost_usd"`
-			Usage      struct {
-				InputTokens  int `json:"input_tokens"`
-				OutputTokens int `json:"output_tokens"`
-			} `json:"usage"`
-		}
+		var ev streamEvent
 		if err := json.Unmarshal(scanner.Bytes(), &ev); err != nil {
 			continue // ignore non-JSON or partial lines
 		}
-		switch ev.Type {
-		case "stream_event":
-			switch ev.Event.Type {
-			case "content_block_delta":
-				if ev.Event.Delta.Type == "text_delta" && ev.Event.Delta.Text != "" {
-					acc.WriteString(ev.Event.Delta.Text)
-					if onChunk != nil {
-						onChunk(ev.Event.Delta.Text)
-					}
-				}
-			case "message_delta":
-				if isLengthStop(ev.Event.Delta.StopReason) {
-					truncated = true
-				}
-				if isRefusal(ev.Event.Delta.StopReason) {
-					refused = true
-				}
-			}
-		case "result":
-			result = ev.Result
-			haveResult = true
-			isError = ev.IsError
-			if ev.TotalCost > 0 || ev.Usage.InputTokens > 0 || ev.Usage.OutputTokens > 0 {
-				usage = Usage{InputTokens: ev.Usage.InputTokens, OutputTokens: ev.Usage.OutputTokens, CostUSD: ev.TotalCost, Reported: true}
-			}
-			if isRefusal(ev.StopReason) {
-				refused = true
-			}
-			if isError && result == "" {
-				result = ev.Subtype
-			}
+		st.apply(ev)
+	}
+	return st.finish(scanner.Err())
+}
+
+// streamEvent is the part of one stream-json line parseStreamJSON reads.
+type streamEvent struct {
+	Type  string `json:"type"`
+	Event struct {
+		Type  string `json:"type"`
+		Delta struct {
+			Type       string `json:"type"`
+			Text       string `json:"text"`
+			StopReason string `json:"stop_reason"`
+		} `json:"delta"`
+	} `json:"event"`
+	Subtype    string  `json:"subtype"`
+	IsError    bool    `json:"is_error"`
+	Result     string  `json:"result"`
+	StopReason string  `json:"stop_reason"`
+	TotalCost  float64 `json:"total_cost_usd"`
+	Usage      struct {
+		InputTokens  int `json:"input_tokens"`
+		OutputTokens int `json:"output_tokens"`
+	} `json:"usage"`
+}
+
+// streamState is what parseStreamJSON has gathered so far.
+type streamState struct {
+	onChunk                      func(string)
+	acc                          strings.Builder
+	result                       string
+	haveResult, isError, refused bool
+	truncated                    bool
+	usage                        Usage
+}
+
+func (st *streamState) apply(ev streamEvent) {
+	switch ev.Type {
+	case "stream_event":
+		st.streamEvent(ev)
+	case "result":
+		st.resultEvent(ev)
+	}
+}
+
+// streamEvent takes a text delta, or the message's stop reason.
+func (st *streamState) streamEvent(ev streamEvent) {
+	d := ev.Event.Delta
+	switch ev.Event.Type {
+	case "content_block_delta":
+		if d.Type != "text_delta" || d.Text == "" {
+			return
 		}
-	}
-	if err := scanner.Err(); err != nil {
-		return acc.String(), truncated, usage, err
-	}
-	if refused {
-		return "", truncated, usage, ErrRefused
-	}
-	if isError {
-		if result == "" {
-			result = "provider reported an error"
+		st.acc.WriteString(d.Text)
+		if st.onChunk != nil {
+			st.onChunk(d.Text)
 		}
-		return "", truncated, usage, fmt.Errorf("%s", result)
+	case "message_delta":
+		st.truncated = st.truncated || isLengthStop(d.StopReason)
+		st.refused = st.refused || isRefusal(d.StopReason)
 	}
-	if haveResult && strings.TrimSpace(result) != "" {
-		return result, truncated, usage, nil
+}
+
+// resultEvent takes the final result, which also carries the usage.
+func (st *streamState) resultEvent(ev streamEvent) {
+	st.result, st.haveResult, st.isError = ev.Result, true, ev.IsError
+	if ev.TotalCost > 0 || ev.Usage.InputTokens > 0 || ev.Usage.OutputTokens > 0 {
+		st.usage = Usage{InputTokens: ev.Usage.InputTokens, OutputTokens: ev.Usage.OutputTokens, CostUSD: ev.TotalCost, Reported: true}
 	}
-	return acc.String(), truncated, usage, nil
+	st.refused = st.refused || isRefusal(ev.StopReason)
+	if st.isError && st.result == "" {
+		st.result = ev.Subtype
+	}
+}
+
+// finish is the answer the stream gave: the final result is preferred over
+// the deltas, and a refusal or an error result is returned as an error.
+func (st *streamState) finish(scanErr error) (string, bool, Usage, error) {
+	switch {
+	case scanErr != nil:
+		return st.acc.String(), st.truncated, st.usage, scanErr
+	case st.refused:
+		return "", st.truncated, st.usage, ErrRefused
+	case st.isError && st.result == "":
+		return "", st.truncated, st.usage, errors.New("provider reported an error")
+	case st.isError:
+		return "", st.truncated, st.usage, fmt.Errorf("%s", st.result)
+	case st.haveResult && strings.TrimSpace(st.result) != "":
+		return st.result, st.truncated, st.usage, nil
+	}
+	return st.acc.String(), st.truncated, st.usage, nil
 }
 
 // isLengthStop reports whether a stop reason means the model ran out of room

@@ -101,64 +101,11 @@ func (a *ACP) Generate(ctx context.Context, req Request) (Result, error) {
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
 
-	var created struct {
-		SessionID string `json:"sessionId"`
-	}
-	if err := conn.call(ctx, "session/new", map[string]any{"cwd": dir, "mcpServers": []any{}}, &created); err != nil {
-		return Result{}, fmt.Errorf("%s: session/new: %w", a.provider.Name, err)
-	}
-	if a.model != "" && a.model != "default" {
-		// A model the agent does not know is a configuration error worth
-		// surfacing; an agent that lacks the method altogether is not.
-		err := conn.call(ctx, "session/set_model", map[string]any{"sessionId": created.SessionID, "modelId": a.model}, nil)
-		var rpcErr *acpError
-		if err != nil && (!errors.As(err, &rpcErr) || rpcErr.Code != acpMethodNotFound) {
-			return Result{}, fmt.Errorf("%s: session/set_model %q: %w", a.provider.Name, a.model, err)
-		}
-	}
-
-	sess := conn.openSession(created.SessionID, req.OnChunk)
-	defer conn.closeSession(created.SessionID)
-
-	var turn struct {
-		StopReason string `json:"stopReason"`
-	}
-	params := map[string]any{
-		"sessionId": created.SessionID,
-		"prompt":    []map[string]any{{"type": "text", "text": req.Prompt}},
-	}
-	err = conn.call(ctx, "session/prompt", params, &turn)
-	if sess.usedTools() {
-		return Result{}, fmt.Errorf("%s: %w", a.provider.Name, ErrToolUse)
-	}
+	id, err := a.newSession(ctx, conn, dir)
 	if err != nil {
-		if ctx.Err() != nil {
-			// Tell the agent to stop spending on a turn nobody will read.
-			conn.notify("session/cancel", map[string]any{"sessionId": created.SessionID})
-			return Result{}, ctx.Err()
-		}
-		return Result{}, fmt.Errorf("%s: session/prompt: %w", a.provider.Name, err)
+		return Result{}, err
 	}
-
-	return a.result(ctx, turn.StopReason, sess.text())
-}
-
-// result turns a finished turn's stop reason and collected text into the
-// call's outcome.
-func (a *ACP) result(ctx context.Context, stopReason, text string) (Result, error) {
-	switch strings.ToLower(strings.TrimSpace(stopReason)) {
-	case "refusal":
-		return Result{}, fmt.Errorf("%s: %w", a.provider.Name, ErrRefused)
-	case "cancelled":
-		if ctx.Err() != nil {
-			return Result{}, ctx.Err()
-		}
-		return Result{}, fmt.Errorf("%s: the agent cancelled the turn", a.provider.Name)
-	case "max_tokens", "max_turn_requests":
-		return Result{Text: strings.TrimSpace(text), Truncated: true}, nil
-	default:
-		return Result{Text: strings.TrimSpace(text)}, nil
-	}
+	return a.prompt(ctx, conn, id, req)
 }
 
 func (a *ACP) sessionPool() *sessionpool.Pool {
@@ -390,7 +337,9 @@ func (c *acpConn) handleNotification(msg acpMessage) {
 			c.notify("session/cancel", map[string]any{"sessionId": params.SessionID})
 		}
 	case params.Update.Kind == "agent_message_chunk" && params.Update.Content.Type == "text":
-		sess.add(params.Update.Content.Text)
+		if sess.add(params.Update.Content.Text) {
+			c.notify("session/cancel", map[string]any{"sessionId": params.SessionID})
+		}
 	}
 }
 
