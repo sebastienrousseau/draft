@@ -59,7 +59,11 @@ func TestReadDOCXReportsATextutilFailure(t *testing.T) {
 // Every reader that stages files in a temporary directory stops when it
 // cannot have one, and says which reader it was.
 func TestReadersNeedATemporaryDirectory(t *testing.T) {
-	t.Setenv("TMPDIR", filepath.Join(t.TempDir(), "missing"))
+	// Windows finds its temporary directory through TMP and TEMP, not TMPDIR.
+	missing := filepath.Join(t.TempDir(), "missing")
+	t.Setenv("TMPDIR", missing)
+	t.Setenv("TMP", missing)
+	t.Setenv("TEMP", missing)
 	ctx := context.Background()
 	if _, err := convertDocling(ctx, "paper.pdf"); err == nil || !strings.Contains(err.Error(), "docling: could not create an output directory") {
 		t.Errorf("convertDocling = %v", err)
