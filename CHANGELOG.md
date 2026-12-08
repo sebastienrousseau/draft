@@ -6,6 +6,8 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+## [0.0.58] - 2026-12-08
+
 ### Added
 
 - `draft --verify` recomputes every derived number the manifest records and,
@@ -43,24 +45,6 @@ series until `0.0.999`.
   overall. Only olmOCR passes maths tests; `auto` scores below it because
   it leaves prose, with its running headers, to pdftotext, whose text a
   verbatim quote can match.
-
-### Changed
-
-- The coverage gate is 100% of statements, up from 98%, in CI and in
-  `make cover`, which now excludes the C2PA test helper as CI does.
-  Branches that could never run were deleted rather than covered.
-- The dashboard's libraries are at their latest 1.x patch releases:
-  bubbles 1.0.1, bubbletea 1.3.11 and lipgloss 1.1.1.
-
-### Fixed
-
-- Choosing Ollama in the dashboard when it cannot be started now shows
-  why: the warning was logged and then cleared as the job started.
-
-## [0.0.58] - 2026-12-04
-
-### Added
-
 - A source can be named by address: an arXiv identifier (`draft
   2604.05018`, `arxiv:hep-th/9901001`), a DOI (`doi:10.…` or
   `https://doi.org/10.…`, fetched from the open-access PDF OpenAlex lists,
@@ -86,6 +70,19 @@ series until `0.0.999`.
   library and a tokenizer of our own, adding no dependency. An encrypted
   (DRM) book is refused, and a book is never unpacked past the source size
   limit. ([ADR 0019](docs/adr/0019-html-and-epub-readers.md))
+
+### Changed
+
+- The coverage gate is 100% of statements, up from 98%, in CI and in
+  `make cover`, which now excludes the C2PA test helper as CI does.
+  Branches that could never run were deleted rather than covered.
+- The dashboard's libraries are at their latest 1.x patch releases:
+  bubbles 1.0.1, bubbletea 1.3.11 and lipgloss 1.1.1.
+
+### Fixed
+
+- Choosing Ollama in the dashboard when it cannot be started now shows
+  why: the warning was logged and then cleared as the job started.
 
 ### Security
 

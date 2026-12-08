@@ -12,6 +12,8 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+
+	"github.com/sebastienrousseau/draft/internal/fsizetest"
 )
 
 // Under a file-size limit the open succeeds but a line past the limit is
@@ -24,18 +26,19 @@ func TestAppendLineReportsAFailedWrite(t *testing.T) {
 		t.Fatal(err)
 	}
 	small := old
-	small.Cur = 16
+	limit := fsizetest.Limit()
+	small.Cur = uint64(limit)
 	if err := syscall.Setrlimit(syscall.RLIMIT_FSIZE, &small); err != nil {
 		t.Fatal(err)
 	}
-	err := appendLine(path, strings.Repeat("x", 64))
+	err := appendLine(path, strings.Repeat("x", int(limit)+64))
 	if rerr := syscall.Setrlimit(syscall.RLIMIT_FSIZE, &old); rerr != nil {
 		t.Fatal(rerr)
 	}
 	if !errors.Is(err, syscall.EFBIG) {
 		t.Errorf("appendLine = %v, want EFBIG", err)
 	}
-	if b, _ := os.ReadFile(path); len(b) > 16 {
+	if b, _ := os.ReadFile(path); int64(len(b)) > limit {
 		t.Errorf("the file grew to %d bytes", len(b))
 	}
 }

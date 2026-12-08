@@ -11,6 +11,8 @@ import (
 	"errors"
 	"syscall"
 	"testing"
+
+	"github.com/sebastienrousseau/draft/internal/fsizetest"
 )
 
 // A body the disk will not take (here, past a file-size limit) is an error,
@@ -22,12 +24,13 @@ func TestReadPDFFailsWhenTheBodyCannotBeWritten(t *testing.T) {
 		t.Fatal(err)
 	}
 	small := old
-	small.Cur = 16
+	limit := fsizetest.Limit()
+	small.Cur = uint64(limit)
 	if err := syscall.Setrlimit(syscall.RLIMIT_FSIZE, &small); err != nil {
 		t.Fatal(err)
 	}
 	called := false
-	_, err := ReadPDF(context.Background(), append([]byte("%PDF-1.4 "), bytes.Repeat([]byte("x"), 4096)...), func(context.Context, string) (string, error) {
+	_, err := ReadPDF(context.Background(), append([]byte("%PDF-1.4 "), bytes.Repeat([]byte("x"), int(limit)+4096)...), func(context.Context, string) (string, error) {
 		called = true
 		return "", nil
 	})

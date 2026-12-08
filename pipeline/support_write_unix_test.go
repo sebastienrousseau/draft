@@ -14,6 +14,8 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+
+	"github.com/sebastienrousseau/draft/internal/fsizetest"
 )
 
 // A PDF that cannot be written out in full is not read, and its partial
@@ -24,7 +26,8 @@ func TestDownloadReportsAPDFItCannotWrite(t *testing.T) {
 	tmp := t.TempDir()
 	t.Setenv("TMPDIR", tmp)
 	r, _, _ := supportRunner(t, checkingConfig(t), "", false)
-	r.refClient = pdfClient("%PDF-1.4 " + strings.Repeat("x", 8192))
+	limit := fsizetest.Limit()
+	r.refClient = pdfClient("%PDF-1.4 " + strings.Repeat("x", int(limit)+8192))
 	u, _ := url.Parse("https://example.org/a.pdf")
 
 	// Ignored, SIGXFSZ turns a write past the limit into EFBIG instead of
@@ -36,7 +39,7 @@ func TestDownloadReportsAPDFItCannotWrite(t *testing.T) {
 		t.Fatal(err)
 	}
 	limited := old
-	limited.Cur = 1024
+	limited.Cur = uint64(limit)
 	if err := syscall.Setrlimit(syscall.RLIMIT_FSIZE, &limited); err != nil {
 		t.Fatal(err)
 	}
