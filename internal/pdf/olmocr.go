@@ -162,6 +162,14 @@ var olmocrPageTimeout = 10 * time.Minute
 // server works.
 var ErrPageTimeout = errors.New("olmocr: the page took longer than the limit")
 
+// Ollama aborts an answer that repeats itself with a 500, which says nothing
+// about the server: the same page read again at a higher temperature usually
+// succeeds, so it is retried as a cut-off answer is.
+var (
+	ollamaRepeatAbort = []byte("token repeat limit reached")
+	errModelLooped    = errors.New("olmocr: the model repeated itself on the page")
+)
+
 // readPage asks for one page, raising the temperature after an answer that
 // is cut off or carries no front matter.
 func (c ocrClient) readPage(ctx context.Context, png []byte) (string, error) {
@@ -244,6 +252,9 @@ func (c ocrClient) post(parent context.Context, body []byte) ([]byte, error) {
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, olmocrMaxResponse))
 	if err != nil {
 		return nil, fmt.Errorf("%w at %s: %w", ErrOCRServer, c.srv.URL, err)
+	}
+	if resp.StatusCode != http.StatusOK && bytes.Contains(raw, ollamaRepeatAbort) {
+		return nil, errModelLooped
 	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("%w at %s: %s: %s", ErrOCRServer, c.srv.URL, resp.Status, firstLine(string(raw)))

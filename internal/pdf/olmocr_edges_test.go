@@ -5,6 +5,8 @@ package pdf
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -12,6 +14,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -92,5 +95,48 @@ func TestSplitRef(t *testing.T) {
 		if _, _, got := splitRef(ref); got != ok {
 			t.Errorf("splitRef(%q) ok = %v, want %v", ref, got, ok)
 		}
+	}
+}
+
+// ollamaRepeatAbortBody is Ollama 0.40's answer when the model loops on a page,
+// recorded from a run on 2026-12-08.
+const ollamaRepeatAbortBody = `{"error":{"message":"prediction aborted, token repeat limit reached","type":"api_error","param":null,"code":null}}`
+
+// A model that loops on a page is that page's fault, not the server's: the
+// page is asked again at the higher temperature, as a cut-off answer is,
+// and keeps pdftotext's text if it loops again. The run goes on.
+func TestOlmOCRAPageTheModelLoopsOnIsRetried(t *testing.T) {
+	needPoppler(t)
+	var (
+		mu    sync.Mutex
+		temps []float64
+	)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := decodeOCRRequest(t, r)
+		mu.Lock()
+		n := len(temps)
+		temps = append(temps, req.Temperature)
+		mu.Unlock()
+		if n == 0 || n == 2 || n == 3 { // page 1 once, page 2 twice
+			http.Error(w, ollamaRepeatAbortBody, http.StatusInternalServerError)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{
+			"message": map[string]string{"content": answer(fmt.Sprintf("Model page, request %d.", n))}, "finish_reason": "stop"}}})
+	}))
+	defer srv.Close()
+	text, err := ExtractReader(context.Background(), "testdata/three-pages.pdf", ReaderOlmOCR, OCRServer{URL: srv.URL, Model: "m"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(temps) != 6 || temps[1] != 0.3 || temps[3] != 0.3 {
+		t.Errorf("temperatures = %v, want a retry at 0.3 for each page that looped", temps)
+	}
+	pages := strings.Split(text, "\f")
+	if len(pages) != 4 || !strings.Contains(pages[0], "request 1") || !strings.Contains(pages[1], "second page") ||
+		!strings.Contains(pages[2], "request 4") || !strings.Contains(pages[3], "request 5") {
+		t.Errorf("pages = %q", pages)
 	}
 }
