@@ -17,6 +17,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/sebastienrousseau/draft/internal/extractcache"
 )
 
 // The olmocr reader sends each page, as an image, to olmOCR, a vision model
@@ -31,6 +33,8 @@ import (
 type OCRServer struct {
 	URL   string // chat completions base, e.g. http://127.0.0.1:11434/v1
 	Model string
+	// Cache keeps each page the model read; nil reads every page afresh.
+	Cache *extractcache.Cache
 }
 
 const (
@@ -116,12 +120,17 @@ func readPagesWithOCR(ctx context.Context, path string, srv OCRServer, pages []s
 		if err != nil {
 			return "", err
 		}
-		text, err := c.readPage(ctx, img)
+		text, cached, err := c.readCached(ctx, img)
 		if err := c.stopFor(err, read); err != nil {
 			return "", err
 		}
 		if err == nil {
-			out[i], read = text, read+1
+			out[i] = text
+		}
+		// A page from the cache says nothing about whether the server
+		// answers, so only the model's own readings count towards read.
+		if err == nil && !cached {
+			read++
 		}
 	}
 	text := NormaliseSpace(strings.Join(out, "\f"))
@@ -169,6 +178,31 @@ var (
 	ollamaRepeatAbort = []byte("token repeat limit reached")
 	errModelLooped    = errors.New("olmocr: the model repeated itself on the page")
 )
+
+// readCached is readPage through the cache, and reports whether the text
+// came from it. Only a page the model read is stored: pdftotext's text is
+// never kept under olmOCR's name, and a page that fell back is asked again
+// next time.
+func (c ocrClient) readCached(ctx context.Context, png []byte) (string, bool, error) {
+	key := c.pageKey(png)
+	if text, ok := c.srv.Cache.Get(key); ok {
+		return text, true, nil
+	}
+	text, err := c.readPage(ctx, png)
+	if err == nil {
+		// A failed write costs a second reading of this page next run,
+		// nothing in this one.
+		_ = c.srv.Cache.Put(key, text)
+	}
+	return text, false, err
+}
+
+// pageKey addresses one page's reading by everything that shapes it: the
+// image itself, the prompt and the model. The server's address is left out,
+// since the same model reads the same page alike on this machine or another.
+func (c ocrClient) pageKey(png []byte) string {
+	return extractcache.Key(string(png), "olmocr-page", olmocrPrompt, "", c.srv.Model)
+}
 
 // readPage asks for one page, raising the temperature after an answer that
 // is cut off or carries no front matter.

@@ -152,7 +152,7 @@ func (r *Runner) readSource(ctx context.Context, src string) ([]pdf.Section, err
 	if sum, err := fileSHA256(src); err == nil {
 		r.sourceDigests = append(r.sourceDigests, SourceDigest{Path: src, SHA256: sum, URL: r.origins[src]})
 	}
-	text, err := pdf.ExtractReader(ctx, src, r.cfg.Reader, pdf.OCRServer{URL: r.cfg.OCR.URL, Model: r.cfg.OCR.Model})
+	text, err := pdf.ExtractReader(ctx, src, r.cfg.Reader, pdf.OCRServer{URL: r.cfg.OCR.URL, Model: r.cfg.OCR.Model, Cache: r.cache})
 	if err != nil {
 		return nil, err
 	}

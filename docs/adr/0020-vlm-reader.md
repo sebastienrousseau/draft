@@ -159,5 +159,11 @@ temperature, as a cut-off answer is.
   after a first attempt, before it falls back to `pdftotext`: dense tiny
   text took about 13 minutes a page in the benchmark.
 - `--dry-run` with `olmocr` reads every page, so it costs the same as a
-  run.
+  run the first time. Each page the model reads is cached under
+  `DRAFT_CACHE_DIR`, keyed by the page image, the prompt and the model,
+  so a second run or `draft check` of the same PDF makes no model call
+  for it. A page that fell back to `pdftotext` is not cached. A cached
+  page is source text, not a claim, so it is not re-verified; it is kept
+  in the same private directory as the extraction cache, and whoever can
+  write there can as easily change the PDF.
 - Figures are dropped, not described.

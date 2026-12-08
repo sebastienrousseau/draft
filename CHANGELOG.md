@@ -6,6 +6,14 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+### Added
+
+- A page olmOCR has read is cached with the extractions, keyed by the
+  page image, the prompt and the model, so a redraft or a second
+  `draft check` of the same PDF sends none of those pages to the model
+  again. A page that fell back to pdftotext is not cached and is asked
+  again next time. `--no-cache` and `--clear-cache` cover the pages too.
+
 ### Changed
 
 - [Release security](docs/RELEASE_SECURITY.md) says what a signing

@@ -58,8 +58,9 @@ func runCheck(argv []string, stdout, stderr io.Writer) int {
 		return check.ExitUsage
 	}
 	var reports []check.Report
+	ocr := pdf.OCRServer{URL: cfg.OCR.URL, Model: cfg.OCR.Model, Cache: extractcache.Open(cfg.CacheDir)}
 	for _, f := range o.files {
-		text, err := pdf.ExtractReader(ctx, f, cfg.Reader, pdf.OCRServer{URL: cfg.OCR.URL, Model: cfg.OCR.Model})
+		text, err := pdf.ExtractReader(ctx, f, cfg.Reader, ocr)
 		if err != nil {
 			fmt.Fprintf(stderr, "draft check: %s: %v\n", f, err)
 			return check.ExitUsage
