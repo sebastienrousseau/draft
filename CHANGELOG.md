@@ -14,6 +14,13 @@ series until `0.0.999`.
   from a chain without its root, and that the previous certificate is
   revoked only once no other repository signs with it.
 
+### Fixed
+
+- A provider that writes without end is stopped once one call passes
+  64 MiB, and the call fails with `ErrOutputTooLarge` instead of
+  holding the run until its timeout. This covers one-shot CLIs, ACP
+  agents and Ollama; each answer read was capped only per line before.
+
 ## [0.0.58] - 2026-12-08
 
 ### Added

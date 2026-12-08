@@ -73,7 +73,7 @@ func acpFakeAgent(badVersion bool) {
 				ModelID string `json:"modelId"`
 			}
 			_ = json.Unmarshal(msg.Params, &p)
-			if p.ModelID == "bogus" {
+			if p.ModelID == "bogus" || p.ModelID == "default" {
 				send(map[string]any{"jsonrpc": "2.0", "id": msg.ID, "error": map[string]any{"code": -32602, "message": "unknown model"}})
 			} else {
 				reply(msg.ID, map[string]any{})
@@ -113,6 +113,19 @@ func acpFakeAgent(badVersion bool) {
 				update(p.SessionID, "tool_call", map[string]any{"toolCallId": "t1", "title": "Read ~/.ssh/id_ed25519"})
 				chunk(p.SessionID, "SECRET-KEY-MATERIAL")
 				reply(msg.ID, map[string]any{"stopReason": "end_turn"})
+			case strings.Contains(text, "FLOOD"):
+				// An answer far past any article, then a turn that keeps
+				// going until the client cancels it.
+				for range 8 << 10 {
+					chunk(p.SessionID, strings.Repeat("x", 1024))
+				}
+				for in.Scan() {
+					var m acpMessage
+					if json.Unmarshal(in.Bytes(), &m) == nil && m.Method == "session/cancel" {
+						break
+					}
+				}
+				reply(msg.ID, map[string]any{"stopReason": "cancelled"})
 			case strings.Contains(text, "TOOLWAIT"):
 				// A tool call that keeps going until the client cancels it.
 				update(p.SessionID, "tool_call_update", map[string]any{"toolCallId": "t2", "status": "in_progress"})
@@ -307,6 +320,17 @@ func TestACPCancellationStopsTheWait(t *testing.T) {
 		timed := acpEngine(t, config.Config{CallTimeout: 150 * time.Millisecond})
 		if _, err := timed.Generate(context.Background(), Request{Prompt: "SLOW"}); !errors.Is(err, context.DeadlineExceeded) {
 			t.Errorf("CallTimeout: err = %v", err)
+		}
+	})
+}
+
+// "default" means the agent's own choice, so no model is asked for: an agent
+// that rejected the name would otherwise fail every call.
+func TestACPDefaultModelIsNotRequested(t *testing.T) {
+	withExec("acp-agent", func() {
+		a := acpEngine(t, config.Config{Model: "default"})
+		if _, err := a.Generate(context.Background(), Request{Prompt: "x"}); err != nil {
+			t.Errorf("Generate = %v; session/set_model was sent for the default model", err)
 		}
 	})
 }

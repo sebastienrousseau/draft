@@ -191,8 +191,8 @@ func (s *Session) collect(ctx context.Context, cmd *exec.Cmd, onChunk func(strin
 		return Result{}, err
 	}
 
-	res, streamErr := s.parse(stdout, onChunk)
-	stopToolTurn(cmd, streamErr)
+	res, streamErr := s.parse(&cappedReader{r: stdout, left: providerOutputLimit}, onChunk)
+	stopEarly(cmd, streamErr)
 	// A parser that gave up partway leaves the CLI blocked on a full pipe,
 	// where it would sit until the call timeout. Drain it so the CLI can exit.
 	_, _ = io.Copy(io.Discard, stdout)
@@ -229,10 +229,11 @@ func (s *Session) collect(ctx context.Context, cmd *exec.Cmd, onChunk func(strin
 	return res, nil
 }
 
-// stopToolTurn kills a CLI whose turn started a tool rather than draining it:
-// the tool may still be running, and nothing it does from here on is wanted.
-func stopToolTurn(cmd *exec.Cmd, streamErr error) {
-	if errors.Is(streamErr, ErrToolUse) {
+// stopEarly kills a CLI rather than draining it when nothing more it says is
+// wanted: a turn that started a tool may still be running it, and a CLI past
+// the output cap could keep writing until the call times out.
+func stopEarly(cmd *exec.Cmd, streamErr error) {
+	if errors.Is(streamErr, ErrToolUse) || errors.Is(streamErr, ErrOutputTooLarge) {
 		_ = proc.Kill(cmd)
 	}
 }
@@ -240,7 +241,7 @@ func stopToolTurn(cmd *exec.Cmd, streamErr error) {
 // isStreamVerdict reports whether the stream itself said why the call
 // failed, which then outranks the CLI's exit status.
 func isStreamVerdict(err error) bool {
-	return errors.Is(err, ErrRefused) || errors.Is(err, ErrToolUse)
+	return errors.Is(err, ErrRefused) || errors.Is(err, ErrToolUse) || errors.Is(err, ErrOutputTooLarge)
 }
 
 // parse reads the CLI's answer in whichever output format it speaks.
