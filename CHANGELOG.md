@@ -32,13 +32,17 @@ series until `0.0.999`.
   `--reader auto` keeps pdftotext and sends olmOCR only the pages it reads
   badly: no text layer, a flattened table, or dense maths. `--doctor`
   checks the server serves the model, and the manifest's grounding
-  assertion names it as `reader_model`. Neither is measured yet: the
-  model did not run on the 8 GiB machine they were built on.
-  ([ADR 0020](docs/adr/0020-vlm-reader.md))
+  assertion names it as `reader_model`. Measured on an M1 Pro with 16 GiB
+  (olmOCR-2 7B, Q4_K_M, on Ollama): about a minute a page, 56 s at the
+  median. It is not for 8 GiB laptops, where the smaller Q3 model takes
+  about 220 s a page, so a 20-page paper under `auto` takes roughly 35–40
+  minutes. ([ADR 0020](docs/adr/0020-vlm-reader.md))
 - `make bench-readers` scores the readers on a pinned 200-page subset of
   olmOCR-Bench with the benchmark's own scorer, installed apart from
-  draft: pdftotext 25.1% and Docling 49.3% overall, neither passing a
-  maths test.
+  draft: pdftotext 25.1%, Docling 49.3%, olmOCR 79.2% and `auto` 58.1%
+  overall. Only olmOCR passes maths tests; `auto` scores below it because
+  it leaves prose, with its running headers, to pdftotext, whose text a
+  verbatim quote can match.
 
 ### Changed
 

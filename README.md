@@ -271,7 +271,8 @@ a `pipeline.PhaseEvent` as it starts and finishes.
   model that keeps tables and headings, reads DOCX on every platform, and
   takes seconds to minutes per document. `--reader olmocr` sends each page as
   an image to olmOCR, a vision model run by Ollama or a vLLM server, for
-  tables, maths and scans, on a machine with the memory to hold it;
+  tables, maths and scans, on a machine with the memory to hold it (about a
+  minute a page with 16 GiB; not for 8 GiB laptops);
   `--reader auto` keeps `pdftotext` and sends olmOCR only the pages it reads
   badly. Every reader gives claims their page. Same pipeline whichever runs,
   and the extraction cache tells their sections apart.
@@ -894,12 +895,17 @@ The trade is real, and worth stating plainly. On [olmocr-bench][dl] a
 PDFium-class text extractor scores 20.4% overall against Docling's 50.3% and
 Marker's 76.0%, because that benchmark rewards table structure, LaTeX maths and
 scanned pages. On a pinned 200-page subset of it, scored by the benchmark's
-own scorer, `draft`'s default reader scores 25.1% and `--reader docling`
-49.3%; neither passes a maths test ([ADR 0020](docs/adr/0020-vlm-reader.md)).
-`--reader olmocr` and `auto` are built for those pages but not yet measured:
-the model needs more memory than the 8 GiB machine they were tested on. For
-born-digital research papers — what this is built for — the cheap path is two
-to three orders of magnitude faster for the text that grounding consumes.
+own scorer, `draft`'s default reader scores 25.1%, `--reader docling` 49.3%,
+`--reader olmocr` 79.2% and `--reader auto` 58.1%
+([ADR 0020](docs/adr/0020-vlm-reader.md)). Only olmOCR passes maths tests.
+`auto` scores below olmOCR on purpose: it leaves prose to `pdftotext`, whose
+text a verbatim quote can match, and the benchmark marks down the running
+headers that come with it. olmOCR costs time and memory: about a minute a page
+on an M1 Pro with 16 GiB, and about 220 seconds a page on an 8 GiB laptop,
+where a 20-page paper under `auto` takes roughly 35–40 minutes. It is not for
+8 GiB machines. For born-digital research papers — what this is built for — the
+cheap path is two to three orders of magnitude faster for the text that
+grounding consumes.
 
 Two failure modes used to eat that advantage. Both were found by measuring a
 real corpus, and both are now closed:
@@ -1462,7 +1468,8 @@ Honesty here saves you an evening.
   `--reader docling` falls back to Docling's OCR for such a PDF, which
   downloads its models on first use; a PDF with text is read without it.
   `--reader olmocr` or `auto` reads a scan with a vision model, on a
-  machine with the memory to hold it.
+  machine with the memory to hold it: 16 GiB reads about a page a minute;
+  8 GiB is too little.
 - **You need figures.** No reader lets a claim quote a figure: olmOCR's
   descriptions of figures are its own words, not the page's, so they are
   dropped. For LaTeX maths, use `--reader olmocr` or `auto`, or a `.tex`
