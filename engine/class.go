@@ -1,0 +1,120 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+package engine
+
+import (
+	"errors"
+	"net/http"
+	"strconv"
+	"time"
+)
+
+// Class is what a failed call says about its backend, and so what the
+// pipeline does next: retry it, fall back past it, or keep it. It is decided
+// from typed errors only. A session CLI reports failure as free text, and a
+// guess from that text would route the queue on a string the CLI may reword
+// in any release, so its errors stay Unclassified and keep the old handling.
+type Class int
+
+const (
+	// Unclassified falls back to the next engine and tries this one again
+	// once the chain's rehabilitation delay has passed.
+	Unclassified Class = iota
+	// Transient is a gateway or an overloaded server (HTTP 502, 503, 504):
+	// worth one more try after a short wait before falling back.
+	Transient
+	// RateLimited is HTTP 429: worth one more try after the delay the server
+	// asks for, within a cap.
+	RateLimited
+	// Auth is a backend that will not answer until the user signs in or sets
+	// a key. Waiting cannot fix it, so it falls back and is not tried again.
+	Auth
+	// Refused is the model declining this prompt: see ErrRefused.
+	Refused
+)
+
+func (c Class) String() string {
+	switch c {
+	case Transient:
+		return "transient"
+	case RateLimited:
+		return "rate limited"
+	case Auth:
+		return "not signed in"
+	case Refused:
+		return "refused"
+	}
+	return "unclassified"
+}
+
+// Classify reports the class of err.
+func Classify(err error) Class {
+	if errors.Is(err, ErrRefused) {
+		return Refused
+	}
+	var signIn *signInError
+	if errors.As(err, &signIn) {
+		return Auth
+	}
+	var he *HTTPError
+	if !errors.As(err, &he) {
+		return Unclassified
+	}
+	switch he.StatusCode {
+	case http.StatusTooManyRequests:
+		return RateLimited
+	case http.StatusUnauthorized, http.StatusForbidden:
+		return Auth
+	case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+		return Transient
+	}
+	return Unclassified
+}
+
+// HTTPError is a backend's answer with a status outside 2xx. Its message is
+// the one draft printed before the status was kept as a number.
+type HTTPError struct {
+	Engine     string
+	StatusCode int
+	Status     string
+	Body       string
+	// RetryAfter is the server's Retry-After, or zero when it sent none.
+	RetryAfter time.Duration
+}
+
+func (e *HTTPError) Error() string {
+	return e.Engine + " http " + e.Status + ": " + e.Body
+}
+
+// newHTTPError reads resp's status and Retry-After into an HTTPError.
+func newHTTPError(engine string, resp *http.Response, body string) *HTTPError {
+	return &HTTPError{
+		Engine:     engine,
+		StatusCode: resp.StatusCode,
+		Status:     resp.Status,
+		Body:       body,
+		RetryAfter: parseRetryAfter(resp.Header.Get("Retry-After"), time.Now()),
+	}
+}
+
+// parseRetryAfter reads a Retry-After header, in seconds or as an HTTP date
+// (RFC 9110, 10.2.3). Anything else, or a time already past, is zero.
+func parseRetryAfter(v string, now time.Time) time.Duration {
+	if v == "" {
+		return 0
+	}
+	if secs, err := strconv.Atoi(v); err == nil {
+		return time.Duration(max(secs, 0)) * time.Second
+	}
+	at, err := http.ParseTime(v)
+	if err != nil {
+		return 0
+	}
+	return max(at.Sub(now), 0)
+}
+
+// signInError is a backend that cannot be called without the user's key.
+type signInError struct{ msg string }
+
+func (e *signInError) Error() string { return e.msg }

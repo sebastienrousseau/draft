@@ -141,7 +141,7 @@ func (o *Ollama) Generate(ctx context.Context, req Request) (Result, error) {
 	}()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		data, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrorBodyBytes))
-		return Result{}, fmt.Errorf("ollama http %s: %s", resp.Status, strings.TrimSpace(string(data)))
+		return Result{}, newHTTPError("ollama", resp, strings.TrimSpace(string(data)))
 	}
 	return readOllamaStream(&cappedReader{r: resp.Body, left: providerOutputLimit}, req.OnChunk)
 }

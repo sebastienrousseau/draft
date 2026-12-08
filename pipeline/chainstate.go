@@ -17,6 +17,16 @@ type chainState struct {
 	cur     int
 	// demotedAt is when the cursor last advanced past a failing engine.
 	demotedAt time.Time
+	// signedOut holds the positions of engines that failed because the user
+	// is not signed in. Rehabilitation never returns to one.
+	signedOut map[int]bool
+}
+
+func (c *chainState) markSignedOut(i int) {
+	if c.signedOut == nil {
+		c.signedOut = map[int]bool{}
+	}
+	c.signedOut[i] = true
 }
 
 // timeNow is a variable so the rehabilitation clock is testable.
@@ -35,15 +45,21 @@ var timeNow = time.Now
 // is the cheaper mistake.
 const rehabilitationDelay = 15 * time.Minute
 
-// rehabilitate returns the chain to its preferred engine once a demoted one
-// has had long enough to recover, and reports whether it did.
+// rehabilitate returns the chain to its most preferred engine that the user
+// is signed in to, once a demoted one has had long enough to recover, and
+// reports whether it did.
 func (c *chainState) rehabilitate(now time.Time) bool {
 	if c == nil || c.cur == 0 || c.demotedAt.IsZero() || now.Sub(c.demotedAt) < rehabilitationDelay {
 		return false
 	}
-	c.cur = 0
-	c.demotedAt = time.Time{}
-	return true
+	for i := range c.cur {
+		if !c.signedOut[i] {
+			c.cur = i
+			c.demotedAt = time.Time{}
+			return true
+		}
+	}
+	return false
 }
 
 func (c *chainState) active() engine.Engine {

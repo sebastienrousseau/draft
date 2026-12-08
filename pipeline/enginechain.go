@@ -57,8 +57,8 @@ func (r *Runner) generate(ctx context.Context, req engine.Request) (engine.Resul
 // exactly the sick backend the chain exists to route around.
 func (r *Runner) generateOn(ctx context.Context, req engine.Request, cs *chainState) (engine.Result, error) {
 	if cs.rehabilitate(timeNow()) {
-		r.log("retrying " + cs.engines[0].Name() + " after its earlier failure")
-		r.engineName = cs.engines[0].Name()
+		r.log("retrying " + cs.engines[cs.cur].Name() + " after its earlier failure")
+		r.engineName = cs.engines[cs.cur].Name()
 		r.emit(EngineEvent(r.engineName))
 	}
 	var lastErr error
@@ -69,7 +69,7 @@ func (r *Runner) generateOn(ctx context.Context, req engine.Request, cs *chainSt
 		if err := ctx.Err(); err != nil {
 			return engine.Result{}, err
 		}
-		res, err := r.tryEngine(ctx, req, cs.engines[cs.cur])
+		res, err := r.tryWithRetry(ctx, req, cs.engines[cs.cur])
 		if err == nil {
 			return res, nil
 		}
@@ -133,6 +133,11 @@ func (r *Runner) offerDeclined(ctx context.Context, cs *chainState, req engine.R
 // and says which engine takes over.
 func (r *Runner) demote(cs *chainState, err error) {
 	r.warn(fmt.Sprintf("%s failed (%v)", cs.engines[cs.cur].Name(), err))
+	if engine.Classify(err) == engine.Auth {
+		// Waiting cannot sign the user in, so rehabilitation skips it.
+		cs.markSignedOut(cs.cur)
+		r.warn("sign in to " + cs.engines[cs.cur].Name() + " to use it; this run will not try it again")
+	}
 	cs.cur++
 	cs.demotedAt = timeNow()
 	if cs.cur < len(cs.engines) {

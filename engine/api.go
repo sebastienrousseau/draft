@@ -196,7 +196,7 @@ func (a *API) Generate(ctx context.Context, req Request) (Result, error) {
 	}
 	key := strings.TrimSpace(os.Getenv(a.provider.keyEnv))
 	if key == "" {
-		return Result{}, fmt.Errorf("%s: %s is not set; export your API key or use an agent CLI (the keyless default)", a.Name(), a.provider.keyEnv)
+		return Result{}, &signInError{msg: fmt.Sprintf("%s: %s is not set; export your API key or use an agent CLI (the keyless default)", a.Name(), a.provider.keyEnv)}
 	}
 
 	maxTokens := apiDefaultMaxTokens
@@ -227,7 +227,7 @@ func (a *API) Generate(ctx context.Context, req Request) (Result, error) {
 		return Result{}, err
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return Result{}, fmt.Errorf("%s http %s: %s", a.Name(), resp.Status, strings.TrimSpace(truncateBody(data)))
+		return Result{}, newHTTPError(a.Name(), resp, strings.TrimSpace(truncateBody(data)))
 	}
 	text, truncated, usage, err := a.provider.parse(data)
 	if err != nil {
