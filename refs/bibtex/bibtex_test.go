@@ -68,6 +68,7 @@ func TestParseNamesWhereAnEntryBreaks(t *testing.T) {
 		"@article{a, title = {x}",
 		"@comment{never closed",
 		"@string{x {y}}",
+		"@string{x = {never closed",
 	} {
 		if _, err := Parse(src); err == nil || !strings.Contains(err.Error(), "bibtex: line") {
 			t.Errorf("Parse(%q) error = %v", src, err)

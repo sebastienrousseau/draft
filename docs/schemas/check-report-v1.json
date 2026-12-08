@@ -37,6 +37,7 @@
           "code": {"type": "string", "enum": ["REF-FABRICATED", "REF-MISMATCH", "REF-AMBIGUOUS", "REF-RETRACTED", "REF-UNVERIFIABLE", "REF-UNCITED", "CITE-DANGLING", "CITE-UNSUPPORTED", "CITE-WEAK", "NUM-UNSOURCED", "HEDGE-UPGRADE", "QUOTE-UNSOURCED", "INJECTION"]},
           "severity": {"type": "string", "enum": ["error", "warn"]},
           "line": {"type": "integer"},
+          "page": {"type": "integer"},
           "sentence": {"type": "string"},
           "reference": {"type": "string"},
           "reason": {"type": "string"},

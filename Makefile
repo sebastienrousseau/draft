@@ -31,13 +31,13 @@ race: ## Run tests with the race detector
 	go test -race $(PKG)
 
 .PHONY: cover
-cover: ## Report test coverage and apply the same 98% gate CI does (demos excluded)
+cover: ## Report test coverage and apply the same 100% gate CI does (demos and the C2PA test helper excluded)
 	@go test -coverprofile=coverage.out ./... >/dev/null
-	@grep -v '/examples/' coverage.out > coverage.filtered.out
+	@grep -vE '/examples/|/c2patest' coverage.out > coverage.filtered.out
 	@go tool cover -func=coverage.filtered.out | tail -1
 	@pct=$$(go tool cover -func=coverage.filtered.out | awk '/^total:/ {print substr($$3, 1, length($$3)-1)}'); \
-	  awk -v p="$$pct" 'BEGIN { exit (p+0 >= 98 ? 0 : 1) }' \
-	  || { echo "coverage $$pct% is below 98%"; exit 1; }
+	  awk -v p="$$pct" 'BEGIN { exit (p+0 >= 100 ? 0 : 1) }' \
+	  || { echo "coverage $$pct% is below 100%"; exit 1; }
 
 .PHONY: bench
 bench: ## Run benchmarks
@@ -60,6 +60,15 @@ corpus: ## Run the grounding corpus against the recorded extractions
 .PHONY: corpus-live
 corpus-live: ## Measure live recall on the corpus (needs a backend; costs a call per case)
 	DRAFT_CORPUS_LIVE=1 go test ./pipeline/ -run TestCorpusLiveRecall -v -timeout 20m
+
+.PHONY: bench-readers
+# BENCH is olmOCR-Bench's bench_data directory; the scorer is AllenAI's
+# olmocr[bench] in a Python of your own (BENCH_PY), never a dependency of
+# draft. A run takes hours: interrupted, it resumes where it stopped.
+bench-readers: ## Score the readers on the pinned olmOCR-Bench subset (needs BENCH, the scorer and an olmOCR server)
+	@test -n "$(BENCH)" || { echo "set BENCH to olmOCR-Bench's bench_data directory"; exit 1; }
+	go run ./tools/benchreaders run -bench "$(BENCH)" -subset tools/benchreaders/subset.txt -out "$(or $(OUT),.gen/bench-readers)"
+	"$(or $(BENCH_PY),python3)" -m olmocr.bench.benchmark --dir "$(or $(OUT),.gen/bench-readers)"
 
 .PHONY: mutation
 # A cached test result makes gremlins see a fraction of the mutants and still

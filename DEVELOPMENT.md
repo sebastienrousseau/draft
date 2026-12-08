@@ -48,7 +48,7 @@ make build      # ./bin/draft
 make generated  # manpage + shell completions into bin/gen
 make test       # go test ./...
 make race       # go test -race ./...
-make cover      # coverage + the same 98% gate CI applies
+make cover      # coverage + the same 100% gate CI applies
 make bench      # benchmarks
 make lint       # golangci-lint
 make complexity # complexity ceilings against complexity-baseline.txt
@@ -150,15 +150,31 @@ Go convention: tests live beside the code they cover, not in a separate tree.
 | `hardening_test.go` | Regression tests for defects found by fuzzing or audit                         |
 | `examples/`         | Standalone programs demonstrating the library; excluded from the coverage gate |
 
-### The coverage gate is 98%, deliberately
+### The coverage gate is 100%
 
-Not 100%, and not a number chosen to be comfortable. The uncovered remainder
-is dominated by `main()` and by error branches that need a failing syscall to
-reach. Chasing the last two points would mean injecting seams into code that
-does not otherwise need them, which trades real design for a number.
+Every statement outside `examples/` and the C2PA test helper is run by a
+test, so a new untested branch fails CI rather than hiding in a remainder.
+The gate was 98% until 2026-12-08, on the grounds that the last two points
+were `main()` and error branches that only a failing syscall reaches, and
+that reaching them would mean seams in code that does not need them. It
+turned out they mostly did not:
 
-98% is high enough that a new untested branch is visible in the diff, and the
-gate excludes `examples/` because those are demonstrations, not library code.
+- `main()` is run through `-test.paniconexit0`, which turns its `os.Exit(0)`
+  into a panic the test recovers.
+- A failed write after a successful open is caused by lowering the process's
+  file-size limit (`RLIMIT_FSIZE`) for one call; Go reports `EFBIG` rather
+  than dying. No test in those packages runs in parallel, so nothing else
+  writes in that window.
+- A path that cannot be resolved comes from a working directory made
+  unsearchable, which works on Linux and macOS alike.
+- Branches that could never run were deleted rather than covered, each with
+  the reason it cannot happen in a comment.
+
+One seam was added, `openSource` in `cmd/draft`, for a read that fails after
+its file opened, as `clearExtractCache` already was. Tests that need Unix
+permissions skip as root and on Windows; CI measures coverage on Linux as an
+ordinary user, so they run there. Measure locally with Docling off `PATH`,
+since CI does not install it.
 
 ### The grounding corpus
 
@@ -194,6 +210,28 @@ to pin the gate; a real model produces good output and verifies more, so
 comparing the two measures nothing. Baselines are specific to the engine and
 model that recorded them and drift as models change, which is why the check
 fails only on a collapse rather than on any difference.
+
+### The readers are benchmarked by hand
+
+`make bench-readers` scores pdftotext, Docling, olmOCR and `auto` on a pinned
+200-page subset of [olmOCR-Bench][olmocr-bench], with the benchmark's own
+scorer, so the numbers in [ADR 0020](docs/adr/0020-vlm-reader.md) can be
+rerun:
+
+```console
+uv venv -p 3.12 bench-venv && uv pip install -p bench-venv 'olmocr[bench]' numpy
+bench-venv/bin/python -m playwright install chromium
+hf download --repo-type dataset allenai/olmOCR-bench --local-dir olmOCR-bench
+make bench-readers BENCH=olmOCR-bench/bench_data BENCH_PY=bench-venv/bin/python
+```
+
+The scorer is AllenAI's Python package, installed apart from the repository:
+it is a measuring instrument, not something draft builds or ships. The run
+takes hours without a GPU and resumes where it stopped; `tools/benchreaders`
+says what it does, and `tools/benchreaders/subset.txt` pins each PDF by its
+SHA-256. It is not in CI, which has no model server.
+
+[olmocr-bench]: https://huggingface.co/datasets/allenai/olmOCR-bench
 
 ### The grounding gate is mutation-tested
 

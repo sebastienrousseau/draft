@@ -24,6 +24,7 @@ import (
 	"runtime"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/sebastienrousseau/draft/internal/proc"
 	"github.com/sebastienrousseau/draft/internal/runes"
@@ -63,17 +64,32 @@ const (
 	// Python installation, and on first use a model download. It also reads
 	// DOCX on every platform, where the default path needs macOS.
 	ReaderDocling = "docling"
+	// ReaderOlmOCR sends each PDF page as an image to olmOCR, a vision
+	// model trained to read tables, maths and scans, through Ollama or a
+	// vLLM server. It needs a machine that holds the model. See ADR 0020.
+	ReaderOlmOCR = "olmocr"
+	// ReaderAuto is pdftotext, with the pages it reads badly (no text,
+	// flattened tables, formulae) read again by olmOCR.
+	ReaderAuto = "auto"
 )
 
 // Readers lists the reader names ValidateReader accepts, default first.
-func Readers() []string { return []string{ReaderPDFToText, ReaderDocling} }
+func Readers() []string {
+	return []string{ReaderPDFToText, ReaderDocling, ReaderOlmOCR, ReaderAuto}
+}
+
+// ReaderList is Readers for help text: "pdftotext (default), docling, ...".
+func ReaderList() string {
+	r := Readers()
+	return r[0] + " (default), " + strings.Join(r[1:len(r)-1], ", ") + " or " + r[len(r)-1]
+}
 
 // ValidateReader reports a reader name that does not exist. An empty name
 // means the default. It is checked once at start-up, so a typo is a clean
 // exit rather than a fall-back the user never asked for.
 func ValidateReader(name string) error {
 	switch strings.TrimSpace(name) {
-	case "", ReaderPDFToText, ReaderDocling:
+	case "", ReaderPDFToText, ReaderDocling, ReaderOlmOCR, ReaderAuto:
 		return nil
 	}
 	return fmt.Errorf("--reader / DRAFT_READER: unknown reader %q (want one of: %s)", name, strings.Join(Readers(), ", "))
@@ -94,7 +110,14 @@ func Extract(ctx context.Context, path string) (string, error) {
 
 // ExtractWith is Extract through a named reader. Markdown, text and LaTeX
 // sources are read directly whatever the reader; PDF and DOCX go through it.
+// The olmocr and auto readers use the default server; see ExtractReader.
 func ExtractWith(ctx context.Context, path, reader string) (string, error) {
+	return ExtractReader(ctx, path, reader, OCRServer{})
+}
+
+// ExtractReader is ExtractWith with the server the olmocr and auto readers
+// send pages to.
+func ExtractReader(ctx context.Context, path, reader string, ocr OCRServer) (string, error) {
 	if err := ValidateReader(reader); err != nil {
 		return "", err
 	}
@@ -109,8 +132,8 @@ func ExtractWith(ctx context.Context, path, reader string) (string, error) {
 	path = abs
 
 	ext := strings.ToLower(filepath.Ext(path))
-	if strings.TrimSpace(reader) == ReaderDocling && (ext == ".pdf" || ext == ".docx") {
-		return extractDocling(ctx, path)
+	if read := readerFor(strings.TrimSpace(reader), ext, ocr); read != nil {
+		return read(ctx, path)
 	}
 	read, ok := formats[ext]
 	if !ok {
@@ -150,7 +173,8 @@ func convertDocling(ctx context.Context, path string, flags ...string) (string, 
 	// Images are what the layout model cannot turn into text; a placeholder
 	// keeps them out of the sections rather than inlining megabytes of
 	// base64 that no claim could ever quote.
-	args := append([]string{"--to", "md", "--output", dir, "--image-export-mode", "placeholder"}, flags...)
+	// The JSON document beside the Markdown says which page each item is on.
+	args := append([]string{"--to", "md", "--to", "json", "--output", dir, "--image-export-mode", "placeholder"}, flags...)
 	_, err = runTool(ctx, doclingTimeout, "docling", append(args, path)...)
 	if err != nil {
 		return "", fmt.Errorf("docling: %w", err)
@@ -168,7 +192,7 @@ func convertDocling(ctx context.Context, path string, flags ...string) (string, 
 			return "", fmt.Errorf("docling: %w", err)
 		}
 	}
-	text := NormaliseSpace(doclingPlaceholder.ReplaceAllString(string(b), ""))
+	text := NormaliseSpace(withDoclingPages(dir, path, doclingPlaceholder.ReplaceAllString(string(b), "")))
 	if strings.TrimSpace(text) == "" {
 		return "", ErrNoTextLayer
 	}
@@ -193,6 +217,9 @@ type Section struct {
 	// Data marks a section of a results file (see package data), whose
 	// table cells are data claims rather than a reader's table.
 	Data bool
+	// FirstPage is the page the section starts on, from 1, counting the
+	// form feeds pdftotext writes between pages; 0 when the source has none.
+	FirstPage int
 }
 
 // SplitSections drops trailing reference/appendix matter, splits on well-known
@@ -221,9 +248,6 @@ func splitPart(name, text string, sections []Section, idx *int) []Section {
 	}
 	for _, part := range splitKeepHeadings(text) {
 		part = strings.TrimSpace(part)
-		if part == "" {
-			continue
-		}
 		for len(part) > MaxSectionChars {
 			cut := sectionCut(part)
 			*idx++
@@ -311,7 +335,10 @@ func NormaliseSpace(text string) string {
 	if multiBlank.MatchString(text) {
 		text = multiBlank.ReplaceAllString(text, "\n\n\n")
 	}
-	return strings.TrimSpace(text)
+	// A leading form feed is a first page with no text: trimming it would
+	// number every later page one too low.
+	text = strings.TrimLeftFunc(text, func(r rune) bool { return r != '\f' && unicode.IsSpace(r) })
+	return strings.TrimRightFunc(text, unicode.IsSpace)
 }
 
 // splitKeepHeadings splits before each recognised section heading while keeping

@@ -37,6 +37,8 @@ const (
 type Section struct {
 	Label string
 	Body  string
+	// FirstPage is the page the section starts on, or 0; see PageOf.
+	FirstPage int
 }
 
 // LedgerSource names a source file a ledger was extracted from.
@@ -84,6 +86,9 @@ type wireRecord struct {
 	Kind        string   `json:"kind"`
 	Section     string   `json:"section"`
 	Cites       []string `json:"cites,omitempty"`
+	// Page is written for a reader of the file; a resumed record derives
+	// its page afresh from the section it verifies in.
+	Page int `json:"page,omitempty"`
 }
 
 // QuoteID names a claim by its quote: "c" and the first ten hex digits of
@@ -105,7 +110,7 @@ func RenderLedgerJSON(l Ledger) ([]byte, error) {
 	for _, rec := range l.Claims {
 		w.Claims = append(w.Claims, wireRecord{
 			ID: QuoteID(rec.SourceQuote), Claim: rec.Claim, SourceQuote: rec.SourceQuote,
-			Type: rec.Type, Strength: rec.Strength, Kind: kindOf(rec), Section: rec.Section, Cites: strings.Fields(rec.Cites),
+			Type: rec.Type, Strength: rec.Strength, Kind: kindOf(rec), Section: rec.Section, Cites: strings.Fields(rec.Cites), Page: rec.Page,
 		})
 	}
 	return jcs.Canonicalize(w)

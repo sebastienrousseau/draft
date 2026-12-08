@@ -19,6 +19,11 @@ import (
 // tested without a gigabyte of fixture.
 var maxVerifySourceBytes int64 = 1 << 30
 
+// openSource opens a source for hashing. It is a variable so a read that
+// fails after the open succeeded is testable: no file on every platform can
+// be opened and then refuse to be read.
+var openSource = func(path string) (io.ReadCloser, error) { return os.Open(path) }
+
 // sourceResolver returns the resolver --verify hands CheckArticle for the
 // manifest at manifestPath, and a function reporting the first source it
 // refused to read. CheckArticle's resolver can only say found or not, and a
@@ -60,7 +65,7 @@ func digestSource(path string) (sum string, found bool, err error) {
 	if err := checkSourceInfo(path, info); err != nil {
 		return "", false, err
 	}
-	f, err := os.Open(path)
+	f, err := openSource(path)
 	if err != nil {
 		return "", false, nil
 	}

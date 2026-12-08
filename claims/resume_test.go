@@ -59,3 +59,12 @@ func TestParseLedgerSectionsWithNoSectionsDropsEverything(t *testing.T) {
 		t.Errorf("got %d records, dropped %d; want 0 and 2", len(got), dropped)
 	}
 }
+
+// A ledger with no claim (the "NONE" an empty extraction renders) resumes
+// as nothing kept and nothing dropped, so it is not reported as a loss.
+func TestParseLedgerSectionsOfAnEmptyLedgerKeepsAndDropsNothing(t *testing.T) {
+	got, dropped := ParseLedgerSections(RenderLedger(nil, 0), resumeSections)
+	if got != nil || dropped != 0 {
+		t.Errorf("got %+v, dropped %d; want nil and 0", got, dropped)
+	}
+}

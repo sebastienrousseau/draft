@@ -82,6 +82,7 @@ nav:
       - 0017 Source fetcher: docs/adr/0017-source-fetcher.md
       - 0018 Data claims and derivations: docs/adr/0018-data-claims-and-derivations.md
       - 0019 HTML and EPUB readers: docs/adr/0019-html-and-epub-readers.md
+      - 0020 olmOCR and auto readers: docs/adr/0020-vlm-reader.md
       - Template: docs/adr/template.md
   - Distribution:
       - Packaging: docs/packaging.md

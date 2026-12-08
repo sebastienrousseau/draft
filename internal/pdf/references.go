@@ -51,7 +51,27 @@ func SplitDocument(name, text string) Document {
 		parts = []string{text[:l.start], text[l.cutEnd:]}
 	}
 	doc.Sections = splitBody(name, cutEndMatter(parts))
+	numberPages(text, doc.Sections)
 	return doc
+}
+
+// numberPages sets each section's FirstPage. Every section body is a slice
+// of text, trimmed, in order, so a cursor finds each in turn and the form
+// feeds before it count the pages. A text without form feeds has no pages.
+func numberPages(text string, sections []Section) {
+	if !strings.Contains(text, "\f") {
+		return
+	}
+	cursor, page := 0, 1
+	for i := range sections {
+		at := strings.Index(text[cursor:], sections[i].Body)
+		if at < 0 {
+			return // not a slice of text after all: leave the rest unknown
+		}
+		page += strings.Count(text[cursor:cursor+at], "\f")
+		sections[i].FirstPage = page
+		cursor += at
+	}
 }
 
 // listSpan is where a reference list sits in a text: [start, cutEnd) is

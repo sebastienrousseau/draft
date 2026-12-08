@@ -32,7 +32,9 @@ func (o *Ollama) SupportsSchema() bool {
 
 func (o *Ollama) probeSchema() bool {
 	o.ensureOnce.Do(func() { _ = ensureRunning(o.host) })
-	body, err := json.Marshal(map[string]any{
+	// Every value here is a string, a bool, an int or a map of those, all of
+	// which encoding/json always encodes, so Marshal cannot fail.
+	body, _ := json.Marshal(map[string]any{
 		"model":      o.modelFor(KindExtract),
 		"prompt":     "Return an empty JSON object.",
 		"stream":     false,
@@ -41,9 +43,6 @@ func (o *Ollama) probeSchema() bool {
 		"keep_alive": "10m",
 		"options":    map[string]any{"num_predict": 1},
 	})
-	if err != nil {
-		return false
-	}
 	ctx, cancel := context.WithTimeout(context.Background(), schemaProbeTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, o.host+"/api/generate", bytes.NewReader(body))

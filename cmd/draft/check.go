@@ -52,14 +52,14 @@ func runCheck(argv []string, stdout, stderr io.Writer) int {
 	cfg.Version = version
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	defer cancel()
-	opts, err := checkSetup(ctx, cfg, o, stderr)
+	opts, err := checkSetup(ctx, cfg, o)
 	if err != nil {
 		fmt.Fprintln(stderr, "draft check:", err)
 		return check.ExitUsage
 	}
 	var reports []check.Report
 	for _, f := range o.files {
-		text, err := pdf.ExtractWith(ctx, f, cfg.Reader)
+		text, err := pdf.ExtractReader(ctx, f, cfg.Reader, pdf.OCRServer{URL: cfg.OCR.URL, Model: cfg.OCR.Model})
 		if err != nil {
 			fmt.Fprintf(stderr, "draft check: %s: %v\n", f, err)
 			return check.ExitUsage
@@ -104,7 +104,7 @@ func newCheckFlagSet(o *checkOptions, stderr io.Writer) *flag.FlagSet {
 	fs.StringVar(&o.bib, "bib", "", "BibTeX file of the manuscript's references, which you vouch for")
 	fs.StringVar(&o.data, "data", "", "data file every number the manuscript states must appear in")
 	fs.StringVar(&o.zotero, "zotero", "", "Zotero data folder to resolve references against, offline")
-	fs.StringVar(&o.reader, "reader", "", "document reader: pdftotext (default) or docling")
+	fs.StringVar(&o.reader, "reader", "", "document reader: "+pdf.ReaderList())
 	fs.StringVar(&o.failOn, "fail-on", check.FailFabricated, "exit 1 at this level: fabricated, unsupported (any error) or any")
 	fs.BoolVar(&o.offline, "offline", false, "use local sources only (--bib, --zotero, --sources); send nothing over the network")
 	fs.BoolVar(&o.jsonOut, "json", false, "write the report as JSON (draft.check-report/v1)")
@@ -114,7 +114,7 @@ func newCheckFlagSet(o *checkOptions, stderr io.Writer) *flag.FlagSet {
 }
 
 // checkSetup builds the lookups, texts, supporter and data the check uses.
-func checkSetup(ctx context.Context, cfg config.Config, o checkOptions, stderr io.Writer) (check.Options, error) {
+func checkSetup(ctx context.Context, cfg config.Config, o checkOptions) (check.Options, error) {
 	opts := check.Options{Offline: o.offline, Generator: "draft " + version}
 	if err := localLookups(ctx, o, &opts); err != nil {
 		return opts, err
@@ -137,10 +137,10 @@ func checkSetup(ctx context.Context, cfg config.Config, o checkOptions, stderr i
 	}
 	opts.Texts = texts
 	if !o.noSupport {
-		opts.Supporter = engineSupporter(engine.ChainFor(cfg, engine.KindEdit))
-		if opts.Supporter == nil {
-			fmt.Fprintln(stderr, "draft check: no model is available, so whether cited works support their sentences is not checked")
-		}
+		// ChainFor always ends in Ollama, so there is always a chain to ask;
+		// an engine that is not running fails the question, which the check
+		// reports per claim.
+		opts.Supporter = chainSupporter(engine.ChainFor(cfg, engine.KindEdit))
 	}
 	if o.data != "" {
 		b, err := os.ReadFile(o.data)
@@ -196,13 +196,6 @@ func downloader(f *resolve.Fetcher) func(context.Context, string) (string, error
 
 // chainSupporter asks the edit chain's engines in turn.
 type chainSupporter []engine.Engine
-
-func engineSupporter(chain []engine.Engine) check.Supporter {
-	if len(chain) == 0 {
-		return nil
-	}
-	return chainSupporter(chain)
-}
 
 func (c chainSupporter) Support(ctx context.Context, claim string, passages []string) (string, error) {
 	req := engine.Request{Kind: engine.KindEdit, Prompt: prompt.Support(claim, support.Join(passages)), Temperature: 0.1, NumPredict: 400}

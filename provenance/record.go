@@ -33,6 +33,8 @@ type VerificationRecord struct {
 	// know them still reads every field it did.
 	Disclosure DisclosureState `json:"disclosure"`
 	Review     *ReviewState    `json:"review,omitempty"`
+	// Derivations is present when the manifest records any. Added within v1.
+	Derivations *DerivationState `json:"derivations,omitempty"`
 	// Error says why the set could not be read at all, in which case
 	// Verified is false and nothing else was checked. Added within v1.
 	Error string `json:"error,omitempty"`
@@ -46,6 +48,15 @@ type DisclosureState struct {
 	// HumanOversightLevel is the C2PA AI disclosure's declared human
 	// involvement: prompt_guided, or human_validated once a review is attested.
 	HumanOversightLevel string `json:"human_oversight_level,omitempty"`
+}
+
+// DerivationState is how the numbers the article computed from data held up
+// when recomputed: how many, whether their values were checked against the
+// kept ledger, and each that failed.
+type DerivationState struct {
+	Recomputed    int      `json:"recomputed"`
+	ValuesChecked bool     `json:"values_checked"`
+	Problems      []string `json:"problems,omitempty"`
 }
 
 // ReviewState is the recorded human review and whether it covers this text.
@@ -158,6 +169,9 @@ func NewVerificationRecord(r CheckReport, sig *SignatureState) VerificationRecor
 	}
 	for _, s := range r.Sources {
 		rec.Sources = append(rec.Sources, SourceState(s))
+	}
+	if r.Derivations > 0 {
+		rec.Derivations = &DerivationState{Recomputed: r.Derivations, ValuesChecked: r.DerivationValuesChecked, Problems: r.DerivationProblems}
 	}
 	rec.Signature = sig
 	// A signature fails the verdict when it was checked and found invalid, or

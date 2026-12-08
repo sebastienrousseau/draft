@@ -81,6 +81,12 @@ type CheckReport struct {
 	// it covers the text being checked.
 	Review        *Review
 	ReviewMatches bool
+	// Derivations is how many recorded derivations were recomputed,
+	// DerivationValuesChecked whether their values were also checked
+	// against the kept ledger, and DerivationProblems each that failed.
+	Derivations             int
+	DerivationValuesChecked bool
+	DerivationProblems      []string
 }
 
 // OK reports whether the article still matches everything the manifest binds:
@@ -88,7 +94,7 @@ type CheckReport struct {
 // was checked, and every source that could be found on disk. A reviewed edit
 // is accounted for: someone took responsibility for the text as it stands.
 func (r CheckReport) OK() bool {
-	if !r.DigestMatches && !r.ReviewMatches || len(r.Problems) > 0 {
+	if !r.DigestMatches && !r.ReviewMatches || len(r.Problems) > 0 || len(r.DerivationProblems) > 0 {
 		return false
 	}
 	if r.LedgerChecked && !r.LedgerMatches {
@@ -133,6 +139,7 @@ func CheckArticle(body string, manifest []byte, ledger []byte, resolveSource fun
 		lsum := sha256.Sum256(ledger)
 		r.LedgerMatches = hex.EncodeToString(lsum[:]) == g.LedgerSHA256
 	}
+	r.checkDerivations(g.Derivations, ledger)
 
 	for _, s := range g.Sources {
 		check := SourceCheck{Path: s.Path}

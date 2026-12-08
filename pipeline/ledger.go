@@ -34,11 +34,10 @@ import (
 // after a discarded write tells the user a fact-checking artefact exists
 // when it may not.
 func (r *Runner) saveLedger(path string, records []claims.Record, dropped int) {
-	data, err := claims.RenderLedgerJSON(claims.Ledger{Sources: r.ledgerSources(), Claims: records, Dropped: dropped, References: r.ledgerReferences()})
-	if err != nil {
-		r.warn(fmt.Sprintf("could not render the claim ledger: %v", err))
-		return
-	}
+	// RenderLedgerJSON cannot fail here: a ledger holds only strings, ints
+	// and bools, which always encode, and its canonical form fails only on a
+	// number outside float64's range, which no int reaches.
+	data, _ := claims.RenderLedgerJSON(claims.Ledger{Sources: r.ledgerSources(), Claims: records, Dropped: dropped, References: r.ledgerReferences()})
 	r.ledgerDigest = sha256Hex(string(data))
 	r.ledgerPath = path
 	if err := atomicfile.Write(path, data, 0o600); err != nil {

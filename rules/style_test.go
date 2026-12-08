@@ -128,3 +128,15 @@ func TestCitationStyleDefaultsToNumbered(t *testing.T) {
 		t.Errorf("an unset style: %q %v", s.CitationStyle, err)
 	}
 }
+
+// banned_phrases replaces the default phrase list outright, as banned_words
+// does the word list.
+func TestLoadStyleReplacesTheBannedPhrases(t *testing.T) {
+	s, err := LoadStyle(writeStyle(t, `{"banned_phrases": ["moving the needle"]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s.BannedPhrases) != 1 || s.BannedPhrases[0] != "moving the needle" {
+		t.Errorf("banned phrases = %v", s.BannedPhrases)
+	}
+}

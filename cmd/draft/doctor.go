@@ -4,6 +4,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"os"
@@ -14,6 +15,7 @@ import (
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/internal/brand"
+	"github.com/sebastienrousseau/draft/internal/pdf"
 )
 
 // probes are the environment lookups the doctor performs, injectable so the
@@ -24,6 +26,7 @@ type probes struct {
 	writable   func(string) error
 	goos       string
 	providerOK func(string) bool
+	ocrServed  func(pdf.OCRServer) error
 }
 
 func defaultProbes() probes {
@@ -33,6 +36,7 @@ func defaultProbes() probes {
 		writable:   dirWritable,
 		goos:       runtime.GOOS,
 		providerOK: engine.IsAvailable,
+		ocrServed:  func(s pdf.OCRServer) error { return pdf.OCRModelServed(context.Background(), s) },
 	}
 }
 
@@ -70,7 +74,6 @@ func runDoctor(cfg config.Config, p probes, w io.Writer) int {
 
 	fmt.Fprintf(w, "%s\n", head("SOURCE TOOLING"))
 	pdfOK := false
-	readerOK := true
 	if path, err := p.lookPath("pdftotext"); err == nil {
 		pdfOK = true
 		row(ok, "pdftotext", path)
@@ -87,14 +90,7 @@ func runDoctor(cfg config.Config, p probes, w io.Writer) int {
 		row(note, "textutil", "macOS only — DOCX sources unavailable on "+p.goos)
 	}
 
-	if path, err := p.lookPath("docling"); err == nil {
-		row(ok, "docling", path+" (--reader docling: tables and structure, slower)")
-	} else if cfg.Reader == "docling" {
-		row(bad, "docling", "--reader docling was requested but docling is not on PATH")
-		readerOK = false
-	} else {
-		row(note, "docling", "not on PATH — --reader docling unavailable (optional)")
-	}
+	readerFix := doctorReaders(cfg, p, row)
 
 	fmt.Fprintf(w, "\n%s\n", head("BACKENDS"))
 	installed := 0
@@ -149,7 +145,7 @@ func runDoctor(cfg config.Config, p probes, w io.Writer) int {
 
 	fmt.Fprintln(w)
 	backendOK := installed > 0 || ollamaOK
-	if why := notReady(pdfOK, readerOK, backendOK, pathsOK); why != "" {
+	if why := notReady(pdfOK, readerFix, backendOK, pathsOK); why != "" {
 		fmt.Fprintln(w, "  "+brand.Accent.Render("Not ready.")+" "+why)
 		return 1
 	}
@@ -157,16 +153,60 @@ func runDoctor(cfg config.Config, p probes, w io.Writer) int {
 	return 0
 }
 
+// doctorReaders reports the optional readers and returns what the chosen one
+// still needs, or "" when it can run.
+func doctorReaders(cfg config.Config, p probes, row func(status, label, detail string)) string {
+	fix := ""
+	if path, err := p.lookPath("docling"); err == nil {
+		row("ok", "docling", path+" (--reader docling: tables and structure, slower)")
+	} else if cfg.Reader == "docling" {
+		row("!!", "docling", "--reader docling was requested but docling is not on PATH")
+		fix = "Install Docling (uv tool install docling) or drop --reader docling."
+	} else {
+		row("--", "docling", "not on PATH — --reader docling unavailable (optional)")
+	}
+	if !doctorOCR(cfg, p, row) {
+		fix = "Pull the model and start its server (marked !! above), or drop --reader " + cfg.Reader + "."
+	}
+	return fix
+}
+
+// doctorOCR reports the olmOCR server the olmocr and auto readers send
+// pages to, and whether the chosen reader can run. It is asked only when one
+// of them is chosen: probing a server nobody uses would slow every --doctor.
+func doctorOCR(cfg config.Config, p probes, row func(status, label, detail string)) bool {
+	if cfg.Reader != pdf.ReaderOlmOCR && cfg.Reader != pdf.ReaderAuto {
+		row("--", "olmocr", "--reader olmocr or auto: tables and maths from page images (optional)")
+		return true
+	}
+	ready := true
+	if _, err := p.lookPath("pdftoppm"); err != nil {
+		row("!!", "pdftoppm", "not on PATH — pages cannot be rendered (install Poppler)")
+		ready = false
+	}
+	srv := pdf.OCRServer{URL: cfg.OCR.URL, Model: cfg.OCR.Model}
+	if err := p.ocrServed(srv); err != nil {
+		row("!!", "olmocr", err.Error())
+		return false
+	}
+	where := "on this machine"
+	if cfg.OCR.Remote {
+		where = "off this machine: page images are sent there"
+	}
+	row("ok", "olmocr", "served at "+cfg.OCR.URL+", "+where)
+	return ready
+}
+
 // notReady is what stops this machine producing a draft now, or "" when
 // nothing does. The first missing requirement is the one worth fixing first.
-func notReady(pdfOK, readerOK, backendOK, pathsOK bool) string {
+func notReady(pdfOK bool, readerFix string, backendOK, pathsOK bool) string {
 	switch {
 	case !pdfOK && !backendOK:
 		return "No source tooling and no backend."
 	case !pdfOK:
 		return "Install Poppler for pdftotext, or supply Markdown or text sources."
-	case !readerOK:
-		return "Install Docling (uv tool install docling) or drop --reader docling."
+	case readerFix != "":
+		return readerFix
 	case !backendOK:
 		return "Install an agent CLI (" + strings.Join(engine.ProviderNames(), ", ") + ") or Ollama."
 	case !pathsOK:

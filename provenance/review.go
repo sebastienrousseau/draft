@@ -49,10 +49,10 @@ func Attest(manifest []byte, body, reviewer string, when time.Time) ([]byte, Rev
 	if err != nil {
 		return nil, Review{}, err
 	}
+	// ParseManifest has decoded manifest as a JSON object, and any object
+	// decodes into a map of raw values, so this cannot fail.
 	var top map[string]json.RawMessage
-	if err := json.Unmarshal(manifest, &top); err != nil {
-		return nil, Review{}, fmt.Errorf("not a draft manifest: %w", err)
-	}
+	_ = json.Unmarshal(manifest, &top)
 	var assertions []json.RawMessage
 	if err := json.Unmarshal(top["assertions"], &assertions); err != nil {
 		return nil, Review{}, fmt.Errorf("malformed assertions: %w", err)
@@ -69,9 +69,9 @@ func Attest(manifest []byte, body, reviewer string, when time.Time) ([]byte, Rev
 	if err != nil {
 		return nil, Review{}, err
 	}
-	if top["assertions"], err = json.Marshal(updated); err != nil {
-		return nil, Review{}, err
-	}
+	// Each entry is either one the manifest held, so valid JSON, or one entry
+	// encoded, so Marshal has nothing it could fail on.
+	top["assertions"], _ = json.Marshal(updated)
 	out, err := json.MarshalIndent(top, "", "  ")
 	return out, rv, err
 }

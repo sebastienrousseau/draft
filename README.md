@@ -17,7 +17,7 @@
   <a href="https://github.com/sebastienrousseau/draft/actions"><img src="https://img.shields.io/github/actions/workflow/status/sebastienrousseau/draft/ci.yml?branch=main&style=for-the-badge&logo=github&label=build" alt="Build status" /></a>
   <a href="https://draftlib.com"><img src="https://img.shields.io/badge/website-draftlib.com-ff6b5a?style=for-the-badge" alt="draftlib.com" /></a>
   <a href="https://pkg.go.dev/github.com/sebastienrousseau/draft"><img src="https://img.shields.io/badge/go.dev-reference-00ADD8?style=for-the-badge&logo=go&logoColor=white" alt="Go reference" /></a>
-  <a href="https://github.com/sebastienrousseau/draft/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/coverage-gated%20%E2%89%A598%25-brightgreen?style=for-the-badge" alt="Coverage gated at 98%" /></a>
+  <a href="https://github.com/sebastienrousseau/draft/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/coverage-gated%20100%25-brightgreen?style=for-the-badge" alt="Coverage gated at 100%" /></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/sebastienrousseau/draft"><img src="https://img.shields.io/ossf-scorecard/github.com/sebastienrousseau/draft?style=for-the-badge&label=openssf%20scorecard" alt="OpenSSF Scorecard" /></a>
   <a href="#license"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue?style=for-the-badge" alt="License: MIT OR Apache-2.0" /></a>
   <a href="#"><img src="https://img.shields.io/badge/go-1.25%2B-00ADD8?style=for-the-badge&logo=go&logoColor=white" alt="Go 1.25+" /></a>
@@ -245,10 +245,10 @@ a `pipeline.PhaseEvent` as it starts and finishes.
   past a local model that judges whether its quote actually *supports* it — the
   one thing verbatim matching cannot check. Strictly additive and fail-open: it
   only ever tightens the ledger, and it is never the default.
-- **Tables become claims.** With `--reader docling`, numeric table cells are
-  mined into grounded claims — the value with its row and column headers,
-  verified against the source like any other — recovering the figures a
-  plain-text reader flattens into noise.
+- **Tables become claims.** With `--reader docling`, `olmocr` or `auto`,
+  numeric table cells are mined into grounded claims — the value with its row
+  and column headers, verified against the source like any other — recovering
+  the figures a plain-text reader flattens into noise.
 - **Truncation-proof.** Length-limited stops are detected and continued to a
   clean ending.
 - **House style, enforced.** Banned words and phrases in every inflection,
@@ -266,11 +266,16 @@ a `pipeline.PhaseEvent` as it starts and finishes.
   by a 10 MB binary. See [Performance](#performance).
 - **A dashboard worth watching.** The article streams in token by token,
   beside a pipeline view, a per-run log, and a focus timer.
-- **Two readers, one switch.** `pdftotext` by default: a 62-page paper in
+- **Four readers, one switch.** `pdftotext` by default: a 62-page paper in
   ~110 ms, text only. `--reader docling` when the tables matter: a layout
   model that keeps tables and headings, reads DOCX on every platform, and
-  takes seconds to minutes per document. Same pipeline either way, and the
-  extraction cache tells their sections apart.
+  takes seconds to minutes per document. `--reader olmocr` sends each page as
+  an image to olmOCR, a vision model run by Ollama or a vLLM server, for
+  tables, maths and scans, on a machine with the memory to hold it (about a
+  minute a page with 16 GiB; not for 8 GiB laptops);
+  `--reader auto` keeps `pdftotext` and sends olmOCR only the pages it reads
+  badly. Every reader gives claims their page. Same pipeline whichever runs,
+  and the extraction cache tells their sections apart.
 - **PDF, DOCX, Markdown, text — and LaTeX.** A `.tex` source is read directly
   with no external tool, and its maths is kept as exact text where `pdftotext`
   would scramble a formula.
@@ -407,13 +412,14 @@ may state a number computed from two cells (a difference, sum, ratio or
 percentage change) only as a marker that `draft` recomputes before the
 article is accepted; a wrong result sends the draft back, and each
 derivation is recorded in the manifest
-([ADR 0018](docs/adr/0018-data-claims-and-derivations.md)).
+([ADR 0018](docs/adr/0018-data-claims-and-derivations.md)). Parquet is not
+read: export the table to CSV first.
 
 | Flag                     | Description                                                                                              |
 | ------------------------ | -------------------------------------------------------------------------------------------------------- |
 | `--engine <mode>`        | `auto` (default), `ollama`, a provider, or `api:<provider>`                                              |
 | `--model <name>`         | Session-provider model override (e.g. `opus`)                                                            |
-| `--reader <name>`        | Document reader: `pdftotext` (default) or `docling`                                                      |
+| `--reader <name>`        | Document reader: `pdftotext` (default), `docling`, `olmocr` or `auto`                                    |
 | `--style <file>`         | JSON house style: word band, banned vocabulary, language                                                 |
 | `--experimental`         | Let auto mode use experimental providers                                                                 |
 | `--strict-numbers`       | Fail a draft carrying a number found in no verified claim                                                |
@@ -525,7 +531,8 @@ the generator and version, a `c2pa.created` action naming draft as the
 software agent with the IPTC trained-algorithmic-media source type, the
 sources as ingredients, and under `com.draftlib.grounding` the article's
 digest, the ledger's digest, the extraction prompt version, the engine, model
-and reader, the claim identifiers, and the attribution counts.
+and reader (with, for `olmocr` and `auto`, the vision model that read the
+pages), the claim identifiers, and the attribution counts.
 
 **Signing.** By default `draft` holds no key and the manifest stays a
 definition — keyless, like the rest of the tool. Point `DRAFT_C2PA_CERT` and
@@ -547,8 +554,11 @@ still checks the article. The manifest records each source relative to its own
 folder, so it does not carry your home directory, and `--verify` resolves it
 from there; a manifest from before 0.0.49 holds absolute paths, which still
 resolve. A source that is not a regular file, or is over 1 GiB, is refused by
-name rather than read. It exits non-zero if the article, the ledger or a
-source no longer matches.
+name rather than read. It recomputes every number the article derived from
+data ([ADR 0018](docs/adr/0018-data-claims-and-derivations.md)) and, when the
+claim ledger was kept and matches, checks that each one's values are the
+ledger's. It exits non-zero if the article, the ledger or a source no longer
+matches, or a derived number no longer holds.
 
 When a signed `.c2pa` credential sits beside the set and `c2patool` is
 installed, `--verify` also validates its signature and trust chain: an altered
@@ -771,7 +781,7 @@ abstract. `--no-support` skips it.
 | `--fail-on <l>`   | Exit 1 at `fabricated` (default), `unsupported` (any error, and `CITE-UNSUPPORTED`) or `any`                                     |
 | `--json`          | Write `draft.check-report/v1` ([schema](https://github.com/sebastienrousseau/draft/blob/main/docs/schemas/check-report-v1.json)) |
 | `--sarif`         | Write SARIF 2.1.0                                                                                                                |
-| `--reader <name>` | Document reader: `pdftotext` (default) or `docling`                                                                              |
+| `--reader <name>` | Document reader: `pdftotext` (default), `docling`, `olmocr` or `auto`                                                            |
 | `--no-support`    | Do not ask a model whether cited works support their sentences                                                                   |
 
 Exit codes: `0` clean at the `--fail-on` level, `1` findings at or above
@@ -884,10 +894,18 @@ figures reflect that work. This is a comparison of scope, not a race:
 The trade is real, and worth stating plainly. On [olmocr-bench][dl] a
 PDFium-class text extractor scores 20.4% overall against Docling's 50.3% and
 Marker's 76.0%, because that benchmark rewards table structure, LaTeX maths and
-scanned pages. `draft` attempts none of them. If your sources need any of that,
-use one of the tools above and hand `draft` the Markdown it produces. For
-born-digital research papers — what this is built for — the cheap path is two
-to three orders of magnitude faster for the text that grounding consumes.
+scanned pages. On a pinned 200-page subset of it, scored by the benchmark's
+own scorer, `draft`'s default reader scores 25.1%, `--reader docling` 49.3%,
+`--reader olmocr` 79.2% and `--reader auto` 58.1%
+([ADR 0020](docs/adr/0020-vlm-reader.md)). Only olmOCR passes maths tests.
+`auto` scores below olmOCR on purpose: it leaves prose to `pdftotext`, whose
+text a verbatim quote can match, and the benchmark marks down the running
+headers that come with it. olmOCR costs time and memory: about a minute a page
+on an M1 Pro with 16 GiB, and about 220 seconds a page on an 8 GiB laptop,
+where a 20-page paper under `auto` takes roughly 35–40 minutes. It is not for
+8 GiB machines. For born-digital research papers — what this is built for — the
+cheap path is two to three orders of magnitude faster for the text that
+grounding consumes.
 
 Two failure modes used to eat that advantage. Both were found by measuring a
 real corpus, and both are now closed:
@@ -968,7 +986,7 @@ module, no TOML library.
 | --------------------------- | ------------------------------- | ------------------------------------------------------- |
 | `DRAFT_ENGINE`              | `auto`                          | Backend selection (auto, ollama, provider)              |
 | `DRAFT_EXTRACT_ENGINE`      | —                               | Backend for claim extraction (default: `DRAFT_ENGINE`)  |
-| `DRAFT_READER`              | `pdftotext`                     | Document reader: `pdftotext` or `docling`               |
+| `DRAFT_READER`              | `pdftotext`                     | Reader: `pdftotext`, `docling`, `olmocr` or `auto`      |
 | `DRAFT_STYLE`               | —                               | JSON house-style file (word band, vocabulary, language) |
 | `DRAFT_WRITE_ENGINE`        | —                               | Backend for writing the article                         |
 | `DRAFT_EDIT_ENGINE`         | —                               | Backend for `--review` edits                            |
@@ -1005,13 +1023,17 @@ module, no TOML library.
 | `DRAFT_SHOW_LOGO`           | —                               | `0` to suppress the logo in the CLI and dashboard       |
 | `DRAFT_SITE_*`              | see below                       | Frontmatter publisher identity                          |
 | `OLLAMA_HOST`               | `http://127.0.0.1:11434`        | Ollama server address                                   |
+| `DRAFT_OCR_URL`             | `$OLLAMA_HOST/v1`               | Where `olmocr` and `auto` send page images              |
+| `DRAFT_OCR_MODEL`           | olmOCR-2 7B Q4 (Ollama)         | The vision model they ask (`olmocr` on vLLM)            |
 
 Every numeric variable is clamped at both ends. A value outside its range is
 not silently ignored: the default is used and a warning is printed to stderr,
 because a tunable you believe took effect but did not is worse than one that
 was rejected. The same applies to `OLLAMA_HOST` — a value that is not a valid
 `http`/`https` URL is refused, and one that is not loopback is reported, since
-a remote host means your source text leaves the machine.
+a remote host means your source text leaves the machine. `DRAFT_OCR_URL` is
+checked the same way, and reported when `--reader olmocr` or `auto` would send
+page images off the machine.
 
 `DRAFT_CLAUDE_MODEL` is a deprecated alias for `DRAFT_MODEL_SESSION`, read only
 when the latter is unset.
@@ -1445,9 +1467,13 @@ Honesty here saves you an evening.
   layer is reported as such, with a suggestion to run OCR first.
   `--reader docling` falls back to Docling's OCR for such a PDF, which
   downloads its models on first use; a PDF with text is read without it.
-- **You need figures or LaTeX maths.** The default reader extracts text;
-  `--reader docling` keeps tables and headings but still cannot quote a
-  figure. Feed `draft` Markdown you have prepared if you need more.
+  `--reader olmocr` or `auto` reads a scan with a vision model, on a
+  machine with the memory to hold it: 16 GiB reads about a page a minute;
+  8 GiB is too little.
+- **You need figures.** No reader lets a claim quote a figure: olmOCR's
+  descriptions of figures are its own words, not the page's, so they are
+  dropped. For LaTeX maths, use `--reader olmocr` or `auto`, or a `.tex`
+  source.
 - **Your house style is not this house style.** The word band, banned
   vocabulary and language variant are set by `--style <file.json>` (see
   [Provenance](#provenance) is separate); the structural rules — an H1, a lead
@@ -1467,7 +1493,7 @@ make build     # compile to ./bin/draft
 make install   # install into GOPATH/bin
 make test      # unit + pipeline tests
 make race      # tests under the race detector
-make cover     # coverage report (≥98% gate, demos excluded)
+make cover     # coverage report (100% gate, demos excluded)
 make bench     # benchmarks
 make fuzz      # each fuzz target briefly (FUZZTIME=30s make fuzz)
 make mutation  # mutation-test the grounding gate
@@ -1477,7 +1503,7 @@ make check     # fmt + vet + test
 make run ARGS='--help'
 ```
 
-The suite holds **≥98% of statements** and CI fails below it. The pipeline is
+The suite holds **100% of statements** and CI fails below it. The pipeline is
 tested end to end against a deterministic fake `Engine`, so grounding,
 truncation-continuation and multi-provider fallback are all verified without a
 network call. Provider CLIs are faked via the `TestHelperProcess` pattern, so

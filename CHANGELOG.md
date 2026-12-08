@@ -8,6 +8,59 @@ series until `0.0.999`.
 
 ### Added
 
+- `draft --verify` recomputes every derived number the manifest records and,
+  when the claim ledger was kept, checks its values against the ledger's
+  data claims; a derivation that no longer holds fails verification, and
+  `--verify --json` reports them under `derivations`.
+- Claims and `draft check` findings carry the page they are on. A PDF read
+  with pdftotext marks where each page ends, so each claim in the ledger
+  gets the `page` its quote starts on, re-derived on resume rather than
+  trusted from the file, and each finding gets the `page` its line is on,
+  in the text report (`page 2, line 4`) and the JSON. The Docling reader
+  gives pages too, from the JSON document it writes beside its Markdown.
+  Sources that are not PDF carry no page.
+- `--reader olmocr` sends each PDF page, as an image, to olmOCR, a vision
+  model trained to read documents, through Ollama or a vLLM server
+  (`DRAFT_OCR_URL`, `DRAFT_OCR_MODEL`), and reads back Markdown with tables
+  and LaTeX maths. A page the model cannot read, or that outlasts the
+  ten-minute page limit, keeps pdftotext's text; a first page that
+  outlasts it stops the run, since nothing shows the server works. A
+  page the model loops on, which Ollama aborts with a server error, is
+  asked again at a higher temperature rather than stopping the run.
+  Answers fenced as the GGUF builds Ollama serves send them are read.
+  Figure descriptions, which are the model's words, are dropped.
+  `--reader auto` keeps pdftotext and sends olmOCR only the pages it reads
+  badly: no text layer, a flattened table, or dense maths. `--doctor`
+  checks the server serves the model, and the manifest's grounding
+  assertion names it as `reader_model`. Measured on an M1 Pro with 16 GiB
+  (olmOCR-2 7B, Q4_K_M, on Ollama): about a minute a page, 56 s at the
+  median. It is not for 8 GiB laptops, where the smaller Q3 model takes
+  about 220 s a page, so a 20-page paper under `auto` takes roughly 35–40
+  minutes. ([ADR 0020](docs/adr/0020-vlm-reader.md))
+- `make bench-readers` scores the readers on a pinned 200-page subset of
+  olmOCR-Bench with the benchmark's own scorer, installed apart from
+  draft: pdftotext 25.1%, Docling 49.3%, olmOCR 79.2% and `auto` 58.1%
+  overall. Only olmOCR passes maths tests; `auto` scores below it because
+  it leaves prose, with its running headers, to pdftotext, whose text a
+  verbatim quote can match.
+
+### Changed
+
+- The coverage gate is 100% of statements, up from 98%, in CI and in
+  `make cover`, which now excludes the C2PA test helper as CI does.
+  Branches that could never run were deleted rather than covered.
+- The dashboard's libraries are at their latest 1.x patch releases:
+  bubbles 1.0.1, bubbletea 1.3.11 and lipgloss 1.1.1.
+
+### Fixed
+
+- Choosing Ollama in the dashboard when it cannot be started now shows
+  why: the warning was logged and then cleared as the job started.
+
+## [0.0.58] - 2026-12-04
+
+### Added
+
 - A source can be named by address: an arXiv identifier (`draft
   2604.05018`, `arxiv:hep-th/9901001`), a DOI (`doi:10.…` or
   `https://doi.org/10.…`, fetched from the open-access PDF OpenAlex lists,
