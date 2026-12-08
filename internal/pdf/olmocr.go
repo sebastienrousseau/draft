@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -112,25 +113,19 @@ func readPagesWithOCR(ctx context.Context, path string, srv OCRServer, pages []s
 		return "", fmt.Errorf("olmocr: could not create a work directory: %w", err)
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
-	c := ocrClient{srv: srv.withDefaults(), http: &http.Client{}}
+	run := ocrRun{c: ocrClient{srv: srv.withDefaults(), http: &http.Client{}}}
 	out := append([]string(nil), pages...)
-	read := 0
 	for _, i := range pick {
 		img, err := renderPage(ctx, path, i+1, dir)
 		if err != nil {
 			return "", err
 		}
-		text, cached, err := c.readCached(ctx, img)
-		if err := c.stopFor(err, read); err != nil {
+		text, ok, err := run.page(ctx, img)
+		if err != nil {
 			return "", err
 		}
-		if err == nil {
+		if ok {
 			out[i] = text
-		}
-		// A page from the cache says nothing about whether the server
-		// answers, so only the model's own readings count towards read.
-		if err == nil && !cached {
-			read++
 		}
 	}
 	text := NormaliseSpace(strings.Join(out, "\f"))
@@ -138,6 +133,33 @@ func readPagesWithOCR(ctx context.Context, path string, srv OCRServer, pages []s
 		return "", ErrNoTextLayer
 	}
 	return text, nil
+}
+
+// ocrRun is one document's pass over its pages. How long the model took on
+// the pages it answered decides how long the next may take, and whether a
+// timeout stops the run.
+type ocrRun struct {
+	c    ocrClient
+	took []time.Duration
+}
+
+// page reads one page and reports whether the text is the model's; when it
+// is not, the page keeps pdftotext's. An error stops the run.
+func (r *ocrRun) page(ctx context.Context, png []byte) (string, bool, error) {
+	start := time.Now()
+	text, cached, err := r.c.readCached(ctx, png, pageLimit(r.took))
+	if stop := r.c.stopFor(err, len(r.took)); stop != nil {
+		return "", false, stop
+	}
+	if err != nil {
+		return "", false, nil
+	}
+	// A page from the cache says nothing about whether the server answers,
+	// or how fast, so only the model's own readings are counted.
+	if !cached {
+		r.took = append(r.took, time.Since(start))
+	}
+	return text, true, nil
 }
 
 // renderPage renders one page, counted from 1, to a PNG whose longer side is
@@ -165,6 +187,28 @@ type ocrClient struct {
 // not seconds. A variable so that tests need not wait it out.
 var olmocrPageTimeout = 10 * time.Minute
 
+// olmocrPageFloor and olmocrSlowFactor set the limit once the model has
+// answered: a page may take olmocrSlowFactor times the answered pages'
+// median, but never less than the floor. On olmOCR-Bench the slowest page
+// the model finished took about three times the median, and the pages it
+// never finished each held the run to the full limit, so four times the
+// median gives up on those sooner without cutting off a page it would read.
+var olmocrPageFloor = time.Minute
+
+const olmocrSlowFactor = 4
+
+// pageLimit is how long the next page may take, given how long the pages
+// the model answered took. Before any answer nothing says what is normal for
+// this machine and model, so the fixed limit applies. With an even count the
+// upper of the two middle values is taken, which errs towards waiting.
+func pageLimit(took []time.Duration) time.Duration {
+	if len(took) == 0 {
+		return olmocrPageTimeout
+	}
+	median := slices.Sorted(slices.Values(took))[len(took)/2]
+	return min(olmocrPageTimeout, max(olmocrPageFloor, olmocrSlowFactor*median))
+}
+
 // ErrPageTimeout is a page that outlasted olmocrPageTimeout. Once the model
 // has read a page, it is that page's fault, and the page keeps pdftotext's
 // text; before, the run stops with ErrOCRServer too, since nothing shows the
@@ -183,12 +227,12 @@ var (
 // came from it. Only a page the model read is stored: pdftotext's text is
 // never kept under olmOCR's name, and a page that fell back is asked again
 // next time.
-func (c ocrClient) readCached(ctx context.Context, png []byte) (string, bool, error) {
+func (c ocrClient) readCached(ctx context.Context, png []byte, limit time.Duration) (string, bool, error) {
 	key := c.pageKey(png)
 	if text, ok := c.srv.Cache.Get(key); ok {
 		return text, true, nil
 	}
-	text, err := c.readPage(ctx, png)
+	text, err := c.readPage(ctx, png, limit)
 	if err == nil {
 		// A failed write costs a second reading of this page next run,
 		// nothing in this one.
@@ -205,12 +249,14 @@ func (c ocrClient) pageKey(png []byte) string {
 }
 
 // readPage asks for one page, raising the temperature after an answer that
-// is cut off or carries no front matter.
-func (c ocrClient) readPage(ctx context.Context, png []byte) (string, error) {
+// is cut off or carries no front matter. limit bounds the page, not each
+// attempt: a page that is cut off and then asked again is still one page.
+func (c ocrClient) readPage(ctx context.Context, png []byte, limit time.Duration) (string, error) {
+	deadline := time.Now().Add(limit)
 	var err error
 	for _, temp := range olmocrTemperatures {
 		var text string
-		text, err = c.attempt(ctx, png, temp)
+		text, err = c.attempt(ctx, png, temp, deadline)
 		if err == nil || errors.Is(err, ErrOCRServer) || errors.Is(err, errRotated) || errors.Is(err, ErrPageTimeout) {
 			return text, err
 		}
@@ -239,7 +285,7 @@ type chatResponse struct {
 	} `json:"choices"`
 }
 
-func (c ocrClient) attempt(ctx context.Context, png []byte, temp float64) (string, error) {
+func (c ocrClient) attempt(ctx context.Context, png []byte, temp float64, deadline time.Time) (string, error) {
 	body, err := json.Marshal(map[string]any{
 		"model": c.srv.Model,
 		"messages": []any{map[string]any{"role": "user", "content": []any{
@@ -253,7 +299,7 @@ func (c ocrClient) attempt(ctx context.Context, png []byte, temp float64) (strin
 	if err != nil {
 		return "", err
 	}
-	raw, err := c.post(ctx, body)
+	raw, err := c.post(ctx, body, deadline)
 	if err != nil {
 		return "", err
 	}
@@ -267,8 +313,8 @@ func (c ocrClient) attempt(ctx context.Context, png []byte, temp float64) (strin
 	return pageText(r.Choices[0].Message.Content)
 }
 
-func (c ocrClient) post(parent context.Context, body []byte) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(parent, olmocrPageTimeout)
+func (c ocrClient) post(parent context.Context, body []byte, deadline time.Time) ([]byte, error) {
+	ctx, cancel := context.WithDeadline(parent, deadline)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.srv.URL+"/chat/completions", bytes.NewReader(body))
 	if err != nil {

@@ -25,6 +25,11 @@ series until `0.0.999`.
   default, an advisory for every fix, reporters credited) and why the
   EU Cyber Resilience Act's manufacturer duties do not apply to draft
   while it is not monetised.
+- An olmOCR page's limit covers its retry too, and adapts: ten minutes
+  until the model has answered a page, then four times the median of
+  the pages it answered, at least a minute. In the benchmark a page
+  that never finished held the run about 13 minutes; on the same times
+  a later page would now give up after about four.
 
 ### Fixed
 

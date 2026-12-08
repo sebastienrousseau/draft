@@ -14,6 +14,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
 
 // A reference that is not "#/<list>/<n>" names nothing, and the walk goes on
@@ -119,7 +120,7 @@ func TestRenderPageReportsAMissingImage(t *testing.T) {
 // A temperature JSON cannot carry is refused before anything is sent.
 func TestOCRAttemptRefusesAnUnencodableRequest(t *testing.T) {
 	c := ocrClient{srv: OCRServer{URL: "http://127.0.0.1:0"}.withDefaults(), http: &http.Client{}}
-	if _, err := c.attempt(context.Background(), []byte("png"), math.NaN()); err == nil || !strings.Contains(err.Error(), "unsupported value") {
+	if _, err := c.attempt(context.Background(), []byte("png"), math.NaN(), time.Now().Add(time.Minute)); err == nil || !strings.Contains(err.Error(), "unsupported value") {
 		t.Errorf("attempt = %v, want the NaN refused", err)
 	}
 }
@@ -132,7 +133,7 @@ func TestOCRPostReportsATruncatedAnswer(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 	c := ocrClient{srv: OCRServer{URL: srv.URL}.withDefaults(), http: srv.Client()}
-	_, err := c.post(context.Background(), []byte(`{}`))
+	_, err := c.post(context.Background(), []byte(`{}`), time.Now().Add(time.Minute))
 	if err == nil || !strings.Contains(err.Error(), "EOF") || !strings.Contains(err.Error(), srv.URL) {
 		t.Errorf("post = %v, want an unexpected EOF naming the server", err)
 	}
