@@ -13,6 +13,10 @@ series until `0.0.999`.
   Root CA, since quill writes an unsatisfiable designated requirement
   from a chain without its root, and that the previous certificate is
   revoked only once no other repository signs with it.
+- `SECURITY.md` states the disclosure policy (a 90-day embargo by
+  default, an advisory for every fix, reporters credited) and why the
+  EU Cyber Resilience Act's manufacturer duties do not apply to draft
+  while it is not monetised.
 
 ### Fixed
 

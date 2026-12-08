@@ -24,6 +24,29 @@ Include:
 Expect an initial response within 48 hours. A fix or mitigation plan will follow
 within 7 days of confirmation.
 
+## Disclosure
+
+- A report stays private until a fixed release is out, or for 90 days from
+  the report, whichever comes first; the reporter and the maintainer can agree
+  a different date.
+- Each fixed vulnerability is published as a GitHub security advisory, with a
+  CVE where one applies, and listed under [Fixed Vulnerabilities](#fixed-vulnerabilities).
+- Reporters are credited in the advisory unless they ask not to be.
+- Security fixes ship in a release of their own when a feature release is not
+  ready, and never cost anything.
+
+## EU Cyber Resilience Act
+
+draft is free and open-source software published by an individual and not
+monetised. The maintainer's reading of Regulation (EU) 2024/2847 (recitals 15,
+18 and 20) and of the Commission's guidance C/2026/6013 is that such software is
+not placed on the market, so the Act's manufacturer obligations, including the
+reporting of actively exploited vulnerabilities under Article 14, do not apply
+to it. The practices on this page follow the Act's vulnerability-handling
+requirements (Annex I, Part II) voluntarily: a contact for reports, coordinated
+disclosure, published advisories, free security updates, signed releases and a
+machine-readable SBOM for every release archive.
+
 ## Security Design
 
 `draft` is a local CLI that orchestrates other tools. Its posture:
