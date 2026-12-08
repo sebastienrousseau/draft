@@ -210,11 +210,9 @@ func runVerifyJSON(path string, opts verifyOptions, stdout, stderr io.Writer) in
 		sig = signatureFor(bodyPath, manifestPath, report.Grounding.Signed, opts.requireSignature)
 	}
 	record := provenance.NewVerificationRecord(report, sig)
-	b, err := json.MarshalIndent(record, "", "  ")
-	if err != nil {
-		fmt.Fprintln(stderr, "draft:", err)
-		return 1
-	}
+	// A record holds only strings, booleans, integers and slices of them,
+	// none with a custom marshaller, so encoding it cannot fail.
+	b, _ := json.MarshalIndent(record, "", "  ")
 	fmt.Fprintln(stdout, string(b))
 	if record.Verified {
 		return 0

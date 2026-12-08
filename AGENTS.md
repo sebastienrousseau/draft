@@ -23,7 +23,7 @@ The repository has gates, and "it compiles" is not one of them:
 
 ```console
 make check          # fmt, vet, test, complexity, docs-lint
-make cover          # the 98% coverage gate CI applies
+make cover          # the 100% coverage gate CI applies
 golangci-lint run   # must be zero issues
 make mutation       # 100% efficacy on claims; not in CI
 make corpus-live    # live recall; needs a backend, not in CI

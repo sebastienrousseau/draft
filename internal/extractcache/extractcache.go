@@ -125,10 +125,10 @@ func (c *Cache) Put(key, text string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
-	data, err := json.Marshal(entry{Created: time.Now(), Text: text})
-	if err != nil {
-		return err
-	}
+	// json.Marshal cannot fail here: a string always encodes, and a time
+	// fails only outside years 0 to 9999, which time.Now() is not. Were it
+	// ever to, the empty file written would read back as corrupt, a miss.
+	data, _ := json.Marshal(entry{Created: time.Now(), Text: text})
 	// Stage and rename, so a parallel extraction worker reading this key
 	// never sees a half-written entry — Get treats malformed JSON as corrupt
 	// and deletes it, which would otherwise let a reader destroy a writer's

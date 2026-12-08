@@ -45,7 +45,7 @@ what it takes to run.
 | Offline | Yes, through Ollama | No |
 | Model-written code | Never run; providers get no tools and an empty directory ([ADR 0004](adr/0004-no-tools-granted-to-providers.md)) | Plot code from the model runs through Python `exec()` (`utils/paper_banana_utils.py`) |
 | Calls and time per output | Not yet published | About 60 to 70 LLM calls and 39.6 minutes per paper, from the paper |
-| Tests and gates | 98% coverage floor, mutation testing on the verifier, fuzzing, complexity gate | No test suite in the repository |
+| Tests and gates | 100% coverage gate, mutation testing on the verifier, fuzzing, complexity gate | No test suite in the repository |
 
 ## What draft does not do yet
 

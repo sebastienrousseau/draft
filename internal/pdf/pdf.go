@@ -248,9 +248,6 @@ func splitPart(name, text string, sections []Section, idx *int) []Section {
 	}
 	for _, part := range splitKeepHeadings(text) {
 		part = strings.TrimSpace(part)
-		if part == "" {
-			continue
-		}
 		for len(part) > MaxSectionChars {
 			cut := sectionCut(part)
 			*idx++

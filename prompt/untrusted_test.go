@@ -119,3 +119,12 @@ func TestWritingFencesTheStyleTemplates(t *testing.T) {
 		t.Error("the built-in style example should go in unfenced and whole")
 	}
 }
+
+// A nonce longer than the stack buffer is capped at it rather than
+// overrunning it: 32 random bytes, 64 hex digits.
+func TestRandomHexCapsTheNonceAtItsBuffer(t *testing.T) {
+	got := randomHex(40)
+	if len(got) != 64 || strings.Trim(got, "0123456789abcdef") != "" {
+		t.Errorf("randomHex(40) = %q", got)
+	}
+}

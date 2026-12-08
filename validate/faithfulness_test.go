@@ -116,6 +116,9 @@ func TestWordCountCountsProseNotMarkup(t *testing.T) {
 		{"x <b>y</b> <i z", 4},
 		{"a ](b) c ](d", 3},
 		{"< 3 and 4 > 2", 4},
+		// A closer missing once is missing from every later opener too.
+		{"<a one <b two", 4},
+		{"<!-- a <!-- b", 2},
 	} {
 		if got := WordCount(tc.in); got != tc.want {
 			t.Errorf("WordCount(%q) = %d, want %d", tc.in, got, tc.want)

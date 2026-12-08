@@ -262,12 +262,11 @@ func isDefaultVocabulary(style rules.Style) bool {
 	return sameStrings(style.BannedWords, rules.BannedWords) && sameStrings(style.BannedPhrases, rules.BannedPhrases)
 }
 
+// compileWordBoundary matches any of words as a whole word. words must not be
+// empty, or the empty alternation would match at every word boundary;
+// newBannedScanner, its one caller, compiles a pattern only when it has a
+// form that needs one.
 func compileWordBoundary(words []string) *regexp.Regexp {
-	if len(words) == 0 {
-		// A pattern that never matches, so a style that bans no words is not
-		// an "empty alternation matches everywhere" bug.
-		return regexp.MustCompile(`\b\B`)
-	}
 	quoted := make([]string, len(words))
 	for i, w := range words {
 		quoted[i] = regexp.QuoteMeta(w)

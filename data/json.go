@@ -159,14 +159,13 @@ func objectFields(b []byte) ([]field, error) {
 }
 
 // text is a JSON value as cell text: a string unquoted, a number as
-// written, null empty, anything else compact JSON.
+// written, null empty, anything else compact JSON. Null needs no case of its
+// own: encoding/json unmarshals null into a string as a no-op with no
+// error, which leaves s empty.
 func text(v json.RawMessage) string {
 	var s string
 	if err := json.Unmarshal(v, &s); err == nil {
 		return s
-	}
-	if bytes.Equal(v, []byte("null")) {
-		return ""
 	}
 	var buf bytes.Buffer
 	_ = json.Compact(&buf, v)

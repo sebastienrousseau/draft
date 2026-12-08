@@ -40,6 +40,12 @@ series until `0.0.999`.
   draft: pdftotext 25.1% and Docling 49.3% overall, neither passing a
   maths test.
 
+### Changed
+
+- The coverage gate is 100% of statements, up from 98%, in CI and in
+  `make cover`, which now excludes the C2PA test helper as CI does.
+  Branches that could never run were deleted rather than covered.
+
 ### Fixed
 
 - Choosing Ollama in the dashboard when it cannot be started now shows
