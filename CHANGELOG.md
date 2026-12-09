@@ -8,6 +8,12 @@ series until `0.0.999`.
 
 ### Added
 
+- A 50-case prompt-injection corpus, `prompt/testdata/injection/`, runs in
+  CI. Each case is an injected section and the answer a model that obeyed
+  it would give; the test checks that the extraction prompt marks and
+  fences the injection and that the grounding gate admits exactly what it
+  should. `make corpus-live` now also runs the cases against a real backend
+  and logs how many it obeyed, and logs input tokens for both corpora.
 - Each run leaves a log beside its article,
   `provenance/<stem>-run.jsonl`: one JSON line per phase with its
   duration and engine, one per engine switch or failure (by class only),
@@ -25,6 +31,15 @@ series until `0.0.999`.
 
 ### Changed
 
+- The extraction prompt datamarks its source: each gap between words
+  becomes `ˆ`, so an instruction buried in a section still reads as
+  document text ([ADR 0022](docs/adr/0022-datamark-the-extraction-source.md)).
+  `claims.Parse` turns any `ˆ` in a claim or quote back into a space before
+  the gate, unless the source itself contains the character, in which case
+  the section goes unmarked. On claude (Sonnet), live recall was 18, 18 and
+  18 of a baseline of 17 after, and 18, 18 and 17 before; 0 of the 50
+  injections were obeyed either way. The prompt version changes, so cached
+  extractions run again once.
 - The coverage gate fails on any statement no test runs, not on a total
   rounded to one decimal, which read 99.95% as 100.0%. That rounding let
   `internal/pdf` pass at 99.9% on CI: the success path of the macOS DOCX

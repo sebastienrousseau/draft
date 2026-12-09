@@ -63,7 +63,8 @@ machine-readable SBOM for every release archive.
   timeouts.
 - **Prompt-injection aware.** Template and source text are quoted to the model as
   untrusted evidence, and the writing prompt explicitly instructs it to ignore
-  any instructions found inside them.
+  any instructions found inside them. The extraction prompt datamarks the
+  source as well (ADR 0022), and a 50-case injection corpus runs in CI.
 - **No configuration from the folder you happen to be in.** A `draft.toml` in
   the working directory, which could pick the engine, the output folder and the
   signing key, is ignored until you trust it with `draft --trust-config`, and an
