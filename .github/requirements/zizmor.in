@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: MIT OR Apache-2.0
+#
+# Static analysis of the GitHub Actions workflows for `make workflows`
+# and the ci workflow. Pinned with hashes in zizmor.txt by
+# `make requirements`.
+zizmor

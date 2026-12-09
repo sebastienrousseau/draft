@@ -55,6 +55,7 @@ make complexity # complexity ceilings against complexity-baseline.txt
 make docs-lint  # markdown, spelling, intra-repo links
 make check      # fmt, vet, test, complexity, docs-lint
 make requirements # re-pin the docs tools' hashed Python requirements (uv)
+make workflows # audit the GitHub Actions workflows with zizmor
 make help       # every target
 
 # The Unix install contract (GNU make reads GNUmakefile first, and it
@@ -86,6 +87,7 @@ job passes.
 | `msrv (go 1.26)`              | `go build ./... && go test ./...` on Go 1.26        |
 | `govulncheck`                 | `make vuln`                                         |
 | `reuse`                       | `reuse lint`                                        |
+| `workflow audit`              | `make workflows`                                    |
 | `docs-lint`                   | `make docs-lint`                                    |
 | `regression` (benchmarks)     | see [Benchmark regressions](#benchmark-regressions) |
 | `deep-quality` → fuzz         | `make fuzz` (`FUZZTIME=2m make fuzz` matches CI)    |
@@ -96,7 +98,7 @@ Everything at once, in CI order:
 ```console
 gofmt -s -l . && go vet ./... && go test -race ./... && make cover \
   && golangci-lint run && make complexity && make docs-lint && make vuln \
-  && reuse lint
+  && reuse lint && make workflows
 ```
 
 ### Complexity ceilings
