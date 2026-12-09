@@ -36,10 +36,11 @@ func TestReadTeXReportsAMissingFile(t *testing.T) {
 	}
 }
 
-// textutil's own failure is reported as textutil's. A stand-in that fails
-// is put first on PATH: the real one exits 0 even for a missing file, and
-// off macOS there is none.
-func TestReadDOCXReportsATextutilFailure(t *testing.T) {
+// standInTextutil puts a script called textutil first on PATH and makes the
+// package think it runs on macOS, so the DOCX path runs on any Unix: the
+// real textutil exits 0 even for a missing file, and off macOS there is none.
+func standInTextutil(t *testing.T, script string) {
+	t.Helper()
 	if runtime.GOOS == "windows" {
 		t.Skip("the stand-in textutil is a shell script")
 	}
@@ -47,13 +48,28 @@ func TestReadDOCXReportsATextutilFailure(t *testing.T) {
 	operatingSystem = "darwin"
 	t.Cleanup(func() { operatingSystem = original })
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "textutil"), []byte("#!/bin/sh\necho 'cannot read the file' >&2\nexit 1\n"), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "textutil"), []byte("#!/bin/sh\n"+script), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+}
+
+// textutil's own failure is reported as textutil's.
+func TestReadDOCXReportsATextutilFailure(t *testing.T) {
+	standInTextutil(t, "echo 'cannot read the file' >&2\nexit 1\n")
 	_, err := readDOCX(context.Background(), filepath.Join(t.TempDir(), "memo.docx"), ".docx")
 	if err == nil || !strings.HasPrefix(err.Error(), "textutil: ") || !strings.Contains(err.Error(), "cannot read the file") {
 		t.Errorf("readDOCX = %v, want textutil's own error", err)
+	}
+}
+
+// textutil's text comes back with its line endings and blank runs
+// normalised, as every reader's does.
+func TestReadDOCXNormalisesTextutilOutput(t *testing.T) {
+	standInTextutil(t, "printf '\\n  A memo\\r\\n\\n\\n\\n\\nwith a result of 42.\\n\\n'\n")
+	got, err := readDOCX(context.Background(), filepath.Join(t.TempDir(), "memo.docx"), ".docx")
+	if want := "A memo\n\n\nwith a result of 42."; err != nil || got != want {
+		t.Errorf("readDOCX = %q, %v; want %q", got, err, want)
 	}
 }
 
