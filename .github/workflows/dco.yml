@@ -15,6 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: Every commit carries a Signed-off-by trailer
         env:
@@ -27,7 +28,10 @@ jobs:
           # (see /DCO, /CONTRIBUTING.md) certifies the contributor's right to
           # submit the change under the project's licence.
           for c in $(git rev-list --no-merges "$BASE..$HEAD"); do
-            if ! git show -s --format=%B "$c" | grep -qiE '^Signed-off-by: .+ <.+@.+>'; then
+            # Not piped: grep -q exits on the first match, and under
+            # pipefail the SIGPIPE that can then kill git show would fail a
+            # commit that is signed off.
+            if ! grep -qiE '^Signed-off-by: .+ <.+@.+>' <<<"$(git show -s --format=%B "$c")"; then
               echo "::error::commit $c is missing 'Signed-off-by'; run 'git commit -s' (see CONTRIBUTING.md)"
               missing=1
             fi

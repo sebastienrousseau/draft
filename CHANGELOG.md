@@ -79,9 +79,17 @@ series until `0.0.999`.
   old and new parser, splitter and `ExtractMetadata` were fuzzed against
   each other, and `--doctor` compared over every probe outcome; the
   failover and the picker rest on their existing tests.
+- No workflow checkout leaves the job's token in `.git/config`.
+  zizmor found 21 that did, the release job's among them; each now
+  sets `persist-credentials: false`. A `workflow audit` job runs
+  zizmor on every pull request, hash-pinned like the docs tools,
+  and `make workflows` runs the same check.
 
 ### Fixed
 
+- The DCO check no longer pipes `git show` into `grep -q`, whose
+  early exit could, under `pipefail`, fail a commit that is signed
+  off.
 - The dashboard's engine picker no longer checks for Ollama while it
   draws. The check waits up to half a second on an address that does
   not answer, and the picker redraws on every spinner frame, so with
