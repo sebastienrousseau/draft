@@ -75,8 +75,11 @@ func TestRunVerifyRenditionUnreadable(t *testing.T) {
 	if err := os.Remove(pdf); err != nil {
 		t.Fatal(err)
 	}
+	// The operating system words the error (Windows does not say "no such
+	// file"), so expect its own message for this path.
+	_, want := os.Open(pdf)
 	var out, errb strings.Builder
-	if code := runVerify(pdf, verifyOptions{}, &out, &errb); code != 1 || !strings.Contains(errb.String(), "no such file") {
-		t.Errorf("got %d: %s", code, errb.String())
+	if code := runVerify(pdf, verifyOptions{}, &out, &errb); code != 1 || want == nil || !strings.Contains(errb.String(), want.Error()) {
+		t.Errorf("got %d: %s, want %v", code, errb.String(), want)
 	}
 }
