@@ -31,6 +31,7 @@ Format: [MADR](https://adr.github.io/madr/)-flavoured, deliberately short.
 | [0020](0020-vlm-reader.md)                                    | Read hard pages with olmOCR, chosen page by page                             | Accepted |
 | [0021](0021-classify-engine-failures.md)                      | Route an engine failure by what it says about the backend                    | Accepted |
 | [0022](0022-datamark-the-extraction-source.md)                | Datamark the source text the extraction prompt carries                       | Accepted |
+| [0023](0023-enforce-offline.md)                               | Enforce `--offline` with the operating system                                | Accepted |
 | [0024](0024-article-renditions.md)                            | Render HTML, DOCX and PDF from the article, bound by digest                  | Accepted |
 
 ## Writing a new one

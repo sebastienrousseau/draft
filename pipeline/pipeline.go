@@ -28,6 +28,7 @@ import (
 	"github.com/sebastienrousseau/draft/internal/extractcache"
 	"github.com/sebastienrousseau/draft/internal/pdf"
 	"github.com/sebastienrousseau/draft/internal/render"
+	"github.com/sebastienrousseau/draft/internal/sandbox"
 	"github.com/sebastienrousseau/draft/prompt"
 	"github.com/sebastienrousseau/draft/refs/resolve"
 	"github.com/sebastienrousseau/draft/rules"
@@ -223,7 +224,11 @@ func NewRoutedRunner(cfg config.Config, events chan<- Event) *Runner {
 		byName[name] = cs
 		chains[k] = cs
 	}
-	return &Runner{cfg: cfg, chains: chains, events: events, cache: extractcache.Open(cfg.CacheDir)}
+	r := &Runner{cfg: cfg, chains: chains, events: events, cache: extractcache.Open(cfg.CacheDir)}
+	if cfg.Offline {
+		r.refClient = &http.Client{Transport: sandbox.NoNetwork}
+	}
+	return r
 }
 
 // SetEvents points the Runner at the channel for the next Run. A Runner is

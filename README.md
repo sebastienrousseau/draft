@@ -236,7 +236,9 @@ a `pipeline.PhaseEvent` as it starts and finishes.
   through their own sessions.
 - **Offline that actually works.** No up-front network probe. When a session
   call fails because you are on a plane, the chain advances to Ollama and
-  stays there for the rest of the run.
+  stays there for the rest of the run. `--offline` makes it a guarantee:
+  Ollama on loopback only, and every helper process sandboxed with no
+  network (macOS and Linux).
 - **Verbatim grounding.** Quote-checked claims, numeric cross-checks, and
   metric-conversion detection. Unverifiable claims are dropped before writing,
   and a quotation in the article that no verified source quote contains is
@@ -425,6 +427,7 @@ read: export the table to CSV first.
 | `--strict-numbers`       | Fail a draft carrying a number found in no verified claim                                                |
 | `--second-gate`          | Drop verified claims a local model finds unsupported                                                     |
 | `--resolve-refs`         | Check cited references with arXiv, Crossref and OpenAlex                                                 |
+| `--offline`              | No network: Ollama on loopback, every helper sandboxed; refuses anything else                            |
 | `--allow-unchecked-refs` | Let the article cite references that could not be checked                                                |
 | `--skeleton <name>`      | Article shape: `article` (default), `landscape`, `related-work`, `brief`, `explainer`, or a `.json` file |
 | `--bib <file>`           | BibTeX file you vouch for; resolves its references offline                                               |
@@ -1036,6 +1039,7 @@ module, no TOML library.
 | `DRAFT_SECOND_GATE`         | —                               | `1` for an opt-in semantic second pass (see below)      |
 | `DRAFT_STRUCTURED_OUTPUT`   | —                               | `1` for schema-held JSON extraction on Ollama           |
 | `DRAFT_RESOLVE_REFS`        | —                               | `1` to check cited references online (`--resolve-refs`) |
+| `DRAFT_OFFLINE`             | —                               | `1` to run with no network (`--offline`)                |
 | `DRAFT_CROSSREF_MAILTO`     | —                               | Contact address sent to Crossref when set, never else   |
 | `DRAFT_ZOTERO`              | —                               | Zotero data folder (`--zotero`)                         |
 | `DRAFT_SKELETON`            | `article`                       | Article shape (`--skeleton`)                            |

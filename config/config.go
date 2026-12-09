@@ -124,6 +124,10 @@ type Config struct {
 	// unsupported claims are dropped before writing. Off by default; the
 	// verbatim gate is always the primary check.
 	SecondGate bool
+	// Offline runs with no network: Ollama on loopback only, every helper
+	// process sandboxed, anything that needs the network refused
+	// (offline.go, ADR 0023). --offline or DRAFT_OFFLINE.
+	Offline bool
 	// StructuredOutput sends claim extraction to an engine that can hold its
 	// output to claims.Schema() as JSON under that schema, instead of the
 	// CLAIM: text records. Off by default: on gemma3:4b it dropped fewer
@@ -228,6 +232,7 @@ func Load(flags Flags) Config {
 	}
 	c.applySwitches(flags)
 	c.References = loadReferences(warn, flags, home)
+	c.applyOffline()
 	c.SignCert = env("DRAFT_C2PA_CERT", fc.get("c2pa-cert", ""))
 	c.SignKey = env("DRAFT_C2PA_KEY", fc.get("c2pa-key", ""))
 	c.SignAlg = env("DRAFT_C2PA_ALG", fc.get("c2pa-alg", ""))
@@ -264,6 +269,7 @@ func (c *Config) applySwitches(flags Flags) {
 	c.StrictNumbers = flags.StrictNumbers || envBool("DRAFT_STRICT_NUMBERS")
 	c.SecondGate = flags.SecondGate || envBool("DRAFT_SECOND_GATE")
 	c.StructuredOutput = envBool("DRAFT_STRUCTURED_OUTPUT")
+	c.Offline = flags.Offline || envBool("DRAFT_OFFLINE")
 	if flags.NoCache || envBool("DRAFT_NO_CACHE") {
 		c.CacheDir = ""
 	}
@@ -388,6 +394,7 @@ type Flags struct {
 	Zotero             string
 	CheckCitations     bool
 	Discover           int
+	Offline            bool
 }
 
 // defaultCacheDir is the per-user cache location, following the platform
@@ -398,17 +405,6 @@ func defaultCacheDir(home string) string {
 		return filepath.Join(dir, "draft", "extract")
 	}
 	return filepath.Join(home, ".cache", "draft", "extract")
-}
-
-// envBool reads a boolean environment variable in the forms users actually
-// write. It is deliberately narrow: anything else is false rather than an
-// error, because a mistyped opt-in flag should not stop a run.
-func envBool(name string) bool {
-	switch strings.ToLower(strings.TrimSpace(os.Getenv(name))) {
-	case "1", "true", "yes", "on":
-		return true
-	}
-	return false
 }
 
 // resolveDir reads a directory from the environment, expanding a leading ~ and
@@ -445,50 +441,6 @@ func absDir(warn func(string, ...any), setting, path string) string {
 		return path
 	}
 	return abs
-}
-
-func env(name, fallback string) string {
-	if v := strings.TrimSpace(os.Getenv(name)); v != "" {
-		return v
-	}
-	return fallback
-}
-
-// envInt reads a numeric environment variable, clamped at both ends. A value
-// outside [minValue, maxValue] falls back to the default and is reported: a
-// silently ignored tunable is worse than a rejected one, because the user
-// believes it took effect.
-func envInt(warn func(string, ...any), name string, fallback, minValue, maxValue int) int {
-	raw := strings.TrimSpace(os.Getenv(name))
-	if raw == "" {
-		return fallback
-	}
-	v, err := strconv.Atoi(raw)
-	if err != nil {
-		warn("%s=%q is not a number; using %d", name, raw, fallback)
-		return fallback
-	}
-	if v < minValue || v > maxValue {
-		warn("%s=%d is outside [%d, %d]; using %d", name, v, minValue, maxValue, fallback)
-		return fallback
-	}
-	return v
-}
-
-// flagInt applies a numeric flag over the value already resolved from the
-// environment or default, under the same bounds envInt enforces: a flag is
-// no more trustworthy than a variable, and an unclamped --num-ctx could ask
-// Ollama for an allocation the machine cannot make. Zero means the flag was
-// not passed, because that is the zero value the flag package leaves.
-func flagInt(warn func(string, ...any), name string, v, current, minValue, maxValue int) int {
-	if v == 0 {
-		return current
-	}
-	if v < minValue || v > maxValue {
-		warn("%s=%d is outside [%d, %d]; using %d", name, v, minValue, maxValue, current)
-		return current
-	}
-	return v
 }
 
 // firstNonEmpty returns the first non-empty of its arguments.

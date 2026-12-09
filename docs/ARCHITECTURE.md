@@ -59,6 +59,7 @@ cmd/draft ──────────► pipeline ──────► engin
 | `internal/runes`        | UTF-8-safe cut points                                                       | —                     |
 | `internal/atomicfile`   | Write-and-rename, so a crash cannot truncate a draft                        | —                     |
 | `internal/render`       | Model the article; write it as HTML, DOCX or PDF, claims attached           | `provenance`          |
+| `internal/sandbox`      | Start helper processes with no network for `--offline`                      | —                     |
 | `internal/tui`          | The Bubble Tea dashboard                                                    | `pipeline`, `engine`  |
 
 `rules` has no dependencies on purpose: it is the vocabulary both the prompt

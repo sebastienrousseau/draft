@@ -34,6 +34,9 @@ func locateSources(cfg config.Config, args []string) (paths []string, origins ma
 			if !ok {
 				return nil, nil, err
 			}
+			if cfg.Offline {
+				return nil, nil, fmt.Errorf("%s is not a file here, and --offline downloads nothing", arg)
+			}
 			f, ferr := fetchSource(cfg, remote)
 			if ferr != nil {
 				return nil, nil, fmt.Errorf("fetching %s: %w", arg, ferr)
