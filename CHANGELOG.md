@@ -102,6 +102,12 @@ series until `0.0.999`.
 
 ### Fixed
 
+- Input tokens count a prompt's cached part. Claude Code and the
+  Anthropic API report tokens read from or written to the prompt cache
+  apart from `input_tokens`, and only `input_tokens` was read, so a
+  Claude Code call counted the few tokens after the cache breakpoint: 2
+  of a 52,626-token prompt. The run log's token total and the
+  `make corpus-live` token counts under-reported by that much.
 - The DCO check no longer pipes `git show` into `grep -q`, whose
   early exit could, under `pipefail`, fail a commit that is signed
   off.

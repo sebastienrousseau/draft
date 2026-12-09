@@ -243,12 +243,9 @@ func parseAnthropic(body []byte) (string, bool, Usage, error) {
 			Type string `json:"type"`
 			Text string `json:"text"`
 		} `json:"content"`
-		StopReason string `json:"stop_reason"`
-		Usage      struct {
-			InputTokens  int `json:"input_tokens"`
-			OutputTokens int `json:"output_tokens"`
-		} `json:"usage"`
-		Error *struct {
+		StopReason string         `json:"stop_reason"`
+		Usage      anthropicUsage `json:"usage"`
+		Error      *struct {
 			Message string `json:"message"`
 		} `json:"error"`
 	}
@@ -264,8 +261,7 @@ func parseAnthropic(body []byte) (string, bool, Usage, error) {
 			b.WriteString(c.Text)
 		}
 	}
-	usage := Usage{InputTokens: r.Usage.InputTokens, OutputTokens: r.Usage.OutputTokens, Reported: r.Usage.InputTokens > 0 || r.Usage.OutputTokens > 0}
-	return b.String(), r.StopReason == "max_tokens", usage, nil
+	return b.String(), r.StopReason == "max_tokens", r.Usage.usage(0), nil
 }
 
 // parseOpenAI reads an OpenAI Chat Completions response.
