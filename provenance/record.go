@@ -35,6 +35,9 @@ type VerificationRecord struct {
 	Review     *ReviewState    `json:"review,omitempty"`
 	// Derivations is present when the manifest records any. Added within v1.
 	Derivations *DerivationState `json:"derivations,omitempty"`
+	// Rendition is present when the file checked was a rendition (HTML,
+	// DOCX or PDF) rather than the Markdown. Added within v1.
+	Rendition *RenditionState `json:"rendition,omitempty"`
 	// Error says why the set could not be read at all, in which case
 	// Verified is false and nothing else was checked. Added within v1.
 	Error string `json:"error,omitempty"`
@@ -48,6 +51,15 @@ type DisclosureState struct {
 	// HumanOversightLevel is the C2PA AI disclosure's declared human
 	// involvement: prompt_guided, or human_validated once a review is attested.
 	HumanOversightLevel string `json:"human_oversight_level,omitempty"`
+}
+
+// RenditionState is how a rendition held up against the manifest's record
+// of it: whether the manifest names it, and whether its digest matches.
+type RenditionState struct {
+	Path     string `json:"path"`
+	Format   string `json:"format,omitempty"`
+	Recorded bool   `json:"recorded"`
+	Matches  bool   `json:"matches"`
 }
 
 // DerivationState is how the numbers the article computed from data held up
@@ -172,6 +184,9 @@ func NewVerificationRecord(r CheckReport, sig *SignatureState) VerificationRecor
 	}
 	if r.Derivations > 0 {
 		rec.Derivations = &DerivationState{Recomputed: r.Derivations, ValuesChecked: r.DerivationValuesChecked, Problems: r.DerivationProblems}
+	}
+	if rd := r.Rendition; rd != nil {
+		rec.Rendition = &RenditionState{Path: rd.Path, Format: rd.Format, Recorded: rd.Recorded, Matches: rd.Matches}
 	}
 	rec.Signature = sig
 	// A signature fails the verdict when it was checked and found invalid, or

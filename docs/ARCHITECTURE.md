@@ -58,6 +58,7 @@ cmd/draft ──────────► pipeline ──────► engin
 | `internal/mdspan`       | Locate code and quoted spans that must not be rewritten                     | —                     |
 | `internal/runes`        | UTF-8-safe cut points                                                       | —                     |
 | `internal/atomicfile`   | Write-and-rename, so a crash cannot truncate a draft                        | —                     |
+| `internal/render`       | Model the article; write it as HTML, DOCX or PDF, claims attached           | `provenance`          |
 | `internal/tui`          | The Bubble Tea dashboard                                                    | `pipeline`, `engine`  |
 
 `rules` has no dependencies on purpose: it is the vocabulary both the prompt

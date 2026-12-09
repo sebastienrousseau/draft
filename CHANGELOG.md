@@ -8,6 +8,18 @@ series until `0.0.999`.
 
 ### Added
 
+- `--format html,docx,pdf` also writes the article as HTML, DOCX and/or PDF,
+  in `final/` beside the Markdown, from one model of the article
+  ([ADR 0024](docs/adr/0024-article-renditions.md)). Each sentence that
+  rests on claims carries their IDs: a `data-claim` span, a hidden DOCX
+  bookmark, a PDF named destination. Each file's digest is recorded in the
+  manifest, and `draft --verify` accepts a rendition and checks it. No
+  code dependency is added. The PDF embeds subsets of the DejaVu fonts
+  (`internal/render/fonts/`, under their own free licence) and refuses a
+  character they cannot draw, such as CJK or a mathematical letter like
+  `𝔰`, rather than drop it.
+- Emphasis with three delimiters (`***bold italic***`) is read as bold
+  italic; it was read as bold with stray asterisks.
 - A 50-case prompt-injection corpus, `prompt/testdata/injection/`, runs in
   CI. Each case is an injected section and the answer a model that obeyed
   it would give; the test checks that the extraction prompt marks and

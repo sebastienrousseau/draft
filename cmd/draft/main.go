@@ -107,10 +107,9 @@ func run(argv []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 
-	jobs, err := buildJobs(cfg, o.args, o.reviewPath)
-	if err != nil {
-		fmt.Fprintln(stderr, "draft:", err)
-		return 1
+	jobs, code := jobsFor(cfg, o, stderr)
+	if code != 0 {
+		return code
 	}
 	return runJobs(o, cfg, jobs, stdout, stderr)
 }
@@ -123,7 +122,7 @@ type options struct {
 	requireSignature                                         bool
 	clearCache, doctor, manPage, trustConfig, stats          bool
 	reviewPath, frontmatterPath, completionShell, verifyPath string
-	attestPath, reviewedBy, seoPath                          string
+	attestPath, reviewedBy, seoPath, format                  string
 	args                                                     []string
 }
 
@@ -157,6 +156,7 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.StringVar(&o.flags.Zotero, "zotero", "", "Zotero data folder whose library resolves references offline")
 	fs.IntVar(&o.flags.Discover, "discover", 0, "also read up to N of the works the verified claims cite, as sources, through their own verified claims (needs --resolve-refs, --bib or --zotero)")
 	fs.BoolVar(&o.flags.CheckCitations, "check-citations", false, "check that each cited work's text supports the claim citing it; remove a citation its full text does not")
+	fs.StringVar(&o.format, "format", "", "also write the article as html, docx and/or pdf, comma-separated, each bound to the manifest")
 	fs.BoolVar(&o.flags.NoCache, "no-cache", false, "ignore cached claim extractions and re-extract everything")
 	fs.BoolVar(&o.clearCache, "clear-cache", false, "delete every cached claim extraction and exit")
 	fs.StringVar(&o.reviewPath, "review", "", "enhance an existing draft with surgical edits grounded in the sources")
