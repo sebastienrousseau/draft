@@ -58,6 +58,13 @@ series until `0.0.999`.
   the pages it answered, at least a minute. In the benchmark a page
   that never finished held the run about 13 minutes; on the same times
   a later page would now give up after about four.
+- Four more entries leave the complexity baseline, which falls from 20
+  to 16: `GenerateWithOptions` (159 lines), `--review`'s run (111), the
+  frontmatter example's `main` (91) and the completion writer (65).
+  None changes behaviour. The old and new frontmatter generators were
+  fuzzed against each other over 486,418 inputs; the example's output
+  and the bash, zsh and fish completions are byte-identical; and every
+  mutant gremlins makes in the review code is killed.
 - Seven entries leave the complexity baseline, which falls from 28 to
   21: the stream-json parser (cognitive 44), the manifest's sentence
   splitter (29), `ExtractMetadata` (29), the engine chain's failover

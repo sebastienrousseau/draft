@@ -35,19 +35,10 @@ type surgicalEdit struct {
 // edits, which are validated for uniqueness and non-overlap before being
 // applied from bottom to top. The result must still pass the house rules.
 func (r *Runner) review(ctx context.Context, job Job) error {
-	r.phase(PhaseResolve, "running")
-	draftBytes, err := os.ReadFile(job.ReviewPath)
+	draftFM, draftBody, err := r.reviewRead(job)
 	if err != nil {
-		r.phase(PhaseResolve, "failed")
-		return fmt.Errorf("could not read draft to enhance: %w", err)
+		return err
 	}
-	// The model reviews the article body; frontmatter is set aside and
-	// re-attached on save so YAML never reaches the prompt or the rules.
-	draftFM, draftBody := frontmatter.Split(string(draftBytes))
-	r.log("enhancing " + shortPath(r.cfg, job.ReviewPath))
-	r.emit(EngineEvent(r.engineName))
-	r.phase(PhaseResolve, "done")
-
 	r.phase(PhaseExtract, "running")
 	sections, err := r.sections(ctx, job.Sources)
 	if err != nil || len(sections) == 0 {
@@ -71,59 +62,69 @@ func (r *Runner) review(ctx context.Context, job Job) error {
 	ledger := r.promptLedger(records)
 	r.phase(PhaseClaims, "done")
 
-	// The sections are mined for claims and go no further: the editor sees
-	// the verified ledger only, as the writer does. See prompt.Review.
+	raw, err := r.reviewEdits(ctx, draftBody, ledger)
+	if err != nil {
+		return err
+	}
+	return r.reviewSave(job, outputDir, draftFM, draftBody, raw, records)
+}
+
+// reviewRead is the resolve phase: it reads the draft and sets its
+// frontmatter aside, so the model reviews the body and the YAML never
+// reaches the prompt or the rules; it is re-attached on save.
+func (r *Runner) reviewRead(job Job) (fm, body string, err error) {
+	r.phase(PhaseResolve, "running")
+	draftBytes, err := os.ReadFile(job.ReviewPath)
+	if err != nil {
+		r.phase(PhaseResolve, "failed")
+		return "", "", fmt.Errorf("could not read draft to enhance: %w", err)
+	}
+	fm, body = frontmatter.Split(string(draftBytes))
+	r.log("enhancing " + shortPath(r.cfg, job.ReviewPath))
+	r.emit(EngineEvent(r.engineName))
+	r.phase(PhaseResolve, "done")
+	return fm, body, nil
+}
+
+// reviewEdits is the write phase: it asks for the edits and returns the
+// model's raw answer. The sections are mined for claims and go no further:
+// the editor sees the verified ledger only, as the writer does. See
+// prompt.Review.
+func (r *Runner) reviewEdits(ctx context.Context, body, ledger string) (string, error) {
 	r.phase(PhaseWrite, "running")
 	res, err := r.generate(ctx, engine.Request{
 		Kind:        engine.KindEdit,
-		Prompt:      prompt.Review(draftBody, ledger),
+		Prompt:      prompt.Review(body, ledger),
 		Temperature: editTemperature,
 		OnChunk:     func(s string) { r.emit(TokenEvent(s)) },
 	})
 	if err != nil {
 		r.phase(PhaseWrite, "failed")
-		return fmt.Errorf("review generation failed: %w", err)
+		return "", fmt.Errorf("review generation failed: %w", err)
 	}
 	r.phase(PhaseWrite, "done")
+	return res.Text, nil
+}
 
+// reviewSave is the save phase: it applies the edits, gates the result and
+// writes it back.
+func (r *Runner) reviewSave(job Job, outputDir, fm, body, raw string, records []claims.Record) error {
 	r.phase(PhaseSave, "running")
-	edits, err := parseSurgicalEdits(cleanOutput(res.Text))
+	edits, err := parseSurgicalEdits(cleanOutput(raw))
 	if err != nil {
 		r.phase(PhaseSave, "failed")
-		return r.saveFailure(outputDir, res.Text, fmt.Errorf("model did not return valid surgical edits: %w", err))
+		return r.saveFailure(outputDir, raw, fmt.Errorf("model did not return valid surgical edits: %w", err))
 	}
-	enhanced, err := applySurgicalEdits(draftBody, edits)
+	enhanced, err := applySurgicalEdits(body, edits)
 	if err != nil {
 		r.phase(PhaseSave, "failed")
-		return r.saveFailure(outputDir, res.Text, fmt.Errorf("surgical edits failed to apply: %w", err))
+		return r.saveFailure(outputDir, raw, fmt.Errorf("surgical edits failed to apply: %w", err))
 	}
-	// Gate on style AND grounding, exactly as the write path does. Checking
-	// only the house rules here left --review able to introduce an ungrounded
-	// number or an unsupported metric into a draft — and "factual correction"
-	// is an allowed edit reason, so that is not a hypothetical path.
-	//
-	// But judge the EDIT, not the article it was applied to. --review operates
-	// on a file the user already has, which may predate a rule, exceed the
-	// length band, or read as ungrounded against a ledger mined from whichever
-	// sources were supplied today. Failing on a violation the edit did not
-	// introduce makes an existing article permanently unreviewable for a reason
-	// the review had nothing to do with.
-	before, after := r.reviewViolationsBoth(draftBody, enhanced, records)
-	if introduced := newViolations(before, after); len(introduced) > 0 {
+	if err := r.reviewGate(outputDir, body, enhanced, records); err != nil {
 		r.phase(PhaseSave, "failed")
-		return r.saveFailure(outputDir, enhanced, fmt.Errorf("enhanced draft broke the rules:\n- %s", strings.Join(introduced, "\n- ")))
+		return err
 	}
-	// Pre-existing problems are surfaced rather than enforced, so the user
-	// still learns about them.
-	for _, e := range before {
-		r.warn("pre-existing: " + e)
-	}
-	_, warnings := validate.FaithfulnessWithOptions(enhanced, records, r.reviewOptions())
-	for _, w := range warnings {
-		r.warn("review: " + w)
-	}
-
-	if err := saveEnhanced(job.ReviewPath, draftFM, enhanced, r.cfg.Site); err != nil {
+	if err := saveEnhanced(job.ReviewPath, fm, enhanced, r.cfg.Site); err != nil {
 		r.phase(PhaseSave, "failed")
 		return err
 	}
@@ -143,6 +144,37 @@ func (r *Runner) review(ctx context.Context, job Job) error {
 		Timings:       append([]PhaseTiming(nil), r.timings...),
 		Usage:         r.currentUsage(),
 	})
+	return nil
+}
+
+// reviewGate fails an edit that broke a rule, and warns of the problems the
+// draft already had.
+//
+// It gates on style AND grounding, exactly as the write path does. Checking
+// only the house rules here left --review able to introduce an ungrounded
+// number or an unsupported metric into a draft — and "factual correction"
+// is an allowed edit reason, so that is not a hypothetical path.
+//
+// But it judges the EDIT, not the article it was applied to. --review
+// operates on a file the user already has, which may predate a rule, exceed
+// the length band, or read as ungrounded against a ledger mined from
+// whichever sources were supplied today. Failing on a violation the edit did
+// not introduce makes an existing article permanently unreviewable for a
+// reason the review had nothing to do with.
+func (r *Runner) reviewGate(outputDir, body, enhanced string, records []claims.Record) error {
+	before, after := r.reviewViolationsBoth(body, enhanced, records)
+	if introduced := newViolations(before, after); len(introduced) > 0 {
+		return r.saveFailure(outputDir, enhanced, fmt.Errorf("enhanced draft broke the rules:\n- %s", strings.Join(introduced, "\n- ")))
+	}
+	// Pre-existing problems are surfaced rather than enforced, so the user
+	// still learns about them.
+	for _, e := range before {
+		r.warn("pre-existing: " + e)
+	}
+	_, warnings := validate.FaithfulnessWithOptions(enhanced, records, r.reviewOptions())
+	for _, w := range warnings {
+		r.warn("review: " + w)
+	}
 	return nil
 }
 
