@@ -298,15 +298,12 @@ type streamEvent struct {
 			StopReason string `json:"stop_reason"`
 		} `json:"delta"`
 	} `json:"event"`
-	Subtype    string  `json:"subtype"`
-	IsError    bool    `json:"is_error"`
-	Result     string  `json:"result"`
-	StopReason string  `json:"stop_reason"`
-	TotalCost  float64 `json:"total_cost_usd"`
-	Usage      struct {
-		InputTokens  int `json:"input_tokens"`
-		OutputTokens int `json:"output_tokens"`
-	} `json:"usage"`
+	Subtype    string         `json:"subtype"`
+	IsError    bool           `json:"is_error"`
+	Result     string         `json:"result"`
+	StopReason string         `json:"stop_reason"`
+	TotalCost  float64        `json:"total_cost_usd"`
+	Usage      anthropicUsage `json:"usage"`
 }
 
 // streamState is what parseStreamJSON has gathered so far.
@@ -349,8 +346,8 @@ func (st *streamState) streamEvent(ev streamEvent) {
 // resultEvent takes the final result, which also carries the usage.
 func (st *streamState) resultEvent(ev streamEvent) {
 	st.result, st.haveResult, st.isError = ev.Result, true, ev.IsError
-	if ev.TotalCost > 0 || ev.Usage.InputTokens > 0 || ev.Usage.OutputTokens > 0 {
-		st.usage = Usage{InputTokens: ev.Usage.InputTokens, OutputTokens: ev.Usage.OutputTokens, CostUSD: ev.TotalCost, Reported: true}
+	if u := ev.Usage.usage(ev.TotalCost); u.Reported {
+		st.usage = u
 	}
 	st.refused = st.refused || isRefusal(ev.StopReason)
 	if st.isError && st.result == "" {

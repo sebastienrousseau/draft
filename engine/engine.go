@@ -80,6 +80,26 @@ type Usage struct {
 	Reported bool
 }
 
+// anthropicUsage is the usage object of Anthropic's Messages API, which
+// Claude Code's result event repeats. input_tokens counts only the prompt
+// after the last cache breakpoint; a prompt served from or written to the
+// cache is counted in the other two fields. A Claude Code call reported 2
+// input tokens of a 52,626-token prompt that way, so all three are summed.
+type anthropicUsage struct {
+	InputTokens         int `json:"input_tokens"`
+	CacheCreationTokens int `json:"cache_creation_input_tokens"`
+	CacheReadTokens     int `json:"cache_read_input_tokens"`
+	OutputTokens        int `json:"output_tokens"`
+}
+
+// usage converts u, with any provider-reported cost, to a Usage. Anything
+// non-zero counts as reported.
+func (u anthropicUsage) usage(costUSD float64) Usage {
+	in := u.InputTokens + u.CacheCreationTokens + u.CacheReadTokens
+	return Usage{InputTokens: in, OutputTokens: u.OutputTokens, CostUSD: costUSD,
+		Reported: in > 0 || u.OutputTokens > 0 || costUSD > 0}
+}
+
 // Add accumulates another call's usage into this one.
 func (u *Usage) Add(other Usage) {
 	u.InputTokens += other.InputTokens

@@ -213,3 +213,27 @@ func TestParseStreamJSONSkipsDeltasWithoutText(t *testing.T) {
 		t.Errorf("text = %q, chunks = %q, err = %v; want only \"kept\"", text, chunks, err)
 	}
 }
+
+// Claude Code reports a prompt served from its cache in two more fields,
+// and input_tokens alone is then the few tokens after the last cache
+// breakpoint: 2 of a 52,626-token prompt in a real session. Every input
+// token the call used counts.
+func TestParseStreamJSONCountsCachedInputTokens(t *testing.T) {
+	for _, tc := range []struct {
+		usage string
+		want  int
+	}{
+		{`{"input_tokens":2,"cache_creation_input_tokens":31424,"cache_read_input_tokens":21200,"output_tokens":294}`, 52626},
+		{`{"cache_read_input_tokens":500}`, 500},
+		{`{"cache_creation_input_tokens":700}`, 700},
+	} {
+		stream := `{"type":"result","subtype":"success","result":"hi","usage":` + tc.usage + `}`
+		_, _, usage, err := parseStreamJSON(strings.NewReader(stream), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !usage.Reported || usage.InputTokens != tc.want {
+			t.Errorf("usage %s: got %+v, want %d input tokens, reported", tc.usage, usage, tc.want)
+		}
+	}
+}
