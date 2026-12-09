@@ -1,0 +1,2086 @@
+<!--
+Implementation plan, in the shape set by IMPLEMENTATION-PLAN-TEMPLATE.md
+in sebastienrousseau/standards (one plan per product family, 14 sections,
+fixed labels, the Engineering Scorecard and the REPO-STANDARD.md table).
+The claude.ai artifact of the same title renders this file and is updated
+in the same session.
+-->
+
+# draft - Plan
+
+**The verbatim gate has no rival; a release that lists what it ships, guarded
+downloads and published accuracy, not new formats, stand between draft and 10.**
+
+This plan audits `sebastienrousseau/draft` at `3da5331` on 2026-12-09 (release
+v0.0.58, nine pull requests merged since) against the published state of the art
+and against both earlier plans, which it merges: plan 3 (epics E0 to E13, WP-H1
+to H11, decisions D1 to D14) and plan 4 (the 2026-12-08 audit). The five
+engineering categories average 7.4, unchanged since plan 4 re-scored at
+`44be0bd`: #179 to #181 closed blockers inside categories without lifting one.
+The gap to 10 is measurement nobody else can reproduce (`draft check` accuracy,
+DraftBench), operational hardening (OS-enforced offline, guarded resolver
+downloads) and a release process that names every change it ships.
+
+| Field        | Value                                                                |
+| ------------ | -------------------------------------------------------------------- |
+| Status       | Accepted                                                             |
+| As of        | 2026-12-09                                                           |
+| Baseline     | `sebastienrousseau/draft` at `3da5331`, release v0.0.58 (2026-12-08) |
+| Family       | draft (lead), draftlib.github.io                                     |
+| Owner        | Sebastien Rousseau                                                   |
+| Next review  | 2027-01-08, or at the 0.0.59 release if sooner                       |
+| Plan version | 5 (history in section 14)                                            |
+| View         | <https://claude.ai/artifact/9twd6N2AURYmgKjQuBE3dK>                  |
+
+**Key Figures**
+
+| Figure                                          | Value                                                                       | Source                                                                 |
+| ----------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Engineering average                             | 7.4 / 10, unchanged from 7.4 on 2026-12-09 at `44be0bd` (6.8 on 2026-12-08) | section 5, scored 2026-12-09                                           |
+| Statements covered on CI                        | 10,273 of 10,273 (100.0%, examples excluded)                                | `ci` run 48308633494, `build` job, 2026-12-09                          |
+| Pull requests merged since plan 3's last status | 11 (#169, #172 to #181); 9 of them not yet released                         | `gh pr list --state merged --search "merged:>=2026-12-08"`, 2026-12-09 |
+
+**Engineering Scorecard**
+
+| Category                      | Score   | Gap to 10 |
+| ----------------------------- | ------- | --------- |
+| Architecture and Features     | 7       | 3         |
+| Performance and Resources     | 7       | 3         |
+| Security and Supply Chain     | 8       | 2         |
+| Verification and Reliability  | 8       | 2         |
+| Product, DX and Observability | 7       | 3         |
+| **Average**                   | **7.4** |           |
+
+Scored by Claude on 2026-12-09 from the evidence below (was 7, 7, 8, 8, 7 on
+2026-12-09 at `44be0bd`, and 7, 6, 7, 8, 6 on 2026-12-08); not re-scored by the
+maintainer.
+
+## 1. Status
+
+### Status on 2026-12-09
+
+draft is at v0.0.58 (2026-12-08). It carries plan 3's M5 (URL, data, HTML and
+EPUB inputs; page numbers; the olmOCR and `auto` readers, #168 and #169). Nine
+pull requests merged since are not yet released (#173 to #181). Since plan 4
+re-scored at `44be0bd`, #179 cut the complexity baseline from 20 to 16
+entries, #180 made the coverage gate fail on any unrun statement (P0.6),
+and #181 stopped 21 workflow checkouts persisting the job token and added a
+zizmor workflow audit. Default-branch CI is green, there are no open alerts,
+issues or pull requests, and govulncheck finds nothing. Two defects were found
+for this plan: the release-notes script drops squash-merged pull requests, so
+v0.0.58's notes omit #169 and #172 (F39), and cited-work downloads bypass the
+source fetcher's address guard (F41). Next: fix the notes script, then tag
+0.0.59.
+
+| Measure              | Value                                                                                                                                                                                     | How It Was Measured                                                                                  |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Release              | v0.0.58, 2026-12-08T15:45:18Z, titled `draft 0.0.58`; tag signed (SSH signature on the annotated tag)                                                                                     | `gh release view --json tagName,publishedAt,name`; `git cat-file tag v0.0.58`, 2026-12-09            |
+| Default branch CI    | Green at `3da5331`: `ci` (all 12 of its jobs, `workflow audit` included), `codeql`, `docs`, `scorecard`; nightly `deep-quality` green on 2026-12-07, 08 and 09                            | `gh run list --branch main --limit 15`; `gh run view 48308633494`, 2026-12-09                        |
+| Open alerts          | 0 Dependabot, 0 code scanning, 0 secret scanning                                                                                                                                          | `gh api "repos/sebastienrousseau/draft/<kind>/alerts?state=open" --jq length`, 2026-12-09            |
+| Open issues and PRs  | 0 and 0                                                                                                                                                                                   | `gh issue list`, `gh pr list`, 2026-12-09                                                            |
+| OpenSSF Scorecard    | 8.1 (Scorecard v5.7.0, run 2026-12-09T13:06:30Z): Code-Review 0, Contributors 0, CII-Best-Practices 0, Branch-Protection 3, Signed-Releases 8, Pinned-Dependencies 9, the other twelve 10 | `curl -s https://api.securityscorecards.dev/projects/github.com/sebastienrousseau/draft`, 2026-12-09 |
+| Coverage             | 100.0%: 10,273 of 10,273 statements, examples excluded, every package at 100.0%                                                                                                           | `scripts/cover-gate.py` in the `build` job, `ci` run 48308633494, 2026-12-09                         |
+| Unreleased on `main` | 9 pull requests: #173 to #181                                                                                                                                                             | `git log --oneline v0.0.58..origin/main`, 2026-12-09                                                 |
+| Complexity baseline  | 16 entries; no non-test Go file over 500 lines (`config/config.go` is exactly 500)                                                                                                        | `grep -vc '^#' complexity-baseline.txt`; `wc -l`, at `3da5331`                                       |
+| Vulnerabilities      | None found                                                                                                                                                                                | `make vuln` (govulncheck), 2026-12-09                                                                |
+| Local gate           | `make check` passes (fmt, vet, test, complexity, docs-lint) in 32 s                                                                                                                       | run in a fresh worktree at `3da5331`, 2026-12-09                                                     |
+
+| Item                                                           | State                    | Evidence                                                                                       | What Is Left                                                                              |
+| -------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| P0.1 Land PR #169                                              | Done                     | #169 merged as `6fe7ef0`, released in v0.0.58                                                  | Nothing                                                                                   |
+| P0.2 Renew the signing certificate                             | Done                     | #172; certificate expires 2028-01-07; issue #171 closed                                        | Nothing                                                                                   |
+| P0.3 Disclosure policy and CRA status (WP-H8)                  | Partial                  | #174: `SECURITY.md` "Disclosure" and "EU Cyber Resilience Act" sections                        | The paid-launch checklist (Art. 13 and 14)                                                |
+| P0.4 Provider output cap and failure classes (WP-H4)           | Partial                  | #174 (64 MiB cap), #176 (ADR 0021)                                                             | Classes for session CLIs and ACP agents; `--no-fallback`; a forced missing engine exits 2 |
+| P0.5 Plan drift                                                | Done                     | plan 4 on 2026-12-09; repeated in this version (section 3)                                     | Nothing                                                                                   |
+| P0.6 Exact coverage gate                                       | Done                     | #180: `scripts/cover-gate.py`, 10,273 of 10,273 on CI                                          | Nothing                                                                                   |
+| P0.7 Release 0.0.59                                            | Next                     | 9 merged pull requests since v0.0.58                                                           | Tag after P0.8                                                                            |
+| P0.8 Release notes name every merged pull request              | Open                     | F39: `scripts/release-notes.py:39` matches only merge commits                                  | The whole item                                                                            |
+| P0.9 Resolver downloads behind the fetch guard (WP-E5.1, part) | Open                     | F41: `pipeline/support.go:226`                                                                 | The whole item                                                                            |
+| P0.10 Gates that hold the bars are required (WP-H2)            | Partial                  | `regression` and `complexity` required since 2026-11-30                                        | Reintroduction proof; `workflow audit` required; mutation on pull requests                |
+| P0.11 Release notes and their gate (WP-H1)                     | Done                     | `scripts/release-notes.py`; notes of 0.0.51 to 0.0.58 pass its check                           | Nothing (F39 is P0.8)                                                                     |
+| P0.12 Tone and documentation drift (WP-H11, part)              | Open                     | F36: 74 em dashes in `README.md`, `AGENTS.md:28`                                               | The whole item                                                                            |
+| P1.1 OCR page cache                                            | Done                     | #174, merged, not released                                                                     | Ships in 0.0.59                                                                           |
+| P1.2 Adaptive page timeout                                     | Done                     | #174, merged, not released                                                                     | Long-PDF measurement in P1.18                                                             |
+| P1.3 Complexity burn-down (WP-H3)                              | Partial                  | #174, #178, #179: 30 entries to 16                                                             | One more entry for the 15 target                                                          |
+| P1.4 Charm v2 migration                                        | Done                     | #175                                                                                           | Nothing                                                                                   |
+| P1.5 Per-run structured log (WP-H5)                            | Done                     | #177                                                                                           | Nothing                                                                                   |
+| P1.6 Datamarking (WP-H10)                                      | Partial                  | Uncommitted work on `feat/datamark-extraction` in the maintainer's clone (observed 2026-12-09) | `make corpus-live` before and after; a pull request                                       |
+| P1.7 to P1.20                                                  | Open, Partial or Blocked | section 7                                                                                      | See each item                                                                             |
+| P1.21 to P1.46 (plan 3's M0 to M5 packages)                    | 24 Done, 2 Partial       | #156 to #162, #168, #169; tags v0.0.51 to v0.0.58                                              | P1.42 "cited by"; P1.43 live fetch; P1.36 to P1.38 remainders in P1.20                    |
+| P2.1 to P2.21                                                  | Open, Blocked or Cut     | section 7; D1, D4 and D7 block seven items                                                     | See each item                                                                             |
+
+**Next:** 0.0.59. First task: P0.8, so that the notes written for 0.0.59
+list #173 to #181; then the maintainer tags it.
+
+### Earlier Status
+
+- 2026-12-09 (plan 4, at `44be0bd`): eight pull requests merged since its first
+  audit (#169, #172 to #178); average 7.4, up from 6.8; P0.1, P0.2, P0.4, P0.5
+  and P1.1, P1.2, P1.4, P1.5 done.
+- 2026-12-08 (plan 4, at `4161997`): "draft 10/10 Audit and Plan" first scored
+  the five categories at 7, 6, 7, 8, 6 (6.8).
+- 2026-12-08 (plan 3): WP-E5.4 measured (olmOCR 79.2%, `auto` 58.1%, Docling
+  49.3%, pdftotext 25.1% on the pinned 200-page olmOCR-Bench subset); coverage
+  gate raised from 98% to 100%; PR #169 awaiting merge.
+- 2026-12-04 (plan 3): WP-E5.4 built; pdftotext and Docling scored; olmOCR could
+  not run on the 8 GiB machine.
+- 2026-11-30 (plan 3, at `b473218`, v0.0.57): M4 synthesis shipped (#162); 23
+  Done, 4 Partial, 4 Blocked, 41 Open.
+- 2026-11-29 (plan 3, at 0.0.56 and 0.0.55): M3's `draft check` and M2's
+  references shipped.
+- 2026-11-29 (plan 3 written, at `be7f2d8`, 0.0.54): 11 Done, 4 Partial, 2
+  Blocked of the original 59 packages, plus 13 new.
+- 2026-11-28 (plan 1, "draft Outclass Plan", at `6ba0a65`, 0.0.50): 14 epics, 59
+  packages.
+- 2026-09-10 (plan 0, "draft Engineering Dossier", 0.0.35): overall A-;
+  issues #63 to #73, all closed by 2026-10-13.
+
+## 2. Decisions
+
+### Open
+
+| ID  | Question                                                                                      | Options                                                                                                                                                                                    | Recommendation                                                                                                                                | Blocks                   |
+| --- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| D1  | Target segment                                                                                | A: research authors (LaTeX, venues); B: analysts and publishers (HTML, DOCX, editorial sign-off); C: integrity tooling (`draft check`)                                                     | C first, then B: the verifier is the one product PaperOrchestra cannot offer; LaTeX and figures shrink if the answer is B                     | P2.16, P2.17, P2.18      |
+| D3  | DraftBench licence and outside submissions                                                    | A: closed; B: open data, closed annotations; C: fully open                                                                                                                                 | C: CC-BY annotations; outside engines submit results through pull requests                                                                    | P2.6                     |
+| D4  | Run and publish `draft check` aggregates on PaperOrchestra outputs                            | A: yes; B: no; C: private only                                                                                                                                                             | C first; publish aggregates only after review; needs the owner's Gemini key                                                                   | P2.14, P2.15             |
+| D6  | Make `--refine` the default                                                                   | A: opt-in; B: default                                                                                                                                                                      | A until P2.7's measurement (WP-E8.2) shows a gain                                                                                             | P2.7                     |
+| D7  | Who annotates DraftBench gold (two independent annotators per source, a third to adjudicate)? | A: paid domain annotators; B: the owner plus one recruited reviewer on a 40-source first slice; C: drop human gold, ship synthetic-only metrics                                            | B: a 40-source slice unblocks P2.6, P2.7's measurement, P2.15 and P1.15                                                                       | P2.6, P2.7, P2.15, P1.15 |
+| D15 | Measure `draft check` on published citation-hallucination sets before DraftBench gold exists? | A: use CiteAudit, CiteCheck and arXiv 2605.08583 where their licences allow, storing URLs and digests only; B: wait for D7; C: v3's synthetic 500 real plus 500 fabricated references only | A, with C as the fallback for any set whose licence forbids reuse: it gives a number this quarter. Plan 4 assumed A without an owner decision | P2.1                     |
+
+### Made
+
+| ID  | Decision                                                                                                                                                    | Date       | Effect on the Plan                                                                                         |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------- |
+| D2  | `draft check` ships as a subcommand of the one binary (option A), not a separate `draftcheck`                                                               | 2026-11-29 | Decided in effect by #161 (v0.0.56) and recorded here; plan 3 still listed it as open. P1.36 to P1.38 Done |
+| D5  | Resolver identity: a generic User-Agent by default; a contact address for Crossref only when `DRAFT_CROSSREF_MAILTO` is set                                 | 2026-11-29 | Shipped in 0.0.54; OpenAlex and Semantic Scholar follow the same rule (P1.32)                              |
+| D8  | Both `regression` (benchmark) and `complexity` are required checks on `main`                                                                                | 2026-11-30 | 16 required checks; P0.10 keeps the reintroduction proof                                                   |
+| D9  | Structured output stays opt-in (`DRAFT_STRUCTURED_OUTPUT=1`) until DraftBench decides                                                                       | 2026-11-28 | P1.21 Done as opt-in; P2.6 carries the default decision                                                    |
+| D10 | Limitation retention floor is one limitation per article, not all                                                                                           | 2026-11-28 | P1.26 Done as changed; no `--allow-drop-limitations` flag                                                  |
+| D11 | Appendices without an Appendix or Acknowledgements heading stay in the body; stop headings match only as headings                                           | 2026-11-29 | P1.30 Done; `--include-appendix` Cut                                                                       |
+| D12 | A claim may cite a reference only when its verified quote carries that entry's marker and the entry resolves (ADR 0013)                                     | 2026-11-29 | P1.33 Done, stricter than planned                                                                          |
+| D13 | `SourceID` is not added to claim records                                                                                                                    | 2026-11-28 | P1.39 uses section labels and the ledger's source list                                                     |
+| D14 | Release placement, delegated by the maintainer: WP-E5.5 and WP-E5.6 at 0.0.60; M6 at 0.0.61 without WP-E6.3; batch manifest in flat `key = value`, not TOML | 2026-12-04 | P1.11, P1.12 at 0.0.60; P1.8 at 0.0.61; P2.16 waits for D1                                                 |
+
+## 3. Snapshot
+
+**What it does.** draft turns someone else's research (PDF, DOCX, TeX, Markdown,
+HTML, EPUB, CSV, TSV and JSON results, or a URL, arXiv ID or DOI) into a
+Markdown article set in which every claim's quote must occur verbatim in the
+source section it came from (`claims.Verify`, ADR 0002). It keeps and resolves
+references (Crossref, arXiv, OpenAlex, Semantic Scholar, BibTeX, Zotero; ADR
+0013), checks whether a cited work supports the citing sentence (ADR 0014),
+verifies any manuscript with `draft check` (text, JSON and SARIF; ADR 0015),
+recomputes declared derivations from results files (ADR 0018), cites the page a
+quote is on, and signs a C2PA credential (ADR 0010). It runs keyless through a
+dozen local agent CLIs or Ollama, with no tools granted to providers (ADR 0004).
+
+**Stack.** Go 1.26.0 minimum (raised in #175), one binary, 41 packages, 31,215
+lines of non-test Go and 37,727 of tests (`git ls-files` at `3da5331`), four
+direct dependencies (`charm.land/bubbles/v2`, `bubbletea/v2`, `lipgloss/v2`,
+`github.com/charmbracelet/colorprofile`), 21 ADRs, nine workflows, 16 required
+checks. Readers shell out to pdftotext, Docling and an olmOCR model served by
+Ollama or vLLM.
+
+**Family.** draft (lead, v0.0.58, 2026-12-08) and draftlib.github.io (the
+draftlib.com site, no releases, `main` at `a45b576` on 2026-12-05). Full table
+in section 12.
+
+**The plan.** This is plan 5. It merges plan 3 ("draft Implementation Plan",
+2026-11-29, updated 2026-12-04 and 2026-12-08: 14 epics, WP-E0.1 to WP-E13.1 and
+WP-H1 to WP-H11, decisions D1 to D14, findings F1 to F38) with plan 4 ("draft
+10/10 Audit and Plan", 2026-12-08 and 09: P0.1 to P2.8). Plan 3's M0 to M5 are
+shipped (v0.0.51 to v0.0.58); M6 to M13 are open; MH is half done. Every plan 3
+package keeps its WP ID in brackets on a P item.
+
+### Plan 3 Epics in This Plan
+
+| Epic                                         | Plan 3 Milestone      | Packages             | Carried By                                                                     | State                                         |
+| -------------------------------------------- | --------------------- | -------------------- | ------------------------------------------------------------------------------ | --------------------------------------------- |
+| E0 Truth in claims                           | M0 (0.0.51)           | WP-E0.1 to WP-E0.6   | P1.21 to P1.25, P1.18                                                          | 5 Done, 1 Partial                             |
+| E1 DraftBench and the limitation rule        | M1 (0.0.52 to 0.0.53) | WP-E1.1 to WP-E1.6   | P1.26 to P1.29, P2.6                                                           | 4 Done; DraftBench Blocked (D7)               |
+| E2 References: kept, parsed, resolved, gated | M2 (0.0.54 to 0.0.55) | WP-E2.1 to WP-E2.7   | P1.30 to P1.35, P1.19                                                          | 6 Done, 1 Partial                             |
+| E3 `draft check`                             | M3 (0.0.56)           | WP-E3.1 to WP-E3.5   | P1.36 to P1.38, P1.20, P2.1, P2.14                                             | 3 Done; remainders Open; WP-E3.5 Blocked (D4) |
+| E4 Multi-source synthesis                    | M4 (0.0.57)           | WP-E4.1 to WP-E4.5   | P1.39 to P1.42, P2.15                                                          | 3 Done, 1 Partial; WP-E4.5 Blocked (D7, D4)   |
+| E5 Inputs and readers                        | M5 (0.0.58)           | WP-E5.1 to WP-E5.6   | P1.43 to P1.46, P0.9, P1.11, P1.12                                             | 3 Done, 1 Partial, 2 Open                     |
+| E6 Output renderers                          | M6 (0.0.61)           | WP-E6.1 to WP-E6.5   | P1.8, P1.13, P2.16                                                             | Open; WP-E6.3 Blocked (D1)                    |
+| E7 Figures from verified numbers             | M7                    | WP-E7.1 to WP-E7.3   | P2.17, P2.18, P2.19                                                            | Blocked (D1); WP-E7.3 Cut                     |
+| E8 Gated refinement loop                     | M8                    | WP-E8.1, WP-E8.2     | P2.7                                                                           | Open; WP-E8.2 waits on D7                     |
+| E9 Review UI                                 | M9                    | WP-E9.1 to WP-E9.3   | P2.9                                                                           | Open                                          |
+| E10 Offline grade A                          | M10                   | WP-E10.1 to WP-E10.4 | P1.9, P1.14, P1.15                                                             | Open; WP-E10.3 Blocked (D7)                   |
+| E11 Compliance pack                          | M11                   | WP-E11.1 to WP-E11.3 | P2.4, P2.10, P2.11                                                             | Open                                          |
+| E12 Distribution                             | M12                   | WP-E12.1 to WP-E12.5 | P2.5, P2.12, P2.2, P2.20, P2.13                                                | Open; WP-E12.4 Cut                            |
+| E13 Open core boundary                       | M13 (no release)      | WP-E13.1             | P1.10                                                                          | Open                                          |
+| MH Hardening and hygiene                     | MH (from 0.0.55)      | WP-H1 to WP-H11      | P0.11, P0.10, P1.3, P0.4, P1.5, P1.16, P1.7, P0.3, P1.17, P1.6, P0.12 and P2.8 | 2 Done, 5 Partial, 4 Open                     |
+
+### Drift Between the Plan and the Code
+
+| Plan Says                                                                                      | Code or Repository Says                                                                                                                                        | Action                                                         |
+| ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Plan 4: #169 landed, "0.0.59 not tagged"; 0.0.59 will carry #174 to #178                       | v0.0.58 (tag at `8784a8f`, #172) contains #169; 0.0.59 will carry #173 to #181                                                                                 | Resolved in P0.1 and P0.7                                      |
+| Plan 3 release map: 0.0.59 is WP-E5.4 and the derivation recheck, "open as PR #169"            | Shipped in v0.0.58 on 2026-12-08                                                                                                                               | Resolved: release map renumbered (section 7)                   |
+| Plan 3: WP-H4 "left: `engine.Classify`, backoff, `--no-fallback`"; plan 4: P0.4 Done           | Classes and backoff route the API engines and Ollama (ADR 0021); session CLIs and ACP agents keep text handling (CHANGELOG `[Unreleased]`); no `--no-fallback` | P0.4 set to Partial                                            |
+| Plan 3: WP-H5 log at `<out>/.draft/<run-id>.jsonl`                                             | Shipped as `provenance/<stem>-run.jsonl` (#177)                                                                                                                | Resolved                                                       |
+| Plan 3: WP-H3 target "20 entries by 0.0.60"; F27 "`view.go` 530 lines"                         | 16 entries (#179); `view.go` 473, `engine/acp.go` 474, `config/config.go` 500                                                                                  | Resolved; P1.3 targets 15                                      |
+| Plan 3 invariant I7 and plan 4: coverage gate rounds its total                                 | Exact gate since #180                                                                                                                                          | Resolved by P0.6                                               |
+| Plan 3 F36: 71 em dashes in `README.md`                                                        | 74 in `README.md`, 61 in `CHANGELOG.md`, 2 in `AGENTS.md`; `AGENTS.md:28` still says `make mutation` is "not in CI" while `deep-quality.yml` runs it nightly   | P0.12                                                          |
+| Plan 3: WP-E8.1, E10.1, E12.1 write ADR 0021, 0022, 0023                                       | 0021 is `classify-engine-failures`                                                                                                                             | Each item takes the next free number when written (0022 today) |
+| Plan 3: WP-E11.1 "C2PA 2.4"                                                                    | C2PA 2.3 defines text embedding; a 2.4 could not be confirmed (plan 4, 2026-12-08)                                                                             | Resolved: P2.4 targets 2.3                                     |
+| Plan 3: WP-E5.3 names `golang.org/x/net`; WP-E4.3 `skeletons/*.toml`; WP-H1 `release-notes.sh` | Shipped stdlib-only, JSON skeletons, `scripts/release-notes.py`                                                                                                | Resolved: Files lines corrected                                |
+| Plan 3: D2 open                                                                                | `draft check` shipped as a subcommand (#161)                                                                                                                   | Resolved: D2 moved to Made                                     |
+| Plan 3 method: required check `msrv (go 1.25)`                                                 | `msrv (go 1.26)` since #175                                                                                                                                    | Resolved                                                       |
+| Plan 3: E6.5's problem "`GenerateWithOptions` is 159 lines"                                    | 10 lines since #179                                                                                                                                            | Resolved; P1.13 keeps the profiles                             |
+| Not in either plan                                                                             | `release-notes.py` drops squash-merged pull requests (F39); cited-work downloads skip the fetch guard (F41); draftlib.com shows 0.0.35 output (F45)            | P0.8, P0.9, P2.21                                              |
+
+## 4. Commercial Lens
+
+| Pillar              | Answer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What                | Grounded writing and verification: every sentence, citation and number traces to evidence a reader can re-check with `draft --verify`. The open core (MIT OR Apache-2.0) is the CLI, every gate, `draft check`, the renderers, DraftBench, the MCP server and the Action. A paid tier could begin at team workflow and services: a review workspace with multi-reviewer sign-off and SSO (on P2.9), managed signing certificates and a trust-list listing (on P2.4), hosted verify pages, a metered `draft check` API for publishers and integrity offices, compliance exports (on P2.11). None is built in this plan; P1.10 adds the one hook it needs |
+| Why us              | A verbatim-quote gate mutation-tested at 100% on `claims`, `refs`, `check` and `data`; provider isolation pinned by tests (ADR 0004); 100% statement coverage enforced exactly (#180); signed C2PA; keyless operation across 12 or more agent CLIs; four direct dependencies. No funding or proprietary dataset; DraftBench (P2.6) would be the first owned asset                                                                                                                                                                                                                                                                                       |
+| Why now             | EU AI Act Art. 50 has applied since 2026-08-02, and the Digital Omnibus gave legacy systems until 2026-12-02 for Art. 50(2) marking (secondary sources); CRA Art. 14 reporting applies since 2026-09-11 and the rest from 2027-12-11; fabricated references are now measured in accepted papers (arXiv 2607.00738, 2602.06718); PaperOrchestra (7,475 stars on 2026-12-09) owns idea-to-paper, not verification                                                                                                                                                                                                                                         |
+| Why this investment | P0 is days of work and protects the release record and the network boundary (F39, F41). P2.1 and P2.2 turn `draft check` into a published number and a pull-request entry point, the two table stakes every commercial checker has. Renderers (P1.8) come before LaTeX and figures, which D1 may cut. It displaces new providers, new style features and venue templates                                                                                                                                                                                                                                                                                |
+| Expected returns    | Adoption first, from public counters only: 3 stars and 0 forks on 2026-12-09; Action installs and MCP listings once P2.2 and P2.5 ship. De-risking: the CRA position in `SECURITY.md` (P0.3). Revenue later from the paid services above, none built here                                                                                                                                                                                                                                                                                                                                                                                               |
+
+**Not in scope commercially:** telemetry of any kind, required accounts for the
+CLI, a crippled free tier, network calls the user did not opt into, and
+monetising the verification gates themselves.
+
+### The 2027 Horizon
+
+- **Fabricated references are measured, and they pass peer review.** Russinovich
+  et al. find about 1 in 20 NeurIPS and USENIX Security 2025 papers with at
+  least two likely fabricated references (arXiv 2607.00738); Ansari catalogues
+  100 fabricated citations in 53 accepted NeurIPS 2025 papers (arXiv
+  2602.05930); GhostCite reports invalid citations in 1.07% of 56,381 papers, up
+  80.9% in 2025 (arXiv 2602.06718). Publishers buy screening (Grounded AI
+  Veracity, Clear Skies, Signals, Scite Reference Check). For draft: `draft
+  check` needs a published accuracy figure (P2.1).
+- **Existence checks are commoditising; support checks are not solved.**
+  AttributionBench puts a fine-tuned judge near 80% macro-F1 on whether evidence
+  supports a claim (arXiv 2402.15089); small local checkers match large models
+  on grounding (MiniCheck, arXiv 2404.10774). For draft: keep the deterministic
+  gate first and test a local entailment check behind it (P2.3).
+- **Unit-test benchmarks replace edit distance for document reading.**
+  olmOCR-Bench scores readers with binary tests (arXiv 2502.18443); olmOCR 2
+  reports 82.4 on it (arXiv 2510.19817). For draft: done (`make bench-readers`,
+  ADR 0020).
+- **Provenance is law, not a feature.** Art. 50 of the EU AI Act applies since
+  2026-08-02; the Digital Omnibus (Regulation (EU) 2026/1744) gave legacy
+  systems until 2026-12-02 for Art. 50(2) marking, which has now passed
+  (law-firm summaries; the Official Journal text was not read). C2PA 2.3 defines
+  a manifest embedded in plain text. For draft: P2.4 and P2.11, evidence only,
+  never a compliance claim.
+- **The CRA's reporting duty is live for products on the market.** Art. 14
+  reporting of actively exploited vulnerabilities applies since 2026-09-11
+  through ENISA's Single Reporting Platform; the rest applies from 2027-12-11
+  (Art. 71(2)). Free software an individual publishes and does not monetise is
+  not placed on the market (recitals 15, 18, 20; Commission guidance
+  C/2026/6013, Example 27). For draft: a paid edition triggers the duties from
+  its first sale (P0.3).
+- **Agents connect through protocols.** MCP's latest specification is dated
+  2026-07-28; the Agent Client Protocol has a registry since 2026-01-28. For
+  draft: P2.5 and P1.16.
+- **Supply chain baselines rose.** SLSA 1.2 (November 2025) adds a Source track;
+  cosign v3 makes the Sigstore bundle the default; CycloneDX 1.7 is ECMA-424 2nd
+  edition; OpenSSF Best Practices offers Baseline levels. For draft: P2.8.
+- **Telemetry for model calls is not stable yet.** The OpenTelemetry GenAI
+  semantic conventions are at Development status. For draft: the run log uses
+  their key names without importing them (#177); tracing stays Cut (section 9).
+
+### Competitors
+
+Stars from the GitHub API on 2026-12-09. Vendor accuracy claims are their own
+and were not independently checked.
+
+| Tool                                              | Adoption                               | Best At                                                                                                                   | Where draft Stands                                                                                                |
+| ------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| PaperOrchestra (Google; arXiv 2604.05018)         | 7,475 stars; pushed 2026-12-09         | Turns an author's own materials into a LaTeX paper; strong side-by-side wins on literature review (its paper)             | Writes your paper; draft writes about a source and proves each quote. draft loses on synthesis, LaTeX and figures |
+| STORM (NAACL 2024)                                | 32,033 stars; last push 2025-09-30     | Wikipedia-style articles from web search                                                                                  | Topic in, not source in; no verbatim gate; dormant for 14 months                                                  |
+| OpenScholar (Nature, 2026)                        | 1,701 stars; last push 2025-08-13      | Cited answers over open-access literature                                                                                 | Answers questions; no verified article, ledger or signature                                                       |
+| GPTZero Hallucination Check                       | Commercial                             | Flags hallucinated or weak citations in a manuscript (vendor: 0.2% false positives, 99.1% recall on its own set, Claimed) | Closest to `draft check`; hosted and closed, no published method                                                  |
+| Grounded AI Veracity, Clear Skies, Signals, Scite | Commercial, inside publisher workflows | Retractions, mismatched DOIs, paper-mill screening, citation context                                                      | They live in Editorial Manager and ScholarOne; draft has no integration                                           |
+| Elicit, SciSpace, NotebookLM                      | Not measured                           | Chat with papers                                                                                                          | A non-goal: draft does not compete as a chat product                                                              |
+| Docling, olmOCR                                   | 71,711 and 19,867 stars                | Document reading                                                                                                          | Suppliers, not competitors: draft uses both as readers                                                            |
+
+**Table stakes draft lacks:**
+
+- A published accuracy figure for `draft check` on an outside dataset (P2.1).
+- A CI or editorial-system entry point: the GitHub Action (P2.2).
+- HTML or DOCX output with provenance (P1.8).
+
+**Advantages draft can own:**
+
+- **Deterministic proof.** A quote either occurs in the source or it does not;
+  mutation-tested at 100%. No competitor found offers that.
+- **Local and keyless.** Runs on the user's machine with their own agent CLI or
+  Ollama, with no telemetry; the publishers' tools are hosted.
+- **Signed and re-checkable.** A C2PA credential plus `draft --verify` lets a
+  reader re-run the proof offline.
+
+### Research Baseline
+
+| Work                                                                                                                                                                            | Idea                                                                                  | Use in draft                                                                                                      | Mark                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| CiteAudit (Shi et al., arXiv 2602.23452), CiteCheck (Khajavi et al., arXiv 2605.27700), arXiv 2605.08583 (Li et al., "Source or It Didn't Happen", called CiteTracer in plan 4) | Labelled citation-hallucination sets                                                  | Score `REF-FABRICATED` and the support labels without waiting for annotators (D15)                                | Kept: P2.1 (added in plan 4); licences to check    |
+| Spotlighting (Hines et al., arXiv 2403.14720)                                                                                                                                   | Datamarking untrusted text cut attack success from over 50% to under 2% on GPT models | Harden `prompt.Untrusted` beyond the nonce fence                                                                  | Modified: P1.6 (WP-H10)                            |
+| CaMeL (Debenedetti et al., arXiv 2503.18813)                                                                                                                                    | Control flow from trusted input, data tracked by origin                               | Already draft's shape (no tools, fenced text); cite it in ADR 0004 as the rationale                               | Kept: no new code                                  |
+| MiniCheck (Tang et al., arXiv 2404.10774)                                                                                                                                       | A 770M checker matching GPT-4 on grounding                                            | An optional local entailment check that a claim follows from its verified quote; never replaces the verbatim gate | Kept: P2.3 (added in plan 4), behind a measurement |
+| FActScore (Min et al., arXiv 2305.14251), ALCE (Gao et al., arXiv 2305.14627)                                                                                                   | Atomic-fact precision; citation precision and recall scored separately                | Metric definitions for DraftBench                                                                                 | Kept: P2.6                                         |
+| AttrScore (Yue et al., arXiv 2305.06311), AttributionBench (Li et al., arXiv 2402.15089)                                                                                        | Attributable, extrapolatory, contradictory; LLM judges near 80% F1                    | Three-way labels for `CITE-UNSUPPORTED`; evidence for keeping the deterministic gate first                        | Modified: P2.1                                     |
+| olmOCR-Bench (arXiv 2502.18443), olmOCR 2 (arXiv 2510.19817)                                                                                                                    | Unit-test scoring of readers                                                          | Done: `make bench-readers`; ADR 0020 can cite 82.4 for the full-precision model                                   | Kept: P1.46 Done                                   |
+| RARR (Gao et al., arXiv 2210.08726)                                                                                                                                             | Research, then revise unsupported text                                                | Shape of the gated refinement loop, with the gate, not a score, deciding                                          | Kept: P2.7                                         |
+| SelfCheckGPT (Manakul et al., arXiv 2303.08896)                                                                                                                                 | Disagreement across samples signals hallucination                                     | Weaker than a verbatim check and multiplies model calls                                                           | Cut                                                |
+| RFC 8785 (JCS)                                                                                                                                                                  | Canonical JSON for hashing                                                            | Already used for the ledger (ADR 0012); it is Informational, not standards-track                                  | Kept: no new code                                  |
+
+## 5. Scored Audit
+
+### Engineering Scorecard
+
+| Category                      | Score | Primary Bottleneck                                                                                                                  | Key Unlock to 10                                                                                               |
+| ----------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Architecture and Features     | 7/10  | Markdown is the only output; no article model; `c2pa.Signer` is a struct; synthesis behind PaperOrchestra                           | Article model with HTML and DOCX renderers carrying claim IDs (P1.8); signer interface (P1.10)                 |
+| Performance and Resources     | 7/10  | One section per extraction call; no script produces the README performance table; the olmOCR page limit is unmeasured on a long PDF | Generated performance table and measured costs (P1.18); batched extraction behind a recall test (P1.7)         |
+| Security and Supply Chain     | 8/10  | No OS sandbox; cited-work downloads skip the fetch guard (F41); injection defence is a fence only; no Best Practices badge          | OS-enforced `--offline` (P1.9), guarded downloads (P0.9), datamarking (P1.6), the badge (P2.8)                 |
+| Verification and Reliability  | 8/10  | No outside measurement of `draft check`; live recall manual; DraftBench blocked on annotators; mutation nightly only                | Score `draft check` on published sets in a nightly job (P2.1); mutation on pull requests (P0.10)               |
+| Product, DX and Observability | 7/10  | No Action or MCP entry point; 3 stars and no published accuracy figure; the site shows 0.0.35 output                                | The Action with SARIF (P2.2), an MCP server on the 2026-07-28 specification (P2.5), the site refreshed (P2.21) |
+
+#### Architecture and Features: 7 to 10
+
+**Strong.** A five-phase pipeline with clear seams: readers in `internal/pdf`
+(pdftotext, Docling, olmOCR, `auto`, HTML, EPUB, TeX), the gate in `claims`,
+references in `refs` and `refs/resolve`, data claims and derivations in `data`
+(ADR 0018), the manuscript checker in `check` (ADR 0015), provenance in
+`provenance` and `internal/c2pa`. Each new fact kind has its own deterministic
+verifier. Inputs reach URL, arXiv ID and DOI through `internal/fetch` (ADR
+0017). Engine failures are classed (ADR 0021), so the fallback chain routes on a
+type, not on error text. The TUI is on Charm v2 (#175).
+
+**Blockers.**
+
+- Output is Markdown only; HTML, DOCX and LaTeX have no shared model (F18,
+  P1.8). Every renderer added before the model would duplicate attribution.
+- Synthesis: `--merge` and per-source ledgers (ADR 0016), discovery through
+  references only, no "cited by" (F46), no side-by-side result (P2.15, blocked
+  on D7 and D4).
+- Figures: none (F19); captions wait on P2.18, which waits on D1.
+- `c2pa.Signer` is a struct (`internal/c2pa/c2pa.go:47`, F26), so a hosted
+  signer, the first paid hook, cannot plug in.
+- No batch manifest or fact-check mode yet (P1.11, P1.12, set for 0.0.60 by
+  D14).
+
+**Plan blind spots.** Plan 3 scheduled LaTeX (WP-E6.3) and figures (E7) while D1
+was open; both now wait on D1 (P2.16 to P2.18). Plan 4 marked WP-H4 done
+although session CLIs and ACP agents still route on text (F43).
+
+**The 10/10 bar.** (1) One article model with Markdown, HTML and DOCX renderers,
+each passing `--verify`, and Markdown byte-identical to today (P1.8). (2)
+`c2pa.Signer` is an interface a remote signer satisfies (P1.10). (3) URL, arXiv,
+DOI, HTML, EPUB, data and batch inputs ship with tests, a live fetch included
+(P1.11, P1.43). (4) A published human side-by-side against PaperOrchestra's
+literature review, whatever it shows (P2.15). (5) Review views with
+multi-reviewer attestation (P2.9) and in-band C2PA with a trust list (P2.4).
+LaTeX and figures count only if D1 picks research authors. **Gate:** the `test`
+jobs and `api surface` (required).
+
+#### Performance and Resources: 7 to 10
+
+**Strong.** Measured: olmOCR on an M1 Pro with 16 GiB takes a median 56 s a
+page, p90 111 s; `auto` sends 100 of 200 benchmark pages to the model; on an 8
+GiB A18 Pro the Q3_K_M build took 222 s a page (ADR 0020). The Go path is fast
+(README: about 110 ms on a 62-page chapter) and cached by content (ADR 0005);
+model latency dominates. Since plan 3: olmOCR pages are cached, so a second run
+makes 0 model calls (#174); transient failures retry with backoff and rate
+limits wait for `Retry-After` up to a minute (#176); the engine picker no longer
+blocks on an Ollama probe (#178). The `regression` benchmark gate is required
+(D8) and caught 0.0.57's own regressions (#162).
+
+**Blockers.**
+
+- A page the model cannot read still costs one timeout before falling back, now
+  four times the running median, at least 60 s (#174); the benchmark used
+  one-page documents, so the saving is unmeasured on a long PDF (F50).
+- Extraction is one section per call (F31), parallel only across remote engines
+  (`pipeline/grounding.go`).
+- No script produces the README performance table, and run costs are one paper
+  with two engines (F5, F37).
+- `gemma3:4b` on 8 GB cannot write the 2,250-word floor (F23).
+
+**Plan blind spots.** Plan 3 counted the regression gate as unproven until a
+reintroduction pull request; that proof is still missing (P0.10).
+
+**The 10/10 bar.** (1) `make perf-table` regenerates the README Performance
+table and CI fails on drift (P1.18). (2) Per-engine cost and time from `draft
+--stats` on three CC-BY papers, dated (P1.18). (3) A long-PDF olmOCR run records
+the adaptive limit's effect (P1.18). (4) Batched extraction ships, or is
+recorded as tried with its recall numbers (P1.7). (5) RAM profiles chosen by
+`--doctor` (P1.9). (6) The `regression` gate shown to block a reintroduced
+slowdown (P0.10). **Gate:** `regression` (required), `docs-lint` (required).
+
+#### Security and Supply Chain: 8 to 10
+
+**Strong.** No tools granted to providers, pinned by
+`TestNoProviderGrantsTools`; providers run in an empty directory with a scrubbed
+environment; untrusted text is fenced by nonce (`prompt.Untrusted`);
+`internal/fetch` refuses non-HTTPS and private addresses for sources; every
+response read is capped, and total provider output is capped at 64 MiB
+(`ErrOutputTooLarge`, #174). govulncheck, CodeQL, REUSE, pinned actions, signed
+checksums, SBOMs and provenance attestations; since #181, no workflow checkout
+keeps the job token and zizmor audits the workflows on every pull request.
+`SECURITY.md` states the disclosure policy and the CRA position (#174). The
+Developer ID certificate expires 2028-01-07 (#172). On 2026-12-09: 0 open alerts
+of each kind, govulncheck clean, Scorecard 8.1.
+
+**Blockers.**
+
+- No OS-level network denial or filesystem sandbox for providers or readers
+  (F22, P1.9).
+- Cited-work and discovery downloads (`pipeline/support.go:226` through
+  `resolve.Fetcher`) accept `http` and any address, so an OpenAlex or Semantic
+  Scholar record can point draft at a private address (F41, P0.9).
+- Injection defence is a fence only (F34, P1.6).
+- Scorecard 8.1 scores Code-Review 0, Branch-Protection 3 and CII-Best-Practices
+  0; the badge is absent (F35, P2.8).
+- `workflow audit` runs on every pull request but is not a required check (F44,
+  P0.10).
+- The CRA's manufacturer duties would apply to a paid edition from its first
+  sale; the paid-launch checklist is not written (F32, P0.3).
+
+**Plan blind spots.** Plan 3's WP-E5.1 listed the resolver downloads as a
+remainder; plan 4 dropped it. It is the one network path without the guard
+(P0.9).
+
+**The 10/10 bar.** (1) OS-enforced `--offline` on macOS and Linux, documented as
+absent on Windows, with a required `offline` job (P1.9, P1.14). (2) Every
+outbound fetch, resolver downloads included, refuses HTTP and private addresses
+(P0.9). (3) Datamarking and a 50-case injection corpus in CI (P1.6). (4) OpenSSF
+Best Practices passing and Scorecard CII-Best-Practices above 0 (P2.8). (5)
+`workflow audit` a required check (P0.10). (6) A paid-launch checklist citing
+CRA Art. 13 and 14 (P0.3). Scorecard Code-Review and Branch-Protection are
+ceilings (below). **Gate:** `govulncheck`, `analyze (go)`, `reuse` (required);
+`workflow audit` and `offline` (to be required).
+
+#### Verification and Reliability: 8 to 10
+
+**Strong.** 100% statement coverage enforced exactly (10,273 of 10,273 on
+CI, #180); mutation testing at 100% on `claims`, `refs`, `check`, `data` and
+`skeleton`; fuzzing nightly; tests on three operating systems plus the minimum
+Go; the `regression` benchmark gate; the olmOCR-Bench reader benchmark; a
+complexity baseline that only shrinks (16 entries).
+
+**Blockers.**
+
+- `draft check`'s precision and recall are unmeasured (F51); labelled outside
+  sets now exist (D15, P2.1).
+- `make corpus-live` is manual, so recall can fall without a red check (F48,
+  AGENTS rule 6).
+- DraftBench has no gold (F7, F8): D7 is open.
+- Mutation testing runs nightly, not on pull requests; the `engine` mutation run
+  was not repeated after #176 (F44).
+- New tests reach Windows only in CI: #169's first push failed one Windows-only
+  case (F49).
+- The article-set guarantees are tested piecemeal (F33, P1.17).
+
+**Plan blind spots.** Plan 3 made C2 citation integrity wait on DraftBench; plan
+4's use of outside sets needs an owner decision on licences (D15).
+
+**The 10/10 bar.** (1) `draft check` precision and recall on outside sets
+published nightly with intervals; a 2-point drop fails (P2.1). (2) DraftBench
+numbers with kappa, run nightly on Ollama, replacing manual `corpus-live` as the
+recall gate (P2.6). (3) Mutation at 100% on changed gate packages as a
+pull-request check (P0.10). (4) The article-set contract property test (P1.17).
+(5) Exact coverage (met, #180). **Gate:** `build` (coverage), the `test` jobs
+(required); `draftbench` nightly (planned).
+
+#### Product, DX and Observability: 7 to 10
+
+**Strong.** Generated manpage, completions and manual (40 pages); README flags
+held to the code by a drift test; the hero states only what ships
+(`TestTheHeroPromisesOnlyWhatShips`); `--dry-run`, `--doctor`, `--json` job
+records, `--stats`; actionable reader errors. A JSONL run log beside each
+article records phases, engine switches, failure classes and durations, with a
+test that it holds no document text (#177); a signed-out engine is dropped for
+the run with a sign-in warning (#176).
+
+**Blockers.**
+
+- No entry point where reviewers work: no GitHub Action (P2.2), no MCP server
+  (P2.5), no agent skills (P2.12) (F25).
+- Adoption: 3 stars, 0 forks; no published accuracy number backs the README hero
+  (F51).
+- No memory guidance from `--doctor` before a 40-minute olmOCR run on an 8 GiB
+  laptop (F23, P1.9).
+- Review means reading a change log in a terminal (F21, P2.9).
+- draftlib.com shows draft 0.0.35 and 0.0.36 output and lists two readers (F45,
+  P2.21).
+
+**Plan blind spots.** Neither plan covered the site, which is a family member.
+
+**The 10/10 bar.** (1) The Action with SARIF (P2.2) and an MCP server on
+specification 2026-07-28 (P2.5). (2) Portable agent skills (P2.12). (3)
+`--doctor` recommends a RAM profile (P1.9). (4) A published accuracy figure
+linked from the README (P2.1). (5) TUI and HTML review (P2.9). (6) draftlib.com
+matches the latest release, checked by a script (P2.21). Adoption is a ceiling.
+**Gate:** the `test` jobs, `docs-lint`, `manual` (required).
+
+### Repository Standard
+
+| #   | Category                        | Score   | Evidence                                                                                                                                                                                                                                                                                                                       | Gate That Holds It                                                         |
+| --- | ------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| C1  | Identity and README             | 8       | Badges (build, website, Go reference, coverage, Scorecard, licence, Go 1.26+), Contents, Install, Quick start, When not to use, Security, Documentation, Stability guarantees, Minimum Go policy, License; the hero is held to the code by a test; versions checked by `verify-release-versions.py`. Costs: 74 em dashes (F36) | `docs-lint` (required)                                                     |
+| C2  | Documentation                   | 8       | `docs/` root, mkdocs manual (40 pages), `DEVELOPMENT.md`, `docs/ARCHITECTURE.md`, 21 ADRs, intra-repo link check. Costs: no migration guides; `AGENTS.md:28` drift (F36)                                                                                                                                                       | `docs-lint`, `manual` (required)                                           |
+| C3  | Build and Install UX            | 9       | `Makefile`, `GNUmakefile` with `PREFIX` and `DESTDIR`, staged install contract, generated manpage and completions                                                                                                                                                                                                              | `install contract` (required)                                              |
+| C4  | Releases and Pre-built Binaries | 7       | Tag-triggered GoReleaser, signed tags, titles `draft <version>`, Sigstore-signed checksums, SBOM per archive, build provenance, deb, rpm, apk, pkg; notes written and checked by `release.yml` since 0.0.56. Costs: v0.0.58's notes omit #169 and #172 (F39); 9 merged pull requests unreleased (F40); Signed-Releases 8       | `release.yml` notes check (blocks publishing, not a required status check) |
+| C5  | Packaging and Distribution      | 7       | `pkg/{aur,brew,docker,nix}`, `pkg/VERIFY.md`, `docs/packaging.md`, native packages per release. Costs: no distro submission recorded; no Repology badge                                                                                                                                                                        | `install contract` (required)                                              |
+| C6  | Quality Gates in CI             | 8       | 16 required checks across three operating systems and the minimum Go, exact coverage, `api surface`, `regression`, `complexity`. Costs: fuzzing and mutation nightly, not per pull request; `workflow audit` not required (F44)                                                                                                | branch protection on `main`                                                |
+| C7  | Supply Chain and Security       | 7       | `SECURITY.md` with disclosure policy and CRA section, govulncheck, REUSE, pinned actions (Pinned-Dependencies 9), four direct dependencies, Dependabot, zizmor. Costs: Best Practices 0 (F35), Scorecard 8.1 under 9, no `KEYS.asc`, F41                                                                                       | `govulncheck`, `reuse` (required)                                          |
+| C8  | Community and Governance        | 9       | CODE_OF_CONDUCT, CONTRIBUTING, GOVERNANCE, SUPPORT, AGENTS, CITATION.cff, DCO, CODEOWNERS, issue and PR templates, `.editorconfig`, pre-commit, codespell, devcontainer. Held at 9 until a second maintainer exists                                                                                                            | `DCO sign-off`, `docs-lint` (required)                                     |
+|     | **Average**                     | **7.9** |                                                                                                                                                                                                                                                                                                                                |                                                                            |
+
+### Score History
+
+| Date       | Engineering | Repository | Change and Reason                                                                                                                                                                                                                                                                                      |
+| ---------- | ----------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-09 | 7.4         | 7.9        | Plan 5 at `3da5331`: #179 to #181 closed blockers (exact coverage, 16 baseline entries, token hardening) but moved no category a whole point; F41 found. Repository standard re-scored: C4 6 to 7 (notes written and checked since 0.0.56, held back by F39)                                           |
+| 2026-12-09 | 7.4         | 7.8        | Plan 4 re-scored at `44be0bd` after #169, #172 to #178 (7, 7, 8, 8, 7); repository standard carried over from 2026-11-29, not re-scored                                                                                                                                                                |
+| 2026-12-08 | 6.8         | 7.8        | Plan 4 first scored the five categories at `4161997` (7, 6, 7, 8, 6); repository standard carried over                                                                                                                                                                                                 |
+| 2026-11-29 | 5.8         | 7.8        | Plan 3: C1 to C17 average 5.8. Mapped onto the five categories as Architecture (C1 to C6, C8 to C10) 5.3, Performance (C16, C17) 7.5, Security (C7, C12) 7.5, Verification (C11, C13) 6.0, Product (C14, C15) 4.5, mean 6.2. R1 to R8 (now C1 to C8) first scored at `be7f2d8`: 8, 8, 9, 6, 7, 8, 7, 9 |
+| 2026-11-28 | 5.9         | n/a        | Plan 1: C1 to C16 at `6ba0a65` (0.0.50); repository standard not scored                                                                                                                                                                                                                                |
+| 2026-09-10 | n/a         | n/a        | Plan 0 dossier at 0.0.35: letter grades (overall A-), not mapped to numbers                                                                                                                                                                                                                            |
+
+### Ceilings Code Cannot Lift
+
+| Item                                        | Today                         | Ceiling Now                  | What Lifts It                                                             |
+| ------------------------------------------- | ----------------------------- | ---------------------------- | ------------------------------------------------------------------------- |
+| Scorecard Code-Review                       | 0 (2026-12-09)                | 0 with one maintainer        | A second maintainer approving pull requests                               |
+| Scorecard Branch-Protection                 | 3 (2026-12-09)                | 3 to 5                       | Required approvals, possible only with a second reviewer                  |
+| Scorecard Contributors                      | 0 (2026-12-09)                | 0                            | Contributors from at least three organisations                            |
+| Adoption                                    | 3 stars, 0 forks (2026-12-09) | Set by the market            | Users; P2.2, P2.5 and P2.12 make draft findable, nothing makes it adopted |
+| Literature synthesis against PaperOrchestra | Unmeasured                    | Unknown until P2.15 runs     | A human side-by-side; it may show PaperOrchestra ahead on coverage        |
+| DraftBench gold                             | None                          | 0 sources without annotators | D7: two annotators per source                                             |
+| C8 Community and Governance                 | 9                             | 9                            | A second maintainer                                                       |
+
+## 6. Findings
+
+Line numbers are at `3da5331` unless marked. F1 to F38 come from plan 3
+(2026-11-29, at `be7f2d8`) with their evidence refreshed; F39 to F52 are new in
+this version or name a blocker plan 4 listed without an ID.
+
+| ID  | Severity | Category                        | Finding                                                                                                                                                                                                                       | Evidence                                                                                                                | Provenance | Fixed By                   |
+| --- | -------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ---------- | -------------------------- |
+| F1  | High     | Releases and Pre-built Binaries | The releases 0.0.51 to 0.0.54 had empty notes                                                                                                                                                                                 | `gh release view v0.0.54 --json body` returned 1 character on 2026-11-29; all now pass `release-notes.py`'s check       | Verified   | P0.11 (Done)               |
+| F2  | Medium   | Quality Gates in CI             | `regression` and `complexity` were not required; 0.0.53 shipped a seven-fold slowdown                                                                                                                                         | Branch protection on 2026-11-29; both required since 2026-11-30 (16 contexts on 2026-12-09)                             | Verified   | P0.10 (Partial)            |
+| F3  | Medium   | Verification and Reliability    | Structured output is opt-in and its parse-failure rate was never measured                                                                                                                                                     | `config/config.go`; D9                                                                                                  | Read       | P2.6                       |
+| F4  | Low      | Product, DX and Observability   | Wrong premise: the dossier's P-1 (issue #64) was closed as completed, but no request set `Request.Schema` until 0.0.51                                                                                                        | `docs/AUDIT-2026-11.md:68`                                                                                              | Read       | P1.21 (Done)               |
+| F5  | Medium   | Performance and Resources       | Run costs are one 65-page paper with two engines and no codex figure; `--stats` now exists (#161)                                                                                                                             | `README.md` "What a run costs"                                                                                          | Verified   | P1.18                      |
+| F6  | Low      | Product, DX and Observability   | The README hero did not state the citation promise                                                                                                                                                                            | Fixed in #161; `TestTheHeroPromisesOnlyWhatShips`                                                                       | Verified   | P1.23 (Done)               |
+| F7  | High     | Verification and Reliability    | No public benchmark dataset: no gold annotations; `bench/` holds only `sxs/PROTOCOL.md`                                                                                                                                       | `ls bench` at `3da5331`                                                                                                 | Verified   | P2.6                       |
+| F8  | High     | Verification and Reliability    | No DraftBench harness or leaderboard; the juxtaposition check has no false-positive rate                                                                                                                                      | No `bench/metrics.go` or `cmd/draftbench` at `3da5331`                                                                  | Verified   | P2.6                       |
+| F9  | Medium   | Architecture and Features       | Only three resolvers shipped in 0.0.54                                                                                                                                                                                        | `ls refs/resolve` on 2026-11-29; OpenAlex, Semantic Scholar and Zotero added in #160                                    | Verified   | P1.32 (Done)               |
+| F10 | Medium   | Architecture and Features       | `--resolve-refs` had never run inside a full article run                                                                                                                                                                      | One run recorded in 0.0.55: 9 of 15 cited references resolved, 5 unavailable (Crossref connections failed)              | Claimed    | P1.32 (Done)               |
+| F11 | High     | Architecture and Features       | A resolved reference was never checked to say what the citing sentence claims                                                                                                                                                 | Fixed by `--check-citations` (#160, ADR 0014)                                                                           | Verified   | P1.34 (Done)               |
+| F12 | Low      | Architecture and Features       | The references list was numbered only                                                                                                                                                                                         | `citation_style: author-year` since #160                                                                                | Verified   | P1.35 (Done)               |
+| F13 | Medium   | Architecture and Features       | Reference titles right in 77 of 80 (tuning) and 76 of 77 (fresh) by hand, but no golden 30-list corpus, no ISBN, no footnote URLs                                                                                             | #160 status in plan 3                                                                                                   | Claimed    | P1.19                      |
+| F14 | High     | Architecture and Features       | There was no `draft check`                                                                                                                                                                                                    | Shipped in #161 (ADR 0015)                                                                                              | Verified   | P1.36 (Done)               |
+| F15 | Medium   | Architecture and Features       | `--merge` shared the single-source cap and did not group claims by source                                                                                                                                                     | Fixed in #162 (`claims.SelectMerged`)                                                                                   | Read       | P1.39 (Done)               |
+| F16 | Medium   | Architecture and Features       | Inputs were local files only                                                                                                                                                                                                  | URL, arXiv and DOI inputs since #168 (ADR 0017)                                                                         | Read       | P1.43 (Partial)            |
+| F17 | Medium   | Architecture and Features       | Claim records carried no page number                                                                                                                                                                                          | `Page` since #169, released in v0.0.58                                                                                  | Read       | P1.46 (Done)               |
+| F18 | Medium   | Architecture and Features       | Output is Markdown only; no article model, HTML, DOCX, LaTeX or Typst                                                                                                                                                         | No `render/` package at `3da5331`                                                                                       | Verified   | P1.8                       |
+| F19 | Medium   | Architecture and Features       | No figures: no chart specs, no kept source figures                                                                                                                                                                            | No `figure/` package at `3da5331`                                                                                       | Verified   | P2.17                      |
+| F20 | Medium   | Architecture and Features       | No gated refinement loop                                                                                                                                                                                                      | No `refine/` package at `3da5331`                                                                                       | Read       | P2.7                       |
+| F21 | Medium   | Product, DX and Observability   | Human review means reading a change log in a terminal                                                                                                                                                                         | `cmd/draft` has no `review` subcommand                                                                                  | Read       | P2.9                       |
+| F22 | High     | Security and Supply Chain       | No run-level `--offline`: offline means failing over to Ollama, and no OS mechanism denies the network                                                                                                                        | Only `draft check --offline` exists (`cmd/draft/check.go:110`)                                                          | Verified   | P1.9                       |
+| F23 | Medium   | Performance and Resources       | The `gemma3:4b` default cannot write the 2,250-word floor on an 8 GB machine; olmOCR is not for 8 GiB machines                                                                                                                | `README.md` "What a run costs"; ADR 0020                                                                                | Read       | P1.9                       |
+| F24 | Medium   | Security and Supply Chain       | C2PA is a detached sidecar only; no in-band text embedding and no trust list                                                                                                                                                  | `docs/AUDIT-2026-11.md:95`                                                                                              | Read       | P2.4                       |
+| F25 | Medium   | Product, DX and Observability   | No MCP server, GitHub Action, agent skills or plugin                                                                                                                                                                          | No `serve/`, `action.yml` or `skills/` at `3da5331`                                                                     | Verified   | P2.5 (with P2.2, P2.12)    |
+| F26 | Low      | Architecture and Features       | `c2pa.Signer` is a struct, so a remote signer cannot plug in                                                                                                                                                                  | `internal/c2pa/c2pa.go:47`                                                                                              | Verified   | P1.10                      |
+| F27 | Medium   | Verification and Reliability    | Functions over a complexity ceiling: 34 entries on 2026-11-29, 16 now; no non-test file over 500 lines                                                                                                                        | `complexity-baseline.txt` at `3da5331`                                                                                  | Verified   | P1.3 (Partial)             |
+| F28 | Medium   | Security and Supply Chain       | Engine errors were unclassified and provider output uncapped                                                                                                                                                                  | Cap in #174; classes in #176 (ADR 0021); see F43                                                                        | Read       | P0.4 (Partial)             |
+| F29 | Low      | Product, DX and Observability   | No per-run structured log                                                                                                                                                                                                     | Shipped in #177                                                                                                         | Read       | P1.5 (Done)                |
+| F30 | Medium   | Architecture and Features       | One-shot CLIs are the default backends; Claude's `--bare` would break keyless one-shot use                                                                                                                                    | `docs/AUDIT-2026-11.md:651`                                                                                             | Claimed    | P1.16                      |
+| F31 | Low      | Performance and Resources       | Extraction sends one section per call; batching is claimed 3 to 4 times faster                                                                                                                                                | `docs/AUDIT-2026-11.md:653`; `docs/SPEC-routing-and-resume.md`                                                          | Claimed    | P1.7                       |
+| F32 | Medium   | Security and Supply Chain       | No CRA readiness; now a disclosure policy and the not-monetised position, but no paid-launch checklist                                                                                                                        | `SECURITY.md` "EU Cyber Resilience Act" (#174)                                                                          | Verified   | P0.3 (Partial)             |
+| F33 | Low      | Verification and Reliability    | "Your edits win" and "unchanged input is a byte-identical no-op" are tested piecemeal                                                                                                                                         | Dossier A-3 (2026-09-10)                                                                                                | Claimed    | P1.17                      |
+| F34 | Low      | Security and Supply Chain       | Injection hardening is the nonce fence only; no datamarking on `main`                                                                                                                                                         | `prompt/untrusted.go`; no `datamark` in any Go file at `3da5331`                                                        | Verified   | P1.6                       |
+| F35 | Medium   | Security and Supply Chain       | OpenSSF Best Practices badge absent                                                                                                                                                                                           | Scorecard CII-Best-Practices 0 on 2026-12-09                                                                            | Verified   | P2.8                       |
+| F36 | Low      | Identity and README             | 74 em dashes in `README.md`, 61 in `CHANGELOG.md`, 2 in `AGENTS.md`; `AGENTS.md:28` says `make mutation` is "not in CI" while `deep-quality.yml:28-40` runs it nightly                                                        | `grep -c` (U+2014) on 2026-12-09                                                                                        | Verified   | P0.12                      |
+| F37 | Low      | Performance and Resources       | Wrong premise: the dossier's performance baseline is superseded by the README's, and neither comes from a script                                                                                                              | `README.md` "Performance"                                                                                               | Read       | P1.18                      |
+| F38 | Low      | Architecture and Features       | Wrong premise: the planned `Resolver` interface shipped as `resolve.Lookup` run by a `resolve.Resolver` struct                                                                                                                | `refs/resolve/resolve.go`                                                                                               | Read       | P1.32 (Done)               |
+| F39 | Medium   | Releases and Pre-built Binaries | `release-notes.py` lists only "Merge pull request #N" commits, so squash-merged pull requests are left out: v0.0.58's "What's Changed" lists #167 and #168, not #169 or #172, and 0.0.59's would list none of #173 to #181    | `scripts/release-notes.py:39` (`MERGE`), `:152-158`; `gh release view v0.0.58 --json body`                              | Verified   | P0.8                       |
+| F40 | Low      | Releases and Pre-built Binaries | Nine merged pull requests are unreleased, including the token hardening (#181) and the Go 1.26 minimum (#175, breaking)                                                                                                       | `git log --oneline v0.0.58..origin/main`                                                                                | Verified   | P0.7                       |
+| F41 | Medium   | Security and Supply Chain       | Cited-work and discovery downloads accept `http` and any address: `fullText` passes a record's URL to `resolve.Fetcher`, a plain `http.Client`, not `internal/fetch`'s guard; the URL comes from OpenAlex or Semantic Scholar | `pipeline/support.go:226-264`; `refs/resolve/openalex.go:111`; `refs/resolve/semanticscholar.go:110`                    | Read       | P0.9                       |
+| F42 | Medium   | Verification and Reliability    | The coverage gate checked a total rounded to one decimal, so `internal/pdf` passed at 99.9%                                                                                                                                   | #180; plan 4                                                                                                            | Verified   | P0.6 (Done)                |
+| F43 | Low      | Verification and Reliability    | Failure classes route the API engines and Ollama only; session CLIs and ACP agents keep text handling; `--no-fallback` and a fatal forced missing engine (WP-H4) are not built                                                | CHANGELOG `[Unreleased]` "Changed"; `engine/class.go:20-35`; no `no-fallback` in `cmd/draft`                            | Read       | P0.4                       |
+| F44 | Low      | Quality Gates in CI             | `workflow audit` (#181) is not a required check; mutation runs nightly only; `engine` mutation not repeated after #176                                                                                                        | Required contexts on 2026-12-09 (16, no `workflow audit`); `deep-quality.yml`                                           | Verified   | P0.10                      |
+| F45 | Low      | Product, DX and Observability   | draftlib.com shows `draft 0.0.35` and `0.0.36` output and lists only pdftotext and Docling as readers                                                                                                                         | draftlib.github.io `_posts/documentation.md:209`, `_posts/examples.md:94`, `docs/documentation/index.html` at `a45b576` | Verified   | P2.21                      |
+| F46 | Low      | Architecture and Features       | Discovery follows the seed's references only; "cited by" through OpenAlex is not built                                                                                                                                        | Plan 3 WP-E4.4 state; `pipeline/discover.go`                                                                            | Read       | P1.42                      |
+| F47 | Low      | Verification and Reliability    | No live fetch from arXiv or OpenAlex and no `--verify` test on a fetched set                                                                                                                                                  | Plan 3 WP-E5.1 state                                                                                                    | Read       | P1.43                      |
+| F48 | Medium   | Verification and Reliability    | `make corpus-live` is manual, so recall can fall without a red check                                                                                                                                                          | `AGENTS.md:29`, rule 6                                                                                                  | Verified   | P2.6                       |
+| F49 | Low      | Verification and Reliability    | New tests reach Windows only in CI; #169's first push failed one Windows-only case                                                                                                                                            | Plan 4, 2026-12-08                                                                                                      | Verified   | None: accepted (section 8) |
+| F50 | Low      | Performance and Resources       | The adaptive olmOCR page limit is unmeasured on a long PDF (the benchmark ran one-page documents)                                                                                                                             | #174 description; ADR 0020                                                                                              | Inferred   | P1.18                      |
+| F51 | High     | Verification and Reliability    | `draft check`'s precision and recall are unmeasured; only `TestFabricationMetricsOnTinySet` exists                                                                                                                            | `check.FabricationMetrics` (#161)                                                                                       | Verified   | P2.1                       |
+| F52 | Low      | Architecture and Features       | `draft check` lacks `--record`, `--html` and the pdftotext-against-Docling injection comparison                                                                                                                               | Plan 3 WP-E3.1 to E3.3 states; `cmd/draft/check.go` flags                                                               | Read       | P1.20                      |
+
+Dossier findings not listed are closed: A-1 (#67), A-2 (#68), P-1 (#64, see F4),
+P-2 (#65, ADR 0005), P-3 (#66, `internal/sessionpool/`), S-1 boundary (residual
+F34), S-2 (#63, ADR 0010), S-3 and N-4 (#73, ADR 0011), D-1 (#69), D-2, N-1
+(#70), N-2 (#71), N-3 (#72, ADR 0009).
+
+## 7. The Plan
+
+Every item is marked Kept, Modified, Added or Cut against plans 3 and 4, which
+this version merges. Plan 4's P-numbers are kept; plan 3's packages keep their
+WP IDs in brackets on the item that carries them; items new in this version
+start at P0.7, P1.11 and P2.9. Each phase is shippable on its own. Work lands on
+one `feat/vX.X.X` branch per release (patch bump +0.0.1) through one pull
+request; commits are conventional, DCO signed off and carry an `Assisted-by:`
+trailer; a bug fix starts with a test seen to fail. Effort: S up to 3 days, M 1
+to 2 weeks, L 3 to 4 weeks (Inferred). Owner: Sebastien Rousseau for every item.
+
+Every item keeps plan 3's invariants: (I1) no fact reaches the writer unless its
+quote verifies against the source text, and each new fact kind gets its own
+deterministic verifier; (I2) no step accepts an edit because a model rated it
+higher; (I3) keyless by default, network only for opt-in features, and
+`--offline` enforced by the operating system; (I4) providers get no tools and
+run in an empty directory, and model-written code is never executed; (I5) every
+output artefact is covered by provenance (digest, ledger, attribution); (I6)
+hedges and limitations survive; (I7) 100% coverage, cyclomatic at most 10,
+cognitive at most 15, Halstead at most 30, 60 lines per function and 500 per
+file, and a baseline that only shrinks; (I8) one `feat/vX.X.X` branch per
+release, DCO sign-off, signed releases with SBOM. Per item, done also means: a
+failing test seen first; mutation at 100% on gate code; a fuzz target for every
+new parser; README, `--help`, manpage and CHANGELOG updated in the same pull
+request, with an ADR for each new trust boundary; and `make corpus-live` recall
+within noise.
+
+### P0: Critical Fixes and Live Obligations (0.0.59)
+
+| Item                                                                           | Mark                                         | State   | Change                                                                                                                                                                                                                                                                                               | Done When                                                                                                                                                                                |
+| ------------------------------------------------------------------------------ | -------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P0.1 Land PR #169                                                              | Kept                                         | Done    | Windows test fix and the Dependabot #170 fold-in landed with #169                                                                                                                                                                                                                                    | All required checks green on the merge commit. **Done 2026-12-08.** #169 merged as `6fe7ef0` and released in v0.0.58 (plan 4 said "0.0.59 not tagged"; the tag at `8784a8f` contains it) |
+| P0.2 Renew the signing certificate (#171)                                      | Kept                                         | Done    | Owner renews in the Apple portal, replaces the release-environment secret, updates the public certificate                                                                                                                                                                                            | `release-security` green; expiry over 300 days away. **Done 2026-12-08 (#172).** The Developer ID Application certificate in `build/apple` expires 2028-01-07; #171 closed               |
+| P0.3 Disclosure policy and CRA status (WP-H8)                                  | Kept                                         | Partial | `SECURITY.md` states the disclosure policy and that the CRA's manufacturer duties do not apply while draft is not monetised; a paid-launch checklist (Art. 13 support period of at least five years, records, single point of contact; Art. 14 reporting from the first sale) gates any paid edition | The checklist exists and cites Art. 13 and 14. **Partial 2026-12-08 (#174):** policy and CRA sections done; checklist open                                                               |
+| P0.4 Provider output cap and failure classes (WP-H4)                           | Modified: Done in plan 4, Partial here       | Partial | Cap total provider output at 64 MiB (`ErrOutputTooLarge`); classify failures (ADR 0021); extend the classes to session CLIs and ACP agents; `--no-fallback`; a forced `--engine` whose binary is missing exits 2                                                                                     | Cap and classes tested on 3 OSes; `engine` mutation at 100%. **Partial 2026-12-08:** cap (#174) and API and Ollama classes (#176) done; F43 open                                         |
+| P0.5 Plan drift                                                                | Kept                                         | Done    | Correct the drift between the plans and the code                                                                                                                                                                                                                                                     | The plan names no taken ADR number and no superseded file. **Done 2026-12-09** in plan 4 and again here (section 3)                                                                      |
+| P0.6 Exact coverage gate                                                       | Kept                                         | Done    | CI and `make cover` fail on any unrun statement, not on a rounded total                                                                                                                                                                                                                              | A deliberately uncovered statement fails the gate. **Done 2026-12-09 (#180):** `scripts/cover-gate.py`; 10,273 of 10,273 on CI                                                           |
+| P0.7 Release 0.0.59                                                            | Added                                        | Next    | Tag 0.0.59 with #173 to #181 after P0.8, with notes in the standard format                                                                                                                                                                                                                           | `gh release view v0.0.59` shows the title `draft 0.0.59` and every pull request from #173 to #181                                                                                        |
+| P0.8 Release notes name every merged pull request                              | Added                                        | Open    | `release-notes.py` reads pull requests from the commits in range (squash subjects ending `(#N)` and merge commits), not merge commits only; the owner corrects v0.0.58's notes                                                                                                                       | A test with squash-merge subjects fails today and passes; v0.0.58's notes list #169 and #172                                                                                             |
+| P0.9 Resolver downloads behind the fetch guard (WP-E5.1, part)                 | Modified: split out of WP-E5.1               | Open    | Cited-work and discovery downloads go through `internal/fetch`'s guard: HTTPS only, no private, loopback or link-local address after DNS                                                                                                                                                             | A test with a record pointing at `http://` and at `169.254.169.254` fails today and passes                                                                                               |
+| P0.10 Gates that hold the bars are required (WP-H2)                            | Modified: adds `workflow audit` and mutation | Partial | Prove `regression` blocks a reintroduced slowdown; make `workflow audit` required; run gremlins on changed gate packages in pull requests                                                                                                                                                            | A reintroduction pull request is blocked; branch protection lists 17 or more contexts. **Partial 2026-11-30:** `regression` and `complexity` required (D8)                               |
+| P0.11 Release notes for 0.0.51 to 0.0.54, and the gate that keeps them (WP-H1) | Kept                                         | Done    | `scripts/release-notes.py` composes and checks notes; `release.yml` fails a tag without highlights                                                                                                                                                                                                   | All releases pass the check. **Done 2026-11-29** (commit `c078969`); notes of 0.0.51 to 0.0.58 pass; F39 is P0.8                                                                         |
+| P0.12 Tone and documentation drift (WP-H11, part)                              | Modified: split from the badge               | Open    | Replace em dashes in `README.md`, `AGENTS.md` and CHANGELOG sections from 0.0.59 on; correct `AGENTS.md:28-29` on mutation and fuzzing; a `docs-lint` rule that fails on U+2014                                                                                                                      | `grep -c` of U+2014 in `README.md` and `AGENTS.md` is 0 and the rule is in `make docs-lint`                                                                                              |
+
+### P1: Core Architecture and Performance (0.0.60 to 0.0.63)
+
+| Item                                                               | Mark                               | State   | Change                                                                                                                                                   | Done When                                                                                                                                                                |
+| ------------------------------------------------------------------ | ---------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| P1.1 OCR page cache                                                | Kept                               | Done    | Cache olmOCR page text keyed by page image, model and prompt version; a cached page is source text                                                       | A second `--reader auto` run on the same PDF makes 0 model calls. **Merged 2026-12-08 (#174)**, ships in 0.0.59                                                          |
+| P1.2 Adaptive page timeout                                         | Kept                               | Done    | After the first answered page, a page's limit is four times the running median, at least 60 s, retry included                                            | On the benchmark's times the limit is about 224 s, above the slowest finished page (172 s). **Merged 2026-12-08 (#174).** Long-PDF effect measured in P1.18              |
+| P1.3 Complexity burn-down (WP-H3)                                  | Kept                               | Partial | Worst first, one structural commit each with no behaviour change                                                                                         | Baseline at 15 entries or fewer by 0.0.63. **Partial:** 30 to 21 (#174), 20 (#178), 16 (#179)                                                                            |
+| P1.4 Charm module migration                                        | Kept                               | Done    | Move to `charm.land/*/v2` with the TUI's golden tests as the net                                                                                         | No deprecated module in `go list -m -u all`. **Done 2026-12-08 (#175):** Go minimum 1.26                                                                                 |
+| P1.5 Per-run structured log (WP-H5)                                | Kept                               | Done    | `log/slog` JSONL beside the article set, no document text, OpenTelemetry key names                                                                       | `TestRunLogHoldsNoDocumentText`. **Done 2026-12-08 (#177):** `provenance/<stem>-run.jsonl`                                                                               |
+| P1.6 Datamarking (WP-H10)                                          | Kept                               | Partial | Spotlighting's datamarking inside `prompt.Untrusted`; a 50-case injection corpus in CI on recorded answers                                               | `make corpus-live` recall within noise before and after; corpus green in CI. **Partial 2026-12-09:** uncommitted on `feat/datamark-extraction` in the maintainer's clone |
+| P1.7 Batched extraction (WP-H7)                                    | Kept                               | Open    | k sections a call, each fenced, behind `DRAFT_EXTRACT_BATCH`                                                                                             | Recall within noise and wall time down at least 2 times on the corpus; otherwise dropped and recorded                                                                    |
+| P1.8 Article model, HTML and DOCX (WP-E6.1, WP-E6.2, WP-E6.4)      | Modified: Typst cut                | Open    | One model, attribution computed once, each renderer passes `--verify`                                                                                    | Per-renderer verify test; Markdown output byte-identical to today                                                                                                        |
+| P1.9 OS-enforced `--offline` and RAM profiles (WP-E10.1, WP-E10.2) | Kept                               | Open    | `sandbox-exec` on macOS, bubblewrap on Linux, documented as absent on Windows; `--doctor` picks a memory profile and warns before olmOCR on under 16 GiB | `TestOfflineBuildsNoHTTPClient`, `TestProfileForMemory`; P1.14 green                                                                                                     |
+| P1.10 Signer interface (WP-E13.1)                                  | Kept                               | Open    | `c2pa.Signer` becomes an interface; the local `c2patool` signer is one implementation                                                                    | `api surface` shows the change; CHANGELOG marks it `!`                                                                                                                   |
+| P1.11 Batch manifest (WP-E5.5)                                     | Kept                               | Open    | `draft run batch.conf` in flat `key = value` (D14); fills the next empty day folder; archives each source after success                                  | `TestBatchArchivesOnlyOnSuccess`                                                                                                                                         |
+| P1.12 Fact-check mode (WP-E5.6)                                    | Kept                               | Open    | `draft factcheck <final>` applies only edits whose support and numbers are in the source or a derive record                                              | `TestFactcheckRejectsEditWithNumberNotInSource`; change log covered by `--verify`                                                                                        |
+| P1.13 Frontmatter profiles (WP-E6.5)                               | Modified: the split is done        | Open    | Profiles `jekyll-report` (default), `hugo`, `astro`, `ghost`, `none`; `--refresh-curated` with a diff                                                    | `TestJekyllProfileIsByteIdentical`, `TestHugoProfileFields`. `GenerateWithOptions` is 10 lines since #179                                                                |
+| P1.14 Offline CI job (WP-E10.4)                                    | Kept                               | Open    | A job runs the pipeline and `draft check` in a container with `--network none`                                                                           | `offline` green and required                                                                                                                                             |
+| P1.15 Second gate on by default offline (WP-E10.3)                 | Kept                               | Blocked | Enable `--second-gate` when the local entailment model fits; measure on DraftBench                                                                       | `TestSecondGateDefaultsOnWhenProfileFits`; DraftBench delta published. Blocked on P2.6 (D7)                                                                              |
+| P1.16 ACP-first backends (WP-H6)                                   | Kept                               | Open    | ACP adapters first in `auto`; one-shot `claude` with `--bare` only when `ANTHROPIC_API_KEY` is set                                                       | `TestAutoPrefersACPAdapter`; `TestProvidersKeepTheirRestrictions` still passes                                                                                           |
+| P1.17 Article-set contract test (WP-H9)                            | Kept                               | Open    | One property test over randomised edits: edits kept, no-op byte-identical                                                                                | `FuzzArticleSetContract` in CI and nightly                                                                                                                               |
+| P1.18 Measured costs and a generated performance table (WP-E0.3)   | Kept                               | Partial | `make perf-table` regenerates the README table; `draft --stats` on three CC-BY papers with claude, codex and gemma3:4b; a long-PDF olmOCR run            | `make perf-table && git diff --exit-code README.md` passes in CI. **Partial (#161):** `--stats` done                                                                     |
+| P1.19 Reference parsing to target accuracy (WP-E2.7)               | Kept                               | Partial | A golden corpus of 30 lists in five styles; ISBN with checksum; footnote URLs                                                                            | `TestGoldenFieldAccuracy` at 0.95 on DOI, arXiv, year and title. **Partial (#160):** model fallback and title rules                                                      |
+| P1.20 `draft check` remainders (WP-E3.1, WP-E3.2, WP-E3.3)         | Modified: grouped                  | Open    | `--record` (verification record extension); the pdftotext-against-Docling hidden-text comparison for `INJECTION`; `--html` (after P2.9's HTML view)      | A test per flag; a white-on-white fixture raises `INJECTION`                                                                                                             |
+| P1.21 Schema-constrained output (WP-E0.1)                          | Kept                               | Done    | `Request.Schema` set on extraction for capable engines, opt-in (D9)                                                                                      | **Done 2026-11-28 (#156, #157).** Default decision moved to P2.6                                                                                                         |
+| P1.22 README and docs match the code (WP-E0.2)                     | Kept                               | Done    | README flags drift test                                                                                                                                  | **Done 2026-11-28 (#156).** `make docs-flags` Cut                                                                                                                        |
+| P1.23 Positioning copy (WP-E0.4)                                   | Kept                               | Done    | Hero states verified quotes, resolving citations and `draft check`                                                                                       | **Done 2026-11-29 (#161).** `TestTheHeroPromisesOnlyWhatShips`                                                                                                           |
+| P1.24 Correct the audit scorecard (WP-E0.5)                        | Kept                               | Done    | Correction row in `docs/AUDIT-2026-11.md`                                                                                                                | **Done 2026-11-28 (#156)**                                                                                                                                               |
+| P1.25 Split `pipeline.go` (WP-E0.6)                                | Kept                               | Done    | 592 to 360 lines, no behaviour change                                                                                                                    | **Done 2026-11-28 (#156)**                                                                                                                                               |
+| P1.26 Limitation retention (WP-E1.1)                               | Kept                               | Done    | One limitation per article floor (D10)                                                                                                                   | **Done 2026-11-28 (#157)**                                                                                                                                               |
+| P1.27 Ledger v2 as JSON (WP-E1.2)                                  | Kept                               | Done    | RFC 8785 ledger beside a text view (ADR 0012)                                                                                                            | **Done 2026-11-28 (#158)**                                                                                                                                               |
+| P1.28 Baseline-fidelity check (WP-E1.5)                            | Kept                               | Done    | Comparative numbers name their claim's baseline; points, not percent                                                                                     | **Done 2026-11-28 (#158)**                                                                                                                                               |
+| P1.29 Separate-source juxtaposition check (WP-E1.6)                | Kept                               | Done    | Warning for numbers from different populations in one sentence                                                                                           | **Done 2026-11-28 (#158).** False-positive rate moved to P2.6                                                                                                            |
+| P1.30 Keep the reference block (WP-E2.1)                           | Kept                               | Done    | `SplitDocument` keeps the list apart (D11)                                                                                                               | **Done 2026-11-29 (#159)**                                                                                                                                               |
+| P1.31 Reference parser (WP-E2.2)                                   | Kept                               | Done    | `refs`, `refs/bibtex`; markers to entry IDs                                                                                                              | **Done 2026-11-29 (#159).** Mutation 100%                                                                                                                                |
+| P1.32 Resolvers (WP-E2.3)                                          | Kept                               | Done    | crossref, arxiv, bibfile, openalex, semanticscholar, zotero behind `resolve.Lookup`                                                                      | **Done 2026-11-29 (#159, #160).** Key never logged, tested                                                                                                               |
+| P1.33 Reference gate (WP-E2.4)                                     | Kept                               | Done    | A claim cites only a resolved entry its quote marks (D12, ADR 0013)                                                                                      | **Done 2026-11-29 (#159)**                                                                                                                                               |
+| P1.34 Support check (WP-E2.5)                                      | Kept                               | Done    | `--check-citations`; the model proposes a quote, `claims.Verify` decides (ADR 0014)                                                                      | **Done 2026-11-29 (#160)**                                                                                                                                               |
+| P1.35 Bibliography output (WP-E2.6)                                | Kept                               | Done    | Numbered and author-year styles                                                                                                                          | **Done 2026-11-29 (#159, #160).** `references.bib` moved to P2.16                                                                                                        |
+| P1.36 `draft check` CLI and exit codes (WP-E3.1)                   | Kept                               | Done    | Subcommand with exits 0 to 3 (D2)                                                                                                                        | **Done 2026-11-29 (#161).** `--record` in P1.20                                                                                                                          |
+| P1.37 Finding types (WP-E3.2)                                      | Kept                               | Done    | Thirteen codes, `REF-FABRICATED` needs a false identifier (ADR 0015)                                                                                     | **Done 2026-11-29 (#161).** Mutation 100% on `check/` (172 mutants)                                                                                                      |
+| P1.38 Report formats (WP-E3.3)                                     | Kept                               | Done    | Text, `--json` (`draft.check-report/v1`), `--sarif`                                                                                                      | **Done 2026-11-29 (#161).** `--html` in P1.20                                                                                                                            |
+| P1.39 Per-source ledgers under `--merge` (WP-E4.1)                 | Kept                               | Done    | Up to 30 claims a source, 90 in all (ADR 0016)                                                                                                           | **Done 2026-11-30 (#162)**                                                                                                                                               |
+| P1.40 Comparison-sentence rule (WP-E4.2)                           | Kept                               | Done    | A comparison must attribute a claim from each source it names                                                                                            | **Done 2026-11-30 (#162)**                                                                                                                                               |
+| P1.41 Configurable skeletons (WP-E4.3)                             | Kept                               | Done    | JSON skeletons, `--skeleton` (ADR 0016)                                                                                                                  | **Done 2026-11-30 (#162).** `article` byte-identical                                                                                                                     |
+| P1.42 Discovery (WP-E4.4)                                          | Kept                               | Partial | `--discover N` follows resolved references; "cited by" through OpenAlex                                                                                  | `TestDiscoveredSourceCitableOnlyWithVerifiedClaims`. **Partial (#162):** references only                                                                                 |
+| P1.43 URL, arXiv ID and DOI inputs (WP-E5.1)                       | Modified: guard part moved to P0.9 | Partial | `internal/fetch`, ADR 0017; a live fetch and a `--verify` test on a fetched set                                                                          | `TestFetcherRefusesPrivateAddresses` (done); a recorded live fetch. **Partial (#168, v0.0.58)**                                                                          |
+| P1.44 Data files as sources (WP-E5.2)                              | Modified: Parquet cut              | Done    | CSV, TSV, JSON as table claims; derivations recomputed (ADR 0018)                                                                                        | **Done 2026-12-08 (#168, #169, v0.0.58).** Mutation 100% on `data/`                                                                                                      |
+| P1.45 HTML and EPUB readers (WP-E5.3)                              | Kept                               | Done    | Standard-library tokenizer; EPUB spine (ADR 0019)                                                                                                        | **Done 2026-12-04 (#168, v0.0.58).** `FuzzHTMLReader`                                                                                                                    |
+| P1.46 VLM reader and page numbers (WP-E5.4)                        | Kept                               | Done    | `--reader olmocr` and `auto`; `Page` on records and findings (ADR 0020)                                                                                  | **Done 2026-12-08 (#169, v0.0.58).** olmOCR 79.2%, `auto` 58.1%. Captions moved to P2.18                                                                                 |
+
+### P2: Differentiators Backed by Research (0.0.64 to 0.0.67, and when unblocked)
+
+| Item                                                               | Mark  | State   | Change                                                                                                                                                                          | Done When                                                                                                                  |
+| ------------------------------------------------------------------ | ----- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| P2.1 Measure `draft check` on outside sets (WP-E3.4)               | Kept  | Open    | `bench/check` loads CiteAudit, CiteCheck and arXiv 2605.08583 where licences allow (D15); precision and recall for `REF-FABRICATED` and the support labels                      | Nightly job publishes numbers per set with intervals; a 2-point drop fails it                                              |
+| P2.2 GitHub Action with SARIF (WP-E12.3)                           | Kept  | Open    | Composite action running `draft check --sarif` on changed manuscripts, installing the signed release                                                                            | A sample repository shows findings in code scanning                                                                        |
+| P2.3 Local entailment check                                        | Kept  | Open    | Optional second gate (MiniCheck class) on whether a claim follows from its verified quote; warns, never adds a claim                                                            | Ships only at precision 0.95 or better on outside sets or DraftBench; otherwise recorded as tried                          |
+| P2.4 In-band C2PA for text and a trust list (WP-E11.1)             | Kept  | Open    | Opt-in manifest per C2PA 2.3 §9.2.4 and Appendix A.7, beside the sidecar; "self-signed" said plainly                                                                            | Round trip through `c2patool`; `--verify` reads both                                                                       |
+| P2.5 MCP server (WP-E12.1)                                         | Kept  | Open    | `draft serve` on stdio, specification 2026-07-28, tools `check`, `verify`, `ledger`; HTTP loopback only                                                                         | A recorded client session or the conformance suite passes; non-loopback bind refused                                       |
+| P2.6 DraftBench (WP-E1.3, WP-E1.4)                                 | Kept  | Blocked | 40-source first slice; metrics after FActScore and ALCE; nightly on Ollama                                                                                                      | Kappa reported; leaderboard regenerated by one command. Blocked on D7, D3                                                  |
+| P2.7 Gated refinement (WP-E8.1, WP-E8.2)                           | Kept  | Open    | RARR-shaped loop where only the gates accept an edit; measured with and without                                                                                                 | `TestNoCodePathReadsAScore`; DraftBench shows no regression (E8.2 blocked on D7)                                           |
+| P2.8 Best Practices badge and SLSA 1.2 Source track (WP-H11, part) | Kept  | Open    | Passing badge; record the SLSA build level the release meets                                                                                                                    | Badge on README; Scorecard CII-Best-Practices above 0                                                                      |
+| P2.9 Review views (WP-E9.1, WP-E9.2, WP-E9.3)                      | Kept  | Open    | `draft review --tui`, `--html` with a decisions file, roles in `--verify --require-reviews`                                                                                     | `TestReviewModelSignOffWritesAttestation`, `TestDecisionsFileAppliesAcceptsAndFlags`, `TestVerifyFailsWithoutRequiredRole` |
+| P2.10 `draft disclose --venue` (WP-E11.2)                          | Kept  | Open    | Disclosure text from provenance; profiles cite their policy URL and date                                                                                                        | `TestDisclosureProfilesAreFresh` (180 days), `TestDiscloseNamesEveryModelUsed`                                             |
+| P2.11 Art. 50 report (WP-E11.3)                                    | Kept  | Open    | `draft --verify --report art50 DIR`: marking, oversight, reviewer, signature; no legal conclusions                                                                              | `TestArt50ReportFlagsUnmarkedArticle`; date copy cites the Official Journal                                                |
+| P2.12 Agent skills and plugin (WP-E12.2)                           | Kept  | Open    | Portable `SKILL.md` set and a Claude Code plugin with the MCP server; the owner submits listings                                                                                | Skills load in four agents, recorded once                                                                                  |
+| P2.13 Launch kit (WP-E12.5)                                        | Kept  | Open    | Drafts of a Show HN post, a DraftBench note and a blog post, for the owner to post                                                                                              | The owner has the three drafts                                                                                             |
+| P2.14 `draft check` on PaperOrchestra outputs (WP-E3.5)            | Kept  | Blocked | 10 PaperOrchestra papers and 10 human papers; aggregate rates only                                                                                                              | Aggregate table in `docs/COMPARISON.md`, or kept private under D4. Blocked on D4 and the Gemini key                        |
+| P2.15 Human side-by-side against PaperOrchestra (WP-E4.5)          | Kept  | Blocked | 5 domain readers, blind, 20 topics, per `bench/sxs/PROTOCOL.md`                                                                                                                 | Result published with its protocol, whatever it says. Blocked on D7, D4                                                    |
+| P2.16 LaTeX renderer and venue templates (WP-E6.3)                 | Kept  | Blocked | Official venue styles, a fuzzed escaper, `references.bib`, `--pdf` without shell escape                                                                                         | Five venues compile; `--verify` accepts the output. Blocked on D1                                                          |
+| P2.17 Chart specs from numeric claims (WP-E7.1)                    | Kept  | Blocked | The model proposes a spec, never code; pure-Go deterministic SVG                                                                                                                | `TestSpecRejectsUnverifiedValue`, `TestSVGIsDeterministic`. Blocked on D1                                                  |
+| P2.18 Keep source figures and captions (WP-E7.2)                   | Kept  | Blocked | Crops and `Kind:"caption"` claims; copy only under a detected licence                                                                                                           | `TestUnlicensedFigureIsLinkedNotCopied`. Blocked on D1                                                                     |
+| P2.19 Concept diagrams as Mermaid (WP-E7.3)                        | Cut   | Dropped | Cut in plan 4 until figures exist                                                                                                                                               | Not built; revisit with D1                                                                                                 |
+| P2.20 Showcase site and gallery (WP-E12.4)                         | Cut   | Dropped | Cut in plan 4 until DraftBench numbers exist                                                                                                                                    | Not built; P2.21 keeps the site current instead                                                                            |
+| P2.21 draftlib.com matches the release                             | Added | Open    | Refresh the documentation and examples pages from v0.0.58's output and readers; a script in draftlib.github.io fails when the site names an older draft than the latest release | `grep` of the site finds no `draft 0.0.3x` output; the check runs in its CI                                                |
+
+### Item Detail
+
+#### P0.3. Disclosure Policy and CRA Status (WP-H8)
+
+- **Problem:** F32. `SECURITY.md` now holds "Disclosure" (90-day embargo, an
+  advisory per fix) and "EU Cyber Resilience Act" (#174), but nothing stops a
+  paid edition launching without the manufacturer duties.
+- **Change:** a paid-launch checklist: a support period of at least five years
+  (Art. 13(8)), records kept 10 years, a single point of contact, Art. 14
+  reporting through ENISA's Single Reporting Platform from the first sale, SBOM
+  retention for the support period. It is a gate on any paid edition, not work
+  on the free one.
+- **Files:** `docs/PAID-LAUNCH.md` (new), `SECURITY.md` (link),
+  `docs/RELEASE_SECURITY.md`.
+- **Interface:** none (policy).
+
+```text
+docs/PAID-LAUNCH.md: "Support period", "Records", "Single point of contact", "Reporting (Art. 14)", "SBOM retention"
+```
+
+- **Test first:** a `docs-lint` check that fails when `docs/PAID-LAUNCH.md`
+  lacks the five headings or the Art. 13 and 14 citations; fails today (no
+  file).
+- **Done when:** the check passes and `SECURITY.md` links the checklist.
+- **Gate:** `docs-lint` (required).
+- **Breaking:** none.
+- **Rollback:** revert the file.
+- **Effort:** S · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### P0.4. Provider Output Cap and Failure Classes (WP-H4)
+
+- **Problem:** F28, F43. The cap (#174) and the classes for the API engines and
+  Ollama (#176, ADR 0021: `Unclassified`, `Transient`, `RateLimited`, `Auth`,
+  `Refused`) shipped. Session CLIs and ACP agents still report failures as text,
+  which is the default path; WP-H4's `--no-fallback` and the fatal forced
+  missing engine were not built; the `engine` mutation run was not repeated
+  after #176.
+- **Change:** classify session CLI and ACP failures from their exit codes and
+  recorded stderr into the same classes; add `--no-fallback`; a forced
+  `--engine` whose binary is missing exits 2 with the install hint.
+- **Files:** `engine/class.go`, `engine/session.go`, `engine/acp.go`,
+  `pipeline/enginechain.go`, `cmd/draft/main.go`, `cmd/draft/help.go`.
+- **Interface:** one flag; `engine.Classify` gains inputs, not cases.
+
+```go
+func Classify(err error) Class // now also for *SessionError and *ACPError
+// CLI: --no-fallback   stop at the first engine's failure
+```
+
+- **Test first:** table tests over captured stderr from each CLI (signed out,
+  rate limited, refused) that expect `Auth`, `RateLimited`, `Refused` and get
+  `Unclassified` today; `TestForcedMissingEngineExitsTwo`.
+- **Done when:** the tests pass on 3 OSes and `gremlins unleash ./engine`
+  reports 100% efficacy.
+- **Gate:** the `test` jobs (required); P0.10's mutation check.
+- **Breaking:** a forced `--engine` with a missing binary exits 2 instead of
+  falling back (`!`, CHANGELOG).
+- **Rollback:** revert; the text handling returns.
+- **Effort:** M · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### P0.7. Release 0.0.59
+
+- **Problem:** F40. Nine merged pull requests (#173 to #181) are unreleased,
+  among them #175's Go 1.26 minimum (breaking) and #181's token hardening.
+- **Change:** after P0.8 merges, the maintainer prepares
+  `.github/release-highlights/v0.0.59.md` and the CHANGELOG section, then tags
+  `v0.0.59`; `release.yml` writes and checks the notes.
+- **Files:** `CHANGELOG.md`, `.github/release-highlights/v0.0.59.md`,
+  `CITATION.cff`.
+- **Interface:** none (release).
+
+```console
+gh release view v0.0.59 --json name,body   # name "draft 0.0.59"; What's Changed lists #173 to #181
+```
+
+- **Test first:** `scripts/release-notes.py`'s check on the draft notes fails if
+  any of #173 to #181 is missing (after P0.8).
+- **Done when:** the release is published, its title is `draft 0.0.59`, and its
+  notes pass the check.
+- **Gate:** `release.yml` notes step (blocks publishing).
+- **Breaking:** yes: Go 1.26 minimum (#175), already marked `!`.
+- **Rollback:** publish 0.0.60 with a fix; a published tag is not moved (v0.0.33
+  shows why).
+- **Effort:** S · **Depends on:** P0.8 · **Owner:** Sebastien Rousseau (tags are
+  a maintainer decision)
+
+#### P0.8. Release Notes Name Every Merged Pull Request
+
+- **Problem:** F39. `MERGE = re.compile(r"^Merge pull request #(\d+) ")`
+  (`scripts/release-notes.py:39`) and `git log --merges` (`:154`) see only merge
+  commits. Since #169 the repository squash-merges, so v0.0.58's notes list #167
+  and #168 but not #169 or #172, and 0.0.59's would list none.
+- **Change:** read every commit subject in `prev..tag` (not `--merges`) and take
+  the pull request number from either a merge subject or a trailing `(#N)`;
+  de-duplicate; keep the order. Prepare corrected notes for v0.0.58 for the
+  owner to apply with `gh release edit v0.0.58 --notes-file`.
+- **Files:** `scripts/release-notes.py`, `scripts/test_release_notes.py`.
+- **Interface:** none (script).
+
+```python
+PR_REF = re.compile(r"^Merge pull request #(\d+) |\(#(\d+)\)$")
+```
+
+- **Test first:** `test_squash_subjects_are_listed` feeds `["feat: x (#169)",
+  "Merge pull request #168 from ..."]` and expects `[168, 169]`; gets `[168]`
+  today.
+- **Done when:** the test passes in `make docs-lint` and v0.0.58's live notes
+  list #169 and #172.
+- **Gate:** `docs-lint` (required; it runs `test_release_notes.py`).
+- **Breaking:** none.
+- **Rollback:** revert the script.
+- **Effort:** S · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### P0.9. Resolver Downloads Behind the Fetch Guard (WP-E5.1, Part)
+
+- **Problem:** F41. `Runner.fullText` (`pipeline/support.go:226`) accepts `http`
+  and `https` and hands the URL to `resolve.Fetcher` (`refs/resolve/fetch.go`),
+  a plain `http.Client`. The URL comes from an OpenAlex `pdf_url`
+  (`refs/resolve/openalex.go:111`) or a Semantic Scholar record
+  (`semanticscholar.go:110`), so third-party data can point draft at `http://`
+  or a private, loopback or link-local address. Sources given on the command
+  line already go through `internal/fetch`'s guard (ADR 0017).
+- **Change:** give `resolve.Fetcher` the guarded transport from `internal/fetch`
+  (HTTPS only, at most 5 redirects, address checked after DNS on every dial);
+  refuse a non-HTTPS full-text URL before fetching.
+- **Files:** `refs/resolve/fetch.go`, `internal/fetch/guard.go`,
+  `pipeline/support.go`, `pipeline/discover.go`,
+  `docs/adr/0017-source-fetcher.md` (amend).
+- **Interface:** none (internal); a refused download leaves the citation
+  `unchecked`, as a transport error does today.
+
+```go
+// refs/resolve/fetch.go
+Client: &http.Client{Transport: fetch.GuardedTransport()}
+```
+
+- **Test first:** `TestFullTextRefusesHTTP` and
+  `TestFullTextRefusesPrivateAddress` (a record whose `pdf_url` resolves to
+  10.0.0.1, 127.0.0.1 or 169.254.169.254); both fetch today.
+- **Done when:** both pass on 3 OSes and ADR 0017 names the resolver path.
+- **Gate:** the `test` jobs, `govulncheck` (required).
+- **Breaking:** none for public addresses; an `http://` full text is no longer
+  read (CHANGELOG "Security").
+- **Rollback:** revert the transport change.
+- **Effort:** S · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### P0.10. Gates That Hold the Bars Are Required (WP-H2)
+
+- **Problem:** F2, F44. `regression` and `complexity` are required (D8), but no
+  pull request has shown `regression` blocking a reintroduced slowdown;
+  `workflow audit` (#181) is not required; mutation runs nightly only.
+- **Change:** a throwaway pull request that reintroduces 0.0.53's double
+  attribution must be blocked by `regression`, then closed; add `workflow audit`
+  to the required checks; a pull-request job runs gremlins on the gate packages
+  a change touches (`claims`, `data`, `refs/...`, `check`, `skeleton`,
+  `engine`).
+- **Files:** `.github/workflows/ci.yml` (mutation job), branch protection (owner
+  setting), `DEVELOPMENT.md`, `AGENTS.md`.
+- **Interface:** none.
+
+```text
+required checks += "workflow audit", "mutation (changed)"
+```
+
+- **Test first:** the reintroduction pull request, which today would show
+  `regression` red; a mutation job run against a branch that deletes one
+  assertion in `claims`, which must fail.
+- **Done when:** the reintroduction pull request is blocked and closed; branch
+  protection lists the new contexts.
+- **Gate:** the contexts themselves.
+- **Breaking:** none.
+- **Rollback:** remove them from the required list.
+- **Effort:** S · **Depends on:** D8 (made) · **Owner:** Sebastien Rousseau
+
+#### P0.12. Tone and Documentation Drift (WP-H11, Part)
+
+- **Problem:** F36. 74 em dashes in `README.md`, 61 in `CHANGELOG.md` and 2 in
+  `AGENTS.md` (2026-12-09), against the tone rule; `AGENTS.md:28-29` and `:59`
+  say mutation and `corpus-live` are "not in CI", but `deep-quality.yml` runs
+  mutation and fuzzing nightly.
+- **Change:** replace em dashes in `README.md`, `AGENTS.md` and new CHANGELOG
+  sections (released sections stay as released); say that mutation and fuzzing
+  run nightly in `deep-quality` and are not merge gates (until P0.10); a
+  `docs-lint` step fails on U+2014 in `README.md`, `AGENTS.md`, `docs/` and the
+  `[Unreleased]` section.
+- **Files:** `README.md`, `AGENTS.md`, `CHANGELOG.md`, `DEVELOPMENT.md`,
+  `scripts/check-dashes.py` (new), `Makefile`.
+- **Interface:** none (documentation).
+
+```console
+python3 scripts/check-dashes.py README.md AGENTS.md   # exits 0, no U+2014
+```
+
+- **Test first:** the new step fails on today's `README.md` (74 matches).
+- **Done when:** the step passes in `make docs-lint`.
+- **Gate:** `docs-lint` (required).
+- **Breaking:** none.
+- **Rollback:** remove the step.
+- **Effort:** S · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### P1.3. Complexity Burn-Down, Worst First (WP-H3)
+
+- **Problem:** F27. 16 entries remain; the worst are `internal/tui/tui.go
+  Model.trimTail` (Halstead 45.3), `pipeline/review.go applySurgicalEdits`
+  (Halstead 37.2), `internal/atomicfile WriteSet` (cognitive 16, Halstead 32)
+  and `claims/verify.go Verify` (cyclomatic 15).
+- **Change:** one structural commit per entry, worst first, no behaviour change,
+  the old and new code compared by fuzzing where it parses or rewrites text.
+- **Files:** `internal/tui/tui.go`, `pipeline/review.go`,
+  `internal/atomicfile/atomicfile.go`, `claims/verify.go`,
+  `complexity-baseline.txt`.
+- **Interface:** none (internal).
+
+```text
+complexity-baseline.txt: 16 entries -> 15 or fewer by 0.0.63; `claims` stays at 100% mutation
+```
+
+- **Test first:** structural, so the existing tests and a differential fuzz of
+  old against new are the net; `make complexity-ratchet` fails if any entry
+  grows.
+- **Done when:** the baseline has at most 15 entries.
+- **Gate:** `complexity` (required), `api surface` (required).
+- **Breaking:** none.
+- **Rollback:** revert a split commit.
+- **Effort:** M · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### P1.6. Datamarking (WP-H10)
+
+- **Problem:** F34. The nonce fence in `prompt/untrusted.go` is the only
+  injection layer on `main`. Work exists only uncommitted on
+  `feat/datamark-extraction` in the maintainer's clone (`internal/datamark/`,
+  `prompt/testdata/injection/`, `pipeline/injection_live_test.go`, observed
+  2026-12-09); a worktree at `/private/tmp/draft/p16-before` suggests a
+  before-and-after recall run is under way (Inferred).
+- **Change:** Spotlighting's datamarking (Hines et al., 2024) inside
+  `prompt.Untrusted` with a per-run marker; `claims.Verify` unmarks a quote
+  before matching, so the verbatim gate is unchanged; a corpus of at least 50
+  injection cases run in CI on recorded answers.
+- **Files:** `prompt/untrusted.go`, `internal/datamark/` (new),
+  `claims/claims.go`, `prompt/testdata/injection/` (new),
+  `pipeline/hardening_test.go`.
+- **Interface:** none public; `prompt.Version` bumps, so cache keys change.
+
+```go
+// The marker is per run, so a document cannot pre-place it.
+func Datamark(text string, marker rune) string {
+	return strings.Join(strings.Fields(text), string(marker))
+}
+```
+
+- **Test first:** each corpus case run against today's prompts; a case that
+  changes output is recorded failing before the fix; a quote with markers must
+  still verify.
+- **Done when:** the corpus passes in CI and `make corpus-live` recall is within
+  noise of the run before the change (AGENTS rule 6).
+- **Gate:** the `test` jobs (required); `make corpus-live` (manual, until P2.6).
+- **Breaking:** prompts change (cache keys change; CHANGELOG).
+- **Rollback:** revert; the fence remains.
+- **Effort:** S · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### P1.7. Batched Extraction (WP-H7)
+
+- **Problem:** F31. One section per extraction call; batching is claimed 3 to 4
+  times faster on the dominant phase (`docs/SPEC-routing-and-resume.md`, gated
+  on an experiment).
+- **Change:** pack k sections a call, each in its own nonce fence with an ID, so
+  claims are attributed and verified per section; A/B/C over k = 1, 3, 5 on
+  `corpus-live`.
+- **Files:** `pipeline/grounding.go`, `pipeline/extractrequest.go`,
+  `prompt/untrusted.go`.
+- **Interface:** one environment variable.
+
+```console
+DRAFT_EXTRACT_BATCH=3 draft paper.pdf
+```
+
+- **Test first:** `TestBatchedClaimsVerifyPerSection`: a quote spanning two
+  packed sections is dropped; fails today (no batching).
+- **Done when:** the test passes and the A/B/C result is in the CHANGELOG; the
+  default stays 1 unless recall holds and wall time halves.
+- **Gate:** the `test` jobs (required); `make corpus-live` (manual).
+- **Breaking:** none (opt-in).
+- **Rollback:** batch size 1.
+- **Effort:** M · **Depends on:** P1.6 (same fence) · **Owner:** Sebastien
+  Rousseau
+
+#### P1.8. Article Model, HTML and DOCX Renderers (WP-E6.1, WP-E6.2, WP-E6.4)
+
+- **Problem:** F18. Output is Markdown only, so each new format would
+  re-implement attribution.
+- **Change:** parse the writer's Markdown into a model with `internal/mdspan`;
+  compute attribution once; the article digest stays defined over the canonical
+  Markdown; HTML where each sentence is a `<span data-claim>` with an optional
+  inspector; DOCX written from Go with claim IDs as hidden bookmarks. Typst is
+  Cut.
+- **Files:** `render/model.go`, `render/parse.go`, `render/md.go`,
+  `render/html.go`, `render/docx/` (new), `internal/c2pa/html.go` (new),
+  `provenance/provenance.go`.
+- **Interface:** one flag and a new package.
+
+```go
+type Article struct {
+	Title, Dek string
+	Sections   []Section
+	Refs       []refs.Reference
+	Meta       Frontmatter
+}
+// draft --format html|docx [--html-inspector] paper.pdf
+```
+
+- **Test first:** `TestMarkdownRoundTripIsByteIdentical` over the corpus
+  outputs, then `TestHTMLSentenceSpansCarryClaimIDs` and
+  `TestDocxBookmarksRoundTripThroughCheck`; the latter two fail today.
+- **Done when:** the round trip holds for every corpus article and `--verify`
+  accepts HTML and DOCX.
+- **Gate:** the `test` jobs, `api surface` (required).
+- **Breaking:** none; Markdown stays the default.
+- **Rollback:** remove the formats.
+- **Effort:** L · **Depends on:** none (D14 sets 0.0.61) · **Owner:** Sebastien
+  Rousseau
+
+#### P1.9. OS-Enforced Offline and RAM Profiles (WP-E10.1, WP-E10.2)
+
+- **Problem:** F22, F23. Offline is a failover to Ollama, not a guarantee;
+  `gemma3:4b` on 8 GB cannot write the floor; olmOCR is not for 8 GiB machines.
+- **Change:** `--offline` runs providers and readers under `sandbox-exec`
+  (macOS) or bubblewrap with `--unshare-net` (Linux), allowing only loopback to
+  Ollama; resolvers and fetchers refuse to start; the manifest records `offline:
+  true`; Windows documented as not enforced. `--doctor` picks a profile by
+  memory (8, 16, 32 GB or more) pinning extract, write and entailment models by
+  Ollama digest and warns before olmOCR on under 16 GiB.
+- **Files:** `internal/sandbox/` (new), `config/profiles.go` (new),
+  `config/config.go` (at 500 lines: split first), `cmd/draft/doctor.go`,
+  `refs/resolve/fetch.go`, `internal/fetch/`, `docs/adr/` (next free number,
+  0022 today).
+- **Interface:** two flags.
+
+```console
+draft --offline paper.pdf          # DRAFT_OFFLINE=1; manifest "offline": true
+draft --profile 16gb paper.pdf     # --doctor reports the chosen profile
+```
+
+- **Test first:** `TestOfflineBuildsNoHTTPClient` (a panicking transport),
+  `TestSandboxedReaderCannotConnect` on Linux CI, `TestProfileForMemory` (7.5 GB
+  gives `8gb`); all fail today.
+- **Done when:** the tests pass, P1.14 is green, and the README states which
+  platforms enforce it.
+- **Gate:** the `test` jobs (required); `offline` (P1.14).
+- **Breaking:** the default local model may change by profile (`!`; `--profile
+  legacy` keeps the old one).
+- **Rollback:** remove the flags; the failover remains.
+- **Effort:** M · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### P1.10. Signer Interface (WP-E13.1)
+
+- **Problem:** F26. `c2pa.Signer` is a struct (`internal/c2pa/c2pa.go:47`:
+  `CertPath`, `KeyPath`, `Alg`), so a remote signer, the first paid hook, cannot
+  plug in.
+- **Change:** an interface with the `c2patool` shell-out as one implementation;
+  a constructor with the old fields for one release.
+- **Files:** `internal/c2pa/c2pa.go`, `pipeline/signing.go`.
+- **Interface:**
+
+```go
+type Signer interface {
+	Sign(ctx context.Context, manifest []byte, asset string) (credential []byte, err error)
+	Identity() string // "self-signed", or the chain subject
+}
+```
+
+- **Test first:** `TestRemoteSignerPlugsIn`: a fake signer's credential is
+  accepted by `--verify`; fails today (a struct).
+- **Done when:** the test passes and `api surface` shows only the intended
+  change.
+- **Gate:** `api surface`, the `test` jobs (required).
+- **Breaking:** for library callers that build `c2pa.Signer{...}` if the type is
+  reachable (`!`); `internal/` suggests it is not, which `api surface` confirms.
+- **Rollback:** revert to the struct.
+- **Effort:** S · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### P1.11. Batch Manifest (WP-E5.5)
+
+- **Problem:** the publishing conventions (one article a day, archiving
+  processed sources) live in `move-draft.sh` and manual steps.
+- **Change:** `draft run batch.conf` in the config reader's flat `key = value`
+  format (D14), filling the next empty day folder and archiving each source
+  after a successful run.
+- **Files:** `cmd/draft/run.go` (new), `config/batch.go` (new).
+- **Interface:**
+
+```text
+skeleton = article
+schedule = one-per-day
+archive  = Sources/Archives
+job.1.source   = 2604.05018
+job.2.sources  = notes.md, paper.pdf
+job.2.merge    = true
+```
+
+- **Test first:** `TestBatchArchivesOnlyOnSuccess`: a failing job leaves its
+  source in place; fails today.
+- **Done when:** the test passes and the README documents the manifest.
+- **Gate:** the `test` jobs (required).
+- **Breaking:** none.
+- **Rollback:** remove the subcommand.
+- **Effort:** S · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### P1.12. Fact-Check Mode (WP-E5.6)
+
+- **Problem:** `draft --review`'s editor never sees the source text, and
+  `--frontmatter` keeps stale curated fields (two manual fixes in the publishing
+  session).
+- **Change:** `draft factcheck <final>` re-extracts claims from the archived
+  source, asks for edits (`old`, `new`, `category`, `source_support`), applies
+  only edits whose `old` is unique, whose support phrases are in the normalised
+  source and whose new numbers are in the source or a derive record; writes a
+  change log into `provenance/`.
+- **Files:** `cmd/draft/factcheck.go` (new), `pipeline/review.go`,
+  `frontmatter/generate.go`.
+- **Interface:**
+
+```console
+draft factcheck ~/Drop/Drafts/2026-12-01/final.md
+```
+
+- **Test first:** `TestFactcheckRejectsEditWithNumberNotInSource`; fails today.
+- **Done when:** the test passes and the change log is covered by `--verify`.
+- **Gate:** the `test` jobs (required).
+- **Breaking:** none.
+- **Rollback:** remove the subcommand.
+- **Effort:** M · **Depends on:** P1.44 (derive records, done) · **Owner:**
+  Sebastien Rousseau
+
+#### P1.13. Frontmatter Profiles (WP-E6.5)
+
+- **Problem:** the fixed Jekyll field set in `frontmatter/generate.go` suits one
+  site. Plan 3's second reason, `GenerateWithOptions` at 159 lines, is gone (10
+  lines since #179).
+- **Change:** profiles `jekyll-report` (default), `hugo`, `astro`, `ghost`,
+  `none`; curated fields kept; `--refresh-curated` regenerates title, subtitle,
+  excerpt and descriptions after showing a diff.
+- **Files:** `frontmatter/generate.go`, `frontmatter/profiles.go` (new).
+- **Interface:**
+
+```console
+draft --frontmatter-profile hugo paper.pdf
+draft --frontmatter final.md --refresh-curated
+```
+
+- **Test first:** `TestJekyllProfileIsByteIdentical` (passes today, must keep
+  passing) and `TestHugoProfileFields` (fails today).
+- **Done when:** both pass.
+- **Gate:** the `test` jobs, `complexity` (required).
+- **Breaking:** none for the default profile.
+- **Rollback:** remove the profiles.
+- **Effort:** S · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### P1.14. Offline CI Job (WP-E10.4)
+
+- **Problem:** nothing in CI proves the offline claim (F22).
+- **Change:** a job runs the full pipeline and `draft check` in a container with
+  `--network none`, with a cached small model and a pinned corpus.
+- **Files:** `.github/workflows/ci.yml` (new `offline` job),
+  `testdata/offline-corpus/`.
+- **Interface:**
+
+```yaml
+offline:
+  name: offline
+  runs-on: ubuntu-latest
+  container: { options: --network none }
+```
+
+- **Test first:** the job run first against a branch that deliberately opens a
+  socket, which must fail.
+- **Done when:** `offline` is green and required.
+- **Gate:** `offline` (required, new).
+- **Breaking:** none.
+- **Rollback:** drop the job from the required list.
+- **Effort:** S · **Depends on:** P1.9, P1.36 · **Owner:** Sebastien Rousseau
+
+#### P1.15. Second Gate on by Default Offline (WP-E10.3)
+
+- **Problem:** audit residual S-L1 ("no default entailment check") is
+  documented, not closed.
+- **Change:** when the profile's entailment model fits in memory, enable
+  `--second-gate` by default offline; it stays fail-open for extraction (ADR
+  0009); measure cost and precision on DraftBench.
+- **Files:** `config/config.go`, `pipeline/secondgate.go`, `SECURITY.md`.
+- **Interface:**
+
+```console
+draft --offline --no-second-gate paper.pdf
+```
+
+- **Test first:** `TestSecondGateDefaultsOnWhenProfileFits`; fails today.
+- **Done when:** the test passes and the DraftBench delta is published.
+- **Gate:** the `test` jobs (required).
+- **Breaking:** offline runs get slower and may keep fewer claims (`!`).
+- **Rollback:** `--no-second-gate`.
+- **Effort:** S · **Depends on:** P1.9, P2.6 (blocked on D7) · **Owner:**
+  Sebastien Rousseau
+
+#### P1.16. ACP-First Backends (WP-H6)
+
+- **Problem:** F30. One-shot CLIs are the default; Claude's `--bare` mode needs
+  an API key, which breaks keyless one-shot `claude`; ACP agents do not get the
+  failure classes (F43).
+- **Change:** ACP adapters first in `auto`
+  (`@agentclientprotocol/claude-agent-acp`, Gemini `--acp`), detected from the
+  ACP Registry; one-shot `claude` with `--bare` only when `ANTHROPIC_API_KEY` is
+  set; `internal/sessionpool` amortises start-up.
+- **Files:** `engine/providers.go`, `engine/acp.go`, `engine/acpsession.go`,
+  `README.md` "Providers".
+- **Interface:**
+
+```console
+draft --engine auto paper.pdf   # picks an ACP adapter first
+```
+
+- **Test first:** `TestAutoPrefersACPAdapter` with fake adapters on `PATH`;
+  fails today.
+- **Done when:** the test passes and `TestProvidersKeepTheirRestrictions` passes
+  for every ACP adapter.
+- **Gate:** the `test` jobs (required).
+- **Breaking:** the auto-selected provider changes (`!`).
+- **Rollback:** restore the old order.
+- **Effort:** M · **Depends on:** P0.4 · **Owner:** Sebastien Rousseau
+
+#### P1.17. Article-Set Contract Test (WP-H9)
+
+- **Problem:** F33. "Your edits win" and "unchanged input is a byte-identical
+  no-op" are tested piecemeal.
+- **Change:** one property test over randomised edits asserting round-trip
+  idempotence and curated-field preservation, documented as the `frontmatter`
+  package's contract.
+- **Files:** `frontmatter/contract_test.go` (new), `frontmatter/README.md`.
+- **Interface:**
+
+```go
+func FuzzArticleSetContract(f *testing.F) // edit, regenerate, assert edits kept and no-op identical
+```
+
+- **Test first:** the property test, seeded with the stale-curated-field case
+  P1.12 describes, which it is expected to find.
+- **Done when:** it passes and runs in the nightly fuzz job.
+- **Gate:** the `test` jobs (required); `deep-quality` fuzz (nightly).
+- **Breaking:** none.
+- **Rollback:** remove the test.
+- **Effort:** S · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### P1.18. Measured Costs and a Generated Performance Table (WP-E0.3)
+
+- **Problem:** F5, F37, F50. `draft --stats` exists (#161), but run costs are
+  one paper with two engines, the README Performance table is hand-measured, and
+  the adaptive olmOCR limit is unmeasured on a long PDF.
+- **Change:** `make perf-table` regenerates the Performance table (deterministic
+  path, binary size, start time, peak RSS); "What a run costs" from `draft
+  --stats` over three CC-BY corpus papers with `claude`, `codex` and `ollama
+  gemma3:4b`, dated; one olmOCR `auto` run on a long PDF recording pages sent,
+  fallbacks and wall time.
+- **Files:** `scripts/perf-table.py` (new), `Makefile`, `README.md`,
+  `.github/workflows/docs.yml`.
+- **Interface:**
+
+```console
+make perf-table && git diff --exit-code README.md
+```
+
+- **Test first:** the drift check fails on today's hand-written table.
+- **Done when:** the check runs in CI and the three runs are in the CHANGELOG
+  with their dates.
+- **Gate:** `docs-lint` (required).
+- **Breaking:** none.
+- **Rollback:** remove the target.
+- **Effort:** S · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### P1.19. Reference Parsing to Target Accuracy (WP-E2.7)
+
+- **Problem:** F13. The model fallback and title rules shipped (#160), but there
+  is no golden corpus, no ISBN and no footnote-style URLs.
+- **Change:** a golden corpus of 30 reference lists across IEEE, ACM, APA,
+  Nature and NeurIPS styles; ISBN-10 and ISBN-13 with checksum; footnote URLs in
+  policy documents.
+- **Files:** `refs/fields.go`, `refs/testdata/golden/` (new).
+- **Interface:**
+
+```go
+type Reference struct { /* ... */ ISBN string `json:",omitempty"` }
+```
+
+- **Test first:** `TestGoldenFieldAccuracy` at 0.95 on DOI, arXiv, year and
+  title; fails today (no corpus).
+- **Done when:** the test passes at 0.95 on all four fields.
+- **Gate:** the `test` jobs (required); mutation on `refs`.
+- **Breaking:** none (additive field).
+- **Rollback:** disable the new rules.
+- **Effort:** S · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### P1.20. Draft Check Remainders (WP-E3.1, WP-E3.2, WP-E3.3)
+
+- **Problem:** F52. `draft check` lacks `--record` (a
+  `draft.verification-record/v1` extension), `--html`, and the
+  pdftotext-against-Docling comparison that finds hidden text for `INJECTION`.
+- **Change:** add `--record out.json`; compare the two readers' text and raise
+  `INJECTION` on text one sees and the other does not; `--html` reuses P2.9's
+  HTML review page.
+- **Files:** `cmd/draft/check.go`, `check/record.go` (new),
+  `check/detect_injection.go`, `check/report_html.go` (new).
+- **Interface:**
+
+```console
+draft check paper.pdf --record out.json
+draft check paper.pdf --html > report.html
+```
+
+- **Test first:** `TestCheckWritesRecord`; a white-on-white fixture that
+  pdftotext reads and Docling drops must raise `INJECTION`; both fail today.
+- **Done when:** both pass and the README flag drift test covers the flags.
+- **Gate:** the `test` jobs, `docs-lint` (required).
+- **Breaking:** none.
+- **Rollback:** remove the flags.
+- **Effort:** M · **Depends on:** P2.9 for `--html` · **Owner:** Sebastien
+  Rousseau
+
+#### P1.42. Discovery Through "Cited By" (WP-E4.4)
+
+- **Problem:** F46. `--discover N` follows the seed's resolved references only.
+- **Change:** add "cited by" through OpenAlex, ranked with the existing
+  co-citation and claim-overlap order; a candidate is citable only once it has
+  verified claims.
+- **Files:** `pipeline/discover.go`, `refs/resolve/openalex.go`.
+- **Interface:** none new (`--discover N`).
+
+```console
+draft --discover 5 --resolve-refs paper.pdf
+```
+
+- **Test first:** `TestDiscoverFollowsCitedBy` against a fake OpenAlex; fails
+  today.
+- **Done when:** the test passes and
+  `TestDiscoveredSourceCitableOnlyWithVerifiedClaims` still passes.
+- **Gate:** the `test` jobs (required).
+- **Breaking:** discovered sets may change (opt-in flag).
+- **Rollback:** drop the cited-by lookup.
+- **Effort:** S · **Depends on:** P0.9 · **Owner:** Sebastien Rousseau
+
+#### P1.43. URL, arXiv ID and DOI Inputs (WP-E5.1)
+
+- **Problem:** F47. `internal/fetch` and ADR 0017 shipped in v0.0.58, but no
+  live fetch from arXiv or OpenAlex and no `--verify` on a fetched set are
+  recorded.
+- **Change:** a networked test on a schedule fetches one arXiv ID and one
+  open-access DOI, writes the set and runs `--verify` on it.
+- **Files:** `internal/fetch/live_test.go` (new),
+  `.github/workflows/deep-quality.yml`.
+- **Interface:** none new.
+
+```console
+draft 2604.05018 && draft --verify ~/Drop/Drafts/<day>/*-final.md
+```
+
+- **Test first:** `TestLiveFetchVerifies` (build tag `live`), red until the
+  fetched set verifies from its recorded digest.
+- **Done when:** the nightly job runs it green.
+- **Gate:** `deep-quality` (nightly).
+- **Breaking:** none.
+- **Rollback:** remove the test.
+- **Effort:** S · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### P2.1. Measure Draft Check on Outside Sets (WP-E3.4)
+
+- **Problem:** F51. A verifier that flags real papers as fabricated is worse
+  than none; only `TestFabricationMetricsOnTinySet` exists. Plan 3 waited on D7;
+  plan 4 proposed published sets (D15).
+- **Change:** `bench/check` reduces each outside set to one row type; reports
+  precision and recall per finding code and per set with confidence intervals;
+  stores URLs and digests only. Targets from plan 3: `REF-FABRICATED` precision
+  0.99 or better, recall 0.95 or better, or the shortfall published as it is.
+- **Files:** `bench/check/dataset.go` (new), `cmd/draftbench/check.go` (new),
+  `.github/workflows/draftbench.yml` (new), `docs/draftbench.md`.
+- **Interface:**
+
+```go
+type Case struct {
+	Manuscript string // text holding the citation
+	Reference  string // the reference entry as written
+	Fabricated bool   // gold: the cited work does not exist
+	Support    string // "attributable" | "extrapolatory" | "contradictory" | ""
+	Source     string // dataset name and version
+}
+```
+
+- **Test first:** a four-real, four-fake fixture with one error each way gives
+  precision 0.75 and recall 0.75 through the loader; fails today (no loader).
+- **Done when:** the nightly job publishes numbers per set and a 2-point drop
+  fails it.
+- **Gate:** `draftbench` (nightly, required once stable).
+- **Breaking:** none.
+- **Rollback:** withdraw a result with a dated note.
+- **Effort:** M · **Depends on:** D15 · **Owner:** Sebastien Rousseau
+
+#### P2.2. GitHub Action With SARIF (WP-E12.3)
+
+- **Problem:** F25. Integrity checks belong in pull requests, and every
+  commercial checker has an entry point.
+- **Change:** a composite action that installs the signed release (verified with
+  cosign and `gh attestation verify`), runs `draft check --sarif` on changed
+  `.tex`, `.md` and `.pdf` files and uploads the SARIF; `REF-*` findings need no
+  model; `CITE-*` need a self-hosted runner with Ollama or a key secret.
+- **Files:** `action.yml` (new), `docs/action.md` (new).
+- **Interface:**
+
+```yaml
+- uses: sebastienrousseau/draft@v0.0.64
+  with: { fail-on: fabricated }
+```
+
+- **Test first:** a workflow in this repository runs the action on a fixture
+  with one fabricated reference and expects failure; fails today (no action).
+- **Done when:** the fixture workflow is green and findings show inline on a
+  test pull request.
+- **Gate:** the fixture workflow (required once stable).
+- **Breaking:** none.
+- **Rollback:** delete the action tag.
+- **Effort:** S · **Depends on:** P1.38 (done) · **Owner:** Sebastien Rousseau
+
+#### P2.3. Local Entailment Check
+
+- **Problem:** the verbatim gate proves a quote exists, not that the claim
+  follows from it; LLM judges sit near 80% F1 (AttributionBench).
+- **Change:** an optional second gate using a small checker (MiniCheck class) on
+  whether a claim follows from its already-verified quote; it warns and never
+  adds a claim; never in an accept decision (I2).
+- **Files:** `pipeline/secondgate.go`, `engine/ollama.go`, `docs/adr/` (next
+  free number).
+- **Interface:**
+
+```console
+draft --entailment local paper.pdf
+```
+
+- **Test first:** an overstated-claim fixture (a hedged quote stated as fact)
+  raises the warning; fails today.
+- **Done when:** precision 0.95 or better on P2.1's support labels or
+  DraftBench; otherwise recorded as tried and dropped.
+- **Gate:** the `test` jobs (required).
+- **Breaking:** none (opt-in).
+- **Rollback:** remove the flag.
+- **Effort:** M · **Depends on:** P2.1 · **Owner:** Sebastien Rousseau
+
+#### P2.4. In-Band C2PA for Text and a Trust List (WP-E11.1)
+
+- **Problem:** F24. C2PA is a detached sidecar only; no trust list.
+- **Change:** opt-in in-band manifest per C2PA 2.3 (§9.2.4, Appendix A.7); check
+  the chain against a configurable trust list and say "self-signed" plainly; the
+  sidecar stays the default.
+- **Files:** `internal/c2pa/inband.go` (new), `internal/c2pa/trust.go` (new),
+  `cmd/draft/verify.go`.
+- **Interface:**
+
+```console
+draft --c2pa-inband paper.pdf
+draft --verify final.md --trust-list trust.pem
+```
+
+- **Test first:** `TestSelfSignedIsReportedAsSelfSigned`, `TestInbandRoundTrip`;
+  fail today.
+- **Done when:** both pass with `c2patool` in the `test` matrix.
+- **Gate:** the `test` jobs (required; live C2PA step).
+- **Breaking:** none.
+- **Rollback:** remove the flags.
+- **Effort:** M · **Depends on:** P1.10 · **Owner:** Sebastien Rousseau
+
+#### P2.5. MCP Server (WP-E12.1)
+
+- **Problem:** F25. Agents cannot call draft's checks.
+- **Change:** `draft serve` on stdio, specification 2026-07-28, stateless; tools
+  `check`, `verify`, `ledger` (plan 3 also listed `extract_claims`,
+  `verify_quote`, `resolve_reference`: added only if a client asks); streamable
+  HTTP on loopback only; no tool writes outside `--out`; tool text marked as
+  data.
+- **Files:** `serve/` (new), `cmd/draft/serve.go` (new), `docs/adr/` (next free
+  number).
+- **Interface:**
+
+```console
+draft serve                      # stdio
+draft serve --http 127.0.0.1:7777
+```
+
+- **Test first:** `TestServeRefusesNonLoopbackBind`,
+  `TestNoToolWritesOutsideOut`; fail today.
+- **Done when:** both pass and a recorded client session (or the conformance
+  suite, if one exists for 2026-07-28) passes.
+- **Gate:** the `test` jobs (required).
+- **Breaking:** none.
+- **Rollback:** remove the subcommand.
+- **Effort:** M · **Depends on:** P1.36 (done) · **Owner:** Sebastien Rousseau
+
+#### P2.6. DraftBench (WP-E1.3, WP-E1.4)
+
+- **Problem:** F3, F7, F8, F48. No public, reproducible faithfulness evidence;
+  recall rests on manual `corpus-live`.
+- **Change:** a dataset of URL, sha256 and annotations only (120 sources in five
+  slices, starting with a 40-source slice under D7 B), two annotators and an
+  adjudicator, kappa reported; `cmd/draftbench run` scoring claim precision
+  (0.98 or better) and recall (0.80), unsupported-sentence rate (0.02 or less),
+  quote validity (1.00), hedge preservation and limitation retention (0.95),
+  baseline fidelity (0.95), citation fabrication (0); baselines a single prompt
+  and PaperOrchestra's single-agent prompt; nightly on Ollama. It also settles
+  D9 and the juxtaposition false-positive rate.
+- **Files:** `bench/dataset/` (new), `bench/metrics.go`, `bench/run.go`,
+  `bench/leaderboard.go`, `cmd/draftbench/` (new),
+  `.github/workflows/draftbench.yml` (new), `docs/draftbench.md`.
+- **Interface:**
+
+```console
+draftbench run --engine ollama:gemma3:4b --slice all --out results/<date>/
+```
+
+- **Test first:** `TestGoldSchemaValidates`, `TestPrecisionRecallOnGoldenPair`
+  (precision 0.5, recall 0.25 by hand); fail today.
+- **Done when:** one command reproduces every published number for 3 engines and
+  both baselines.
+- **Gate:** `draftbench` nightly, required once stable.
+- **Breaking:** none.
+- **Rollback:** remove the workflow; results stay as dated files.
+- **Effort:** L · **Depends on:** D7, D3 · **Owner:** Sebastien Rousseau
+
+#### P2.7. Gated Refinement (WP-E8.1, WP-E8.2)
+
+- **Problem:** F20. No iterative improvement under gates; PaperOrchestra's loop
+  maximises a reviewer score and is told never to state a limitation.
+- **Change:** up to 4 rounds of critique (issues, never scores) and
+  find-and-replace edits; a round is rejected if any gate fails or attribution,
+  limitation retention or hedging gets worse; a `com.draftlib.refine` assertion
+  records each round. WP-E8.2 measures it on DraftBench before D6 can make it
+  default.
+- **Files:** `refine/loop.go`, `refine/accept.go` (new), `pipeline/review.go`,
+  `provenance/provenance.go`, `docs/adr/` (next free number).
+- **Interface:**
+
+```console
+draft --refine 2 paper.pdf
+```
+
+- **Test first:** a fake critic's edit that drops a limitation is rejected, one
+  that upgrades a hedge is rejected, one that improves wording is accepted;
+  `TestNoCodePathReadsAScore` walks the AST; all fail today.
+- **Done when:** the four tests pass and mutation is 100% on `refine/`;
+  WP-E8.2's comparison published once P2.6 exists.
+- **Gate:** the `test` jobs (required); mutation.
+- **Breaking:** none (opt-in, D6).
+- **Rollback:** remove the flag.
+- **Effort:** M · **Depends on:** P1.41 (done); P2.6 for WP-E8.2 · **Owner:**
+  Sebastien Rousseau
+
+#### P2.8. Best Practices Badge and SLSA Source Track (WP-H11, Part)
+
+- **Problem:** F35. Scorecard CII-Best-Practices 0 on 2026-12-09.
+- **Change:** complete the OpenSSF Best Practices self-assessment to passing and
+  add the badge; record the SLSA build level the release meets and what the
+  Source track would need.
+- **Files:** `README.md`, `SECURITY.md`, `docs/RELEASE_SECURITY.md`.
+- **Interface:** none.
+
+```text
+README badge row += OpenSSF Best Practices (passing)
+```
+
+- **Test first:** none possible for a self-assessment; the check is Scorecard's
+  own.
+- **Done when:** the badge shows passing and Scorecard CII-Best-Practices is
+  above 0.
+- **Gate:** `scorecard` workflow.
+- **Breaking:** none.
+- **Rollback:** not applicable.
+- **Effort:** S · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### P2.9. Review Views (WP-E9.1, WP-E9.2, WP-E9.3)
+
+- **Problem:** F21. Sign-off means reading a change log in a terminal; one
+  review assertion per set.
+- **Change:** `draft review --tui` (article on the left coloured by attribution,
+  claims with quote and page on the right; accept, edit, flag, sign off), built
+  as a new model so `internal/tui` files do not grow; `draft review --html`, a
+  self-contained page whose decisions file `draft --attest --decisions` applies;
+  several review assertions with roles and `--verify --require-reviews`.
+- **Files:** `internal/tui/review/` (new), `cmd/draft/review.go` (new),
+  `render/review_html.go` (new), `cmd/draft/attest.go`,
+  `provenance/provenance.go`, `cmd/draft/verify.go`.
+- **Interface:**
+
+```console
+draft review --tui final.md
+draft review --html final.md > review.html
+draft --verify final.md --require-reviews editor,legal
+```
+
+- **Test first:** `TestReviewModelSignOffWritesAttestation`,
+  `TestDecisionsFileAppliesAcceptsAndFlags`,
+  `TestVerifyFailsWithoutRequiredRole`; all fail today.
+- **Done when:** the three pass and the HTML passes the unsafe-markup checks.
+- **Gate:** the `test` jobs, `complexity` (required).
+- **Breaking:** none (additive assertions).
+- **Rollback:** remove the subcommand and flag.
+- **Effort:** L · **Depends on:** P1.46 (pages, done) · **Owner:** Sebastien
+  Rousseau
+
+#### P2.10. Draft Disclose (WP-E11.2)
+
+- **Problem:** venues require AI-use disclosures that draft's provenance could
+  generate.
+- **Change:** disclosure text from provenance (stages and models, references
+  verified or not, reviewer and time); profiles `iclr`, `acl`, `neurips`,
+  `journal`, `eu-art50`, each citing its policy URL and the date checked.
+- **Files:** `provenance/disclose.go` (new), `provenance/profiles/*.json` (new),
+  `cmd/draft/disclose.go` (new).
+- **Interface:**
+
+```console
+draft disclose --venue iclr final.md
+```
+
+- **Test first:** `TestDisclosureProfilesAreFresh` (fails past 180 days),
+  `TestDiscloseNamesEveryModelUsed`; fail today.
+- **Done when:** both pass for all five profiles.
+- **Gate:** the `test` jobs (required).
+- **Breaking:** none.
+- **Rollback:** remove the subcommand.
+- **Effort:** S · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### P2.11. Art. 50 Report (WP-E11.3)
+
+- **Problem:** a compliance officer needs evidence across a publication folder.
+- **Change:** `draft --verify --report art50 DIR` gives per article: marking
+  present, oversight level, reviewer and time, signature present; CSV and HTML;
+  no legal conclusions. Before shipping date copy, read the Official Journal
+  text of the Digital Omnibus amendment.
+- **Files:** `cmd/draft/report.go` (new), `provenance/report.go` (new).
+- **Interface:**
+
+```console
+draft --verify --report art50 ~/Drop/Drafts/ > art50.csv
+```
+
+- **Test first:** `TestArt50ReportFlagsUnmarkedArticle`; fails today.
+- **Done when:** the test passes and the date copy cites the Official Journal.
+- **Gate:** the `test` jobs (required).
+- **Breaking:** none.
+- **Rollback:** remove the report.
+- **Effort:** S · **Depends on:** P2.9 (roles) · **Owner:** Sebastien Rousseau
+
+#### P2.12. Agent Skills and Plugin (WP-E12.2)
+
+- **Problem:** F25. Agent users find tools as skills and plugins.
+- **Change:** a portable `SKILL.md` set (`draft-article`, `draft-check`,
+  `draft-factcheck`, `draft-review`) validated in Claude Code, Codex, Cursor and
+  Gemini CLI, packaged as a Claude Code plugin with the MCP server; the owner
+  submits listings.
+- **Files:** `skills/` (new), `plugin/` (new).
+- **Interface:**
+
+```text
+skills/draft-check/SKILL.md
+```
+
+- **Test first:** a lint test that each `SKILL.md` has the required frontmatter
+  keys; fails today (no skills).
+- **Done when:** the skills load in the four agents, checked once and recorded.
+- **Gate:** `docs-lint` (required).
+- **Breaking:** none.
+- **Rollback:** remove the folders.
+- **Effort:** S · **Depends on:** P2.5 · **Owner:** Sebastien Rousseau
+
+#### P2.13. Launch Kit (WP-E12.5)
+
+- **Problem:** adoption needs text, and nothing is posted by an agent.
+- **Change:** drafts of a Show HN post, a technical note on DraftBench or `draft
+  check` accuracy, and a blog post on verifying AI-written papers, for the owner
+  to review and post.
+- **Files:** `docs/launch/` (new, excluded from the site build).
+- **Interface:**
+
+```text
+docs/launch/show-hn.md, docs/launch/accuracy-note.md, docs/launch/blog.md
+```
+
+- **Test first:** none (prose); `docs-lint` spelling and the P0.12 dash check
+  apply.
+- **Done when:** the owner has the three drafts.
+- **Gate:** `docs-lint` (required).
+- **Breaking:** none.
+- **Rollback:** delete the drafts.
+- **Effort:** S · **Depends on:** P2.1 (a number to cite) · **Owner:** Sebastien
+  Rousseau
+
+#### P2.14. Draft Check on PaperOrchestra Outputs (WP-E3.5)
+
+- **Problem:** `docs/COMPARISON.md` says "not measured" where `draft check`
+  could supply numbers.
+- **Change:** generate 10 PaperOrchestra papers from its documented examples,
+  run `draft check` on them and on 10 human-written arXiv papers, publish
+  aggregate rates only, private first (D4 C).
+- **Files:** `bench/showcase/` (new), `docs/COMPARISON.md`.
+- **Interface:** none new.
+
+```console
+draft check --json bench/showcase/po/*.pdf bench/showcase/human/*.pdf
+```
+
+- **Test first:** none for a showcase; `docs-lint`'s link check requires the
+  cells to cite the result file.
+- **Done when:** the aggregate table is in `docs/COMPARISON.md` with date and
+  method, or D4 keeps it private.
+- **Gate:** `docs-lint` (required).
+- **Breaking:** none.
+- **Rollback:** remove the table.
+- **Effort:** S · **Depends on:** D4, P2.1 · **Owner:** Sebastien Rousseau
+
+#### P2.15. Human Side-by-Side Against PaperOrchestra (WP-E4.5)
+
+- **Problem:** synthesis cannot be scored above its measured value without a
+  human comparison.
+- **Change:** per `bench/sxs/PROTOCOL.md` (#162): the same 5 papers on a topic,
+  draft's `related-work` skeleton against PaperOrchestra's Literature Review
+  Agent, 5 blind domain readers, 20 topics, win, tie and loss per axis.
+- **Files:** `bench/sxs/`, `docs/draftbench.md`.
+- **Interface:** none (a study).
+
+```text
+results/<date>/sxs-related-work.json: {"axis":"accuracy","win":n,"tie":n,"loss":n}
+```
+
+- **Test first:** none (a human study); the protocol is reviewed before raters
+  start.
+- **Done when:** the result is published with its protocol, whatever it says.
+- **Gate:** none (re-run at each synthesis change).
+- **Breaking:** none.
+- **Rollback:** not applicable.
+- **Effort:** M · **Depends on:** D7, D4 · **Owner:** Sebastien Rousseau
+
+#### P2.16. LaTeX Renderer and Venue Templates (WP-E6.3)
+
+- **Problem:** F18; research authors need LaTeX. D1 decides whether they are the
+  segment.
+- **Change:** templates from the venues' official style files (arxiv, iclr2026,
+  neurips2026, cvpr2026, acl2026, ieee-conf, generic); one fuzzed escaper; maths
+  passed through only when it came verbatim from a quote; `\cite{key}` and a
+  generated `references.bib`; `--pdf` through `tectonic` or `latexmk` with
+  `-no-shell-escape`; `--anonymous`; a test that fails on templates older than
+  12 months.
+- **Files:** `render/latex/` (new), `render/latex/escape.go`, `render/bib.go`
+  (new).
+- **Interface:**
+
+```console
+draft --format latex --venue neurips2026 --anonymous --pdf paper.pdf
+```
+
+- **Test first:** `FuzzLaTeXEscape`, `TestLatexNeverShellEscapes`; fail today.
+- **Done when:** five venues compile in CI where `tectonic` is available and
+  `--verify` accepts the output.
+- **Gate:** the `test` jobs (required); fuzz nightly.
+- **Breaking:** none.
+- **Rollback:** remove the format.
+- **Effort:** L · **Depends on:** D1, P1.8 · **Owner:** Sebastien Rousseau
+
+#### P2.17. Chart Specs From Numeric Claims (WP-E7.1)
+
+- **Problem:** F19. PaperOrchestra draws figures by running model-written
+  plotting code with `exec()`.
+- **Change:** the model proposes a JSON spec, never code (I4); every value from
+  a verified numeric claim or a derive record, one baseline per chart, bar axes
+  from zero; a pure-Go SVG renderer with deterministic bytes, `<title>`,
+  `<desc>` and claim IDs in `<metadata>`.
+- **Files:** `figure/spec.go`, `figure/validate.go`, `figure/svg/` (new).
+- **Interface:**
+
+```json
+{"type":"bar","title":"...","series":[{"label":"...","claimID":"c..."}],"unit":"%","baseline":"..."}
+```
+
+- **Test first:** `TestSpecRejectsUnverifiedValue`, `TestSVGIsDeterministic`;
+  fail today.
+- **Done when:** both pass and mutation is 100% on `figure/validate.go`.
+- **Gate:** the `test` jobs (required).
+- **Breaking:** none.
+- **Rollback:** remove figures.
+- **Effort:** M · **Depends on:** D1, P1.8 · **Owner:** Sebastien Rousseau
+
+#### P2.18. Keep Source Figures and Captions (WP-E7.2)
+
+- **Problem:** F19. Source figures and captions are lost, and pages now exist to
+  cite (P1.46).
+- **Change:** Docling and olmOCR figure crops kept under `<set>/figures/`; each
+  caption a `Kind:"caption"` claim that verifies; reuse only under a detected
+  licence (arXiv licence or a CC statement), otherwise link.
+- **Files:** `internal/pdf/figures.go` (new), `claims/claims.go`,
+  `figure/source.go` (new).
+- **Interface:**
+
+```text
+<set>/figures/<sha8>-fig3.png  + caption claim Kind:"caption"
+```
+
+- **Test first:** `TestUnlicensedFigureIsLinkedNotCopied`; fails today.
+- **Done when:** the test passes on a CC-BY and an all-rights-reserved fixture.
+- **Gate:** the `test` jobs (required).
+- **Breaking:** none.
+- **Rollback:** stop keeping crops.
+- **Effort:** M · **Depends on:** D1 · **Owner:** Sebastien Rousseau
+
+#### P2.21. Draftlib.com Matches the Release
+
+- **Problem:** F45. The site (draftlib.github.io at `a45b576`, 2026-12-05) shows
+  `draft 0.0.35` and `0.0.36` output and lists two readers, while v0.0.58 reads
+  olmOCR, HTML, EPUB, data files and URLs.
+- **Change:** refresh the documentation and examples pages from a v0.0.58 run; a
+  check in the site's CI compares the newest draft version the pages name with
+  the latest draft release and fails when it is older than the previous minor
+  patch series.
+- **Files:** draftlib.github.io `_posts/documentation.md`, `_posts/examples.md`,
+  `scripts/check-draft-version.py` (new), its CI workflow.
+- **Interface:** none.
+
+```console
+python3 scripts/check-draft-version.py   # fails: pages name 0.0.36, latest is 0.0.58
+```
+
+- **Test first:** the check fails on today's pages.
+- **Done when:** the check passes in the site's CI.
+- **Gate:** the site's `Quality Gate` workflow.
+- **Breaking:** none.
+- **Rollback:** revert the pages.
+- **Effort:** S · **Depends on:** P0.7 (refresh against 0.0.59 if it ships
+  first) · **Owner:** Sebastien Rousseau
+
+### Release Map
+
+| Release        | Phase  | Items                                                                     | Breaking                                | Categories Lifted                                           | Target                        |
+| -------------- | ------ | ------------------------------------------------------------------------- | --------------------------------------- | ----------------------------------------------------------- | ----------------------------- |
+| 0.0.59         | P0     | P0.7 carrying P0.4 (part), P0.6, P1.1 to P1.5 (merged); P0.8, P0.9, P0.12 | Yes: Go 1.26 minimum (#175)             | Security and Supply Chain, Verification and Reliability     | Next (2026-12)                |
+| 0.0.60         | P0, P1 | P1.11, P1.12 (D14); P0.4, P0.10, P1.6                                     | No (P1.6 changes cache keys)            | Security and Supply Chain, Product, DX and Observability    | 2027-01 (D14)                 |
+| 0.0.61         | P1     | P1.8, P1.10, P1.13                                                        | P1.10 for library callers, if reachable | Architecture and Features                                   | 2027-01 to 2027-02 (D14)      |
+| 0.0.62         | P1     | P1.9, P1.14, P1.3                                                         | Yes: local defaults by profile          | Security and Supply Chain, Performance and Resources        | 2027-02 (Inferred)            |
+| 0.0.63         | P1     | P1.7 (gated), P1.16, P1.17, P1.18, P1.19, P1.20, P1.42, P1.43             | P1.16 changes the auto provider         | Performance and Resources, Verification and Reliability     | 2027-02 (Inferred)            |
+| 0.0.64         | P2     | P2.1, P2.2, P2.8, P2.13                                                   | No                                      | Verification and Reliability, Product, DX and Observability | 2027-02 to 2027-03 (Inferred) |
+| 0.0.65         | P2     | P2.4, P2.5, P2.12                                                         | No                                      | Product, DX and Observability                               | 2027-03 (Inferred)            |
+| 0.0.66         | P2     | P2.9, P2.10, P2.11, P2.3                                                  | No                                      | Architecture and Features                                   | 2027-03 (Inferred)            |
+| 0.0.67         | P2     | P2.7 (WP-E8.1), P2.21                                                     | No (opt-in)                             | Architecture and Features                                   | 2027-03 (Inferred)            |
+| When annotated | P2     | P2.6, P2.7 (WP-E8.2), P2.15, P1.15                                        | P1.15 changes offline defaults          | Verification and Reliability                                | After D7                      |
+| After D4       | P2     | P2.14                                                                     | No                                      | Product, DX and Observability                               | After D4                      |
+| After D1       | P2     | P2.16, P2.17, P2.18                                                       | No                                      | Architecture and Features                                   | After D1                      |
+
+Plan 3's map (M6 renderers 0.0.61, M7 figures 0.0.62, M8 refinement 0.0.63, M9
+review 0.0.64, M10 offline 0.0.65, M11 compliance 0.0.66, M12 distribution
+0.0.67) is Modified: plan 4 pulled offline and the Action forward and put
+figures behind D1. Every release also clears the hygiene gate (alerts,
+`govulncheck`) first, ships a CHANGELOG section and standard notes, and passes
+the 16 required checks. Dependencies: P0.8 before P0.7; P1.9 before P1.14 and
+P1.15; P1.8 before P2.16 and P2.17; P1.10 before P2.4; P2.5 before P2.12; P2.1
+before P2.3 and P2.13; P2.6 before P1.15 and WP-E8.2.
+
+**This week:** (1) P0.8, so the notes script lists squash-merged pull requests,
+then the owner corrects v0.0.58's notes; (2) P0.9, the guard on resolver
+downloads; (3) the maintainer tags 0.0.59 (P0.7) and finishes P1.6 with `make
+corpus-live` before and after.
+
+## 8. Risks and Trade-offs
+
+| Risk or Trade-off                                                            | Likelihood | Impact | Mitigation                                                                          | Trigger to Act                                   |
+| ---------------------------------------------------------------------------- | ---------- | ------ | ----------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Outside citation sets forbid reuse, so P2.1 has no data                      | Medium     | High   | Store URLs and digests only; fall back to plan 3's synthetic 500 plus 500 (D15 C)   | A set's licence forbids derived results          |
+| `draft check` scores badly in public                                         | Medium     | Medium | Publish whatever it shows with the method; fix the worst finding code first         | Precision for `REF-FABRICATED` under 0.99        |
+| Datamarking lowers recall                                                    | Medium     | Medium | `make corpus-live` before and after; ship only within noise (AGENTS rule 6)         | Recall falls outside the noise band              |
+| OS sandboxing differs by platform and breaks a reader                        | Medium     | Medium | Per-platform tests; Windows documented as not enforced                              | A reader fails only under `--offline`            |
+| The article model changes Markdown bytes and breaks digests                  | Low        | High   | `TestMarkdownRoundTripIsByteIdentical` over every corpus output before any renderer | Any byte difference                              |
+| Annotators never arrive, so DraftBench stalls                                | High       | Medium | D7 B (40-source slice); outside sets give a number meanwhile (P2.1)                 | D7 still open at 0.0.64                          |
+| Breaking changes land too often for packagers (Go 1.26, profiles, ACP order) | Medium     | Low    | Mark `!` in the CHANGELOG; a `legacy` profile; one breaking theme per release       | A packager reports breakage                      |
+| One maintainer caps review-based scores and bus factor                       | High       | Medium | Recorded as ceilings; required checks stand in for review                           | A second maintainer offers                       |
+| Windows-only failures surface after push (F49)                               | Medium     | Low    | Accepted: CI on Windows is the check; no local Windows runner                       | Two Windows-only failures in one release         |
+| Release notes stay incomplete until P0.8                                     | High       | Low    | P0.8 before P0.7; the owner corrects v0.0.58's notes                                | A release whose notes omit a merged pull request |
+
+## 9. Not to Build
+
+- **Cut** Typst output (WP-E6.4, part): HTML, DOCX and LaTeX cover the venues; a
+  fourth renderer doubles escape surface for no named user.
+- **Cut** Parquet input (WP-E5.2, part): CSV, TSV and JSON cover the results
+  files seen; a Parquet reader adds a dependency.
+- **Cut** concept diagrams as Mermaid (WP-E7.3, P2.19): no figures exist yet;
+  revisit with D1.
+- **Cut** the showcase site and gallery (WP-E12.4, P2.20): nothing to show until
+  DraftBench numbers exist; P2.21 keeps draftlib.com current instead.
+- **Cut** OpenTelemetry tracing: the GenAI conventions are at Development
+  status; the run log uses their key names without the dependency (#177).
+- **Cut** SelfCheckGPT-style sampling: weaker than a verbatim check and
+  multiplies model calls (section 4).
+- **Cut** `--include-appendix` (WP-E2.1, part): D11 keeps unlabelled appendices
+  in the body.
+- **Cut** `make docs-flags` (WP-E0.2, part): the README flag drift test does the
+  job.
+- **Cut** `--allow-drop-limitations` (WP-E1.1, part): D10 sets a floor of one
+  limitation per article.
+- **Cut** model-written plotting code: I4 forbids executing model-written code;
+  P2.17 uses specs.
+
+**Unchanged and still out of scope:** a chat interface; telemetry of any kind;
+required accounts; hosted services in the open core; tools granted to providers;
+accepting edits because a model scored them higher; compliance claims (draft
+gives evidence, not conclusions).
+
+## 10. Definition of Done
+
+The plan is complete when:
+
+- every Engineering Scorecard category and every Repository Standard category
+  meets its 10/10 bar on the default branch;
+- every bar's gate is a required status check;
+- the last two releases kept every category (no waivers);
+- every claim in the README and docs points to the test or benchmark that proves
+  it;
+- the ceilings in section 5 are lifted or still recorded with their reason.
+
+## 11. Method and Evidence
+
+- **Read:** plan 3 (artifact `30fbc21d`, version `1796718101-99a2`) and plan 4
+  (artifact `4809b427`, version `1796800470-dcdc`) in full; `README.md`,
+  `AGENTS.md`, `SECURITY.md`, `CHANGELOG.md`, `Makefile`,
+  `complexity-baseline.txt`, `scripts/release-notes.py`, `pipeline/support.go`,
+  `refs/resolve/`, `internal/fetch/`, `internal/c2pa/c2pa.go`,
+  `engine/class.go`, `cmd/draft/check.go`, the workflows and `docs/adr/`, at
+  `3da5331` on 2026-12-09; draftlib.github.io at `a45b576`.
+- **Not done:** `make corpus-live`, `make mutation`, `make bench-readers` and
+  the fuzz targets were not run; zizmor's online audits were not run; the
+  uncommitted P1.6 work in the maintainer's clone was observed, not reviewed or
+  run; standards and regulation URLs were taken from plan 4 (checked 2026-12-08)
+  and not re-opened; the Digital Omnibus Official Journal text was not read.
+
+| Command                                                                                         | Result                                                                                                                                                        | Date       |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `git worktree add -b docs/plan-standard <wt> origin/main`                                       | worktree at `3da5331` (the main clone is dirty on `feat/datamark-extraction`)                                                                                 | 2026-12-09 |
+| `make check` (in the worktree)                                                                  | pass in 32 s: 35 packages ok, complexity no regression, markdownlint, codespell, 0 broken links, "versions agree; newest release is v0.0.58", manual 40 pages | 2026-12-09 |
+| `make vuln`                                                                                     | "No vulnerabilities found."                                                                                                                                   | 2026-12-09 |
+| `gh release view --json tagName,publishedAt,name,body`                                          | v0.0.58, 2026-12-08T15:45:18Z, `draft 0.0.58`; What's Changed lists #167 and #168 only                                                                        | 2026-12-09 |
+| `git log --oneline v0.0.58..origin/main`                                                        | 9 commits, #173 to #181                                                                                                                                       | 2026-12-09 |
+| `gh pr list --state merged --search "merged:>=2026-12-08"`                                      | 11: #169, #172 to #181                                                                                                                                        | 2026-12-09 |
+| `gh run list --branch main --limit 15`                                                          | `ci`, `codeql`, `docs`, `scorecard` success at `3da5331`; `deep-quality` success 12-07, 12-08, 12-09                                                          | 2026-12-09 |
+| `gh run view 48308633494 --log`                                                                 | every job success; "coverage (excluding examples): 10273 of 10273 statements"                                                                                 | 2026-12-09 |
+| `gh api .../dependabot/alerts`, `.../code-scanning/alerts`, `.../secret-scanning/alerts` (open) | 0, 0, 0                                                                                                                                                       | 2026-12-09 |
+| `gh issue list`, `gh pr list`                                                                   | 0 open, 0 open                                                                                                                                                | 2026-12-09 |
+| `gh api repos/sebastienrousseau/draft/branches/main/protection`                                 | 16 required contexts; `workflow audit` not among them                                                                                                         | 2026-12-09 |
+| `curl -s https://api.securityscorecards.dev/projects/github.com/sebastienrousseau/draft`        | 8.1, Scorecard v5.7.0, 2026-12-09T13:06:30Z                                                                                                                   | 2026-12-09 |
+| `gh api repos/sebastienrousseau/draft --jq .stargazers_count,.forks_count`                      | 3, 0                                                                                                                                                          | 2026-12-09 |
+| `git ls-files '*.go' \| xargs wc -l` (test and non-test)                                        | 31,215 non-test, 37,727 test lines; 41 packages (`go list ./...`)                                                                                             | 2026-12-09 |
+| `grep -vc '^#' complexity-baseline.txt`                                                         | 16                                                                                                                                                            | 2026-12-09 |
+| `grep -c` U+2014 in `README.md`, `CHANGELOG.md`, `AGENTS.md`                                    | 74, 61, 2                                                                                                                                                     | 2026-12-09 |
+| `grep -n MERGE scripts/release-notes.py`                                                        | line 39: merge-commit pattern only                                                                                                                            | 2026-12-09 |
+| `gh api repos/<owner>/<repo>` for five competitors                                              | stars and last push as in section 4                                                                                                                           | 2026-12-09 |
+| arXiv API `id_list=` for the 20 identifiers cited                                               | all resolve; titles and first authors match                                                                                                                   | 2026-12-09 |
+| `gh run list -R sebastienrousseau/draftlib.github.io`                                           | CI, deploy and CodeQL success at `a45b576`                                                                                                                    | 2026-12-09 |
+
+## 12. Family Members
+
+| Repository                             | Role                  | Latest Release                                                                              | Plan Coverage                                               |
+| -------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `sebastienrousseau/draft`              | Lead: the CLI         | v0.0.58 (2026-12-08)                                                                        | This plan                                                   |
+| `sebastienrousseau/draftlib.github.io` | The draftlib.com site | None (`VERSION` 0.0.2; `main` at `a45b576`, 2026-12-05, CI green; 0 alerts, issues and PRs) | This plan, through P2.21; its README does not link the plan |
+
+## 13. Sources
+
+Repository facts read on 2026-12-09 at `3da5331` with git, gh and the native
+tools. Outside sources checked on the same day unless marked.
+
+- Read plan 3, "draft Implementation Plan" (2026-11-29, updated 2026-12-04 and
+  2026-12-08), <https://claude.ai/artifact/73pmcGZqsCCdbiBfoiuJFr>
+- Read plan 4, "draft 10/10 Audit and Plan" (2026-12-08 and 09),
+  <https://claude.ai/artifact/9twd6N2AURYmgKjQuBE3dK>
+- Unverified the "draft Engineering Dossier" (2026-09-10), the Design-Partner
+  Playbook and the Provenance Control Plane artifacts cited by plan 3 were not
+  re-read for this version
+- Verified Shi et al., CiteAudit, arXiv 2602.23452,
+  <https://arxiv.org/abs/2602.23452>
+- Verified Khajavi et al., CiteCheck, arXiv 2605.27700,
+  <https://arxiv.org/abs/2605.27700>
+- Verified Li et al., "Source or It Didn't Happen", arXiv 2605.08583,
+  <https://arxiv.org/abs/2605.08583>
+- Verified Russinovich et al., fabricated references in NeurIPS and USENIX
+  Security 2025, arXiv 2607.00738, <https://arxiv.org/abs/2607.00738>
+- Verified Ansari, fabricated citations in NeurIPS 2025 papers, arXiv
+  2602.05930, <https://arxiv.org/abs/2602.05930>
+- Verified GhostCite, arXiv 2602.06718, <https://arxiv.org/abs/2602.06718>
+- Verified PaperOrchestra, arXiv 2604.05018, <https://arxiv.org/abs/2604.05018>
+- Verified Hines et al., Spotlighting, arXiv 2403.14720,
+  <https://arxiv.org/abs/2403.14720>
+- Verified Debenedetti et al., CaMeL, arXiv 2503.18813,
+  <https://arxiv.org/abs/2503.18813>
+- Verified Tang et al., MiniCheck, arXiv 2404.10774,
+  <https://arxiv.org/abs/2404.10774>
+- Verified Min et al., FActScore, arXiv 2305.14251,
+  <https://arxiv.org/abs/2305.14251>
+- Verified Gao et al., ALCE, arXiv 2305.14627,
+  <https://arxiv.org/abs/2305.14627>
+- Verified Yue et al., AttrScore, arXiv 2305.06311,
+  <https://arxiv.org/abs/2305.06311>
+- Verified Li et al., AttributionBench, arXiv 2402.15089,
+  <https://arxiv.org/abs/2402.15089>
+- Verified olmOCR, arXiv 2502.18443, <https://arxiv.org/abs/2502.18443>, and
+  olmOCR 2, arXiv 2510.19817, <https://arxiv.org/abs/2510.19817>
+- Verified Gao et al., RARR, arXiv 2210.08726,
+  <https://arxiv.org/abs/2210.08726>
+- Verified Manakul et al., SelfCheckGPT, arXiv 2303.08896,
+  <https://arxiv.org/abs/2303.08896>
+- Verified GitHub API star counts and last pushes for PaperOrchestra, STORM,
+  OpenScholar, Docling and olmOCR (2026-12-09)
+- Claimed GPTZero Hallucination Check accuracy figures (vendor's own, not
+  checked)
+- Read C2PA 2.3 specification, MCP specification 2026-07-28, ACP Registry, SLSA
+  1.2, cosign v3, CycloneDX 1.7, OpenSSF Best Practices Baseline, OpenTelemetry
+  GenAI conventions, RFC 8785 (checked by plan 4 on 2026-12-08; not re-opened)
+- Read EU AI Act Art. 50, CRA Art. 13, 14, 71 and recitals 15, 18, 20,
+  Commission guidance C/2026/6013 (checked by plan 4 on 2026-12-08; not
+  re-opened)
+- Unverified Digital Omnibus (Regulation (EU) 2026/1744) Art. 50(2) date: from
+  law-firm summaries; the Official Journal text was not read
+
+## 14. Plan History
+
+| Plan Version | Date       | Change                                                                                                                                                                                                             |
+| ------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0            | 2026-09-10 | "draft Engineering Dossier" at 0.0.35: overall A-; issues #63 to #73                                                                                                                                               |
+| 1            | 2026-11-28 | "draft Outclass Plan" at `6ba0a65` (0.0.50): 14 epics, 59 packages, C1 to C16 average 5.9                                                                                                                          |
+| 2            | 2026-11-29 | Status update on plan 1 after 0.0.51 to 0.0.53                                                                                                                                                                     |
+| 3            | 2026-11-29 | "draft Implementation Plan" at `be7f2d8`: WP-E0.1 to WP-E13.1, WP-H1 to WP-H11, D1 to D14, F1 to F38; updated 2026-11-30, 2026-12-04 and 2026-12-08                                                                |
+| 4            | 2026-12-08 | "draft 10/10 Audit and Plan" at `4161997`: five categories, P0.1 to P2.8; re-scored 2026-12-09 at `44be0bd`                                                                                                        |
+| 5            | 2026-12-09 | Rewritten to the draft - Plan standard; facts refreshed at 3da5331. Plans 3 and 4 merged with every WP and decision ID kept; P0.7 to P0.12, P1.11 to P1.46, P2.9 to P2.21 and D15 added; F39 to F52 found or named |
