@@ -8,6 +8,16 @@ series until `0.0.999`.
 
 ### Added
 
+- `--offline` (or `DRAFT_OFFLINE=1`) runs with no network, enforced by
+  the operating system ([ADR 0023](docs/adr/0023-enforce-offline.md)).
+  Every stage uses Ollama on loopback, and every helper draft starts
+  (`pdftotext`, Docling, `sqlite3`, `c2patool` and the rest) runs with
+  no network at all: under `sandbox-exec` on macOS, in its own user and
+  network namespace on Linux. A setting that needs the network (another
+  engine, a remote Ollama or OCR host, `--resolve-refs`, a URL, arXiv ID
+  or DOI as a source) is refused, as is a machine that cannot confine a
+  helper, Windows included; `--doctor` says which. The manifest records
+  `"offline": true`. No dependency is added.
 - `--format html,docx,pdf` also writes the article as HTML, DOCX and/or PDF,
   in `final/` beside the Markdown, from one model of the article
   ([ADR 0024](docs/adr/0024-article-renditions.md)). Each sentence that

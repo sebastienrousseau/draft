@@ -23,7 +23,7 @@ var helpSections = []struct {
 		"DRAFT_DRAFTS_DIR, DRAFT_SOURCES_DIR, DRAFT_CACHE_DIR, DRAFT_NO_CACHE,",
 		"DRAFT_CONFIG, DRAFT_NO_CONFIG, DRAFT_C2PA_CERT, DRAFT_C2PA_KEY, DRAFT_C2PA_ALG,",
 		"DRAFT_SITE_* (publisher identity), DRAFT_SHOW_LOGO=0, OLLAMA_HOST,",
-		"DRAFT_OCR_URL, DRAFT_OCR_MODEL",
+		"DRAFT_OCR_URL, DRAFT_OCR_MODEL, DRAFT_OFFLINE",
 	}},
 	{"CONFIG", []string{
 		"~/.config/draft/config.toml (user), or a draft.toml (project) once trusted with",
@@ -66,6 +66,7 @@ var flagHelp = [][2]string{
 	{"--strict-numbers", "fail on a number found in no verified claim"},
 	{"--second-gate", "semantic second pass: drop claims a local model finds unsupported"},
 	{"--resolve-refs", "check cited references with arXiv, Crossref and OpenAlex, so the article can cite them"},
+	{"--offline", "no network: Ollama on loopback, every helper sandboxed; refuses anything else"},
 	{"--allow-unchecked-refs", "let the article cite references that could not be checked"},
 	{"--skeleton <name>", "article shape: article, landscape, related-work, brief, explainer, or a .json file"},
 	{"--bib <file>", "BibTeX file you vouch for; resolves its references offline"},

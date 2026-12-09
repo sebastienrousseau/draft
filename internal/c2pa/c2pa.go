@@ -31,6 +31,7 @@ import (
 	"time"
 
 	"github.com/sebastienrousseau/draft/internal/proc"
+	"github.com/sebastienrousseau/draft/internal/sandbox"
 )
 
 // tool is the c2patool binary name; a variable so a test can point at a stub.
@@ -276,7 +277,7 @@ func run(ctx context.Context, args ...string) (string, error) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, callTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, tool, args...)
+	cmd := sandbox.Command(ctx, tool, args...)
 	proc.Bound(cmd)
 	out, err := cmd.CombinedOutput()
 	return string(out), err

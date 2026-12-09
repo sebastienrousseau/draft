@@ -23,6 +23,7 @@ func healthyProbes() probes {
 		writable:   func(string) error { return nil },
 		goos:       "darwin",
 		providerOK: func(string) bool { return true },
+		offline:    func() error { return nil },
 	}
 }
 

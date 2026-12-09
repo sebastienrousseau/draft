@@ -15,11 +15,9 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/signal"
 	"path/filepath"
 	"runtime/debug"
 	"strings"
-	"syscall"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -150,6 +148,7 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.BoolVar(&o.flags.StrictNumbers, "strict-numbers", false, "fail a draft that contains a number found in no verified claim")
 	fs.BoolVar(&o.flags.SecondGate, "second-gate", false, "run an opt-in semantic second pass; drop verified claims a local model finds unsupported by their quote")
 	fs.BoolVar(&o.flags.ResolveRefs, "resolve-refs", false, "check cited references with arXiv, Crossref and OpenAlex, sending their entries, so the article can cite them")
+	fs.BoolVar(&o.flags.Offline, "offline", false, "run with no network: Ollama on loopback only, every helper sandboxed; refuse anything that needs the network")
 	fs.BoolVar(&o.flags.AllowUncheckedRefs, "allow-unchecked-refs", false, "let the article cite references that could not be checked")
 	fs.StringVar(&o.flags.Skeleton, "skeleton", "", "article shape: article (default), landscape, related-work, brief, explainer, or a .json file")
 	fs.StringVar(&o.flags.Bib, "bib", "", "BibTeX file you vouch for, which resolves the references it describes offline")
@@ -281,15 +280,13 @@ func checkConfig(cfg config.Config, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "draft: --skeleton:", cfg.SkeletonErr)
 		return 2
 	}
-	return 0
+	return checkOffline(cfg, stderr)
 }
 
 // runJobs runs the queue in the mode the flags chose: a dry run, JSON or
 // plain headless output, or the TUI.
 func runJobs(o options, cfg config.Config, jobs []pipeline.Job, stdout, stderr io.Writer) int {
-	// A signal-aware context so Ctrl+C (headless) and quitting the TUI abort any
-	// in-flight session subprocess or Ollama request instead of orphaning it.
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, stop := jobContext(cfg)
 	defer stop()
 	// One Runner for the whole queue. Constructing one per job reset the
 	// fallback cursor every time, so a dead provider was retried — and
@@ -306,7 +303,7 @@ func runJobs(o options, cfg config.Config, jobs []pipeline.Job, stdout, stderr i
 	case o.headless:
 		failures = runHeadless(ctx, cfg, runner, jobs, stdout, stderr)
 	default:
-		if err := runTUI(ctx, stop, cfg, runner, jobs, o.flags.Engine == ""); err != nil {
+		if err := runTUI(ctx, stop, cfg, runner, jobs, offersEngineChoice(o, cfg)); err != nil {
 			fmt.Fprintln(stderr, err)
 			return 1
 		}

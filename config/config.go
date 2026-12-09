@@ -124,6 +124,10 @@ type Config struct {
 	// unsupported claims are dropped before writing. Off by default; the
 	// verbatim gate is always the primary check.
 	SecondGate bool
+	// Offline runs with no network: Ollama on loopback only, every helper
+	// process sandboxed, anything that needs the network refused
+	// (offline.go, ADR 0023). --offline or DRAFT_OFFLINE.
+	Offline bool
 	// StructuredOutput sends claim extraction to an engine that can hold its
 	// output to claims.Schema() as JSON under that schema, instead of the
 	// CLAIM: text records. Off by default: on gemma3:4b it dropped fewer
@@ -228,6 +232,7 @@ func Load(flags Flags) Config {
 	}
 	c.applySwitches(flags)
 	c.References = loadReferences(warn, flags, home)
+	c.applyOffline()
 	c.SignCert = env("DRAFT_C2PA_CERT", fc.get("c2pa-cert", ""))
 	c.SignKey = env("DRAFT_C2PA_KEY", fc.get("c2pa-key", ""))
 	c.SignAlg = env("DRAFT_C2PA_ALG", fc.get("c2pa-alg", ""))
@@ -264,6 +269,7 @@ func (c *Config) applySwitches(flags Flags) {
 	c.StrictNumbers = flags.StrictNumbers || envBool("DRAFT_STRICT_NUMBERS")
 	c.SecondGate = flags.SecondGate || envBool("DRAFT_SECOND_GATE")
 	c.StructuredOutput = envBool("DRAFT_STRUCTURED_OUTPUT")
+	c.Offline = flags.Offline || envBool("DRAFT_OFFLINE")
 	if flags.NoCache || envBool("DRAFT_NO_CACHE") {
 		c.CacheDir = ""
 	}
@@ -388,6 +394,7 @@ type Flags struct {
 	Zotero             string
 	CheckCitations     bool
 	Discover           int
+	Offline            bool
 }
 
 // defaultCacheDir is the per-user cache location, following the platform

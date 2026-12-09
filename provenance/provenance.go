@@ -293,6 +293,9 @@ type ManifestInput struct {
 	Derivations []data.Derivation
 	// Renditions are the other formats written from the article.
 	Renditions []Rendition
+	// Offline records a run made under --offline, with the network cut
+	// off (ADR 0023).
+	Offline bool
 }
 
 // Manifest is a C2PA manifest definition in the shape c2patool reads: the
@@ -368,6 +371,10 @@ type Grounding struct {
 	// Renditions are the other formats the article was written in, each
 	// with its digest. Omitted when none was asked for.
 	Renditions []Rendition `json:"renditions,omitempty"`
+	// Offline records that the run had the network cut off: Ollama on
+	// loopback only and every helper sandboxed (ADR 0023). Omitted when
+	// false, so an ordinary run's manifest is unchanged.
+	Offline bool `json:"offline,omitempty"`
 }
 
 // digitalSourceType is the IPTC term for content produced by a trained
@@ -395,6 +402,7 @@ func NewManifest(in ManifestInput) Manifest {
 		LimitationsCarried: in.LimitationsCarried,
 		References:         in.References,
 		Derivations:        in.Derivations,
+		Offline:            in.Offline,
 		Renditions:         in.Renditions,
 	}
 	if in.Attribution != nil {
