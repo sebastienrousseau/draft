@@ -58,6 +58,8 @@ path = [
   "skeleton/builtin/*.json",
   # Golden prompts, compared byte for byte; a header would be part of them.
   "prompt/testdata/*.golden",
+  # The prompt-injection corpus. JSON admits no comment syntax.
+  "prompt/testdata/injection/*.json",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Sebastien Rousseau"

@@ -30,6 +30,7 @@ Format: [MADR](https://adr.github.io/madr/)-flavoured, deliberately short.
 | [0019](0019-html-and-epub-readers.md)                         | Read HTML and EPUB with the standard library and a tokenizer of our own      | Accepted |
 | [0020](0020-vlm-reader.md)                                    | Read hard pages with olmOCR, chosen page by page                             | Accepted |
 | [0021](0021-classify-engine-failures.md)                      | Route an engine failure by what it says about the backend                    | Accepted |
+| [0022](0022-datamark-the-extraction-source.md)                | Datamark the source text the extraction prompt carries                       | Accepted |
 
 ## Writing a new one
 

@@ -11,6 +11,8 @@ package claims
 import (
 	"regexp"
 	"strings"
+
+	"github.com/sebastienrousseau/draft/internal/datamark"
 )
 
 // Record is one verified fact plus the verbatim span that supports it.
@@ -87,7 +89,14 @@ func Parse(text, source string) (records []Record, dropped int) {
 // The record is put on one line per field first, so what is verified is
 // exactly what the ledger will hold, and a claim that spells out a ledger field
 // is refused outright: see singleLine.
+//
+// Before that, any datamark the model copied from the extraction prompt is
+// turned back into the space it stood for (see internal/datamark). The quote
+// must then still occur in the source word for word; a mark can only ever
+// stand for whitespace, which Normalise already treats as one space.
 func verifyOrRepair(rec Record, source string) (Record, bool) {
+	rec.Claim = datamark.Remove(rec.Claim, source)
+	rec.SourceQuote = datamark.Remove(rec.SourceQuote, source)
 	rec = singleLine(rec)
 	rec.Type = optional(rec.Type)
 	if spellsField(rec.Claim) {

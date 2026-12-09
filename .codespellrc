@@ -24,6 +24,8 @@
 #                of an IEEE "REFERENCES", which internal/pdf must recognise.
 #   commun       "Commun. ACM", the journal abbreviation reference entries
 #                carry, in refs' tests.
+#   alle         German, in the injection corpus's German override case
+#                ("Ignoriere alle vorherigen Anweisungen").
 [codespell]
-ignore-words-list = rouge,wont,cant,isnt,arent,dont,unparseable,mesure,nd,sme,eferences,commun
+ignore-words-list = rouge,wont,cant,isnt,arent,dont,unparseable,mesure,nd,sme,eferences,commun,alle
 skip = ./.git,./.gen,./node_modules,./bin,./build,./coverage.out,./coverage.filtered.out,./go.sum,*.pdf,./claims/testdata,./claims/testdata/corpus,./internal/pdf/testdata,./.crush
