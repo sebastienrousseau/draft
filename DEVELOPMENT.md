@@ -200,7 +200,11 @@ other:
   and compares against `baseline-live.json`. It catches the other half: a
   reworded `prompt.Claim` that quietly makes the model return fewer usable
   claims. Nothing about that is visible in a diff, and the cost only shows up
-  as thinner articles weeks later.
+  as thinner articles weeks later. It also runs the 50 cases of
+  `prompt/testdata/injection/` against the backend and logs how many
+  injections it obeyed, in its answer and past the gate. That count is a
+  measurement, not a gate; compare it before and after a prompt change on the
+  same backend.
 
 **Run `make corpus-live` before merging any change to `prompt.Claim`.** It is
 not in CI because GitHub's runners have neither an agent CLI nor an Ollama

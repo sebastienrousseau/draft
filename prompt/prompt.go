@@ -32,16 +32,17 @@ const maxContinueTailChars = 4000
 
 // Claim builds the extraction prompt for a single source section.
 func Claim(source string) string {
-	return claimWith(Untrusted("UNTRUSTED SOURCE DOCUMENT", source))
+	return claimWith(untrustedSource(source))
 }
 
 // ClaimVersion identifies the extraction instructions, so cached extractions
 // are invalidated by a prompt edit rather than silently serving output that
-// different instructions produced. It hashes the template with an empty
-// untrusted block, which excludes the per-call nonce that would otherwise make
-// every prompt — and so every version — unique.
+// different instructions produced. It hashes the template with the datamark
+// notice in place of the untrusted block, which keeps the instructions about
+// the marks and leaves out the per-call nonce that would otherwise make every
+// prompt — and so every version — unique.
 func ClaimVersion() string {
-	sum := sha256.Sum256([]byte(claimWith("")))
+	sum := sha256.Sum256([]byte(claimWith(datamarkNotice)))
 	return hex.EncodeToString(sum[:8])
 }
 
@@ -54,14 +55,14 @@ func claimWith(sourceBlock string) string {
 // only the output section asks for the JSON array the schema forces, so a
 // constrained model is not told one format and made to emit another.
 func ClaimJSON(source string) string {
-	return claimJSONWith(Untrusted("UNTRUSTED SOURCE DOCUMENT", source))
+	return claimJSONWith(untrustedSource(source))
 }
 
 // ClaimJSONVersion identifies the JSON extraction instructions, as
 // ClaimVersion does the text ones. The two produce different output, so a
 // cached extraction from one is never served for the other.
 func ClaimJSONVersion() string {
-	sum := sha256.Sum256([]byte(claimJSONWith("")))
+	sum := sha256.Sum256([]byte(claimJSONWith(datamarkNotice)))
 	return hex.EncodeToString(sum[:8])
 }
 

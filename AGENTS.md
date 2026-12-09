@@ -26,7 +26,7 @@ make check          # fmt, vet, test, complexity, docs-lint
 make cover          # the 100% coverage gate CI applies
 golangci-lint run   # must be zero issues
 make mutation       # 100% efficacy on claims; not in CI
-make corpus-live    # live recall; needs a backend, not in CI
+make corpus-live    # live recall and injection; needs a backend, not in CI
 ```
 
 The last two are not in CI, so they are on you. A mutant gremlins reports as

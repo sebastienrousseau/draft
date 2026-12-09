@@ -113,7 +113,10 @@ pinned by a test.
    adds such a quotation is rejected.
 5. **Untrusted text is fenced and never granted tools.** Source documents reach
    an agent in a nonce-delimited block, in an empty working directory, with no
-   tool-granting flags.
+   tool-granting flags. The extraction prompt also datamarks the source, and
+   the marks are removed before the quote is checked
+   ([ADR 0022](adr/0022-datamark-the-extraction-source.md)).
+   `TestInjectionCorpus`.
 6. **A draft is written as a set or not at all.** Body, frontmatter and final
    document share a stem claimed with `O_EXCL`, so the three can never desync.
    All three are staged and flushed before any is renamed into place, and a
