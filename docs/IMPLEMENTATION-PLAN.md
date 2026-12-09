@@ -105,7 +105,7 @@ source fetcher's address guard (F41). Next: fix the notes script, then tag
 | P1.4 Charm v2 migration                                        | Done                     | #175                                                                                           | Nothing                                                                                   |
 | P1.5 Per-run structured log (WP-H5)                            | Done                     | #177                                                                                           | Nothing                                                                                   |
 | P1.6 Datamarking (WP-H10)                                      | Partial                  | Uncommitted work on `feat/datamark-extraction` in the maintainer's clone (observed 2026-12-09) | `make corpus-live` before and after; a pull request                                       |
-| P1.7 to P1.20                                                  | Open, Partial or Blocked | section 7                                                                                      | See each item                                                                             |
+| P1.7 to P1.20                                                  | Open, Partial or Blocked | section 7; P1.10 Dropped 2026-12-09                                                            | See each item                                                                             |
 | P1.21 to P1.46 (plan 3's M0 to M5 packages)                    | 24 Done, 2 Partial       | #156 to #162, #168, #169; tags v0.0.51 to v0.0.58                                              | P1.42 "cited by"; P1.43 live fetch; P1.36 to P1.38 remainders in P1.20                    |
 | P2.1 to P2.21                                                  | Open, Blocked or Cut     | section 7; D1, D4 and D7 block seven items                                                     | See each item                                                                             |
 
@@ -210,7 +210,7 @@ package keeps its WP ID in brackets on a P item.
 | E10 Offline grade A                          | M10                   | WP-E10.1 to WP-E10.4 | P1.9, P1.14, P1.15                                                             | Open; WP-E10.3 Blocked (D7)                   |
 | E11 Compliance pack                          | M11                   | WP-E11.1 to WP-E11.3 | P2.4, P2.10, P2.11                                                             | Open                                          |
 | E12 Distribution                             | M12                   | WP-E12.1 to WP-E12.5 | P2.5, P2.12, P2.2, P2.20, P2.13                                                | Open; WP-E12.4 Cut                            |
-| E13 Open core boundary                       | M13 (no release)      | WP-E13.1             | P1.10                                                                          | Open                                          |
+| E13 Open core boundary                       | M13 (no release)      | WP-E13.1             | P1.10 (dropped 2026-12-09)                                                     | Dropped                                       |
 | MH Hardening and hygiene                     | MH (from 0.0.55)      | WP-H1 to WP-H11      | P0.11, P0.10, P1.3, P0.4, P1.5, P1.16, P1.7, P0.3, P1.17, P1.6, P0.12 and P2.8 | 2 Done, 5 Partial, 4 Open                     |
 
 ### Drift Between the Plan and the Code
@@ -234,13 +234,13 @@ package keeps its WP ID in brackets on a P item.
 
 ## 4. Commercial Lens
 
-| Pillar              | Answer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| What                | Grounded writing and verification: every sentence, citation and number traces to evidence a reader can re-check with `draft --verify`. The open core (MIT OR Apache-2.0) is the CLI, every gate, `draft check`, the renderers, DraftBench, the MCP server and the Action. A paid tier could begin at team workflow and services: a review workspace with multi-reviewer sign-off and SSO (on P2.9), managed signing certificates and a trust-list listing (on P2.4), hosted verify pages, a metered `draft check` API for publishers and integrity offices, compliance exports (on P2.11). None is built in this plan; P1.10 adds the one hook it needs |
-| Why us              | A verbatim-quote gate mutation-tested at 100% on `claims`, `refs`, `check` and `data`; provider isolation pinned by tests (ADR 0004); 100% statement coverage enforced exactly (#180); signed C2PA; keyless operation across 12 or more agent CLIs; four direct dependencies. No funding or proprietary dataset; DraftBench (P2.6) would be the first owned asset                                                                                                                                                                                                                                                                                       |
-| Why now             | EU AI Act Art. 50 has applied since 2026-08-02, and the Digital Omnibus gave legacy systems until 2026-12-02 for Art. 50(2) marking (secondary sources); CRA Art. 14 reporting applies since 2026-09-11 and the rest from 2027-12-11; fabricated references are now measured in accepted papers (arXiv 2607.00738, 2602.06718); PaperOrchestra (7,475 stars on 2026-12-09) owns idea-to-paper, not verification                                                                                                                                                                                                                                         |
-| Why this investment | P0 is days of work and protects the release record and the network boundary (F39, F41). P2.1 and P2.2 turn `draft check` into a published number and a pull-request entry point, the two table stakes every commercial checker has. Renderers (P1.8) come before LaTeX and figures, which D1 may cut. It displaces new providers, new style features and venue templates                                                                                                                                                                                                                                                                                |
-| Expected returns    | Adoption first, from public counters only: 3 stars and 0 forks on 2026-12-09; Action installs and MCP listings once P2.2 and P2.5 ship. De-risking: the CRA position in `SECURITY.md` (P0.3). Revenue later from the paid services above, none built here                                                                                                                                                                                                                                                                                                                                                                                               |
+| Pillar              | Answer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What                | Grounded writing and verification: every sentence, citation and number traces to evidence a reader can re-check with `draft --verify`. The open core (MIT OR Apache-2.0) is the CLI, every gate, `draft check`, the renderers, DraftBench, the MCP server and the Action. A paid tier could begin at team workflow and services: a review workspace with multi-reviewer sign-off and SSO (on P2.9), managed signing certificates and a trust-list listing (on P2.4), hosted verify pages, a metered `draft check` API for publishers and integrity offices, compliance exports (on P2.11). None is built in this plan, and neither is a hook for one: the signer is internal, so a paid signer is a public extension point to design when one exists (P1.10, dropped) |
+| Why us              | A verbatim-quote gate mutation-tested at 100% on `claims`, `refs`, `check` and `data`; provider isolation pinned by tests (ADR 0004); 100% statement coverage enforced exactly (#180); signed C2PA; keyless operation across 12 or more agent CLIs; four direct dependencies. No funding or proprietary dataset; DraftBench (P2.6) would be the first owned asset                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Why now             | EU AI Act Art. 50 has applied since 2026-08-02, and the Digital Omnibus gave legacy systems until 2026-12-02 for Art. 50(2) marking (secondary sources); CRA Art. 14 reporting applies since 2026-09-11 and the rest from 2027-12-11; fabricated references are now measured in accepted papers (arXiv 2607.00738, 2602.06718); PaperOrchestra (7,475 stars on 2026-12-09) owns idea-to-paper, not verification                                                                                                                                                                                                                                                                                                                                                       |
+| Why this investment | P0 is days of work and protects the release record and the network boundary (F39, F41). P2.1 and P2.2 turn `draft check` into a published number and a pull-request entry point, the two table stakes every commercial checker has. Renderers (P1.8) come before LaTeX and figures, which D1 may cut. It displaces new providers, new style features and venue templates                                                                                                                                                                                                                                                                                                                                                                                              |
+| Expected returns    | Adoption first, from public counters only: 3 stars and 0 forks on 2026-12-09; Action installs and MCP listings once P2.2 and P2.5 ship. De-risking: the CRA position in `SECURITY.md` (P0.3). Revenue later from the paid services above, none built here                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 **Not in scope commercially:** telemetry of any kind, required accounts for the
 CLI, a crippled free tier, network calls the user did not opt into, and
@@ -339,7 +339,7 @@ and were not independently checked.
 
 | Category                      | Score | Primary Bottleneck                                                                                                                  | Key Unlock to 10                                                                                               |
 | ----------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Architecture and Features     | 7/10  | Markdown is the only output; no article model; `c2pa.Signer` is a struct; synthesis behind PaperOrchestra                           | Article model with HTML and DOCX renderers carrying claim IDs (P1.8); signer interface (P1.10)                 |
+| Architecture and Features     | 7/10  | Markdown is the only output; no article model; synthesis behind PaperOrchestra                                                      | Article model with HTML, DOCX and PDF renderers carrying claim IDs (P1.8)                                      |
 | Performance and Resources     | 7/10  | One section per extraction call; no script produces the README performance table; the olmOCR page limit is unmeasured on a long PDF | Generated performance table and measured costs (P1.18); batched extraction behind a recall test (P1.7)         |
 | Security and Supply Chain     | 8/10  | No OS sandbox; cited-work downloads skip the fetch guard (F41); injection defence is a fence only; no Best Practices badge          | OS-enforced `--offline` (P1.9), guarded downloads (P0.9), datamarking (P1.6), the badge (P2.8)                 |
 | Verification and Reliability  | 8/10  | No outside measurement of `draft check`; live recall manual; DraftBench blocked on annotators; mutation nightly only                | Score `draft check` on published sets in a nightly job (P2.1); mutation on pull requests (P0.10)               |
@@ -364,8 +364,9 @@ type, not on error text. The TUI is on Charm v2 (#175).
   references only, no "cited by" (F46), no side-by-side result (P2.15, blocked
   on D7 and D4).
 - Figures: none (F19); captions wait on P2.18, which waits on D1.
-- `c2pa.Signer` is a struct (`internal/c2pa/c2pa.go:47`, F26), so a hosted
-  signer, the first paid hook, cannot plug in.
+- `c2pa.Signer` is a struct in an internal package (`internal/c2pa/c2pa.go:47`,
+  F26). No code outside the module can name it, and only the local `c2patool`
+  signer exists, so it is not a gap until a second signer is asked for.
 - No batch manifest or fact-check mode yet (P1.11, P1.12, set for 0.0.60 by
   D14).
 
@@ -373,13 +374,13 @@ type, not on error text. The TUI is on Charm v2 (#175).
 was open; both now wait on D1 (P2.16 to P2.18). Plan 4 marked WP-H4 done
 although session CLIs and ACP agents still route on text (F43).
 
-**The 10/10 bar.** (1) One article model with Markdown, HTML and DOCX renderers,
-each passing `--verify`, and Markdown byte-identical to today (P1.8). (2)
-`c2pa.Signer` is an interface a remote signer satisfies (P1.10). (3) URL, arXiv,
-DOI, HTML, EPUB, data and batch inputs ship with tests, a live fetch included
-(P1.11, P1.43). (4) A published human side-by-side against PaperOrchestra's
-literature review, whatever it shows (P2.15). (5) Review views with
-multi-reviewer attestation (P2.9) and in-band C2PA with a trust list (P2.4).
+**The 10/10 bar.** (1) One article model with Markdown, HTML, DOCX and PDF
+renderers, each passing `--verify`, and Markdown byte-identical to today
+(P1.8). (2) URL, arXiv, DOI, HTML, EPUB, data and batch inputs ship with
+tests, a live fetch included (P1.11, P1.43). (3) A published human
+side-by-side against PaperOrchestra's literature review, whatever it shows
+(P2.15). (4) Review views with multi-reviewer attestation (P2.9) and in-band
+C2PA with a trust list (P2.4).
 LaTeX and figures count only if D1 picks research authors. **Gate:** the `test`
 jobs and `api surface` (required).
 
@@ -593,7 +594,7 @@ this version or name a blocker plan 4 listed without an ID.
 | F23 | Medium   | Performance and Resources       | The `gemma3:4b` default cannot write the 2,250-word floor on an 8 GB machine; olmOCR is not for 8 GiB machines                                                                                                                | `README.md` "What a run costs"; ADR 0020                                                                                | Read       | P1.9                       |
 | F24 | Medium   | Security and Supply Chain       | C2PA is a detached sidecar only; no in-band text embedding and no trust list                                                                                                                                                  | `docs/AUDIT-2026-11.md:95`                                                                                              | Read       | P2.4                       |
 | F25 | Medium   | Product, DX and Observability   | No MCP server, GitHub Action, agent skills or plugin                                                                                                                                                                          | No `serve/`, `action.yml` or `skills/` at `3da5331`                                                                     | Verified   | P2.5 (with P2.2, P2.12)    |
-| F26 | Low      | Architecture and Features       | `c2pa.Signer` is a struct, so a remote signer cannot plug in                                                                                                                                                                  | `internal/c2pa/c2pa.go:47`                                                                                              | Verified   | P1.10                      |
+| F26 | Low      | Architecture and Features       | `c2pa.Signer` is a struct in `internal/`, so nothing outside the module can supply a signer; only the local one exists                                                                                                        | `internal/c2pa/c2pa.go:47`; `go doc -all` on every public package names no `c2pa` type, 2026-12-09                      | Verified   | P1.10 (dropped)            |
 | F27 | Medium   | Verification and Reliability    | Functions over a complexity ceiling: 34 entries on 2026-11-29, 16 now; no non-test file over 500 lines                                                                                                                        | `complexity-baseline.txt` at `3da5331`                                                                                  | Verified   | P1.3 (Partial)             |
 | F28 | Medium   | Security and Supply Chain       | Engine errors were unclassified and provider output uncapped                                                                                                                                                                  | Cap in #174; classes in #176 (ADR 0021); see F43                                                                        | Read       | P0.4 (Partial)             |
 | F29 | Low      | Product, DX and Observability   | No per-run structured log                                                                                                                                                                                                     | Shipped in #177                                                                                                         | Read       | P1.5 (Done)                |
@@ -681,9 +682,9 @@ within noise.
 | P1.5 Per-run structured log (WP-H5)                                | Kept                               | Done    | `log/slog` JSONL beside the article set, no document text, OpenTelemetry key names                                                                       | `TestRunLogHoldsNoDocumentText`. **Done 2026-12-08 (#177):** `provenance/<stem>-run.jsonl`                                                                               |
 | P1.6 Datamarking (WP-H10)                                          | Kept                               | Partial | Spotlighting's datamarking inside `prompt.Untrusted`; a 50-case injection corpus in CI on recorded answers                                               | `make corpus-live` recall within noise before and after; corpus green in CI. **Partial 2026-12-09:** uncommitted on `feat/datamark-extraction` in the maintainer's clone |
 | P1.7 Batched extraction (WP-H7)                                    | Kept                               | Open    | k sections a call, each fenced, behind `DRAFT_EXTRACT_BATCH`                                                                                             | Recall within noise and wall time down at least 2 times on the corpus; otherwise dropped and recorded                                                                    |
-| P1.8 Article model, HTML and DOCX (WP-E6.1, WP-E6.2, WP-E6.4)      | Modified: Typst cut                | Open    | One model, attribution computed once, each renderer passes `--verify`                                                                                    | Per-renderer verify test; Markdown output byte-identical to today                                                                                                        |
+| P1.8 Article model, HTML, DOCX and PDF (WP-E6.1, WP-E6.2, WP-E6.4) | Modified: Typst cut; PDF added     | Open    | One model, attribution computed once, each renderer passes `--verify`                                                                                    | Per-renderer verify test; Markdown output byte-identical to today                                                                                                        |
 | P1.9 OS-enforced `--offline` and RAM profiles (WP-E10.1, WP-E10.2) | Kept                               | Open    | `sandbox-exec` on macOS, bubblewrap on Linux, documented as absent on Windows; `--doctor` picks a memory profile and warns before olmOCR on under 16 GiB | `TestOfflineBuildsNoHTTPClient`, `TestProfileForMemory`; P1.14 green                                                                                                     |
-| P1.10 Signer interface (WP-E13.1)                                  | Kept                               | Open    | `c2pa.Signer` becomes an interface; the local `c2patool` signer is one implementation                                                                    | `api surface` shows the change; CHANGELOG marks it `!`                                                                                                                   |
+| P1.10 Signer interface (WP-E13.1)                                  | Modified: dropped 2026-12-09       | Dropped | Not built: the signer is internal, so no caller breaks and `api surface` cannot show it; one implementation needs no interface                           | Re-added when a second signer is asked for, as a public extension point                                                                                                  |
 | P1.11 Batch manifest (WP-E5.5)                                     | Kept                               | Open    | `draft run batch.conf` in flat `key = value` (D14); fills the next empty day folder; archives each source after success                                  | `TestBatchArchivesOnlyOnSuccess`                                                                                                                                         |
 | P1.12 Fact-check mode (WP-E5.6)                                    | Kept                               | Open    | `draft factcheck <final>` applies only edits whose support and numbers are in the source or a derive record                                              | `TestFactcheckRejectsEditWithNumberNotInSource`; change log covered by `--verify`                                                                                        |
 | P1.13 Frontmatter profiles (WP-E6.5)                               | Modified: the split is done        | Open    | Profiles `jekyll-report` (default), `hugo`, `astro`, `ghost`, `none`; `--refresh-curated` with a diff                                                    | `TestJekyllProfileIsByteIdentical`, `TestHugoProfileFields`. `GenerateWithOptions` is 10 lines since #179                                                                |
@@ -1033,17 +1034,21 @@ DRAFT_EXTRACT_BATCH=3 draft paper.pdf
 - **Effort:** M · **Depends on:** P1.6 (same fence) · **Owner:** Sebastien
   Rousseau
 
-#### P1.8. Article Model, HTML and DOCX Renderers (WP-E6.1, WP-E6.2, WP-E6.4)
+#### P1.8. Article Model, HTML, DOCX and PDF Renderers (WP-E6.1, WP-E6.2, WP-E6.4)
 
 - **Problem:** F18. Output is Markdown only, so each new format would
   re-implement attribution.
 - **Change:** parse the writer's Markdown into a model with `internal/mdspan`;
   compute attribution once; the article digest stays defined over the canonical
   Markdown; HTML where each sentence is a `<span data-claim>` with an optional
-  inspector; DOCX written from Go with claim IDs as hidden bookmarks. Typst is
-  Cut.
+  inspector; DOCX written from Go with claim IDs as hidden bookmarks; PDF
+  written from Go with the standard fonts and claim IDs as named destinations,
+  refusing a character the standard encoding cannot show rather than dropping
+  it (added 2026-12-09 at the maintainer's request; no new dependency). Typst
+  is Cut.
 - **Files:** `render/model.go`, `render/parse.go`, `render/md.go`,
-  `render/html.go`, `render/docx/` (new), `internal/c2pa/html.go` (new),
+  `render/html.go`, `render/docx/` (new), `render/pdf/` (new),
+  `internal/c2pa/html.go` (new),
   `provenance/provenance.go`.
 - **Interface:** one flag and a new package.
 
@@ -1054,14 +1059,15 @@ type Article struct {
 	Refs       []refs.Reference
 	Meta       Frontmatter
 }
-// draft --format html|docx [--html-inspector] paper.pdf
+// draft --format html|docx|pdf [--html-inspector] paper.pdf
 ```
 
 - **Test first:** `TestMarkdownRoundTripIsByteIdentical` over the corpus
   outputs, then `TestHTMLSentenceSpansCarryClaimIDs` and
-  `TestDocxBookmarksRoundTripThroughCheck`; the latter two fail today.
+  `TestDocxBookmarksRoundTripThroughCheck` and `TestPDFDestinationsCarryClaimIDs`;
+  the latter three fail today.
 - **Done when:** the round trip holds for every corpus article and `--verify`
-  accepts HTML and DOCX.
+  accepts HTML, DOCX and PDF.
 - **Gate:** the `test` jobs, `api surface` (required).
 - **Breaking:** none; Markdown stays the default.
 - **Rollback:** remove the formats.
@@ -1101,6 +1107,17 @@ draft --profile 16gb paper.pdf     # --doctor reports the chosen profile
 - **Effort:** M · **Depends on:** none · **Owner:** Sebastien Rousseau
 
 #### P1.10. Signer Interface (WP-E13.1)
+
+**Dropped on 2026-12-09.** Checked before building: `c2pa` is under
+`internal/`, which Go lets no other module import, and `go doc -all` on every
+public package names no `c2pa` type, so no library caller builds a
+`c2pa.Signer` and nothing breaks. `api surface` (gorelease) skips internal
+packages, so its "done when" could never pass, and an interface with one
+implementation is the abstraction for a future nobody asked for that
+AGENTS.md section 12.2 rules out. A paid signer (KMS, HSM, a managed
+certificate) needs a public extension point and a second implementation to
+prove its shape; it is planned when one is asked for. The design below is
+kept as the record of what was proposed.
 
 - **Problem:** F26. `c2pa.Signer` is a struct (`internal/c2pa/c2pa.go:47`:
   `CertPath`, `KeyPath`, `Alg`), so a remote signer, the first paid hook, cannot
@@ -1519,7 +1536,7 @@ draft --verify final.md --trust-list trust.pem
 - **Gate:** the `test` jobs (required; live C2PA step).
 - **Breaking:** none.
 - **Rollback:** remove the flags.
-- **Effort:** M · **Depends on:** P1.10 · **Owner:** Sebastien Rousseau
+- **Effort:** M · **Depends on:** none (P1.10 dropped) · **Owner:** Sebastien Rousseau
 
 #### P2.5. MCP Server (WP-E12.1)
 
@@ -1892,7 +1909,7 @@ python3 scripts/check-draft-version.py   # fails: pages name 0.0.36, latest is 0
 | -------------- | ------ | ------------------------------------------------------------------------- | --------------------------------------- | ----------------------------------------------------------- | ----------------------------- |
 | 0.0.59         | P0     | P0.7 carrying P0.4 (part), P0.6, P1.1 to P1.5 (merged); P0.8, P0.9, P0.12 | Yes: Go 1.26 minimum (#175)             | Security and Supply Chain, Verification and Reliability     | Next (2026-12)                |
 | 0.0.60         | P0, P1 | P1.11, P1.12 (D14); P0.4, P0.10, P1.6                                     | No (P1.6 changes cache keys)            | Security and Supply Chain, Product, DX and Observability    | 2027-01 (D14)                 |
-| 0.0.61         | P1     | P1.8, P1.10, P1.13                                                        | P1.10 for library callers, if reachable | Architecture and Features                                   | 2027-01 to 2027-02 (D14)      |
+| 0.0.61         | P1     | P1.8, P1.13                                                               | none                                    | Architecture and Features                                   | 2027-01 to 2027-02 (D14)      |
 | 0.0.62         | P1     | P1.9, P1.14, P1.3                                                         | Yes: local defaults by profile          | Security and Supply Chain, Performance and Resources        | 2027-02 (Inferred)            |
 | 0.0.63         | P1     | P1.7 (gated), P1.16, P1.17, P1.18, P1.19, P1.20, P1.42, P1.43             | P1.16 changes the auto provider         | Performance and Resources, Verification and Reliability     | 2027-02 (Inferred)            |
 | 0.0.64         | P2     | P2.1, P2.2, P2.8, P2.13                                                   | No                                      | Verification and Reliability, Product, DX and Observability | 2027-02 to 2027-03 (Inferred) |
@@ -1909,7 +1926,7 @@ review 0.0.64, M10 offline 0.0.65, M11 compliance 0.0.66, M12 distribution
 figures behind D1. Every release also clears the hygiene gate (alerts,
 `govulncheck`) first, ships a CHANGELOG section and standard notes, and passes
 the 16 required checks. Dependencies: P0.8 before P0.7; P1.9 before P1.14 and
-P1.15; P1.8 before P2.16 and P2.17; P1.10 before P2.4; P2.5 before P2.12; P2.1
+P1.15; P1.8 before P2.16 and P2.17; P2.5 before P2.12; P2.1
 before P2.3 and P2.13; P2.6 before P1.15 and WP-E8.2.
 
 **This week:** (1) P0.8, so the notes script lists squash-merged pull requests,
@@ -1934,8 +1951,11 @@ corpus-live` before and after.
 
 ## 9. Not to Build
 
-- **Cut** Typst output (WP-E6.4, part): HTML, DOCX and LaTeX cover the venues; a
-  fourth renderer doubles escape surface for no named user.
+- **Cut** a signer interface (WP-E13.1, P1.10): the signer is internal and has
+  one implementation; a paid signer gets a public extension point when one is
+  asked for.
+- **Cut** Typst output (WP-E6.4, part): HTML, DOCX, PDF and LaTeX cover the
+  venues; another renderer doubles escape surface for no named user.
 - **Cut** Parquet input (WP-E5.2, part): CSV, TSV and JSON cover the results
   files seen; a Parquet reader adds a dependency.
 - **Cut** concept diagrams as Mermaid (WP-E7.3, P2.19): no figures exist yet;
@@ -2084,3 +2104,4 @@ tools. Outside sources checked on the same day unless marked.
 | 3            | 2026-11-29 | "draft Implementation Plan" at `be7f2d8`: WP-E0.1 to WP-E13.1, WP-H1 to WP-H11, D1 to D14, F1 to F38; updated 2026-11-30, 2026-12-04 and 2026-12-08                                                                |
 | 4            | 2026-12-08 | "draft 10/10 Audit and Plan" at `4161997`: five categories, P0.1 to P2.8; re-scored 2026-12-09 at `44be0bd`                                                                                                        |
 | 5            | 2026-12-09 | Rewritten to the draft - Plan standard; facts refreshed at 3da5331. Plans 3 and 4 merged with every WP and decision ID kept; P0.7 to P0.12, P1.11 to P1.46, P2.9 to P2.21 and D15 added; F39 to F52 found or named |
+| 5            | 2026-12-09 | Updated: P1.10 dropped (the signer is internal; F26 re-read); PDF added to P1.8 at the maintainer's request                                                                                                        |
