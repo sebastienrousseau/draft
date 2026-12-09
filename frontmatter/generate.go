@@ -51,11 +51,31 @@ func Generate(markdown string, date time.Time) string {
 // opts.Existing values over generated ones so curated metadata survives
 // regeneration.
 func GenerateWithOptions(markdown string, opts Options) string {
+	g := newGenerator(markdown, opts)
+	g.b.WriteString("---\n\n")
+	g.page()
+	g.rss()
+	g.platforms()
+	g.humans()
+	g.b.WriteString("---")
+	return g.b.String()
+}
+
+// generator holds what every section of the frontmatter is built from.
+type generator struct {
+	b                             strings.Builder
+	opts                          Options
+	meta                          Metadata
+	site                          Site
+	sf                            siteFields
+	dateStr, dateDisplay, rssDate string
+}
+
+func newGenerator(markdown string, opts Options) *generator {
 	meta := ExtractMetadata(markdown)
 	if opts.Slug != "" {
 		meta.Slug = opts.Slug
 	}
-
 	date := opts.Date
 	if date.IsZero() {
 		date = time.Now()
@@ -64,150 +84,161 @@ func GenerateWithOptions(markdown string, opts Options) string {
 	if opts.Site != nil {
 		site = *opts.Site
 	}
-
-	// field renders one "key: value" line, keeping any existing value verbatim.
-	field := func(key, generated string) string {
-		if v, ok := opts.Existing[key]; ok {
-			return key + ": " + v + "\n"
-		}
-		return key + ": " + quoteYAML(generated) + "\n"
-	}
-	// optional is field for a key that exists only when there is a value:
-	// an existing one is kept, a generated one is written, and neither
-	// yields an empty line that would look like a fact.
-	optional := func(key, generated string) string {
-		if _, ok := opts.Existing[key]; ok {
-			return field(key, generated)
-		}
-		if strings.TrimSpace(generated) == "" {
-			return ""
-		}
-		return field(key, generated)
-	}
-
 	dateStr := date.Format("2006-01-02")
-	dateDisplay := date.Format("January 2, 2006")
-	rssDate := date.Format("Mon, 02 Jan 2006 15:04:05 +0000")
-	dateSlug := dateStr + "-" + meta.Slug
-	sf := site.fields(dateSlug, meta.Slug, date.Year())
-	bannerAlt := fmt.Sprintf("An illustration representing %s.", strings.ToLower(meta.Title))
-
-	var b strings.Builder
-	b.WriteString("---\n\n")
-	b.WriteString("# Front Matter (YAML)\n\n")
-	b.WriteString(optional("author", sf.author))
-	b.WriteString(optional("banner_alt", ifSet(bannerAlt, sf.banner)))
-	b.WriteString(optional("banner_height", ifSet("1280", sf.banner)))
-	b.WriteString(optional("banner_width", ifSet("1920", sf.banner)))
-	b.WriteString(optional("banner", sf.banner))
-	b.WriteString(optional("cdn", site.CDN))
-	b.WriteString(field("charset", "UTF-8"))
-	b.WriteString(optional("cname", sf.cname))
-	b.WriteString(optional("copyright", sf.copyright))
-	b.WriteString(field("date", dateDisplay))
-	b.WriteString(field("description", meta.Description))
-	b.WriteString(field("format-detection", "telephone=no"))
-	b.WriteString(field("hreflang", "en"))
-	b.WriteString(optional("icon", sf.logo))
-	b.WriteString(optional("id", sf.url))
-	b.WriteString(optional("image_alt", sf.imageAlt))
-	b.WriteString(optional("image_height", ifSet("162", sf.image)))
-	b.WriteString(optional("image_width", ifSet("162", sf.image)))
-	b.WriteString(optional("image", sf.image))
-	b.WriteString(field("keywords", meta.Keywords))
-	b.WriteString(field("language", "en-GB"))
-	b.WriteString(field("last_reviewed", dateStr))
-	b.WriteString(field("layout", "report"))
-	b.WriteString(field("locale", "en_GB"))
-	b.WriteString(optional("logo_alt", sf.logoAlt))
-	b.WriteString(optional("logo_height", ifSet("44", sf.logo)))
-	b.WriteString(optional("logo_width", ifSet("44", sf.logo)))
-	b.WriteString(optional("logo", sf.logo))
-	b.WriteString(field("menu", ""))
-	b.WriteString(optional("measurementID", site.MeasurementID))
-	b.WriteString(optional("name", site.Name))
-	b.WriteString(optional("permalink", sf.url))
-	b.WriteString(field("rating", "general"))
-	b.WriteString(field("referrer", "no-referrer"))
-	b.WriteString(field("robots", "index, follow"))
-	b.WriteString(field("schema", articleSchema))
-	b.WriteString(field("seo_title", meta.Title))
-	b.WriteString(optional("short_name", site.ShortName))
-	if _, ok := opts.Existing["subtitle"]; ok || meta.Subtitle != "" {
-		b.WriteString(field("subtitle", meta.Subtitle))
+	return &generator{
+		opts: opts, meta: meta, site: site,
+		sf:          site.fields(dateStr+"-"+meta.Slug, meta.Slug, date.Year()),
+		dateStr:     dateStr,
+		dateDisplay: date.Format("January 2, 2006"),
+		rssDate:     date.Format("Mon, 02 Jan 2006 15:04:05 +0000"),
 	}
-	b.WriteString(field("tags", meta.Tags))
-	b.WriteString(field("theme-color", "0, 83, 191"))
-	b.WriteString(field("title", meta.Title))
-	b.WriteString(optional("url", sf.url))
-	b.WriteString(field("viewport", "width=device-width, initial-scale=1, shrink-to-fit=no"))
-	b.WriteString("\n")
+}
 
-	b.WriteString("# RSS - The RSS feed front matter (YAML).\n")
-	b.WriteString(optional("atom_link", sf.rss))
-	b.WriteString(field("category", meta.Category))
-	if v, ok := opts.Existing["docs"]; ok {
-		b.WriteString("docs: " + v + "\n")
+// field writes one "key: value" line, keeping any existing value verbatim.
+func (g *generator) field(key, generated string) {
+	if v, ok := g.opts.Existing[key]; ok {
+		g.b.WriteString(key + ": " + v + "\n")
+		return
+	}
+	g.b.WriteString(key + ": " + quoteYAML(generated) + "\n")
+}
+
+// optional is field for a key that exists only when there is a value: an
+// existing one is kept, a generated one is written, and neither yields an
+// empty line that would look like a fact.
+func (g *generator) optional(key, generated string) {
+	if _, ok := g.opts.Existing[key]; !ok && strings.TrimSpace(generated) == "" {
+		return
+	}
+	g.field(key, generated)
+}
+
+// page is the page's own metadata.
+func (g *generator) page() {
+	meta, site, sf := g.meta, g.site, g.sf
+	g.b.WriteString("# Front Matter (YAML)\n\n")
+	g.optional("author", sf.author)
+	g.optional("banner_alt", ifSet(fmt.Sprintf("An illustration representing %s.", strings.ToLower(meta.Title)), sf.banner))
+	g.optional("banner_height", ifSet("1280", sf.banner))
+	g.optional("banner_width", ifSet("1920", sf.banner))
+	g.optional("banner", sf.banner)
+	g.optional("cdn", site.CDN)
+	g.field("charset", "UTF-8")
+	g.optional("cname", sf.cname)
+	g.optional("copyright", sf.copyright)
+	g.field("date", g.dateDisplay)
+	g.field("description", meta.Description)
+	g.field("format-detection", "telephone=no")
+	g.field("hreflang", "en")
+	g.optional("icon", sf.logo)
+	g.optional("id", sf.url)
+	g.optional("image_alt", sf.imageAlt)
+	g.optional("image_height", ifSet("162", sf.image))
+	g.optional("image_width", ifSet("162", sf.image))
+	g.optional("image", sf.image)
+	g.field("keywords", meta.Keywords)
+	g.field("language", "en-GB")
+	g.field("last_reviewed", g.dateStr)
+	g.field("layout", "report")
+	g.field("locale", "en_GB")
+	g.optional("logo_alt", sf.logoAlt)
+	g.optional("logo_height", ifSet("44", sf.logo))
+	g.optional("logo_width", ifSet("44", sf.logo))
+	g.optional("logo", sf.logo)
+	g.field("menu", "")
+	g.optional("measurementID", site.MeasurementID)
+	g.optional("name", site.Name)
+	g.optional("permalink", sf.url)
+	g.field("rating", "general")
+	g.field("referrer", "no-referrer")
+	g.field("robots", "index, follow")
+	g.field("schema", articleSchema)
+	g.field("seo_title", meta.Title)
+	g.optional("short_name", site.ShortName)
+	if _, ok := g.opts.Existing["subtitle"]; ok || meta.Subtitle != "" {
+		g.field("subtitle", meta.Subtitle)
+	}
+	g.field("tags", meta.Tags)
+	g.field("theme-color", "0, 83, 191")
+	g.field("title", meta.Title)
+	g.optional("url", sf.url)
+	g.field("viewport", "width=device-width, initial-scale=1, shrink-to-fit=no")
+	g.b.WriteString("\n")
+}
+
+// rss is the feed's fields.
+func (g *generator) rss() {
+	meta, sf := g.meta, g.sf
+	g.b.WriteString("# RSS - The RSS feed front matter (YAML).\n")
+	g.optional("atom_link", sf.rss)
+	g.field("category", meta.Category)
+	if v, ok := g.opts.Existing["docs"]; ok {
+		g.b.WriteString("docs: " + v + "\n")
 	} else {
-		b.WriteString("docs: https://validator.w3.org/feed/docs/rss2.html\n")
+		g.b.WriteString("docs: https://validator.w3.org/feed/docs/rss2.html\n")
 	}
-	b.WriteString(field("generator", "Static Site Generator (SSG) (version 0.0.26)"))
-	b.WriteString(optional("draft_engine", opts.Engine))
-	b.WriteString(optional("draft_model", opts.Model))
-	b.WriteString(optional("draft_version", opts.Version))
-	b.WriteString(field("item_description", meta.Description))
-	b.WriteString(optional("item_guid", sf.rss))
-	b.WriteString(optional("item_link", sf.rss))
-	b.WriteString(field("item_pub_date", rssDate))
-	b.WriteString(field("item_title", meta.Title))
-	b.WriteString(field("last_build_date", rssDate))
-	b.WriteString(optional("managing_editor", sf.author))
-	b.WriteString(field("pub_date", rssDate))
-	b.WriteString(field("ttl", "60"))
-	b.WriteString(field("type", "article"))
-	b.WriteString(optional("webmaster", site.Email))
-	b.WriteString("\n")
+	g.field("generator", "Static Site Generator (SSG) (version 0.0.26)")
+	g.optional("draft_engine", g.opts.Engine)
+	g.optional("draft_model", g.opts.Model)
+	g.optional("draft_version", g.opts.Version)
+	g.field("item_description", meta.Description)
+	g.optional("item_guid", sf.rss)
+	g.optional("item_link", sf.rss)
+	g.field("item_pub_date", g.rssDate)
+	g.field("item_title", meta.Title)
+	g.field("last_build_date", g.rssDate)
+	g.optional("managing_editor", sf.author)
+	g.field("pub_date", g.rssDate)
+	g.field("ttl", "60")
+	g.field("type", "article")
+	g.optional("webmaster", g.site.Email)
+	g.b.WriteString("\n")
+}
 
-	b.WriteString("# Apple - The Apple front matter (YAML).\n")
-	b.WriteString(field("apple_mobile_web_app_orientations", "portrait"))
-	b.WriteString(field("apple_touch_icon_sizes", "192x192"))
-	b.WriteString(field("apple-mobile-web-app-capable", "yes"))
-	b.WriteString(field("apple-mobile-web-app-status-bar-inset", "black"))
-	b.WriteString(field("apple-mobile-web-app-status-bar-style", "black-translucent"))
-	b.WriteString(field("apple-mobile-web-app-title", meta.Title))
-	b.WriteString(field("apple-touch-fullscreen", "yes"))
-	b.WriteString("\n")
+// platforms is what Apple, Microsoft and Twitter read, and the excerpt.
+func (g *generator) platforms() {
+	meta, site, sf := g.meta, g.site, g.sf
+	g.b.WriteString("# Apple - The Apple front matter (YAML).\n")
+	g.field("apple_mobile_web_app_orientations", "portrait")
+	g.field("apple_touch_icon_sizes", "192x192")
+	g.field("apple-mobile-web-app-capable", "yes")
+	g.field("apple-mobile-web-app-status-bar-inset", "black")
+	g.field("apple-mobile-web-app-status-bar-style", "black-translucent")
+	g.field("apple-mobile-web-app-title", meta.Title)
+	g.field("apple-touch-fullscreen", "yes")
+	g.b.WriteString("\n")
 
-	b.WriteString("# MS Application - The MS Application front matter (YAML).\n\n")
-	b.WriteString(field("msapplication-navbutton-color", "0, 83, 191"))
-	b.WriteString("\n")
+	g.b.WriteString("# MS Application - The MS Application front matter (YAML).\n\n")
+	g.field("msapplication-navbutton-color", "0, 83, 191")
+	g.b.WriteString("\n")
 
-	b.WriteString("# Twitter Card - The Twitter Card front matter (YAML).\n\n")
-	b.WriteString(field("twitter_card", "summary_large_image"))
-	b.WriteString(optional("twitter_creator", site.TwitterHandle))
-	b.WriteString(field("twitter_description", shorten(meta.Description, 200)))
-	b.WriteString(optional("twitter_image", sf.logo))
-	b.WriteString(optional("twitter_image_alt", sf.twitterImageAlt))
-	b.WriteString(optional("twitter_site", site.TwitterHandle))
-	b.WriteString(field("twitter_title", meta.Title))
-	b.WriteString(optional("twitter_url", sf.url))
-	b.WriteString("\n")
+	g.b.WriteString("# Twitter Card - The Twitter Card front matter (YAML).\n\n")
+	g.field("twitter_card", "summary_large_image")
+	g.optional("twitter_creator", site.TwitterHandle)
+	g.field("twitter_description", shorten(meta.Description, 200))
+	g.optional("twitter_image", sf.logo)
+	g.optional("twitter_image_alt", sf.twitterImageAlt)
+	g.optional("twitter_site", site.TwitterHandle)
+	g.field("twitter_title", meta.Title)
+	g.optional("twitter_url", sf.url)
+	g.b.WriteString("\n")
 
-	b.WriteString(field("excerpt", meta.Excerpt))
-	b.WriteString("\n")
+	g.field("excerpt", meta.Excerpt)
+	g.b.WriteString("\n")
+}
 
-	b.WriteString("# Humans.txt - The Humans.txt front matter (YAML).\n")
-	b.WriteString(optional("author_website", site.BaseURL))
-	b.WriteString(optional("author_twitter", site.TwitterHandle))
-	b.WriteString(optional("author_location", site.Location))
-	b.WriteString(field("thanks", "Thanks for reading!"))
-	b.WriteString(field("site_last_updated", dateStr))
-	b.WriteString(field("site_standards", "HTML5, CSS3, RSS, Atom, JSON, XML, YAML, Markdown, TOML"))
-	b.WriteString(field("site_components", "Kaishi, Kaishi Builder, Kaishi CLI, Kaishi Templates, Kaishi Themes"))
-	b.WriteString("\n")
-
-	b.WriteString("---")
-	return b.String()
+// humans is the humans.txt fields.
+func (g *generator) humans() {
+	site := g.site
+	g.b.WriteString("# Humans.txt - The Humans.txt front matter (YAML).\n")
+	g.optional("author_website", site.BaseURL)
+	g.optional("author_twitter", site.TwitterHandle)
+	g.optional("author_location", site.Location)
+	g.field("thanks", "Thanks for reading!")
+	g.field("site_last_updated", g.dateStr)
+	g.field("site_standards", "HTML5, CSS3, RSS, Atom, JSON, XML, YAML, Markdown, TOML")
+	g.field("site_components", "Kaishi, Kaishi Builder, Kaishi CLI, Kaishi Templates, Kaishi Themes")
+	g.b.WriteString("\n")
 }
 
 // ProcessFile reads a Markdown file, generates adjacent frontmatter, and writes the body,

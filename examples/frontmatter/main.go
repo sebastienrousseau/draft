@@ -37,15 +37,33 @@ The router learns to skip computation the dense model wastes on easy tokens.
 `
 
 func main() {
-	// 1. Extract metadata from the body: title, deck subtitle, TL;DR
-	// description, keywords, and a scored category.
+	showMetadata()
+	fm := generateForSite()
+	roundTrip(fm)
+
+	dir, err := os.MkdirTemp("", "draft-frontmatter-*")
+	if err != nil {
+		panic(err)
+	}
+	defer os.RemoveAll(dir)
+	bodyPath, fmPath, finalPath := writeSet(dir)
+	curatedFieldSurvives(bodyPath, fmPath)
+	reprocessIsANoOp(finalPath)
+}
+
+// showMetadata is step 1: extract metadata from the body: title, deck
+// subtitle, TL;DR description, keywords, and a scored category.
+func showMetadata() {
 	meta := frontmatter.ExtractMetadata(article)
 	fmt.Println("── metadata extracted from the body ──")
 	fmt.Printf("title:    %s\nsubtitle: %s\ncategory: %s\nslug:     %s\n\n",
 		meta.Title, meta.Subtitle, meta.Category, meta.Slug)
+}
 
-	// 2. Generate frontmatter with your own publisher identity. Options.Site
-	// sets the author/URL/handle fields; nil means DefaultSite, which is empty.
+// generateForSite is step 2: generate frontmatter with your own publisher
+// identity. Options.Site sets the author/URL/handle fields; nil means
+// DefaultSite, which is empty.
+func generateForSite() string {
 	site := frontmatter.Site{
 		BaseURL:       "https://blog.example.org",
 		CDN:           "https://cdn.example.org",
@@ -65,21 +83,21 @@ func main() {
 			fmt.Println(line)
 		}
 	}
+	return fm
+}
 
-	// 3. Combine and Split round-trip losslessly.
+// roundTrip is step 3: Combine and Split round-trip losslessly.
+func roundTrip(fm string) {
 	if _, body := frontmatter.Split(frontmatter.Combine(fm, article)); strings.TrimSpace(body) != strings.TrimSpace(article) {
 		panic("round trip lost the body")
 	}
 	fmt.Println("\nCombine → Split round trip: body intact")
+}
 
-	// 4. ProcessFile writes the three-file set. The filename's date and slug
-	// are canonical — they drive every URL regardless of the headline.
-	dir, err := os.MkdirTemp("", "draft-frontmatter-*")
-	if err != nil {
-		panic(err)
-	}
-	defer os.RemoveAll(dir)
-
+// writeSet is step 4: ProcessFile writes the three-file set. The filename's
+// date and slug are canonical — they drive every URL regardless of the
+// headline.
+func writeSet(dir string) (bodyPath, fmPath, finalPath string) {
 	src := filepath.Join(dir, "2026-01-15-router-s-cuts-compute.md")
 	if err := os.WriteFile(src, []byte(article), 0o644); err != nil {
 		panic(err)
@@ -92,9 +110,13 @@ func main() {
 	for _, p := range []string{bodyPath, fmPath, finalPath} {
 		fmt.Println("  ", filepath.Base(p))
 	}
+	return bodyPath, fmPath, finalPath
+}
 
-	// 5. Existing fields always win: curate one field, regenerate, and the
-	// curated value survives while everything else is untouched.
+// curatedFieldSurvives is step 5: existing fields always win. Curate one
+// field, regenerate, and the curated value survives while everything else
+// is untouched.
+func curatedFieldSurvives(bodyPath, fmPath string) {
 	curated, err := os.ReadFile(fmPath)
 	if err != nil {
 		panic(err)
@@ -115,8 +137,11 @@ func main() {
 		panic("curated field lost")
 	}
 	fmt.Println("\ncurated description survived regeneration")
+}
 
-	// 6. Unchanged input is a no-op: regenerate again, bytes identical.
+// reprocessIsANoOp is step 6: unchanged input is a no-op. Regenerate again,
+// and the bytes are identical.
+func reprocessIsANoOp(finalPath string) {
 	before, _ := os.ReadFile(finalPath)
 	if _, _, _, err := frontmatter.ProcessFile(finalPath, time.Now()); err != nil {
 		panic(err)

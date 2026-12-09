@@ -38,10 +38,21 @@ var completionEngines = []string{"auto", "ollama"}
 func writeCompletion(w io.Writer, shell string, providers []string) bool {
 	flags := strings.Join(completionFlags, " ")
 	engines := strings.Join(append(append([]string{}, completionEngines...), providers...), " ")
-
 	switch shell {
 	case "bash":
-		fmt.Fprintf(w, `# draft bash completion — add to ~/.bashrc:
+		fmt.Fprintf(w, bashCompletion, flags, engines)
+	case "zsh":
+		fmt.Fprintf(w, zshCompletion, flags, engines)
+	case "fish":
+		writeFishCompletion(w, engines)
+	default:
+		return false
+	}
+	return true
+}
+
+// bashCompletion and zshCompletion take the flags, then the engines.
+const bashCompletion = `# draft bash completion — add to ~/.bashrc:
 #   source <(draft --completion bash)
 _draft_complete() {
   local cur prev
@@ -59,10 +70,9 @@ _draft_complete() {
   fi
 }
 complete -F _draft_complete draft
-`, flags, engines)
+`
 
-	case "zsh":
-		fmt.Fprintf(w, `#compdef draft
+const zshCompletion = `#compdef draft
 # draft zsh completion — add to ~/.zshrc:
 #   source <(draft --completion zsh)
 _draft() {
@@ -81,22 +91,18 @@ _draft() {
   fi
 }
 compdef _draft draft
-`, flags, engines)
+`
 
-	case "fish":
-		fmt.Fprintln(w, "# draft fish completion — save to ~/.config/fish/completions/draft.fish:")
-		fmt.Fprintln(w, "#   draft --completion fish > ~/.config/fish/completions/draft.fish")
-		for _, f := range completionFlags {
-			fmt.Fprintf(w, "complete -c draft -l %s\n", strings.TrimPrefix(f, "--"))
-		}
-		fmt.Fprintf(w, "complete -c draft -l engine -x -a %q\n", engines)
-		fmt.Fprintln(w, `complete -c draft -l completion -x -a "bash zsh fish"`)
-		for _, f := range []string{"review", "frontmatter", "combine"} {
-			fmt.Fprintf(w, "complete -c draft -l %s -r -F\n", f)
-		}
-
-	default:
-		return false
+// writeFishCompletion writes one complete line per flag, as fish takes them.
+func writeFishCompletion(w io.Writer, engines string) {
+	fmt.Fprintln(w, "# draft fish completion — save to ~/.config/fish/completions/draft.fish:")
+	fmt.Fprintln(w, "#   draft --completion fish > ~/.config/fish/completions/draft.fish")
+	for _, f := range completionFlags {
+		fmt.Fprintf(w, "complete -c draft -l %s\n", strings.TrimPrefix(f, "--"))
 	}
-	return true
+	fmt.Fprintf(w, "complete -c draft -l engine -x -a %q\n", engines)
+	fmt.Fprintln(w, `complete -c draft -l completion -x -a "bash zsh fish"`)
+	for _, f := range []string{"review", "frontmatter", "combine"} {
+		fmt.Fprintf(w, "complete -c draft -l %s -r -F\n", f)
+	}
 }
