@@ -48,7 +48,7 @@ make build      # ./bin/draft
 make generated  # manpage + shell completions into bin/gen
 make test       # go test ./...
 make race       # go test -race ./...
-make cover      # coverage + the same 100% gate CI applies
+make cover      # CI's coverage gate: every statement run
 make bench      # benchmarks
 make lint       # golangci-lint
 make complexity # complexity ceilings against complexity-baseline.txt

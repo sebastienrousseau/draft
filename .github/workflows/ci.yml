@@ -57,13 +57,12 @@ jobs:
         run: go vet ./...
       - name: Test (race)
         run: go test -race ./...
-      - name: Coverage gate (100%, excluding demo examples)
+      # Every statement, not a rounded total: 99.95% read as 100.0%, and
+      # internal/pdf passed at 99.9% that way.
+      - name: Coverage gate (every statement, excluding demo examples)
         run: |
           go test -coverprofile=coverage.out ./...
-          grep -vE '/examples/|/c2patest' coverage.out > coverage.filtered.out
-          pct=$(go tool cover -func=coverage.filtered.out | awk '/^total:/ {print substr($3, 1, length($3)-1)}')
-          echo "total coverage (excluding examples): ${pct}%"
-          awk -v p="$pct" 'BEGIN { exit (p+0 >= 100 ? 0 : 1) }' || { echo "coverage ${pct}% is below 100%"; exit 1; }
+          python3 scripts/cover-gate.py coverage.out
       - name: Build
         run: go build ./...
 

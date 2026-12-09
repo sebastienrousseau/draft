@@ -25,6 +25,12 @@ series until `0.0.999`.
 
 ### Changed
 
+- The coverage gate fails on any statement no test runs, not on a total
+  rounded to one decimal, which read 99.95% as 100.0%. That rounding let
+  `internal/pdf` pass at 99.9% on CI: the success path of the macOS DOCX
+  reader never ran on Linux, and a stand-in `textutil` now runs it there.
+  `make cover` and CI share one script, `scripts/cover-gate.py`, which
+  names each unrun block.
 - An engine failure is routed by what it says about the backend
   ([ADR 0021](docs/adr/0021-classify-engine-failures.md)). For the API
   engines and Ollama, a 429 is tried once more after the server's

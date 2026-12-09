@@ -1510,7 +1510,7 @@ make build     # compile to ./bin/draft
 make install   # install into GOPATH/bin
 make test      # unit + pipeline tests
 make race      # tests under the race detector
-make cover     # coverage report (100% gate, demos excluded)
+make cover     # coverage gate: every statement run, demos excluded
 make bench     # benchmarks
 make fuzz      # each fuzz target briefly (FUZZTIME=30s make fuzz)
 make mutation  # mutation-test the grounding gate

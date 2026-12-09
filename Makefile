@@ -31,13 +31,9 @@ race: ## Run tests with the race detector
 	go test -race $(PKG)
 
 .PHONY: cover
-cover: ## Report test coverage and apply the same 100% gate CI does (demos and the C2PA test helper excluded)
+cover: ## Apply CI's coverage gate: every statement run (demos and the C2PA test helper excluded)
 	@go test -coverprofile=coverage.out ./... >/dev/null
-	@grep -vE '/examples/|/c2patest' coverage.out > coverage.filtered.out
-	@go tool cover -func=coverage.filtered.out | tail -1
-	@pct=$$(go tool cover -func=coverage.filtered.out | awk '/^total:/ {print substr($$3, 1, length($$3)-1)}'); \
-	  awk -v p="$$pct" 'BEGIN { exit (p+0 >= 100 ? 0 : 1) }' \
-	  || { echo "coverage $$pct% is below 100%"; exit 1; }
+	@python3 scripts/cover-gate.py coverage.out
 
 .PHONY: bench
 bench: ## Run benchmarks
@@ -125,6 +121,7 @@ docs-lint: ## Lint the documentation exactly as CI does (markdown, spelling, lin
 	python3 scripts/verify-release-versions.py
 	python3 scripts/test_release_notes.py
 	python3 scripts/test_bench_gate.py
+	python3 scripts/test_cover_gate.py
 	@# Assembling the manual needs no dependencies and catches a root document
 	@# that was added without a page, which is otherwise only found by the
 	@# full mkdocs build in `make manual`.
