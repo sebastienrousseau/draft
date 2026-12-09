@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"os"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -26,6 +27,7 @@ import (
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/internal/extractcache"
 	"github.com/sebastienrousseau/draft/internal/pdf"
+	"github.com/sebastienrousseau/draft/internal/render"
 	"github.com/sebastienrousseau/draft/prompt"
 	"github.com/sebastienrousseau/draft/refs/resolve"
 	"github.com/sebastienrousseau/draft/rules"
@@ -60,6 +62,9 @@ type Job struct {
 	// Origins maps a source fetched from the network to the address it
 	// came from, so the provenance can name it.
 	Origins map[string]string
+	// Formats are the renditions to write beside the Markdown: "html",
+	// "docx" and "pdf". Each is bound to the manifest by its digest.
+	Formats []string
 }
 
 // Runner executes jobs against an ordered chain of engines, advancing to the
@@ -105,6 +110,8 @@ type runState struct {
 	derived []data.Derivation
 	// origins is the current job's Origins.
 	origins map[string]string
+	// formats are the current job's renditions.
+	formats []render.Format
 	// engineName tracks the backend that actually produced the current output.
 	engineName string
 	// wroteWith is the engine that wrote the current article when it was not
@@ -269,6 +276,11 @@ func (r *Runner) Run(ctx context.Context, job Job) {
 }
 
 func (r *Runner) run(ctx context.Context, job Job) error {
+	formats, err := render.ParseFormats(strings.Join(job.Formats, ","))
+	if err != nil {
+		return err
+	}
+	r.formats = formats
 	if job.ReviewPath != "" {
 		return r.review(ctx, job)
 	}

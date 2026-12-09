@@ -30,7 +30,7 @@ var (
 
 // setSuffixes are the filename endings that identify one file of a draft set,
 // longest first so "-frontmatter.yaml" is matched before a bare stem guess.
-var setSuffixes = []string{"-body.md", "-final.md", "-frontmatter.yaml", "-c2pa.json", "-attribution.json"}
+var setSuffixes = []string{"-body.md", "-final.md", "-final.html", "-final.docx", "-final.pdf", "-frontmatter.yaml", "-c2pa.json", "-attribution.json"}
 
 // locateSet resolves any one file of a day-folder set to the body Markdown and
 // the C2PA manifest beside it. The layout is <day>/{source,yaml,final,provenance}/<stem>-<kind>,
@@ -85,6 +85,9 @@ func loadSet(path string) (report provenance.CheckReport, bodyPath, manifestPath
 	ledger := findLedger(dayRoot, stem, manifest)
 	resolve, refused := sourceResolver(manifestPath)
 	report = provenance.CheckArticle(body+"\n", manifest, ledger, resolve)
+	if err = checkRendition(&report, path); err != nil {
+		return
+	}
 	err = refused()
 	return
 }
@@ -258,6 +261,7 @@ func printVerifyReport(w io.Writer, path, manifestPath string, r provenance.Chec
 		row(note, "written with", strings.TrimSpace(r.Grounding.Engine+" "+r.Grounding.Model))
 	}
 	printArticle(row, r)
+	printRendition(row, r)
 	if r.LedgerChecked {
 		if r.LedgerMatches {
 			row(ok, "claim ledger", "matches the verified claims")

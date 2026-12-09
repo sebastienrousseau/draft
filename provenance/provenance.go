@@ -291,6 +291,8 @@ type ManifestInput struct {
 	// Derivations are the numbers the article computes from data values,
 	// each recomputed before it was accepted.
 	Derivations []data.Derivation
+	// Renditions are the other formats written from the article.
+	Renditions []Rendition
 }
 
 // Manifest is a C2PA manifest definition in the shape c2patool reads: the
@@ -363,6 +365,9 @@ type Grounding struct {
 	// never signed. Set by MarkSigned; omitted when false, so an unsigned
 	// manifest is unchanged.
 	Signed bool `json:"signed,omitempty"`
+	// Renditions are the other formats the article was written in, each
+	// with its digest. Omitted when none was asked for.
+	Renditions []Rendition `json:"renditions,omitempty"`
 }
 
 // digitalSourceType is the IPTC term for content produced by a trained
@@ -390,6 +395,7 @@ func NewManifest(in ManifestInput) Manifest {
 		LimitationsCarried: in.LimitationsCarried,
 		References:         in.References,
 		Derivations:        in.Derivations,
+		Renditions:         in.Renditions,
 	}
 	if in.Attribution != nil {
 		for _, c := range in.Attribution.Claims {
