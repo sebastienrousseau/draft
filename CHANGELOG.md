@@ -133,6 +133,13 @@ series until `0.0.999`.
   the pages it answered, at least a minute. In the benchmark a page
   that never finished held the run about 13 minutes; on the same times
   a later page would now give up after about four.
+- Four more entries leave the complexity baseline, which falls from 12
+  to 8, all in the grounding gate: `Verify` (cyclomatic 15 to 4), split
+  into its quote, label and number checks in the order they always ran;
+  `repair` (14 to 5); `stripDashes` (Halstead difficulty 31 to 20.3);
+  and `tableBlockClaims` (cognitive 17 to 3). No behaviour changes: the
+  mutation gate kills every mutant of `claims` before (240) and after
+  (244).
 - Four more entries leave the complexity baseline, which falls from 16
   to 12: the preview's `trimTail` (Halstead difficulty 45.3 to 15.8),
   `applySurgicalEdits` (37.2 to 26.1), `InflectLike` (cyclomatic 14 to

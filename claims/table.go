@@ -54,30 +54,34 @@ func tableBlockClaims(rows []string, source string) []Record {
 	header := splitRow(rows[0])
 	var out []Record
 	for _, row := range rows[2:] {
-		cells := splitRow(row)
-		if len(cells) < 2 {
+		out = append(out, rowClaims(header, row, source)...)
+	}
+	return out
+}
+
+// rowClaims turns one data row into a claim per numeric cell under a named
+// column, each quoting the whole row. A row with no row header yields none.
+func rowClaims(header []string, row, source string) []Record {
+	cells := splitRow(row)
+	if len(cells) < 2 || cells[0] == "" {
+		return nil
+	}
+	quote := strings.TrimSpace(row)
+	var out []Record
+	for j := 1; j < len(cells) && j < len(header); j++ {
+		value, colHeader := cells[j], header[j]
+		if colHeader == "" || len(Numbers(value)) == 0 {
 			continue
 		}
-		rowHeader := cells[0]
-		if rowHeader == "" {
-			continue
+		rec := Record{
+			Claim:       fmt.Sprintf("For %s, %s is %s.", cells[0], colHeader, value),
+			SourceQuote: quote,
+			Type:        "metric",
+			Strength:    "demonstrated",
+			Kind:        KindTable,
 		}
-		quote := strings.TrimSpace(row)
-		for j := 1; j < len(cells) && j < len(header); j++ {
-			value, colHeader := cells[j], header[j]
-			if colHeader == "" || len(Numbers(value)) == 0 {
-				continue
-			}
-			rec := Record{
-				Claim:       fmt.Sprintf("For %s, %s is %s.", rowHeader, colHeader, value),
-				SourceQuote: quote,
-				Type:        "metric",
-				Strength:    "demonstrated",
-				Kind:        KindTable,
-			}
-			if ok, _ := Verify(rec, source); ok {
-				out = append(out, rec)
-			}
+		if ok, _ := Verify(rec, source); ok {
+			out = append(out, rec)
 		}
 	}
 	return out
