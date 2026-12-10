@@ -43,6 +43,7 @@
 - [Article sets](#article-sets)
 - [Provenance](#provenance)
 - [Checking a manuscript](#checking-a-manuscript)
+- [Serving agents](#serving-agents)
 - [Performance](#performance)
 - [Configuration](#configuration)
 - [Architecture](#architecture)
@@ -822,6 +823,34 @@ is described in [docs/check-report.md](docs/check-report.md).
 Not measured yet: how often `REF-FABRICATED` is right on real papers, which
 needs the labelled set planned in DraftBench. A file named `check` in the
 sources folder is now passed as `./check`.
+
+---
+
+## Serving agents
+
+`draft serve` offers the checks to an agent as Model Context Protocol tools
+([ADR 0025](docs/adr/0025-mcp-server.md)). Point the agent's MCP
+configuration at the command; it speaks MCP 2026-07-28 and, for agents
+that still open with `initialize`, 2025-11-25.
+
+```sh
+draft serve --root ~/papers                       # stdio, started by the agent
+draft serve --root ~/papers --http 127.0.0.1:7777 # Streamable HTTP, loopback only
+```
+
+| Tool     | Arguments                    | Returns                                                        |
+| -------- | ---------------------------- | -------------------------------------------------------------- |
+| `check`  | `path`, `offline`, `support` | `draft check --json` on a manuscript (`draft.check-report/v1`) |
+| `verify` | `path`, `require_signature`  | `draft --verify --json` on an article set                      |
+| `ledger` | `path`                       | The kept claim ledger the set's manifest names by digest       |
+
+The tools read and never write. A path outside `--root` (the current
+folder by default) is refused, links resolved; `--http` refuses any
+address that is not loopback and any request from a web page that is not
+on this machine. What a tool returns is quoted from documents, and its
+description tells the agent to treat it as data. `check` asks no model
+unless `support` is set, and looks references up online unless `offline`
+is.
 
 ---
 

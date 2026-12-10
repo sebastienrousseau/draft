@@ -48,14 +48,20 @@ var (
 
 // runCheck is `draft check`: verify manuscripts draft did not write.
 func runCheck(argv []string, stdout, stderr io.Writer) int {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	defer cancel()
+	return checkWith(ctx, argv, stdout, stderr)
+}
+
+// checkWith is the check under ctx, so `draft serve` can stop one whose
+// client cancelled it.
+func checkWith(ctx context.Context, argv []string, stdout, stderr io.Writer) int {
 	o, code := parseCheck(argv, stderr)
 	if code >= 0 {
 		return code
 	}
 	cfg := config.Load(config.Flags{Reader: o.reader})
 	cfg.Version = version
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
-	defer cancel()
 	opts, err := checkSetup(ctx, cfg, o)
 	if err != nil {
 		fmt.Fprintln(stderr, "draft check:", err)
