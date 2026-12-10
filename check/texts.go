@@ -99,7 +99,8 @@ func (s SourceTexts) recorded(ctx context.Context, work *resolve.Work) string {
 	}
 	u, err := url.Parse(work.FullText)
 	if err == nil && (u.Scheme == "https" || u.Scheme == "http") {
-		if s.Download == nil {
+		// The address is a third party's data: plain HTTP is not read.
+		if s.Download == nil || u.Scheme != "https" {
 			return ""
 		}
 		text, err := s.Download(ctx, work.FullText)

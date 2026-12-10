@@ -84,6 +84,11 @@ func TestSourceTextsFallBackToTheRecordAndTheAbstract(t *testing.T) {
 	if text, tier := s.Text(context.Background(), refs.Reference{}, &resolve.Work{FullText: "https://x.org/fail.pdf", Abstract: "An abstract."}); tier != support.Abstract || text != "An abstract." {
 		t.Error("a failed download did not fall back to the abstract")
 	}
+	// A record's address is someone else's data: plain HTTP is not read.
+	fetched = ""
+	if _, tier := s.Text(context.Background(), refs.Reference{}, &resolve.Work{FullText: "http://x.org/a.pdf"}); tier == support.FullText || fetched != "" {
+		t.Errorf("an http address was downloaded: %q", fetched)
+	}
 	offline := SourceTexts{Extract: readFile}
 	if _, tier := offline.Text(context.Background(), refs.Reference{Abstract: "From the .bib."}, &resolve.Work{FullText: "https://x.org/a.pdf"}); tier != support.Abstract {
 		t.Error("an offline check downloaded, or did not read the entry's abstract")
