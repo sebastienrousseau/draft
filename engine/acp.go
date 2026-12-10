@@ -422,13 +422,15 @@ func (c *acpConn) Close() error {
 	return nil
 }
 
+// alive reports whether the agent is still running. The reader records the
+// exit, fails the waiting calls, and only then closes done, so a caller
+// woken by that failure can ask again before done is closed: the recorded
+// exit is the first sign of death, and the pool must not hand the dead
+// agent back. done is never closed without it.
 func (c *acpConn) alive() bool {
-	select {
-	case <-c.done:
-		return false
-	default:
-		return true
-	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.exitErr == nil
 }
 
 // close stops the agent and removes its directory. It is safe to call twice.
