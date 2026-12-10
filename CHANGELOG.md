@@ -143,6 +143,13 @@ series until `0.0.999`.
 
 ### Fixed
 
+- An ACP agent that died could be handed back for the next call, which
+  then failed with the dead agent's error instead of starting a fresh
+  one. The engine fails the waiting calls before it closes the agent's
+  `done` channel, and a call woken in between could ask again first; the
+  agent now counts as dead as soon as its exit is recorded. Seen once on
+  CI (`TestACPRestartsAfterTheAgentDies`, run 48540621130); present since
+  the ACP transport (v0.0.34).
 - Release notes list every pull request merged since the last tag.
   `scripts/release-notes.py` read merge commits only, so it missed every
   pull request merged by squashing: v0.0.58's notes left out #169 and
