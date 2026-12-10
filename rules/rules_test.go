@@ -24,6 +24,11 @@ func TestInflectLike(t *testing.T) {
 		{"busy", "ly", "busily"},     // y after a consonant -> ily
 		{"basic", "ly", "basically"}, // -ic -> -ally
 		{"gentle", "ly", "gently"},   // -le -> -y
+		{"le", "ly", "lely"},         // too short to drop the e
+		{"y", "ly", "yly"},           // a lone y has no consonant before it
+		{"coy", "ly", "coyly"},       // y after a vowel stays
+		{"box", "s", "boxes"},
+		{"church", "s", "churches"},
 		{"use", "base", "use"},
 		{"use", "unknown", "use"},
 	}
