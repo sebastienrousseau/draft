@@ -52,19 +52,25 @@ func isSingleToken(f string) bool {
 	return true
 }
 
+// wordEnd is the end of the run of word bytes starting at i; i itself when
+// s[i] is not a word byte.
+func wordEnd(s string, i int) int {
+	for i < len(s) && isWordByte(s[i]) {
+		i++
+	}
+	return i
+}
+
 // findAll returns the [start, end) byte spans of every banned word in lowered,
 // in text order, so the caller can check each against protected spans and
 // report it exactly as the old regex did.
 func (b *bannedScanner) findAll(lowered string) [][]int {
 	var hits [][]int
 	for i := 0; i < len(lowered); {
-		if !isWordByte(lowered[i]) {
+		j := wordEnd(lowered, i)
+		if j == i {
 			i++
 			continue
-		}
-		j := i
-		for j < len(lowered) && isWordByte(lowered[j]) {
-			j++
 		}
 		if _, ok := b.set[lowered[i:j]]; ok {
 			hits = append(hits, []int{i, j})

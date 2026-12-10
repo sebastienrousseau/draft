@@ -128,6 +128,12 @@ series until `0.0.999`.
   the pages it answered, at least a minute. In the benchmark a page
   that never finished held the run about 13 minutes; on the same times
   a later page would now give up after about four.
+- Four more entries leave the complexity baseline, which falls from 16
+  to 12: the preview's `trimTail` (Halstead difficulty 45.3 to 15.8),
+  `applySurgicalEdits` (37.2 to 26.1), `InflectLike` (cyclomatic 14 to
+  8) and the banned-word scanner's `findAll` (30.8 to 26.8). None
+  changes behaviour; tests written first pin what each kept, cut or
+  produced at its edges, and pass before and after.
 - Four more entries leave the complexity baseline, which falls from 20
   to 16: `GenerateWithOptions` (159 lines), `--review`'s run (111), the
   frontmatter example's `main` (91) and the completion writer (65).

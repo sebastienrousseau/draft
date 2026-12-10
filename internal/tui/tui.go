@@ -8,6 +8,7 @@
 package tui
 
 import (
+	"bytes"
 	"context"
 	"os"
 	"path/filepath"
@@ -270,28 +271,40 @@ func (m *Model) appendToken(chunk string) {
 // the preview can only ever show that many lines, so anything older is copied
 // and re-scanned for nothing.
 func (m *Model) trimTail() {
-	// Walk back to the newline that opens the oldest line still visible.
-	seen := 0
-	for i := len(m.tail) - 1; i >= 0; i-- {
-		if m.tail[i] != '\n' {
-			continue
-		}
-		seen++
-		if seen > previewLines {
-			m.tail = append(m.tail[:0], m.tail[i+1:]...) // copy handles the overlap
-			return
-		}
+	if start := tailStart(m.tail); start > 0 {
+		m.tail = append(m.tail[:0], m.tail[start:]...) // copy handles the overlap
 	}
-	// Backstop for output with few or no line breaks, where the scan above
-	// finds nothing to trim on.
-	if len(m.tail) > previewTailBytes {
-		trimmed := m.tail[len(m.tail)-previewTailBytes:]
-		// Never open the preview mid-rune.
-		for len(trimmed) > 0 && !utf8.RuneStart(trimmed[0]) {
-			trimmed = trimmed[1:]
+}
+
+// tailStart is where the part of tail still worth keeping begins: just after
+// the newline that opens the oldest line still visible. For output with few
+// or no line breaks, where that finds nothing to trim on, the byte backstop
+// keeps the last previewTailBytes. 0 keeps the whole tail.
+func tailStart(tail []byte) int {
+	end := len(tail)
+	for seen := 0; ; seen++ {
+		i := bytes.LastIndexByte(tail[:end], '\n')
+		if i < 0 {
+			break
 		}
-		m.tail = append(m.tail[:0], trimmed...)
+		if seen == previewLines {
+			return i + 1
+		}
+		end = i
 	}
+	return runeStartFrom(tail, len(tail)-previewTailBytes)
+}
+
+// runeStartFrom is the first rune start in b at or after from, so the
+// preview never opens mid-rune; 0 when from is not past the start.
+func runeStartFrom(b []byte, from int) int {
+	if from <= 0 {
+		return 0
+	}
+	for from < len(b) && !utf8.RuneStart(b[from]) {
+		from++
+	}
+	return from
 }
 
 // maxLogLines is how many progress lines the log pane keeps.

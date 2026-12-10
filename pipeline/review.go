@@ -298,32 +298,31 @@ func parseSurgicalEdits(s string) ([]surgicalEdit, error) {
 	return edits, nil
 }
 
+// editReasons are the reasons a surgical edit may give. Anything else is a
+// rewrite the review stage is not allowed to make.
+var editReasons = map[string]bool{
+	"banned word": true, "generic": true, "repeated opening": true,
+	"forced choppiness": true, "weak ending": true, "filler": true,
+	"factual correction": true,
+}
+
+// editSpan is where one edit applies in the source, and what replaces it.
+type editSpan struct {
+	start, end int
+	replace    string
+}
+
 // applySurgicalEdits applies validated edits to source. Each find must appear
 // exactly once and carry an allowed reason; edits must not overlap. They are
 // applied from bottom to top so earlier offsets stay valid.
 func applySurgicalEdits(source string, edits []surgicalEdit) (string, error) {
-	allowed := map[string]bool{
-		"banned word": true, "generic": true, "repeated opening": true,
-		"forced choppiness": true, "weak ending": true, "filler": true,
-		"factual correction": true,
-	}
-	type span struct {
-		start, end int
-		replace    string
-	}
-	spans := make([]span, 0, len(edits))
+	spans := make([]editSpan, 0, len(edits))
 	for _, e := range edits {
-		if !allowed[e.Reason] {
-			return "", fmt.Errorf("unsupported reason %q", e.Reason)
+		sp, err := locateEdit(source, e)
+		if err != nil {
+			return "", err
 		}
-		if e.Find == "" {
-			return "", fmt.Errorf("empty find text")
-		}
-		if c := strings.Count(source, e.Find); c != 1 {
-			return "", fmt.Errorf("find text occurs %d times, expected 1: %.80q", c, e.Find)
-		}
-		st := strings.Index(source, e.Find)
-		spans = append(spans, span{start: st, end: st + len(e.Find), replace: e.Replace})
+		spans = append(spans, sp)
 	}
 	sort.Slice(spans, func(i, j int) bool { return spans[i].start < spans[j].start })
 	for i := 1; i < len(spans); i++ {
@@ -336,4 +335,19 @@ func applySurgicalEdits(source string, edits []surgicalEdit) (string, error) {
 		out = out[:spans[i].start] + spans[i].replace + out[spans[i].end:]
 	}
 	return out, nil
+}
+
+// locateEdit checks one edit and finds the one place it applies.
+func locateEdit(source string, e surgicalEdit) (editSpan, error) {
+	if !editReasons[e.Reason] {
+		return editSpan{}, fmt.Errorf("unsupported reason %q", e.Reason)
+	}
+	if e.Find == "" {
+		return editSpan{}, fmt.Errorf("empty find text")
+	}
+	if c := strings.Count(source, e.Find); c != 1 {
+		return editSpan{}, fmt.Errorf("find text occurs %d times, expected 1: %.80q", c, e.Find)
+	}
+	st := strings.Index(source, e.Find)
+	return editSpan{start: st, end: st + len(e.Find), replace: e.Replace}, nil
 }

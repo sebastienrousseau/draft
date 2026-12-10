@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -57,5 +58,28 @@ func TestGenerationPercentStaysBelowDone(t *testing.T) {
 	full := "# T\n<aside>\nExecutive Summary" + strings.Repeat("\n## S", 9)
 	if got := generationPercent(full); got != 0.94 {
 		t.Errorf("generationPercent(full draft) = %v, want 0.94", got)
+	}
+}
+
+// The tail keeps what follows the newline that opens the oldest line still
+// visible, with or without a final newline, and nothing is cut from a tail
+// that fits.
+func TestTrimTailKeepsTheLinesAfterTheOldestVisibleBreak(t *testing.T) {
+	var lines []string
+	for i := range previewLines + 3 {
+		lines = append(lines, fmt.Sprintf("l%d", i))
+	}
+	for _, c := range []struct{ in, want string }{
+		{strings.Join(lines, "\n"), strings.Join(lines[2:], "\n")},
+		{strings.Join(lines, "\n") + "\n", strings.Join(lines[3:], "\n") + "\n"},
+		{strings.Join(lines[:previewLines], "\n"), strings.Join(lines[:previewLines], "\n")},
+		{"", ""},
+	} {
+		m := newModel(t, 1)
+		m.tail = []byte(c.in)
+		m.trimTail()
+		if string(m.tail) != c.want {
+			t.Errorf("trimTail(%q) = %q, want %q", c.in, m.tail, c.want)
+		}
 	}
 }
