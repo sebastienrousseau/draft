@@ -61,30 +61,31 @@ maintainer.
 
 draft is at v0.0.58 (2026-12-08). It carries plan 3's M5 (URL, data, HTML and
 EPUB inputs; page numbers; the olmOCR and `auto` readers, #168 and #169).
-Twelve pull requests merged since are not yet released: #173 to #181 and pull
-requests #183 to #185. Since plan 4 re-scored at `44be0bd`, #179 cut the
+Thirteen pull requests merged since are not yet released: #173 to #181 and
+pull requests #183 to #186. Since plan 4 re-scored at `44be0bd`, #179 cut the
 complexity baseline from 20 to 16 entries, #180 made the coverage gate fail
 on any unrun statement (P0.6), and #181 stopped 21 workflow checkouts
 persisting the job token and added a zizmor workflow audit. Since this plan
 was written, #183 datamarked the extraction source (P1.6), #184 counted the
-cached input tokens the claude CLI reports, and #185 added HTML, DOCX and PDF
-renditions bound to the manifest (P1.8); P1.10 was dropped. Default-branch CI
-is green at `e6a293f`, there are no open alerts or issues, the only open pull
-request is this plan (#182), and govulncheck finds nothing. Two defects were
-found for this plan: the release-notes script drops squash-merged pull
-requests, so v0.0.58's notes omit #169 and #172 (F39), and cited-work
-downloads bypass the source fetcher's address guard (F41). Next: fix the
-notes script, then tag 0.0.59.
+cached input tokens the claude CLI reports, #185 added HTML, DOCX and PDF
+renditions bound to the manifest (P1.8), and #186 made `--offline` a
+guarantee the operating system enforces (P1.9); P1.7 and P1.10 were dropped.
+Default-branch CI is green at `9d3d4b6`, there are no open alerts or issues,
+the only open pull request is this plan (#182), and govulncheck finds
+nothing. Two defects were found for this plan: the release-notes script
+drops squash-merged pull requests, so v0.0.58's notes omit #169 and #172
+(F39), and cited-work downloads bypass the source fetcher's address guard
+(F41). Next: fix the notes script, then tag 0.0.59.
 
 | Measure              | Value                                                                                                                                                                                     | How It Was Measured                                                                                  |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | Release              | v0.0.58, 2026-12-08T15:45:18Z, titled `draft 0.0.58`; tag signed (SSH signature on the annotated tag)                                                                                     | `gh release view --json tagName,publishedAt,name`; `git cat-file tag v0.0.58`, 2026-12-09            |
-| Default branch CI    | Green at `e6a293f`: `ci` (all 12 of its jobs, `workflow audit` included), `codeql`, `docs`, `scorecard`; nightly `deep-quality` green on 2026-12-07, 08 and 09                            | `gh run list --branch main --limit 6`; `gh run view 48390341040`, 2026-12-09                         |
+| Default branch CI    | Green at `9d3d4b6`: `ci` (all 12 of its jobs, `workflow audit` included), `codeql`, `docs`, `scorecard`; nightly `deep-quality` green on 2026-12-07, 08 and 09                            | `gh run list --branch main --limit 6`; `gh run view 48414551890`, 2026-12-09                         |
 | Open alerts          | 0 Dependabot, 0 code scanning, 0 secret scanning                                                                                                                                          | `gh api "repos/sebastienrousseau/draft/<kind>/alerts?state=open" --jq length`, 2026-12-09            |
 | Open issues and PRs  | 0 and 1 (#182, this plan)                                                                                                                                                                 | `gh issue list`, `gh pr list`, 2026-12-09                                                            |
 | OpenSSF Scorecard    | 8.1 (Scorecard v5.7.0, run 2026-12-09T13:06:30Z): Code-Review 0, Contributors 0, CII-Best-Practices 0, Branch-Protection 3, Signed-Releases 8, Pinned-Dependencies 9, the other twelve 10 | `curl -s https://api.securityscorecards.dev/projects/github.com/sebastienrousseau/draft`, 2026-12-09 |
-| Coverage             | 100.0%: 11,224 of 11,224 statements, examples excluded, every package at 100.0%                                                                                                           | `scripts/cover-gate.py` in the `build` job, `ci` run 48390341040, 2026-12-09                         |
-| Unreleased on `main` | 12 pull requests: #173 to #181, #183 to #185                                                                                                                                              | `git log --oneline v0.0.58..origin/main`, 2026-12-09                                                 |
+| Coverage             | 100.0%: 11,292 of 11,292 statements, examples excluded, every package at 100.0%                                                                                                           | `scripts/cover-gate.py` in the `build` job, `ci` run 48414551890, 2026-12-09                         |
+| Unreleased on `main` | 13 pull requests: #173 to #181, #183 to #186                                                                                                                                              | `git log --oneline v0.0.58..origin/main`, 2026-12-09                                                 |
 | Complexity baseline  | 16 entries; no non-test Go file over 500 lines (`config/config.go` is exactly 500)                                                                                                        | `grep -vc '^#' complexity-baseline.txt`; `wc -l`, at `3da5331`                                       |
 | Vulnerabilities      | None found                                                                                                                                                                                | `make vuln` (govulncheck), 2026-12-09                                                                |
 | Local gate           | `make check` passes (fmt, vet, test, complexity, docs-lint) in 32 s                                                                                                                       | run in a fresh worktree at `3da5331`, 2026-12-09                                                     |
@@ -109,7 +110,7 @@ notes script, then tag 0.0.59.
 | P1.4 Charm v2 migration                                        | Done                     | #175                                                                                           | Nothing                                                                                   |
 | P1.5 Per-run structured log (WP-H5)                            | Done                     | #177                                                                                           | Nothing                                                                                   |
 | P1.6 Datamarking (WP-H10)                                      | Done                     | #183 (`3cbf7c0`), with `make corpus-live` before and after                                     | Nothing                                                                                   |
-| P1.7 to P1.20                                                  | Open, Partial or Blocked | section 7; P1.8 Done, P1.7 and P1.10 Dropped 2026-12-09                                        | See each item                                                                             |
+| P1.7 to P1.20                                                  | Open, Partial or Blocked | section 7; P1.8 and P1.9 Done, P1.7 and P1.10 Dropped 2026-12-09                               | See each item                                                                             |
 | P1.21 to P1.46 (plan 3's M0 to M5 packages)                    | 24 Done, 2 Partial       | #156 to #162, #168, #169; tags v0.0.51 to v0.0.58                                              | P1.42 "cited by"; P1.43 live fetch; P1.36 to P1.38 remainders in P1.20                    |
 | P2.1 to P2.21                                                  | Open, Blocked or Cut     | section 7; D1, D4 and D7 block seven items                                                     | See each item                                                                             |
 
@@ -687,7 +688,7 @@ within noise.
 | P1.6 Datamarking (WP-H10)                                          | Kept                               | Done    | Spotlighting's datamarking inside `prompt.Untrusted`; a 50-case injection corpus in CI on recorded answers                                               | `make corpus-live` recall within noise before and after; corpus green in CI. **Done 2026-12-09** in #183                                                                 |
 | P1.7 Batched extraction (WP-H7)                                    | Modified: dropped 2026-12-09       | Dropped | k sections a call, each fenced, behind `DRAFT_EXTRACT_BATCH`                                                                                             | Recall within noise and wall time down at least 2 times on the corpus; otherwise dropped and recorded. **Dropped 2026-12-09:** recall fell outside noise                 |
 | P1.8 Article model, HTML, DOCX and PDF (WP-E6.1, WP-E6.2, WP-E6.4) | Modified: Typst cut; PDF added     | Done    | One model, attribution computed once, each renderer passes `--verify`                                                                                    | Per-renderer verify test; Markdown output byte-identical to today                                                                                                        |
-| P1.9 OS-enforced `--offline` and RAM profiles (WP-E10.1, WP-E10.2) | Kept                               | Open    | `sandbox-exec` on macOS, bubblewrap on Linux, documented as absent on Windows; `--doctor` picks a memory profile and warns before olmOCR on under 16 GiB | `TestOfflineBuildsNoHTTPClient`, `TestProfileForMemory`; P1.14 green                                                                                                     |
+| P1.9 OS-enforced `--offline` and RAM profiles (WP-E10.1, WP-E10.2) | Modified: profiles to P1.50        | Done    | `sandbox-exec` on macOS, bubblewrap on Linux, documented as absent on Windows; `--doctor` picks a memory profile and warns before olmOCR on under 16 GiB | `TestOfflineBuildsNoHTTPClient`, `TestProfileForMemory`; P1.14 green **Done 2026-12-09 (#186).**                                                                         |
 | P1.10 Signer interface (WP-E13.1)                                  | Modified: dropped 2026-12-09       | Dropped | Not built: the signer is internal, so no caller breaks and `api surface` cannot show it; one implementation needs no interface                           | Re-added when a second signer is asked for, as a public extension point                                                                                                  |
 | P1.11 Batch manifest (WP-E5.5)                                     | Kept                               | Open    | `draft run batch.conf` in flat `key = value` (D14); fills the next empty day folder; archives each source after success                                  | `TestBatchArchivesOnlyOnSuccess`                                                                                                                                         |
 | P1.12 Fact-check mode (WP-E5.6)                                    | Kept                               | Open    | `draft factcheck <final>` applies only edits whose support and numbers are in the source or a derive record                                              | `TestFactcheckRejectsEditWithNumberNotInSource`; change log covered by `--verify`                                                                                        |
@@ -725,6 +726,7 @@ within noise.
 | P1.44 Data files as sources (WP-E5.2)                              | Modified: Parquet cut              | Done    | CSV, TSV, JSON as table claims; derivations recomputed (ADR 0018)                                                                                        | **Done 2026-12-08 (#168, #169, v0.0.58).** Mutation 100% on `data/`                                                                                                      |
 | P1.45 HTML and EPUB readers (WP-E5.3)                              | Kept                               | Done    | Standard-library tokenizer; EPUB spine (ADR 0019)                                                                                                        | **Done 2026-12-04 (#168, v0.0.58).** `FuzzHTMLReader`                                                                                                                    |
 | P1.46 VLM reader and page numbers (WP-E5.4)                        | Kept                               | Done    | `--reader olmocr` and `auto`; `Page` on records and findings (ADR 0020)                                                                                  | **Done 2026-12-08 (#169, v0.0.58).** olmOCR 79.2%, `auto` 58.1%. Captions moved to P2.18                                                                                 |
+| P1.50 Memory profiles (WP-E10.2)                                   | Added: split from P1.9             | Blocked | `--doctor` picks a profile by memory and pins its models by digest; warns before olmOCR under 16 GiB                                                     | Blocked on the maintainer naming the models per profile                                                                                                                  |
 
 ### P2: Differentiators Backed by Research (0.0.64 to 0.0.67, and when unblocked)
 
@@ -1108,6 +1110,16 @@ type Article struct {
 
 #### P1.9. OS-Enforced Offline and RAM Profiles (WP-E10.1, WP-E10.2)
 
+**Done on 2026-12-09** in #186 (`9d3d4b6`), recorded in ADR 0023
+(`docs/adr/0023-enforce-offline.md`). As built, it differs from the plan
+below. On Linux, Go starts each helper in a new user and network namespace
+instead of bubblewrap, so no dependency is added. On Windows, `--offline`
+is refused rather than run unenforced. Helpers get no network at all, not
+loopback, since draft itself talks to Ollama. The memory profiles moved to
+P1.50, to be built once the models are chosen. Checked with a real offline
+run on macOS (a shim reader reached Ollama online and was blocked offline)
+and the sandbox tests in an Ubuntu VM; CI green on three systems.
+
 - **Problem:** F22, F23. Offline is a failover to Ollama, not a guarantee;
   `gemma3:4b` on 8 GB cannot write the floor; olmOCR is not for 8 GiB machines.
 - **Change:** `--offline` runs providers and readers under `sandbox-exec`
@@ -1465,6 +1477,31 @@ draft 2604.05018 && draft --verify ~/Drop/Drafts/<day>/*-final.md
 - **Breaking:** none.
 - **Rollback:** remove the test.
 - **Effort:** S · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### P1.50. Memory Profiles (WP-E10.2)
+
+- **Problem:** F23. `gemma3:4b` on 8 GB cannot write the floor, olmOCR is
+  not for 8 GiB machines, and nothing picks models by the memory there is.
+  Split from P1.9 on 2026-12-09.
+- **Change:** `--doctor` picks a profile by memory (8, 16, 32 GB or more)
+  that pins the extract, write and entailment models by Ollama digest, and
+  warns before olmOCR on under 16 GiB.
+- **Files:** `config/profiles.go` (new), `cmd/draft/doctor.go`, `README.md`.
+- **Interface:** one flag.
+
+```console
+draft --profile 16gb paper.pdf     # --doctor reports the chosen profile
+```
+
+- **Test first:** `TestProfileForMemory` (7.5 GB gives `8gb`); fails today.
+- **Done when:** the test passes and each profile's models are recorded with
+  the measured run that chose them.
+- **Gate:** the `test` jobs (required).
+- **Breaking:** the default local model may change by profile (`!`;
+  `--profile legacy` keeps the old one).
+- **Rollback:** remove the flag.
+- **Effort:** S · **Depends on:** the maintainer naming the models per
+  profile (Blocked) · **Owner:** Sebastien Rousseau
 
 #### P2.1. Measure Draft Check on Outside Sets (WP-E3.4)
 
@@ -1942,7 +1979,7 @@ python3 scripts/check-draft-version.py   # fails: pages name 0.0.36, latest is 0
 | 0.0.59         | P0     | P0.7 carrying P0.4 (part), P0.6, P1.1 to P1.5 (merged); P0.8, P0.9, P0.12 | Yes: Go 1.26 minimum (#175)             | Security and Supply Chain, Verification and Reliability     | Next (2026-12)                |
 | 0.0.60         | P0, P1 | P1.11, P1.12 (D14); P0.4, P0.10, P1.6                                     | No (P1.6 changes cache keys)            | Security and Supply Chain, Product, DX and Observability    | 2027-01 (D14)                 |
 | 0.0.61         | P1     | P1.8, P1.13                                                               | none                                    | Architecture and Features                                   | 2027-01 to 2027-02 (D14)      |
-| 0.0.62         | P1     | P1.9, P1.14, P1.3                                                         | Yes: local defaults by profile          | Security and Supply Chain, Performance and Resources        | 2027-02 (Inferred)            |
+| 0.0.62         | P1     | P1.50, P1.14, P1.3                                                        | Yes: local defaults by profile          | Security and Supply Chain, Performance and Resources        | 2027-02 (Inferred)            |
 | 0.0.63         | P1     | P1.16, P1.17, P1.18, P1.19, P1.20, P1.42, P1.43                           | P1.16 changes the auto provider         | Performance and Resources, Verification and Reliability     | 2027-02 (Inferred)            |
 | 0.0.64         | P2     | P2.1, P2.2, P2.8, P2.13                                                   | No                                      | Verification and Reliability, Product, DX and Observability | 2027-02 to 2027-03 (Inferred) |
 | 0.0.65         | P2     | P2.4, P2.5, P2.12                                                         | No                                      | Product, DX and Observability                               | 2027-03 (Inferred)            |
@@ -2128,12 +2165,12 @@ tools. Outside sources checked on the same day unless marked.
 
 ## 14. Plan History
 
-| Plan Version | Date       | Change                                                                                                                                                                                                             |
-| ------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 0            | 2026-09-10 | "draft Engineering Dossier" at 0.0.35: overall A-; issues #63 to #73                                                                                                                                               |
-| 1            | 2026-11-28 | "draft Outclass Plan" at `6ba0a65` (0.0.50): 14 epics, 59 packages, C1 to C16 average 5.9                                                                                                                          |
-| 2            | 2026-11-29 | Status update on plan 1 after 0.0.51 to 0.0.53                                                                                                                                                                     |
-| 3            | 2026-11-29 | "draft Implementation Plan" at `be7f2d8`: WP-E0.1 to WP-E13.1, WP-H1 to WP-H11, D1 to D14, F1 to F38; updated 2026-11-30, 2026-12-04 and 2026-12-08                                                                |
-| 4            | 2026-12-08 | "draft 10/10 Audit and Plan" at `4161997`: five categories, P0.1 to P2.8; re-scored 2026-12-09 at `44be0bd`                                                                                                        |
-| 5            | 2026-12-09 | Rewritten to the draft - Plan standard; facts refreshed at 3da5331. Plans 3 and 4 merged with every WP and decision ID kept; P0.7 to P0.12, P1.11 to P1.46, P2.9 to P2.21 and D15 added; F39 to F52 found or named |
-| 5            | 2026-12-09 | Updated: P1.10 dropped (the signer is internal; F26 re-read); PDF added to P1.8 at the maintainer's request; P1.6 and P1.8 done (#183, #185); P1.7 dropped on its live measurement                                 |
+| Plan Version | Date       | Change                                                                                                                                                                                                                                       |
+|--------------|------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 0            | 2026-09-10 | "draft Engineering Dossier" at 0.0.35: overall A-; issues #63 to #73                                                                                                                                                                         |
+| 1            | 2026-11-28 | "draft Outclass Plan" at `6ba0a65` (0.0.50): 14 epics, 59 packages, C1 to C16 average 5.9                                                                                                                                                    |
+| 2            | 2026-11-29 | Status update on plan 1 after 0.0.51 to 0.0.53                                                                                                                                                                                               |
+| 3            | 2026-11-29 | "draft Implementation Plan" at `be7f2d8`: WP-E0.1 to WP-E13.1, WP-H1 to WP-H11, D1 to D14, F1 to F38; updated 2026-11-30, 2026-12-04 and 2026-12-08                                                                                          |
+| 4            | 2026-12-08 | "draft 10/10 Audit and Plan" at `4161997`: five categories, P0.1 to P2.8; re-scored 2026-12-09 at `44be0bd`                                                                                                                                  |
+| 5            | 2026-12-09 | Rewritten to the draft - Plan standard; facts refreshed at 3da5331. Plans 3 and 4 merged with every WP and decision ID kept; P0.7 to P0.12, P1.11 to P1.46, P2.9 to P2.21 and D15 added; F39 to F52 found or named                           |
+| 5            | 2026-12-09 | Updated: P1.10 dropped (the signer is internal; F26 re-read); PDF added to P1.8 at the maintainer's request; P1.6 and P1.8 done (#183, #185); P1.7 dropped on its live measurement; P1.9 done (#186), its memory profiles split off as P1.50 |
