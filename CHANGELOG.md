@@ -22,6 +22,11 @@ series until `0.0.999`.
   record) and refuses while one is flagged. The page's script and style
   are the only ones its Content-Security-Policy allows. Part of plan item
   P2.9.
+- `draft review --tui --reviewed-by <name> [--role <role>] <file>` is the
+  same review in the terminal: sentences coloured by what they rest on,
+  the evidence for the one under the cursor beside them, keys to accept,
+  flag with a note, edit in `$VISUAL` or `$EDITOR`, and sign off through
+  the same check as `--attest --decisions`. Completes plan item P2.9.
 - `draft --verify --trust-list trust.pem` fails a signed credential that
   does not chain to a root in the given PEM file, and the SIGNATURE line
   now names the root the chain ends at and says plainly when it is
