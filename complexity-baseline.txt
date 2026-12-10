@@ -7,10 +7,6 @@
 # Format: <path> <function or (file)> <metric>=<value>... [was=<path>:<name>]
 # was= marks an entry renamed or moved from the named one, for the check
 # against the base branch's baseline; record it with -rename, not by hand.
-claims/table.go tableBlockClaims cognitive=17 cyclomatic=11
-claims/verify.go Verify cyclomatic=15
-claims/verify.go repair cyclomatic=14
-claims/verify.go stripDashes halstead=31
 cmd/draft/verify.go printVerifyReport cyclomatic=11
 engine/acp.go acpConn.read cognitive=16 cyclomatic=12
 engine/api.go API.Generate cyclomatic=12

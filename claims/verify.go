@@ -16,11 +16,25 @@ import (
 // Verify reports whether a record is trustworthy and, when not, why.
 func Verify(rec Record, source string) (bool, string) {
 	quote := strings.TrimSpace(rec.SourceQuote)
-	if rec.Claim == "" || quote == "" {
-		return false, "missing claim or quote"
+	if why := quoteProblem(rec.Claim, quote, source); why != "" {
+		return false, why
+	}
+	if why := labelProblem(rec); why != "" {
+		return false, why
+	}
+	if why := numbersProblem(rec.Claim, quote); why != "" {
+		return false, why
+	}
+	return true, ""
+}
+
+// quoteProblem says why quote cannot ground claim against source, or "".
+func quoteProblem(claim, quote, source string) string {
+	if claim == "" || quote == "" {
+		return "missing claim or quote"
 	}
 	if len([]rune(quote)) < rules.MinQuoteChars {
-		return false, "quote too short"
+		return "quote too short"
 	}
 	// A quote must be well-formed text before it can be compared.
 	//
@@ -32,38 +46,48 @@ func Verify(rec Record, source string) (bool, string) {
 	// U+FFFD, never other characters, so a quote containing none of it cannot
 	// be matched against mangled bytes.
 	if !utf8.ValidString(quote) {
-		return false, "quote is not valid UTF-8"
+		return "quote is not valid UTF-8"
 	}
 	if strings.ContainsRune(quote, utf8.RuneError) {
-		return false, "quote contains a replacement character"
+		return "quote contains a replacement character"
 	}
 	if !quoteInSource(quote, source) {
-		return false, "quote not found in source"
+		return "quote not found in source"
 	}
 	if danglingTail.MatchString(quote) {
-		return false, "quote is a truncated fragment"
+		return "quote is a truncated fragment"
 	}
+	return ""
+}
+
+// labelProblem says why the record's TYPE or STRENGTH is not one draft
+// knows, or "". Both may be left empty.
+func labelProblem(rec Record) string {
 	recType := strings.ToLower(strings.TrimSpace(rec.Type))
 	if recType != "" && !rules.ClaimTypes[recType] {
-		return false, "invalid TYPE '" + recType + "'"
+		return "invalid TYPE '" + recType + "'"
 	}
 	strength := strings.ToLower(strings.TrimSpace(rec.Strength))
 	if strength != "" && !rules.ClaimStrengths[strength] {
-		return false, "invalid STRENGTH '" + strength + "'"
+		return "invalid STRENGTH '" + strength + "'"
 	}
+	return ""
+}
 
+// numbersProblem names the claim's numbers the quote does not contain, or "".
+func numbersProblem(claim, quote string) string {
 	quoteNums := Numbers(quote)
 	var missing []string
-	for n := range Numbers(rec.Claim) {
+	for n := range Numbers(claim) {
 		if !quoteNums[n] {
 			missing = append(missing, n)
 		}
 	}
-	if len(missing) > 0 {
-		sort.Strings(missing)
-		return false, "claim numbers absent from quote: " + strings.Join(missing, ", ")
+	if len(missing) == 0 {
+		return ""
 	}
-	return true, ""
+	sort.Strings(missing)
+	return "claim numbers absent from quote: " + strings.Join(missing, ", ")
 }
 
 // Numbers returns the distinct numeric tokens in s, with thousands separators
@@ -163,16 +187,27 @@ func stripDashes(s string) string {
 			b.WriteRune(rs[i])
 			continue
 		}
-		j := i
-		for j < len(rs) && isDash(rs[j]) {
-			j++
-		}
-		if (i > 0 && unicode.IsDigit(rs[i-1])) || (j < len(rs) && unicode.IsDigit(rs[j])) {
+		j := dashRunEnd(rs, i)
+		if touchesDigit(rs, i, j) {
 			b.WriteString(string(rs[i:j]))
 		}
 		i = j - 1
 	}
 	return strings.Join(strings.Fields(b.String()), " ")
+}
+
+// dashRunEnd is the end of the run of dashes starting at i.
+func dashRunEnd(rs []rune, i int) int {
+	for i < len(rs) && isDash(rs[i]) {
+		i++
+	}
+	return i
+}
+
+// touchesDigit reports whether the dashes rs[i:j] have a digit on either
+// side, which makes them part of a number.
+func touchesDigit(rs []rune, i, j int) bool {
+	return (i > 0 && unicode.IsDigit(rs[i-1])) || (j < len(rs) && unicode.IsDigit(rs[j]))
 }
 
 // Normalise is the comparison form of source text and quotes. Two strings
@@ -268,11 +303,7 @@ const maxRepairExtension = 240
 // other. A quote the source does not contain word for word is left alone.
 func repair(rec Record, source string) Record {
 	quote := strings.TrimSpace(rec.SourceQuote)
-	if quote == "" || len(quote) > maxRepairExtension {
-		return rec
-	}
-	tooShort := utf8.RuneCountInString(quote) < rules.MinQuoteChars
-	if !tooShort && !danglingTail.MatchString(quote) {
+	if !needsRepair(quote) {
 		return rec
 	}
 	// Search the canonicalised source in a case fold; slice the same
@@ -287,17 +318,30 @@ func repair(rec Record, source string) Record {
 	if start < 0 {
 		return rec
 	}
-	end := start + len(needle)
-	limit := end + maxRepairExtension
-	if limit > len(flat) {
-		limit = len(flat)
+	if stop := sentenceStop(flat, start+len(needle)); stop >= 0 {
+		rec.SourceQuote = flat[start : stop+1]
 	}
+	return rec
+}
+
+// needsRepair reports whether quote is one repair may extend: present, not
+// already longer than an extension, and too short or cut off mid-sentence.
+func needsRepair(quote string) bool {
+	if quote == "" || len(quote) > maxRepairExtension {
+		return false
+	}
+	return utf8.RuneCountInString(quote) < rules.MinQuoteChars || danglingTail.MatchString(quote)
+}
+
+// sentenceStop is the index of the first sentence-ending mark in flat at or
+// after end and within maxRepairExtension of it, or -1 when there is none.
+func sentenceStop(flat string, end int) int {
+	limit := min(end+maxRepairExtension, len(flat))
 	for i := end; i < limit; i++ {
 		c := flat[i]
 		if (c == '.' || c == '!' || c == '?') && (i+1 == len(flat) || flat[i+1] == ' ') {
-			rec.SourceQuote = flat[start : i+1]
-			return rec
+			return i
 		}
 	}
-	return rec
+	return -1
 }
