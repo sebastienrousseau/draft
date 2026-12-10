@@ -36,7 +36,7 @@ func TestNoTemporaryDirectory(t *testing.T) {
 	if _, err := Sign(context.Background(), article, []byte(`{}`), Signer{CertPath: "c", KeyPath: "k"}); err == nil || !strings.Contains(err.Error(), "c2pa: temp dir") {
 		t.Errorf("Sign = %v", err)
 	}
-	if _, err := Verify(context.Background(), article, []byte("x")); err == nil || !strings.Contains(err.Error(), "c2pa: temp dir") {
+	if _, err := Verify(context.Background(), article, []byte("x"), ""); err == nil || !strings.Contains(err.Error(), "c2pa: temp dir") {
 		t.Errorf("Verify = %v", err)
 	}
 }
@@ -52,7 +52,7 @@ func TestCannotStageInTheTemporaryDirectory(t *testing.T) {
 		t.Errorf("Sign = %v", err)
 	}
 	setLongTMPDIR(t, "draft-c2pa-verify-")
-	if _, err := Verify(context.Background(), article, []byte("x")); err == nil || !strings.Contains(err.Error(), "c2pa: writing credential") {
+	if _, err := Verify(context.Background(), article, []byte("x"), ""); err == nil || !strings.Contains(err.Error(), "c2pa: writing credential") {
 		t.Errorf("Verify = %v", err)
 	}
 }

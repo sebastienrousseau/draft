@@ -108,7 +108,7 @@ func TestVerifyReadsTheDataHash(t *testing.T) {
 	fakeTool(t)
 	t.Setenv("FAKE_VERIFY_JSON", fixture(t, "exclusion-whole-article.json"))
 	t.Setenv("FAKE_REQUIRE_DETAILED", "1")
-	rep, err := Verify(context.Background(), writeArticle(t), []byte("cred"))
+	rep, err := Verify(context.Background(), writeArticle(t), []byte("cred"), "")
 	if err != nil || rep.SignatureValid || rep.Uncovered == "" {
 		t.Errorf("Verify = %+v, %v", rep, err)
 	}

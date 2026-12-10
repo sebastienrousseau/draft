@@ -88,6 +88,7 @@ var flagHelp = [][2]string{
 	{"--frontmatter <file>", "regenerate frontmatter and the final article"},
 	{"--verify <file>", "check an article against its provenance, and exit"},
 	{"--require-signature", "with --verify: fail a set with no valid signed credential"},
+	{"--trust-list <file>", "with --verify: fail a credential that does not chain to a root in this PEM file"},
 	{"--seo <file>...", "check final articles against Google Search guidance, and exit"},
 	{"--attest <file>", "record a human review of an article as it stands, and exit"},
 	{"--reviewed-by <id>", "with --attest: who takes editorial responsibility"},

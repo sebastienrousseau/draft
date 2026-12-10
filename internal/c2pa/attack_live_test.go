@@ -75,7 +75,7 @@ func TestExclusionAttackLive(t *testing.T) {
 	if err := os.WriteFile(forged, []byte("# Title\n\nWhat an attacker wrote\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	rep, err := Verify(ctx, forged, sidecar)
+	rep, err := Verify(ctx, forged, sidecar, "")
 	if err != nil {
 		t.Fatalf("Verify: %v", err)
 	}

@@ -141,6 +141,15 @@ type SignatureState struct {
 	// (--require-signature): then a missing credential, or one that could not
 	// be checked here, fails the record. Added within v1.
 	Required bool `json:"required,omitempty"`
+	// Root is the common name of the certificate the signing chain ends
+	// at, and SelfSigned is true when it signed itself: anyone can make
+	// such a root, so only a trust list vouches for it. Added within v1.
+	Root       string `json:"root,omitempty"`
+	SelfSigned bool   `json:"self_signed,omitempty"`
+	// TrustList is true when a trust list was given (--trust-list): then a
+	// credential that does not chain to one of its roots fails the record.
+	// Added within v1.
+	TrustList bool `json:"trust_list,omitempty"`
 }
 
 // Acceptable reports whether the credential state lets a set verify. A
@@ -151,7 +160,7 @@ func (s SignatureState) Acceptable() bool {
 	if !s.Checked {
 		return !s.Required
 	}
-	return s.Valid
+	return s.Valid && (s.Trusted || !s.TrustList)
 }
 
 // NewVerificationRecord builds a record from a CheckReport and an optional
