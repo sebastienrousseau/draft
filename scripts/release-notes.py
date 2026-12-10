@@ -36,7 +36,9 @@ CHANGES = "## What's Changed"
 CHECKSUMS = "## Checksums"
 CHECKSUMS_INTRO = "SHA-256 of every asset attached to this release:"
 BULLET = re.compile(r"^\* \*\*[^*]+\*\*: \S")
-MERGE = re.compile(r"^Merge pull request #(\d+) ")
+# A pull request reaches main as a merge commit or as one squashed commit
+# whose subject ends in (#N), as GitHub writes it.
+PR_REF = re.compile(r"^Merge pull request #(\d+) |\(#(\d+)\)$")
 EM_DASH = "—"
 
 
@@ -127,12 +129,14 @@ def bullet_problems(body: str) -> list[str]:
     return found
 
 
-def merged_prs(merges: list[str]) -> list[int]:
-    """The pull request numbers in merge commit subjects, oldest first."""
+def merged_prs(subjects: list[str]) -> list[int]:
+    """The pull requests named by first-parent commit subjects, given newest
+    first as git lists them, returned oldest first and each once."""
     nums = []
-    for subject in reversed(merges):
-        if m := MERGE.match(subject):
-            nums.append(int(m.group(1)))
+    for subject in reversed(subjects):
+        m = PR_REF.search(subject)
+        if m and (n := int(m.group(1) or m.group(2))) not in nums:
+            nums.append(n)
     return nums
 
 
@@ -151,9 +155,11 @@ def previous_tag(tag: str) -> str:
 
 def gather(tag: str) -> tuple[str, list[dict], list[dict]]:
     prev = previous_tag(tag)
-    merges = run("git", "log", "--merges", "--format=%s", f"{prev}..{tag}").splitlines()
+    # First parent only: the commits main itself gained, one per pull
+    # request, not the commits inside a merged branch.
+    subjects = run("git", "log", "--first-parent", "--format=%s", f"{prev}..{tag}").splitlines()
     prs = []
-    for n in merged_prs(merges):
+    for n in merged_prs(subjects):
         pr = json.loads(run("gh", "pr", "view", str(n), "-R", REPO, "--json", "title,author,url"))
         prs.append({"title": pr["title"], "author": pr["author"]["login"], "url": pr["url"]})
     release = json.loads(run("gh", "api", f"repos/{REPO}/releases/tags/{tag}"))

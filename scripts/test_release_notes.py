@@ -79,6 +79,23 @@ class HelpersTest(unittest.TestCase):
         merges = ["Merge pull request #160 from x/feat", "Merge branch 'main' into feat", "Merge pull request #158 from x/y"]
         self.assertEqual(rn.merged_prs(merges), [158, 160])
 
+    # A squash-merged pull request is one commit whose subject ends in
+    # (#N), not a merge commit; v0.0.58's notes left out #169 and #172
+    # for that reason. These are the first-
+    # parent subjects of v0.0.57..v0.0.58, newest first, as git gives them.
+    def test_squash_merged_prs_are_listed(self):
+        subjects = [
+            "chore: rotate the signing cert and prepare v0.0.58 (#172)",
+            "feat: recheck derivations, cite pages, add olmOCR reader (#169)",
+            "Merge pull request #168 from sebastienrousseau/feat/v0.0.58",
+            "Merge pull request #167 from sebastienrousseau/feat/v0.0.58",
+        ]
+        self.assertEqual(rn.merged_prs(subjects), [167, 168, 169, 172])
+
+    def test_a_pr_number_inside_a_subject_is_not_a_merge(self):
+        subjects = ["docs: explain why #12 was reverted", "fix: x (#40) again", "feat: y (#41)", "feat: y (#41)"]
+        self.assertEqual(rn.merged_prs(subjects), [41])
+
     def test_titles_and_versions(self):
         self.assertEqual(rn.title_of("v0.0.56"), "draft 0.0.56")
         self.assertEqual(rn.version_of("0.0.56"), "0.0.56")
