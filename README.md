@@ -461,6 +461,7 @@ read: export the table to CSV first.
 | `--attest <f>`              | Record a human review of the article as it stands                                                        |
 | `--reviewed-by <id>`        | With `--attest`: who takes editorial responsibility                                                      |
 | `--role <role>`             | With `--attest`: the role the reviewer answers for (`editor`, `legal`)                                   |
+| `--decisions <f>`           | With `--attest`: apply decisions saved from `draft review --html`                                        |
 | `--combine <f>`             | Alias for `--frontmatter`                                                                                |
 | `--keep-artifacts`          | Keep the JSON claim ledger and its text view after a draft                                               |
 | `--print`                   | Run without the TUI; print draft paths to stdout                                                         |
@@ -665,6 +666,21 @@ until the text as it stands was reviewed in each role.
 draft --attest <file> --reviewed-by "Ada Example" --role editor
 draft --attest <file> --reviewed-by "Bo Example" --role legal
 draft --verify <file> --require-reviews editor,legal
+```
+
+To review sentence by sentence, `draft review --html <file>` writes a
+self-contained page: each sentence with the verified claims and quotes it
+rests on, any number found in no claim, and an Accept or Flag choice with a
+note. Save decisions writes a decisions file naming the exact text, and
+`--attest --decisions` applies it: the review records which sentences were
+accepted one by one, and is refused while any sentence is flagged, with the
+notes shown back. A decisions file made before an edit is refused too.
+The page's only script and style are pinned by its Content-Security-Policy,
+so text from the source cannot run in it.
+
+```sh
+draft review --html <file> > review.html
+draft --attest <file> --reviewed-by "Ada Example" --role editor --decisions <stem>-decisions.json
 ```
 
 ### Skeletons and merged sources

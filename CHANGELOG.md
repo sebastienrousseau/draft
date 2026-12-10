@@ -14,6 +14,14 @@ series until `0.0.999`.
   edit drops those of the old text. `draft --verify --require-reviews
   editor,legal` fails until the text was reviewed in each role, and the
   verification record gains `missing_roles`. Part of plan item P2.9.
+- `draft review --html <file>` writes a self-contained page for reviewing
+  an article sentence by sentence, with each sentence's claims and quotes
+  and any number found in no claim. Its decisions file is applied by
+  `draft --attest --decisions`, which records the sentences accepted
+  (`accepted` in the review assertion, a count in the verification
+  record) and refuses while one is flagged. The page's script and style
+  are the only ones its Content-Security-Policy allows. Part of plan item
+  P2.9.
 - `draft --verify --trust-list trust.pem` fails a signed credential that
   does not chain to a root in the given PEM file, and the SIGNATURE line
   now names the root the chain ends at and says plainly when it is

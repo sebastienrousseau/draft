@@ -121,7 +121,7 @@ type options struct {
 	clearCache, doctor, manPage, trustConfig, stats          bool
 	reviewPath, frontmatterPath, completionShell, verifyPath string
 	attestPath, reviewedBy, seoPath, format, role, trustList string
-	requireReviews                                           string
+	requireReviews, decisionsPath                            string
 	args                                                     []string
 }
 
@@ -173,6 +173,7 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.StringVar(&o.attestPath, "attest", "", "record that --reviewed-by reviewed an article as it now stands, and exit")
 	fs.StringVar(&o.reviewedBy, "reviewed-by", "", "with --attest: the person taking editorial responsibility")
 	fs.StringVar(&o.role, "role", "", "with --attest: the role the reviewer answers for, such as editor or legal")
+	fs.StringVar(&o.decisionsPath, "decisions", "", "with --attest: apply a decisions file saved from draft review --html; refused while a sentence is flagged")
 	fs.StringVar(&o.completionShell, "completion", "", "print a shell completion script: bash, zsh, or fish")
 	fs.BoolVar(&o.dryRun, "dry-run", false, "report what a run would do, without calling a model")
 	fs.BoolVar(&o.doctor, "doctor", false, "check that this machine can run draft, and exit")

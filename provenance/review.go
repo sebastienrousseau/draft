@@ -41,6 +41,18 @@ type Review struct {
 	// so the signature check compares them all.
 	Role    string   `json:"role,omitempty"`
 	Earlier []Review `json:"earlier,omitempty"`
+	// Accepted lists the sentences the reviewer accepted one by one, by
+	// index, when the review applied a decisions file; empty otherwise.
+	Accepted []int `json:"accepted,omitempty"`
+}
+
+// Attestation is who reviews a text, in what role and when, and which of its
+// sentences they accepted one by one.
+type Attestation struct {
+	Reviewer string
+	Role     string
+	When     time.Time
+	Accepted []int
 }
 
 // rolePattern is a role: a lower-case word, hyphens allowed inside, so
@@ -66,7 +78,13 @@ func Attest(manifest []byte, body, reviewer string, when time.Time) ([]byte, Rev
 // of another text, is dropped, and those by other roles of this text are
 // kept in Earlier. The rest of the manifest is carried over unchanged.
 func AttestAs(manifest []byte, body, reviewer, role string, when time.Time) ([]byte, Review, error) {
-	reviewer = strings.TrimSpace(reviewer)
+	return AttestWith(manifest, body, Attestation{Reviewer: reviewer, Role: role, When: when})
+}
+
+// AttestWith is AttestAs for the review a, which may carry the sentences
+// accepted one by one.
+func AttestWith(manifest []byte, body string, a Attestation) ([]byte, Review, error) {
+	reviewer, role, when := strings.TrimSpace(a.Reviewer), a.Role, a.When
 	if reviewer == "" {
 		return nil, Review{}, errors.New("a review needs a reviewer")
 	}
@@ -94,6 +112,7 @@ func AttestAs(manifest []byte, body, reviewer, role string, when time.Time) ([]b
 		When:          when.UTC().Format(time.RFC3339),
 		ArticleSHA256: hex.EncodeToString(sum[:]),
 		Role:          role,
+		Accepted:      a.Accepted,
 	}
 	rv.Edited = rv.ArticleSHA256 != g.ArticleSHA256
 	rv.Earlier = standing(previousReview(assertions), rv)

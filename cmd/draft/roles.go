@@ -98,9 +98,18 @@ func printReview(w io.Writer, r provenance.CheckReport) {
 		status, what = "--", ", of a different text from this one"
 	}
 	for _, e := range append([]provenance.Review{*rv}, rv.Earlier...) {
-		row(status, "reviewed by", reviewerName(e)+" at "+e.When+what)
+		row(status, "reviewed by", reviewerName(e)+" at "+e.When+what+accepted(e))
 	}
 	if r.ReviewMatches && rv.Edited {
 		row("--", "grounding", "the figures below describe the text draft wrote, before the reviewer's edits")
 	}
+}
+
+// accepted says how many sentences a review accepted one by one, when it
+// applied a decisions file.
+func accepted(rv provenance.Review) string {
+	if len(rv.Accepted) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("; accepted %d sentences one by one", len(rv.Accepted))
 }

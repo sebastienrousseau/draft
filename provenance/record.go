@@ -94,6 +94,9 @@ type ReviewState struct {
 	// within v1.
 	Role    string        `json:"role,omitempty"`
 	Earlier []ReviewState `json:"earlier,omitempty"`
+	// Accepted counts the sentences the reviewer accepted one by one, with
+	// draft review --html; added within v1.
+	Accepted int `json:"accepted,omitempty"`
 }
 
 // ArticleState is the body digest and whether it still matches the manifest.
@@ -224,7 +227,7 @@ func NewVerificationRecord(r CheckReport, sig *SignatureState) VerificationRecor
 // reviewState is rv as the record reports it, with whether it covers the
 // text whose digest is body.
 func reviewState(rv Review, body string) *ReviewState {
-	st := &ReviewState{Reviewer: rv.Reviewer, When: rv.When, SHA256: rv.ArticleSHA256, Edited: rv.Edited, Matches: rv.covers(body), Role: rv.Role}
+	st := &ReviewState{Reviewer: rv.Reviewer, When: rv.When, SHA256: rv.ArticleSHA256, Edited: rv.Edited, Matches: rv.covers(body), Role: rv.Role, Accepted: len(rv.Accepted)}
 	for _, e := range rv.Earlier {
 		st.Earlier = append(st.Earlier, *reviewState(e, body))
 	}
