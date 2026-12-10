@@ -456,6 +456,7 @@ read: export the table to CSV first.
 | `--verify <f>`              | Check an article against its provenance, and exit                                                        |
 | `--require-signature`       | With `--verify`, fail a set with no valid signed credential                                              |
 | `--require-reviews <roles>` | With `--verify`, fail unless this text was reviewed in each role (`editor,legal`)                        |
+| `--trust-list <file>`       | With `--verify`, fail a credential that does not chain to a root in this PEM file                        |
 | `--seo <f>...`              | Check final articles against Google Search guidance                                                      |
 | `--attest <f>`              | Record a human review of the article as it stands                                                        |
 | `--reviewed-by <id>`        | With `--attest`: who takes editorial responsibility                                                      |
@@ -592,7 +593,11 @@ matches, or a derived number no longer holds.
 When a signed `.c2pa` credential sits beside the set and `c2patool` is
 installed, `--verify` also validates its signature and trust chain: an altered
 article fails, and a development certificate is reported as valid-but-untrusted
-rather than failed. A credential whose data hash excludes any part of the
+rather than failed. It names the root the chain ends at, and says plainly when
+that root signed itself, since anyone can make one. `--trust-list trust.pem`
+names the roots you trust: a credential that does not chain to one of them
+then fails. The list must be a local PEM file; `c2patool` could fetch one from
+a URL, and `draft` does not let it. A credential whose data hash excludes any part of the
 article fails even when `c2patool` accepts it: excluding the whole file is
 how a signature over nothing still validates. So does one that does not vouch
 for the manifest beside the article: the source and ledger digests, the review

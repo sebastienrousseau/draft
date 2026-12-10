@@ -69,3 +69,11 @@ func TestRoleFlagsAreValidated(t *testing.T) {
 		}
 	}
 }
+
+// The options --verify runs with carry every --verify flag.
+func TestVerifyOptsCarryEveryFlag(t *testing.T) {
+	opts, err := verifyOpts(options{requireSignature: true, requireReviews: "editor, legal", trustList: "t.pem"})
+	if err != nil || !opts.requireSignature || !slices.Equal(opts.requireReviews, []string{"editor", "legal"}) || opts.trustList != "t.pem" {
+		t.Errorf("%+v, %v", opts, err)
+	}
+}

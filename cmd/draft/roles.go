@@ -33,7 +33,7 @@ func parseRoles(list string) ([]string, error) {
 // verifyOpts is the --verify settings the command line gives.
 func verifyOpts(o options) (verifyOptions, error) {
 	roles, err := parseRoles(o.requireReviews)
-	return verifyOptions{requireSignature: o.requireSignature, requireReviews: roles}, err
+	return verifyOptions{requireSignature: o.requireSignature, requireReviews: roles, trustList: o.trustList}, err
 }
 
 // runVerifyCLI is --verify as the command line asks for it: the human

@@ -45,7 +45,7 @@ func TestSignedAssertionsBindTheManifestLive(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rep, err := Verify(ctx, article, cred)
+	rep, err := Verify(ctx, article, cred, "")
 	if err != nil {
 		t.Fatal(err)
 	}

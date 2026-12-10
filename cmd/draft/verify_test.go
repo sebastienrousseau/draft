@@ -428,7 +428,7 @@ func TestSignatureFor(t *testing.T) {
 	bodyPath := filepath.Join(dir, "x-body.md")
 
 	// No sidecar -> nil.
-	if sig := signatureFor(bodyPath, manifestPath, false, false); sig != nil {
+	if sig := signatureFor(bodyPath, manifestPath, false, verifyOptions{}); sig != nil {
 		t.Errorf("no credential should yield nil, got %+v", sig)
 	}
 	if err := os.WriteFile(sidecarPath, []byte("cred"), 0o644); err != nil {
@@ -441,7 +441,7 @@ func TestSignatureFor(t *testing.T) {
 
 	// c2patool absent -> present, unchecked, not a failure.
 	c2paAvail = func() bool { return false }
-	sig := signatureFor(bodyPath, manifestPath, false, false)
+	sig := signatureFor(bodyPath, manifestPath, false, verifyOptions{})
 	if sig == nil || !sig.Present || sig.Checked {
 		t.Errorf("absent c2patool: %+v", sig)
 	}
@@ -449,36 +449,36 @@ func TestSignatureFor(t *testing.T) {
 	c2paAvail = func() bool { return true }
 
 	// verify error -> checked, invalid.
-	c2paVerify = func(context.Context, string, []byte) (c2pa.Report, error) { return c2pa.Report{}, errVerify }
-	sig = signatureFor(bodyPath, manifestPath, false, false)
+	c2paVerify = func(context.Context, string, []byte, string) (c2pa.Report, error) { return c2pa.Report{}, errVerify }
+	sig = signatureFor(bodyPath, manifestPath, false, verifyOptions{})
 	if sig == nil || !sig.Checked || sig.Valid {
 		t.Errorf("verify error: %+v", sig)
 	}
 
 	// valid, untrusted.
-	c2paVerify = func(context.Context, string, []byte) (c2pa.Report, error) {
+	c2paVerify = func(context.Context, string, []byte, string) (c2pa.Report, error) {
 		return c2pa.Report{SignatureValid: true, Trusted: false, State: "Valid", Assertions: signedAssertions(t, manifestPath)}, nil
 	}
-	sig = signatureFor(bodyPath, manifestPath, false, false)
+	sig = signatureFor(bodyPath, manifestPath, false, verifyOptions{})
 	if sig == nil || !sig.Valid || sig.Trusted {
 		t.Errorf("valid untrusted: %+v", sig)
 	}
 
 	// valid, but signing none of the manifest's assertions -> invalid.
-	c2paVerify = func(context.Context, string, []byte) (c2pa.Report, error) {
+	c2paVerify = func(context.Context, string, []byte, string) (c2pa.Report, error) {
 		return c2pa.Report{SignatureValid: true, Trusted: true, State: "Valid"}, nil
 	}
-	sig = signatureFor(bodyPath, manifestPath, false, false)
+	sig = signatureFor(bodyPath, manifestPath, false, verifyOptions{})
 	if sig == nil || sig.Valid || sig.Unbound == "" {
 		t.Errorf("unbound credential: %+v", sig)
 	}
 
 	// the manifest gone -> invalid, not a panic.
 	_ = os.Remove(manifestPath)
-	c2paVerify = func(context.Context, string, []byte) (c2pa.Report, error) {
+	c2paVerify = func(context.Context, string, []byte, string) (c2pa.Report, error) {
 		return c2pa.Report{SignatureValid: true, State: "Valid"}, nil
 	}
-	if sig = signatureFor(bodyPath, manifestPath, false, false); sig == nil || sig.Valid || sig.Unbound == "" {
+	if sig = signatureFor(bodyPath, manifestPath, false, verifyOptions{}); sig == nil || sig.Valid || sig.Unbound == "" {
 		t.Errorf("unreadable manifest: %+v", sig)
 	}
 }
@@ -578,7 +578,7 @@ func TestRunVerifyWithMockedSignatures(t *testing.T) {
 
 	t.Run("valid and trusted signature", func(t *testing.T) {
 		c2paAvail = func() bool { return true }
-		c2paVerify = func(context.Context, string, []byte) (c2pa.Report, error) {
+		c2paVerify = func(context.Context, string, []byte, string) (c2pa.Report, error) {
 			return c2pa.Report{SignatureValid: true, Trusted: true, State: "Valid", Assertions: signedAssertions(t, manifestPath)}, nil
 		}
 		var out, errb strings.Builder
@@ -602,7 +602,7 @@ func TestRunVerifyWithMockedSignatures(t *testing.T) {
 	// signature is the only thing that can fail it.
 	t.Run("signature over an excluded article", func(t *testing.T) {
 		c2paAvail = func() bool { return true }
-		c2paVerify = func(context.Context, string, []byte) (c2pa.Report, error) {
+		c2paVerify = func(context.Context, string, []byte, string) (c2pa.Report, error) {
 			return c2pa.Report{State: "Valid", Uncovered: "the credential's data hash excludes 1 byte range(s) of the article"}, nil
 		}
 		var out, errb strings.Builder
@@ -617,7 +617,7 @@ func TestRunVerifyWithMockedSignatures(t *testing.T) {
 
 	t.Run("valid untrusted signature", func(t *testing.T) {
 		c2paAvail = func() bool { return true }
-		c2paVerify = func(context.Context, string, []byte) (c2pa.Report, error) {
+		c2paVerify = func(context.Context, string, []byte, string) (c2pa.Report, error) {
 			return c2pa.Report{SignatureValid: true, Trusted: false, State: "Valid", Assertions: signedAssertions(t, manifestPath)}, nil
 		}
 		var out, errb strings.Builder
@@ -632,7 +632,7 @@ func TestRunVerifyWithMockedSignatures(t *testing.T) {
 
 	t.Run("invalid signature", func(t *testing.T) {
 		c2paAvail = func() bool { return true }
-		c2paVerify = func(context.Context, string, []byte) (c2pa.Report, error) {
+		c2paVerify = func(context.Context, string, []byte, string) (c2pa.Report, error) {
 			return c2pa.Report{SignatureValid: false, Trusted: false, State: "Invalid"}, nil
 		}
 		var out, errb strings.Builder
@@ -653,7 +653,7 @@ func TestRunVerifyWithMockedSignatures(t *testing.T) {
 
 	t.Run("verify returns error", func(t *testing.T) {
 		c2paAvail = func() bool { return true }
-		c2paVerify = func(context.Context, string, []byte) (c2pa.Report, error) {
+		c2paVerify = func(context.Context, string, []byte, string) (c2pa.Report, error) {
 			return c2pa.Report{}, fmt.Errorf("c2patool failed")
 		}
 		var out, errb strings.Builder
@@ -730,7 +730,7 @@ func TestRunVerifyFailsACredentialThatDoesNotVouchForTheManifest(t *testing.T) {
 			}
 			signed := signedAssertions(t, manifestPath)
 			c2paAvail = func() bool { return true }
-			c2paVerify = func(context.Context, string, []byte) (c2pa.Report, error) {
+			c2paVerify = func(context.Context, string, []byte, string) (c2pa.Report, error) {
 				return c2pa.Report{SignatureValid: true, Trusted: true, State: "Valid", Assertions: signed}, nil
 			}
 			finalPath := filepath.Join(day, "final", stem+"-final.md")
@@ -828,7 +828,7 @@ func TestRunVerifyRequireSignature(t *testing.T) {
 		t.Errorf("unchecked credential: exit %d, want 1\n%s", code, out)
 	}
 	c2paAvail = func() bool { return true }
-	c2paVerify = func(context.Context, string, []byte) (c2pa.Report, error) {
+	c2paVerify = func(context.Context, string, []byte, string) (c2pa.Report, error) {
 		return c2pa.Report{SignatureValid: true, State: "Valid", Assertions: signedAssertions(t, manifestPath)}, nil
 	}
 	if code, out, _ := runCLI(t, "--verify", final, "--require-signature"); code != 0 {

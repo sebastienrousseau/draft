@@ -147,7 +147,7 @@ func TestSignAndVerifyLive(t *testing.T) {
 		t.Fatal("empty credential")
 	}
 
-	rep, err := Verify(ctx, article, sidecar)
+	rep, err := Verify(ctx, article, sidecar, "")
 	if err != nil {
 		t.Fatalf("Verify: %v", err)
 	}
@@ -163,7 +163,7 @@ func TestSignAndVerifyLive(t *testing.T) {
 	if err := os.WriteFile(other, []byte("# Different\n\nTampered.\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	rep2, err := Verify(ctx, other, sidecar)
+	rep2, err := Verify(ctx, other, sidecar, "")
 	if err != nil {
 		t.Fatalf("Verify(tampered): %v", err)
 	}
