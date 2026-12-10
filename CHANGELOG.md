@@ -8,6 +8,13 @@ series until `0.0.999`.
 
 ### Added
 
+- `draft serve` offers `check`, `verify` and `ledger` to agents as Model
+  Context Protocol tools ([ADR 0025](docs/adr/0025-mcp-server.md)), on
+  stdio or, with `--http`, Streamable HTTP on a loopback address. It
+  speaks MCP 2026-07-28 and, for agents that open with `initialize`,
+  2025-11-25. The tools only read, and only under `--root`; the HTTP
+  transport refuses addresses off loopback and requests from web pages
+  elsewhere. Written with the standard library: no new dependency.
 - `--offline` (or `DRAFT_OFFLINE=1`) runs with no network, enforced by
   the operating system ([ADR 0023](docs/adr/0023-enforce-offline.md)).
   Every stage uses Ollama on loopback, and every helper draft starts

@@ -33,6 +33,7 @@ Format: [MADR](https://adr.github.io/madr/)-flavoured, deliberately short.
 | [0022](0022-datamark-the-extraction-source.md)                | Datamark the source text the extraction prompt carries                       | Accepted |
 | [0023](0023-enforce-offline.md)                               | Enforce `--offline` with the operating system                                | Accepted |
 | [0024](0024-article-renditions.md)                            | Render HTML, DOCX and PDF from the article, bound by digest                  | Accepted |
+| [0025](0025-mcp-server.md)                                    | Serve the checks to agents over MCP, read-only and confined                  | Accepted |
 
 ## Writing a new one
 
