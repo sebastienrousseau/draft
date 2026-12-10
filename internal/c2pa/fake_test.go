@@ -27,6 +27,10 @@ func fakeTool(t *testing.T) {
 	script := filepath.Join(dir, "fake-c2patool.sh")
 	body := `#!/bin/sh
 case "$*" in
+  *--certs*)
+    printf '%s' "$FAKE_CERTS"
+    exit 0
+    ;;
   *--external-manifest*)
     [ -n "$FAKE_VERIFY_FAIL" ] && exit 1
     case "$*" in *--detailed*) ;; *) [ -n "$FAKE_REQUIRE_DETAILED" ] && exit 1 ;; esac

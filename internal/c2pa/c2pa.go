@@ -181,7 +181,9 @@ func Verify(ctx context.Context, articlePath string, sidecar []byte, trustAnchor
 	if err != nil {
 		return Report{}, err
 	}
-	certs, err := run(ctx, "--external-manifest", sidecarPath, articlePath, "--certs")
+	// The chain is read from the credential alone: c2patool 0.27.23 will not
+	// list it for a text asset, though it reads the same manifest store.
+	certs, err := run(ctx, sidecarPath, "--certs")
 	if err == nil {
 		rep.Root, rep.SelfSigned = chainRoot([]byte(certs))
 	}
