@@ -170,20 +170,22 @@ func TestNoToolWritesUnderTheRoot(t *testing.T) {
 	}
 }
 
-// snapshot is every path under dir with its size and modification time.
+// snapshot is every path under dir, each file with the SHA-256 of its
+// contents. A folder is listed by name only: NTFS updates a folder's
+// modification time lazily, after the writes that made the set, and a
+// file added or removed already shows in the list.
 func snapshot(t *testing.T, dir string) string {
 	t.Helper()
 	var b strings.Builder
 	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
-		if err != nil {
+		if err != nil || d.IsDir() {
+			b.WriteString(p + "\n")
 			return err
 		}
-		info, err := d.Info()
-		if err != nil {
-			return err
-		}
-		b.WriteString(p + " " + itoaServe(int(info.Size())) + " " + info.ModTime().String() + "\n")
-		return nil
+		content, err := os.ReadFile(p)
+		sum := sha256.Sum256(content)
+		b.WriteString(p + " " + hex.EncodeToString(sum[:]) + "\n")
+		return err
 	})
 	if err != nil {
 		t.Fatal(err)
