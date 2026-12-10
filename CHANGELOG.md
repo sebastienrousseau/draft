@@ -8,6 +8,12 @@ series until `0.0.999`.
 
 ### Added
 
+- `draft --attest --role editor` records the role a reviewer answers for,
+  and reviews of the same text by different roles are kept together in the
+  one review assertion (an added `role` and `earlier`); a review of an
+  edit drops those of the old text. `draft --verify --require-reviews
+  editor,legal` fails until the text was reviewed in each role, and the
+  verification record gains `missing_roles`. Part of plan item P2.9.
 - `draft --verify --trust-list trust.pem` fails a signed credential that
   does not chain to a root in the given PEM file, and the SIGNATURE line
   now names the root the chain ends at and says plainly when it is

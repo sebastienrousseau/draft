@@ -34,11 +34,17 @@ func runAttest(o options, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "draft: --attest needs --reviewed-by <name or id>: the person taking editorial responsibility")
 		return 2
 	}
+	if o.role != "" {
+		if err := provenance.ValidRole(o.role); err != nil {
+			fmt.Fprintln(stderr, "draft: --role:", err)
+			return 2
+		}
+	}
 	cfg := config.Load(o.flags)
 	for _, w := range cfg.Warnings {
 		fmt.Fprintln(stderr, "draft: warning:", w)
 	}
-	rv, signed, manifestPath, err := attest(cfg, o.attestPath, o.reviewedBy)
+	rv, signed, manifestPath, err := attest(cfg, o.attestPath, o.reviewedBy, o.role)
 	if err != nil {
 		fmt.Fprintln(stderr, "draft: attest:", err)
 		return 1
@@ -47,7 +53,7 @@ func runAttest(o options, stdout, stderr io.Writer) int {
 	if rv.Edited {
 		what = "an edited text (the grounding figures describe draft's version)"
 	}
-	fmt.Fprintf(stdout, "draft: recorded a review by %s at %s of %s in %s\n", rv.Reviewer, rv.When, what, filepath.Base(manifestPath))
+	fmt.Fprintf(stdout, "draft: recorded a review by %s at %s of %s in %s\n", reviewerName(rv), rv.When, what, filepath.Base(manifestPath))
 	if !signed {
 		fmt.Fprintln(stdout, "draft: the review is unsigned, so it is a statement, not proof; set DRAFT_C2PA_CERT and DRAFT_C2PA_KEY to sign it")
 	}
@@ -57,7 +63,7 @@ func runAttest(o options, stdout, stderr io.Writer) int {
 // attest writes the review into the set's manifest, and a fresh credential
 // beside it when it can sign. Both are written together or not at all, so a
 // manifest never carries a review its credential does not cover.
-func attest(cfg config.Config, path, reviewer string) (rv provenance.Review, signed bool, manifestPath string, err error) {
+func attest(cfg config.Config, path, reviewer, role string) (rv provenance.Review, signed bool, manifestPath string, err error) {
 	bodyPath, manifestPath, err := locateSet(path)
 	if err != nil {
 		return rv, false, "", err
@@ -72,7 +78,7 @@ func attest(cfg config.Config, path, reviewer string) (rv provenance.Review, sig
 	}
 	// The same bytes --verify hashes, so the review is checked against what
 	// it approved.
-	updated, rv, err := provenance.Attest(manifest, body+"\n", reviewer, attestNow())
+	updated, rv, err := provenance.AttestAs(manifest, body+"\n", reviewer, role, attestNow())
 	if err != nil {
 		return rv, false, "", err
 	}
