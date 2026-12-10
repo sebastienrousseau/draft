@@ -158,6 +158,9 @@ type verifyOptions struct {
 	// requireSignature fails a set that carries no valid, bound credential,
 	// or one that could not be checked here.
 	requireSignature bool
+	// requireReviews are roles the text must have been reviewed in
+	// (--require-reviews editor,legal).
+	requireReviews []string
 }
 
 func runVerify(path string, opts verifyOptions, stdout, stderr io.Writer) int {
@@ -182,16 +185,22 @@ func runVerify(path string, opts verifyOptions, stdout, stderr io.Writer) int {
 		sigOK = printSignatureReport(stdout, sig)
 	}
 
+	rolesOK := printRequiredRoles(stdout, report, opts.requireReviews)
+
 	fmt.Fprintln(stdout)
-	if report.OK() && sigOK {
+	if report.OK() && sigOK && rolesOK {
 		if !report.DigestMatches {
-			fmt.Fprintln(stdout, "  "+brand.Help.Render("Verified as reviewed. "+report.Review.Reviewer+" took editorial responsibility for this text."))
+			fmt.Fprintln(stdout, "  "+brand.Help.Render("Verified as reviewed. "+reviewerName(*report.Review)+" took editorial responsibility for this text."))
 			return 0
 		}
 		fmt.Fprintln(stdout, "  "+brand.Help.Render("Verified. The article matches the provenance written beside it."))
 		return 0
 	}
-	fmt.Fprintln(stdout, "  "+brand.Accent.Render("Not verified.")+" "+notVerifiedReason(report))
+	reason := notVerifiedReason(report)
+	if report.OK() && sigOK {
+		reason = "A review this text needs is missing; see REQUIRED REVIEWS above."
+	}
+	fmt.Fprintln(stdout, "  "+brand.Accent.Render("Not verified.")+" "+reason)
 	return 1
 }
 
@@ -214,6 +223,7 @@ func runVerifyJSON(path string, opts verifyOptions, stdout, stderr io.Writer) in
 		sig = signatureFor(bodyPath, manifestPath, report.Grounding.Signed, opts.requireSignature)
 	}
 	record := provenance.NewVerificationRecord(report, sig)
+	record.RequireRoles(report, opts.requireReviews)
 	// A record holds only strings, booleans, integers and slices of them,
 	// none with a custom marshaller, so encoding it cannot fail.
 	b, _ := json.MarshalIndent(record, "", "  ")
@@ -341,31 +351,6 @@ func printArticle(row func(status, label, detail string), r provenance.CheckRepo
 		row("ok", "article", "edited after it was written, then reviewed as it stands ("+shortHash(r.BodySHA256)+")")
 	default:
 		row("!!", "article", "does NOT match the manifest — it was edited after the provenance was written")
-	}
-}
-
-// printReview prints the REVIEW section when a person has attested the
-// article. A review of different text is a failure only when nothing else
-// accounts for the article as it stands.
-func printReview(w io.Writer, r provenance.CheckReport) {
-	rv := r.Review
-	if rv == nil {
-		return
-	}
-	row := func(status, label, detail string) {
-		fmt.Fprintf(w, "  %-3s %-20s %s\n", status, label, brand.Help.Render(detail))
-	}
-	fmt.Fprintf(w, "\n%s\n", brand.Title.Render("REVIEW"))
-	switch {
-	case r.ReviewMatches:
-		row("ok", "reviewed by", rv.Reviewer+" at "+rv.When+", who takes editorial responsibility")
-	case r.DigestMatches:
-		row("--", "reviewed by", rv.Reviewer+" at "+rv.When+", of a different text from this one")
-	default:
-		row("!!", "reviewed by", rv.Reviewer+" at "+rv.When+", but the article has changed since")
-	}
-	if r.ReviewMatches && rv.Edited {
-		row("--", "grounding", "the figures below describe the text draft wrote, before the reviewer's edits")
 	}
 }
 

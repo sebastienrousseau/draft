@@ -8,6 +8,12 @@ series until `0.0.999`.
 
 ### Added
 
+- `draft --attest --role editor` records the role a reviewer answers for,
+  and reviews of the same text by different roles are kept together in the
+  one review assertion (an added `role` and `earlier`); a review of an
+  edit drops those of the old text. `draft --verify --require-reviews
+  editor,legal` fails until the text was reviewed in each role, and the
+  verification record gains `missing_roles`. Part of plan item P2.9.
 - `draft serve` offers `check`, `verify` and `ledger` to agents as Model
   Context Protocol tools ([ADR 0025](docs/adr/0025-mcp-server.md)), on
   stdio or, with `--http`, Streamable HTTP on a loopback address. It

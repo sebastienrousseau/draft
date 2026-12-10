@@ -41,6 +41,18 @@ type VerificationRecord struct {
 	// Error says why the set could not be read at all, in which case
 	// Verified is false and nothing else was checked. Added within v1.
 	Error string `json:"error,omitempty"`
+	// MissingRoles are the roles --require-reviews named that no review of
+	// this text was made in; any fails the record. Added within v1.
+	MissingRoles []string `json:"missing_roles,omitempty"`
+}
+
+// RequireRoles records the required roles report has no review in, and
+// fails the record when there are any.
+func (rec *VerificationRecord) RequireRoles(r CheckReport, roles []string) {
+	rec.MissingRoles = r.MissingRoles(roles)
+	if len(rec.MissingRoles) > 0 {
+		rec.Verified = false
+	}
 }
 
 // DisclosureState is how the manifest says the article was made, the
@@ -78,6 +90,10 @@ type ReviewState struct {
 	SHA256   string `json:"sha256"`
 	Edited   bool   `json:"edited"`
 	Matches  bool   `json:"matches"`
+	// Role and Earlier (other roles' reviews of the same text) were added
+	// within v1.
+	Role    string        `json:"role,omitempty"`
+	Earlier []ReviewState `json:"earlier,omitempty"`
 }
 
 // ArticleState is the body digest and whether it still matches the manifest.
@@ -174,7 +190,7 @@ func NewVerificationRecord(r CheckReport, sig *SignatureState) VerificationRecor
 		Disclosure: DisclosureState{AIGenerated: AIGenerated(r.SourceType), DigitalSourceType: r.SourceType, HumanOversightLevel: r.Oversight},
 	}
 	if rv := r.Review; rv != nil {
-		rec.Review = &ReviewState{Reviewer: rv.Reviewer, When: rv.When, SHA256: rv.ArticleSHA256, Edited: rv.Edited, Matches: r.ReviewMatches}
+		rec.Review = reviewState(*rv, r.BodySHA256)
 	}
 	if r.LedgerChecked {
 		rec.Ledger = &DigestState{Checked: true, Matches: r.LedgerMatches}
@@ -194,4 +210,14 @@ func NewVerificationRecord(r CheckReport, sig *SignatureState) VerificationRecor
 	// SignatureState.Acceptable. This matches `draft --verify`.
 	rec.Verified = r.OK() && (sig == nil || sig.Acceptable())
 	return rec
+}
+
+// reviewState is rv as the record reports it, with whether it covers the
+// text whose digest is body.
+func reviewState(rv Review, body string) *ReviewState {
+	st := &ReviewState{Reviewer: rv.Reviewer, When: rv.When, SHA256: rv.ArticleSHA256, Edited: rv.Edited, Matches: rv.covers(body), Role: rv.Role}
+	for _, e := range rv.Earlier {
+		st.Earlier = append(st.Earlier, *reviewState(e, body))
+	}
+	return st
 }
