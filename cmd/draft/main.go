@@ -120,7 +120,7 @@ type options struct {
 	requireSignature                                         bool
 	clearCache, doctor, manPage, trustConfig, stats          bool
 	reviewPath, frontmatterPath, completionShell, verifyPath string
-	attestPath, reviewedBy, seoPath, format                  string
+	attestPath, reviewedBy, seoPath, format, trustList       string
 	args                                                     []string
 }
 
@@ -166,6 +166,7 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.BoolVar(&o.stats, "stats", false, "summarise the cost and time of runs from the records --json wrote, per engine, and exit")
 	fs.StringVar(&o.verifyPath, "verify", "", "check an article against the provenance written beside it, and exit")
 	fs.BoolVar(&o.requireSignature, "require-signature", false, "with --verify: fail a set that has no valid signed credential")
+	fs.StringVar(&o.trustList, "trust-list", "", "with --verify: a PEM file of trusted roots the credential must chain to")
 	fs.StringVar(&o.seoPath, "seo", "", "check final articles against Google Search guidance, and exit")
 	fs.StringVar(&o.attestPath, "attest", "", "record that --reviewed-by reviewed an article as it now stands, and exit")
 	fs.StringVar(&o.reviewedBy, "reviewed-by", "", "with --attest: the person taking editorial responsibility")
@@ -207,9 +208,9 @@ func runInfo(o options, stdout, stderr io.Writer) (code int, done bool) {
 func runOnFile(o options, stdout, stderr io.Writer) (code int, done bool) {
 	switch {
 	case o.verifyPath != "" && o.jsonOut:
-		return runVerifyJSON(o.verifyPath, verifyOptions{requireSignature: o.requireSignature}, stdout, stderr), true
+		return runVerifyJSON(o.verifyPath, verifyOptions{requireSignature: o.requireSignature, trustList: o.trustList}, stdout, stderr), true
 	case o.verifyPath != "":
-		return runVerify(o.verifyPath, verifyOptions{requireSignature: o.requireSignature}, stdout, stderr), true
+		return runVerify(o.verifyPath, verifyOptions{requireSignature: o.requireSignature, trustList: o.trustList}, stdout, stderr), true
 	case o.seoPath != "":
 		return runSEO(o, stdout, stderr), true
 	case o.attestPath != "":

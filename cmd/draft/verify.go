@@ -158,6 +158,9 @@ type verifyOptions struct {
 	// requireSignature fails a set that carries no valid, bound credential,
 	// or one that could not be checked here.
 	requireSignature bool
+	// trustList is a PEM file of trusted roots; a credential must then
+	// chain to one of them.
+	trustList string
 }
 
 func runVerify(path string, opts verifyOptions, stdout, stderr io.Writer) int {
@@ -178,7 +181,7 @@ func runVerify(path string, opts verifyOptions, stdout, stderr io.Writer) int {
 	// When a signed credential sits beside the set, validate its signature too,
 	// binding it to the body file the manifest was computed over.
 	sigOK := true
-	if sig := signatureFor(bodyPath, manifestPath, report.Grounding.Signed, opts.requireSignature); sig != nil {
+	if sig := signatureFor(bodyPath, manifestPath, report.Grounding.Signed, opts); sig != nil {
 		sigOK = printSignatureReport(stdout, sig)
 	}
 
@@ -211,7 +214,7 @@ func runVerifyJSON(path string, opts verifyOptions, stdout, stderr io.Writer) in
 	}
 	var sig *provenance.SignatureState
 	if len(report.Problems) == 0 {
-		sig = signatureFor(bodyPath, manifestPath, report.Grounding.Signed, opts.requireSignature)
+		sig = signatureFor(bodyPath, manifestPath, report.Grounding.Signed, opts)
 	}
 	record := provenance.NewVerificationRecord(report, sig)
 	// A record holds only strings, booleans, integers and slices of them,
@@ -376,7 +379,8 @@ func printReview(w io.Writer, r provenance.CheckReport) {
 // installed the credential is reported as present-but-unchecked rather than
 // failed: the digest checks still stand, and a verifier that can check the
 // signature still can.
-func signatureFor(bodyPath, manifestPath string, expected, required bool) *provenance.SignatureState {
+func signatureFor(bodyPath, manifestPath string, expected bool, opts verifyOptions) *provenance.SignatureState {
+	required := opts.requireSignature
 	sc, err := os.ReadFile(sidecarPath(manifestPath))
 	if err != nil {
 		if !expected && !required {
@@ -389,13 +393,14 @@ func signatureFor(bodyPath, manifestPath string, expected, required bool) *prove
 	if !c2paAvail() {
 		return &provenance.SignatureState{Present: true, State: "unchecked: c2patool not installed", Expected: expected, Required: required}
 	}
-	rep, err := c2paVerify(context.Background(), bodyPath, sc)
+	rep, err := c2paVerify(context.Background(), bodyPath, sc, opts.trustList)
 	if err != nil {
 		return &provenance.SignatureState{Present: true, Checked: true, State: "error: " + err.Error(), Expected: expected, Required: required}
 	}
 	st := &provenance.SignatureState{
 		Present: true, Checked: true, Valid: rep.SignatureValid, Trusted: rep.Trusted, State: rep.State,
 		Uncovered: rep.Uncovered, Expected: expected, Required: required,
+		Root: rep.Root, SelfSigned: rep.SelfSigned, TrustList: opts.trustList != "",
 	}
 	// The signature covers the article bytes; the evidence about them is in
 	// the unsigned manifest, so the credential must have signed that too.
@@ -436,10 +441,23 @@ func signatureRow(sig *provenance.SignatureState) (status, label, detail string)
 	case !sig.Valid:
 		return "!!", "signature", "INVALID — the credential does not match this article"
 	case sig.Trusted:
-		return "ok", "signature", "valid and trusted"
+		return "ok", "signature", "valid and trusted" + rootClause(sig, ", on the trust list")
+	case sig.TrustList:
+		return "!!", "trust", "NOT TRUSTED: " + strings.TrimPrefix(rootClause(sig, ", which is not on the trust list"), ": ")
+	case sig.SelfSigned:
+		return "--", "signature", "valid; self-signed" + rootClause(sig, ", which signed itself and is on no trust list")
 	default:
 		return "--", "signature", "valid; signing certificate not in a known trust list (e.g. a development certificate)"
 	}
+}
+
+// rootClause names the root the signing chain ends at, followed by what is
+// known of it.
+func rootClause(sig *provenance.SignatureState, what string) string {
+	if sig.Root == "" {
+		return strings.TrimPrefix(what, ", ")
+	}
+	return fmt.Sprintf(": the chain ends at %q%s", sig.Root, what)
 }
 
 // credentialRow is the SIGNATURE line for a credential that is missing or

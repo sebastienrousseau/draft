@@ -81,6 +81,11 @@ type Report struct {
 	// of the article, and is empty when it does. c2patool can call such a
 	// credential Valid; SignatureValid never does.
 	Uncovered string
+	// Root is the common name of the last certificate in the signing chain,
+	// and SelfSigned is true when that certificate signed itself: a root
+	// anyone can make, which only a trust list can vouch for.
+	Root       string
+	SelfSigned bool
 	// Assertions maps each assertion label in the credential's active
 	// manifest to its data, as c2patool read it back out of the signed claim.
 	// It is what lets a caller confirm the credential signs the evidence it
@@ -133,7 +138,7 @@ func Sign(ctx context.Context, articlePath string, manifestDef []byte, s Signer)
 	if err != nil {
 		return nil, fmt.Errorf("c2pa: c2patool produced no credential: %w; output: %s", err, strings.TrimSpace(combined))
 	}
-	rep, err := Verify(ctx, articlePath, data)
+	rep, err := Verify(ctx, articlePath, data, "")
 	if err != nil {
 		return nil, err
 	}
@@ -145,8 +150,9 @@ func Sign(ctx context.Context, articlePath string, manifestDef []byte, s Signer)
 
 // Verify checks a detached credential against the article at articlePath and
 // reports whether its signature and hashes are valid and whether its
-// certificate is trusted.
-func Verify(ctx context.Context, articlePath string, sidecar []byte) (Report, error) {
+// certificate is trusted. trustAnchors, when not empty, is a PEM file of
+// the root certificates to trust; without one nothing is trusted.
+func Verify(ctx context.Context, articlePath string, sidecar []byte, trustAnchors string) (Report, error) {
 	dir, err := os.MkdirTemp("", "draft-c2pa-verify-")
 	if err != nil {
 		return Report{}, fmt.Errorf("c2pa: temp dir: %w", err)
@@ -159,11 +165,27 @@ func Verify(ctx context.Context, articlePath string, sidecar []byte) (Report, er
 	}
 	// --detailed is what shows the data hash's exclusions; the plain report
 	// leaves the hard binding out.
-	out, err := run(ctx, "--external-manifest", sidecarPath, articlePath, "--detailed")
+	args := []string{"--external-manifest", sidecarPath, articlePath, "--detailed"}
+	if trustAnchors != "" {
+		anchors, err := anchorFile(trustAnchors)
+		if err != nil {
+			return Report{}, err
+		}
+		args = append(args, "trust", "--trust_anchors", anchors)
+	}
+	out, err := run(ctx, args...)
 	if err != nil {
 		return Report{}, fmt.Errorf("c2pa: verify failed: %w; output: %s", err, strings.TrimSpace(out))
 	}
-	return parseReport(out)
+	rep, err := parseReport(out)
+	if err != nil {
+		return Report{}, err
+	}
+	certs, err := run(ctx, "--external-manifest", sidecarPath, articlePath, "--certs")
+	if err == nil {
+		rep.Root, rep.SelfSigned = chainRoot([]byte(certs))
+	}
+	return rep, nil
 }
 
 // withSigner returns the manifest definition with the signer fields c2patool

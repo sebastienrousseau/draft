@@ -8,6 +8,12 @@ series until `0.0.999`.
 
 ### Added
 
+- `draft --verify --trust-list trust.pem` fails a signed credential that
+  does not chain to a root in the given PEM file, and the SIGNATURE line
+  now names the root the chain ends at and says plainly when it is
+  self-signed. The verification record gains `root`, `self_signed` and
+  `trust_list`. Half of plan item P2.4; in-band C2PA for text waits on a
+  `c2patool` release that can embed it.
 - `draft serve` offers `check`, `verify` and `ledger` to agents as Model
   Context Protocol tools ([ADR 0025](docs/adr/0025-mcp-server.md)), on
   stdio or, with `--http`, Streamable HTTP on a loopback address. It
