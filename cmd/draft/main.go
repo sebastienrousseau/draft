@@ -123,6 +123,9 @@ type options struct {
 	attestPath, reviewedBy, seoPath, format, role, trustList string
 	requireReviews, decisionsPath                            string
 	args                                                     []string
+	// decisions are the verdicts draft review --tui made, applied like a
+	// --decisions file.
+	decisions []byte
 }
 
 // newFlagSet declares every flag, storing each into o.

@@ -31,15 +31,8 @@ var (
 // certificate configured, the manifest is signed again so the review is
 // covered by the credential; without one it is recorded unsigned, and said so.
 func runAttest(o options, stdout, stderr io.Writer) int {
-	if strings.TrimSpace(o.reviewedBy) == "" {
-		fmt.Fprintln(stderr, "draft: --attest needs --reviewed-by <name or id>: the person taking editorial responsibility")
-		return 2
-	}
-	if o.role != "" {
-		if err := provenance.ValidRole(o.role); err != nil {
-			fmt.Fprintln(stderr, "draft: --role:", err)
-			return 2
-		}
+	if code := checkReviewer(o, "--attest", stderr); code != 0 {
+		return code
 	}
 	cfg := config.Load(o.flags)
 	for _, w := range cfg.Warnings {
@@ -50,18 +43,41 @@ func runAttest(o options, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "draft: attest:", err)
 		return 1
 	}
+	fmt.Fprint(stdout, reviewReport(rv, signed, manifestPath))
+	return 0
+}
+
+// checkReviewer refuses a review with no reviewer or a malformed role, for
+// the mode named by flag.
+func checkReviewer(o options, flag string, stderr io.Writer) int {
+	if strings.TrimSpace(o.reviewedBy) == "" {
+		fmt.Fprintf(stderr, "draft: %s needs --reviewed-by <name or id>: the person taking editorial responsibility\n", flag)
+		return 2
+	}
+	if o.role != "" {
+		if err := provenance.ValidRole(o.role); err != nil {
+			fmt.Fprintln(stderr, "draft: --role:", err)
+			return 2
+		}
+	}
+	return 0
+}
+
+// reviewReport says what a recorded review holds, one line per fact.
+func reviewReport(rv provenance.Review, signed bool, manifestPath string) string {
 	what := "the text draft wrote"
 	if rv.Edited {
 		what = "an edited text (the grounding figures describe draft's version)"
 	}
-	fmt.Fprintf(stdout, "draft: recorded a review by %s at %s of %s in %s\n", reviewerName(rv), rv.When, what, filepath.Base(manifestPath))
+	var b strings.Builder
+	fmt.Fprintf(&b, "draft: recorded a review by %s at %s of %s in %s\n", reviewerName(rv), rv.When, what, filepath.Base(manifestPath))
 	if n := len(rv.Accepted); n > 0 {
-		fmt.Fprintf(stdout, "draft: the reviewer accepted %d sentences one by one\n", n)
+		fmt.Fprintf(&b, "draft: the reviewer accepted %s one by one\n", sentenceCount(n))
 	}
 	if !signed {
-		fmt.Fprintln(stdout, "draft: the review is unsigned, so it is a statement, not proof; set DRAFT_C2PA_CERT and DRAFT_C2PA_KEY to sign it")
+		b.WriteString("draft: the review is unsigned, so it is a statement, not proof; set DRAFT_C2PA_CERT and DRAFT_C2PA_KEY to sign it\n")
 	}
-	return 0
+	return b.String()
 }
 
 // attest writes the review into the set's manifest, and a fresh credential
@@ -82,7 +98,11 @@ func attest(cfg config.Config, o options) (rv provenance.Review, signed bool, ma
 	}
 	// The same bytes --verify hashes, so the review is checked against what
 	// it approved.
-	accepted, err := applyDecisions(o.decisionsPath, body+"\n")
+	decisions, err := decisionsOf(o)
+	if err != nil {
+		return rv, false, "", err
+	}
+	accepted, err := applyDecisions(decisions, body+"\n")
 	if err != nil {
 		return rv, false, "", err
 	}
@@ -103,18 +123,27 @@ func attest(cfg config.Config, o options) (rv provenance.Review, signed bool, ma
 	return rv, cred != nil, manifestPath, atomicfile.WriteSet(files, 0o644)
 }
 
-// applyDecisions reads the decisions file at path, when one was given, for
-// text, and returns the sentences accepted. A flagged sentence refuses the
+// decisionsOf is the decisions o carries: those the review view made, or
+// the file --decisions names; nil when there are none.
+func decisionsOf(o options) ([]byte, error) {
+	if o.decisionsPath == "" {
+		return o.decisions, nil
+	}
+	b, err := os.ReadFile(o.decisionsPath)
+	if err != nil {
+		return nil, fmt.Errorf("cannot read the decisions file: %w", err)
+	}
+	return b, nil
+}
+
+// applyDecisions checks decisions, when there are any, against text, and
+// returns the sentences accepted. A flagged sentence refuses the
 // review: the reviewer has said the text is not ready, so recording that
 // they take responsibility for it would be false. The notes are shown back
 // so the reviewer sees what to fix.
-func applyDecisions(path, text string) ([]int, error) {
-	if path == "" {
+func applyDecisions(b []byte, text string) ([]int, error) {
+	if b == nil {
 		return nil, nil
-	}
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return nil, fmt.Errorf("cannot read the decisions file: %w", err)
 	}
 	accepted, flagged, err := provenance.ReadDecisions(b, text)
 	if err != nil || len(flagged) == 0 {
