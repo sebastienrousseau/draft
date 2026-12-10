@@ -131,7 +131,8 @@ func TestToolsRefusePathsOutsideTheRoot(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(day, "x.md"), []byte("beside the served folder"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	args := []string{`{"path":"../x.md"}`, `{"path":"` + outside + `"}`, `{"path":"link.md"}`}
+	abs, _ := json.Marshal(map[string]string{"path": outside}) // escapes a Windows path's backslashes
+	args := []string{`{"path":"../x.md"}`, string(abs), `{"path":"link.md"}`}
 	var lines []string
 	for i, a := range args {
 		lines = append(lines, callLine(i, "check", a))
