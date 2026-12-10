@@ -124,6 +124,14 @@ series until `0.0.999`.
 
 ### Fixed
 
+- Release notes list every pull request merged since the last tag.
+  `scripts/release-notes.py` read merge commits only, so it missed every
+  pull request merged by squashing: v0.0.58's notes left out #169 and
+  #172, and the notes for 0.0.59 would have listed none. It now reads the
+  commits `main` itself gained (`git log --first-parent`) and takes the
+  number from a merge subject or a trailing `(#N)`. Checked over every
+  release: no list loses a pull request, 47 gain one they had missed, and
+  each of the 139 numbers is a pull request.
 - A cited work's full text is downloaded only over HTTPS and only from a
   public address. `--check-citations`, `--discover` and `draft check`
   fetched the address a bibliographic record gave with a plain HTTP
