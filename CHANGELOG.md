@@ -124,6 +124,13 @@ series until `0.0.999`.
 
 ### Fixed
 
+- A cited work's full text is downloaded only over HTTPS and only from a
+  public address. `--check-citations`, `--discover` and `draft check`
+  fetched the address a bibliographic record gave with a plain HTTP
+  client, so a record could point draft at plain HTTP, the user's own
+  machine, their network or a cloud metadata service. The download now
+  goes through the guard a named source uses (ADR 0017), and a refused
+  address is not retried.
 - Input tokens count a prompt's cached part. Claude Code and the
   Anthropic API report tokens read from or written to the prompt cache
   apart from `input_tokens`, and only `input_tokens` was read, so a

@@ -90,6 +90,13 @@ func newHTTPClient(allow func(netip.Addr) bool, lookup Lookup, timeout time.Dura
 	}
 }
 
+// Guarded is the client for an address draft was handed by someone else:
+// a source on the command line, or a cited work's full text that a
+// bibliographic record names. It reaches public addresses over https only.
+func Guarded() *http.Client {
+	return newHTTPClient(Public, systemLookup, RequestTimeout)
+}
+
 func checkRedirect(req *http.Request, via []*http.Request) error {
 	if len(via) >= maxRedirects {
 		return fmt.Errorf("stopped after %d redirects", maxRedirects)
