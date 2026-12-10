@@ -16,6 +16,7 @@ import (
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/internal/atomicfile"
 	"github.com/sebastienrousseau/draft/internal/c2pa"
+	"github.com/sebastienrousseau/draft/internal/runes"
 	"github.com/sebastienrousseau/draft/provenance"
 )
 
@@ -44,7 +45,7 @@ func runAttest(o options, stdout, stderr io.Writer) int {
 	for _, w := range cfg.Warnings {
 		fmt.Fprintln(stderr, "draft: warning:", w)
 	}
-	rv, signed, manifestPath, err := attest(cfg, o.attestPath, o.reviewedBy, o.role)
+	rv, signed, manifestPath, err := attest(cfg, o)
 	if err != nil {
 		fmt.Fprintln(stderr, "draft: attest:", err)
 		return 1
@@ -54,6 +55,9 @@ func runAttest(o options, stdout, stderr io.Writer) int {
 		what = "an edited text (the grounding figures describe draft's version)"
 	}
 	fmt.Fprintf(stdout, "draft: recorded a review by %s at %s of %s in %s\n", reviewerName(rv), rv.When, what, filepath.Base(manifestPath))
+	if n := len(rv.Accepted); n > 0 {
+		fmt.Fprintf(stdout, "draft: the reviewer accepted %d sentences one by one\n", n)
+	}
 	if !signed {
 		fmt.Fprintln(stdout, "draft: the review is unsigned, so it is a statement, not proof; set DRAFT_C2PA_CERT and DRAFT_C2PA_KEY to sign it")
 	}
@@ -63,12 +67,12 @@ func runAttest(o options, stdout, stderr io.Writer) int {
 // attest writes the review into the set's manifest, and a fresh credential
 // beside it when it can sign. Both are written together or not at all, so a
 // manifest never carries a review its credential does not cover.
-func attest(cfg config.Config, path, reviewer, role string) (rv provenance.Review, signed bool, manifestPath string, err error) {
-	bodyPath, manifestPath, err := locateSet(path)
+func attest(cfg config.Config, o options) (rv provenance.Review, signed bool, manifestPath string, err error) {
+	bodyPath, manifestPath, err := locateSet(o.attestPath)
 	if err != nil {
 		return rv, false, "", err
 	}
-	body, err := readBodyOrFinal(bodyPath, path)
+	body, err := readBodyOrFinal(bodyPath, o.attestPath)
 	if err != nil {
 		return rv, false, "", err
 	}
@@ -78,7 +82,13 @@ func attest(cfg config.Config, path, reviewer, role string) (rv provenance.Revie
 	}
 	// The same bytes --verify hashes, so the review is checked against what
 	// it approved.
-	updated, rv, err := provenance.AttestAs(manifest, body+"\n", reviewer, role, attestNow())
+	accepted, err := applyDecisions(o.decisionsPath, body+"\n")
+	if err != nil {
+		return rv, false, "", err
+	}
+	updated, rv, err := provenance.AttestWith(manifest, body+"\n", provenance.Attestation{
+		Reviewer: o.reviewedBy, Role: o.role, When: attestNow(), Accepted: accepted,
+	})
 	if err != nil {
 		return rv, false, "", err
 	}
@@ -91,6 +101,38 @@ func attest(cfg config.Config, path, reviewer, role string) (rv provenance.Revie
 		files[sidecarPath(manifestPath)] = cred
 	}
 	return rv, cred != nil, manifestPath, atomicfile.WriteSet(files, 0o644)
+}
+
+// applyDecisions reads the decisions file at path, when one was given, for
+// text, and returns the sentences accepted. A flagged sentence refuses the
+// review: the reviewer has said the text is not ready, so recording that
+// they take responsibility for it would be false. The notes are shown back
+// so the reviewer sees what to fix.
+func applyDecisions(path, text string) ([]int, error) {
+	if path == "" {
+		return nil, nil
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("cannot read the decisions file: %w", err)
+	}
+	accepted, flagged, err := provenance.ReadDecisions(b, text)
+	if err != nil || len(flagged) == 0 {
+		return accepted, err
+	}
+	var msg strings.Builder
+	if len(flagged) == 1 {
+		msg.WriteString("1 sentence is flagged")
+	} else {
+		fmt.Fprintf(&msg, "%d sentences are flagged", len(flagged))
+	}
+	msg.WriteString("; edit the text and review it again:")
+	for _, d := range flagged {
+		// The note is the reviewer's own words, but it came from a file, and
+		// it is printed to a terminal.
+		fmt.Fprintf(&msg, "\n  sentence %d: %s", d.Index, runes.TerminalSafe(d.Note))
+	}
+	return nil, errors.New(msg.String())
 }
 
 // signReview signs the updated manifest when a signer is configured, and

@@ -94,6 +94,7 @@ var flagHelp = [][2]string{
 	{"--attest <file>", "record a human review of an article as it stands, and exit"},
 	{"--reviewed-by <id>", "with --attest: who takes editorial responsibility"},
 	{"--role <role>", "with --attest: the role the reviewer answers for (editor, legal)"},
+	{"--decisions <file>", "with --attest: apply decisions saved from draft review --html"},
 	{"--combine <file>", "alias for --frontmatter"},
 	{"--keep-artifacts", "keep prompt/ledger files beside a successful draft"},
 	{"--print", "run without the TUI; print draft paths to stdout"},

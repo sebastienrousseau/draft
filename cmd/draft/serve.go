@@ -27,6 +27,8 @@ func subcommand(argv []string) func([]string, io.Writer, io.Writer) int {
 		return runCheck
 	case isServe(argv):
 		return runServe
+	case isReview(argv):
+		return runReview
 	}
 	return nil
 }
