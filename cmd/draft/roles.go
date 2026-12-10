@@ -111,5 +111,13 @@ func accepted(rv provenance.Review) string {
 	if len(rv.Accepted) == 0 {
 		return ""
 	}
-	return fmt.Sprintf("; accepted %d sentences one by one", len(rv.Accepted))
+	return fmt.Sprintf("; accepted %s one by one", sentenceCount(len(rv.Accepted)))
+}
+
+// sentenceCount is n sentences, in words that agree.
+func sentenceCount(n int) string {
+	if n == 1 {
+		return "1 sentence"
+	}
+	return fmt.Sprintf("%d sentences", n)
 }

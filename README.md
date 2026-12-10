@@ -683,6 +683,18 @@ draft review --html <file> > review.html
 draft --attest <file> --reviewed-by "Ada Example" --role editor --decisions <stem>-decisions.json
 ```
 
+`draft review --tui` is the same review in the terminal: the sentences on
+the left, coloured by what they rest on, the claims and quotes of the one
+under the cursor on the right. `a` accepts, `f` flags with a note, `u`
+undoes, `e` opens the text in `$VISUAL` or `$EDITOR` and reloads it
+(keeping decisions on sentences the edit left alone), and `s` signs off
+through the same check as `--decisions`. It exits non-zero if you quit
+without a recorded review.
+
+```sh
+draft review --tui --reviewed-by "Ada Example" --role editor <file>
+```
+
 ### Skeletons and merged sources
 
 An article's shape is a skeleton: the structure the writer is shown and the

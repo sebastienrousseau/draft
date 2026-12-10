@@ -5,11 +5,15 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
+
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/sebastienrousseau/draft/claims"
 	"github.com/sebastienrousseau/draft/provenance"
@@ -157,4 +161,125 @@ func reviewPageOf(t *testing.T, path string) string {
 		t.Fatalf("review --html: exit %d: %s", code, errs)
 	}
 	return page
+}
+
+// driveReview stands in for the terminal: it sends keys to the review model
+// the command built and returns the model as the program would.
+func driveReview(t *testing.T, keys ...string) {
+	t.Helper()
+	orig := runTeaProgram
+	t.Cleanup(func() { runTeaProgram = orig })
+	runTeaProgram = func(m tea.Model, _ ...tea.ProgramOption) (tea.Model, error) {
+		for _, k := range keys {
+			msg := tea.KeyPressMsg{Code: []rune(k)[0], Text: k}
+			if k == "enter" {
+				msg = tea.KeyPressMsg{Code: tea.KeyEnter}
+			}
+			m, _ = m.Update(msg)
+		}
+		return m, nil
+	}
+}
+
+// Signing off in the terminal view records the review through the same
+// path as --attest --decisions, with the sentences accepted.
+func TestReviewTUISignOffRecordsTheReview(t *testing.T) {
+	hermeticAttest(t)
+	day, stem := writeSet(t, "# Title\n\nThe first sentence. The second sentence.", false)
+	final := filepath.Join(day, "final", stem+"-final.md")
+	manifest := filepath.Join(day, "provenance", stem+"-c2pa.json")
+	before, _ := os.ReadFile(manifest)
+
+	for _, keys := range [][]string{{"a", "q"}, {"f", "x", "enter", "s", "q"}} {
+		driveReview(t, keys...)
+		if code, _, errs := runCLI(t, "review", "--tui", "--reviewed-by", "Ada", final); code != 1 || !strings.Contains(errs, "no review was recorded") {
+			t.Errorf("%v: exit %d: %s", keys, code, errs)
+		}
+	}
+	if after, _ := os.ReadFile(manifest); string(after) != string(before) {
+		t.Error("quitting without signing off changed the manifest")
+	}
+
+	driveReview(t, "a", "a", "s")
+	code, out, errs := runCLI(t, "review", "--tui", "--reviewed-by", "Ada", "--role", "editor", final)
+	if code != 0 || !strings.Contains(out, "recorded a review by Ada (editor)") || !strings.Contains(out, "accepted 2 sentences one by one") {
+		t.Fatalf("signed off: exit %d: %s%s", code, out, errs)
+	}
+	if rec := verifyJSON(t, final); rec.Review == nil || rec.Review.Accepted != 2 || rec.Review.Role != "editor" {
+		t.Errorf("record: %+v", rec.Review)
+	}
+}
+
+func TestReviewTUIUsage(t *testing.T) {
+	hermeticAttest(t)
+	day, stem := writeSet(t, "# Title\n\nA sentence.", false)
+	final := filepath.Join(day, "final", stem+"-final.md")
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"review", "--tui", final}, "--reviewed-by"},
+		{[]string{"review", "--tui", "--reviewed-by", "Ada", "--role", "Chief", final}, "role"},
+		{[]string{"review", "--tui", "--html", final}, "usage: draft review"},
+	} {
+		if code, _, errs := runCLI(t, c.args...); code != 2 || !strings.Contains(errs, c.want) {
+			t.Errorf("%v: exit %d: %s", c.args, code, errs)
+		}
+	}
+	for _, bad := range []string{filepath.Join(day, "notes.txt"), filepath.Join(day, "final", "gone-final.md")} {
+		if code, _, errs := runCLI(t, "review", "--tui", "--reviewed-by", "Ada", bad); code != 1 || !strings.Contains(errs, "draft review:") {
+			t.Errorf("%s: exit %d: %s", filepath.Base(bad), code, errs)
+		}
+	}
+	orig := runTeaProgram
+	t.Cleanup(func() { runTeaProgram = orig })
+	runTeaProgram = func(m tea.Model, _ ...tea.ProgramOption) (tea.Model, error) { return m, errors.New("no terminal") }
+	if code, _, errs := runCLI(t, "review", "--tui", "--reviewed-by", "Ada", final); code != 1 || !strings.Contains(errs, "no terminal") {
+		t.Errorf("program error: exit %d: %s", code, errs)
+	}
+}
+
+// The editor is the user's own, with its arguments, run on the file whose
+// text --attest records.
+func TestReviewEditor(t *testing.T) {
+	t.Setenv("VISUAL", "")
+	t.Setenv("EDITOR", "")
+	if editorFor("body.md") != nil {
+		t.Error("an editor with neither $VISUAL nor $EDITOR set")
+	}
+	t.Setenv("EDITOR", "vi -n")
+	if cmd := editorFor("body.md")(); !slices.Equal(cmd.Args, []string{"vi", "-n", "body.md"}) {
+		t.Errorf("EDITOR: %v", cmd.Args)
+	}
+	t.Setenv("VISUAL", "code --wait")
+	if cmd := editorFor("body.md")(); !slices.Equal(cmd.Args, []string{"code", "--wait", "body.md"}) {
+		t.Errorf("VISUAL first: %v", cmd.Args)
+	}
+}
+
+// A set whose body is gone is reviewed, and edited, as its final article.
+func TestReviewTUIEditsTheFileItReads(t *testing.T) {
+	hermeticAttest(t)
+	day, stem := writeSet(t, "# Title\n\nA sentence.", false)
+	final := filepath.Join(day, "final", stem+"-final.md")
+	if err := os.Remove(filepath.Join(day, "source", stem+"-body.md")); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("VISUAL", "")
+	t.Setenv("EDITOR", "true")
+	var edited []string
+	orig := runTeaProgram
+	t.Cleanup(func() { runTeaProgram = orig })
+	runTeaProgram = func(m tea.Model, _ ...tea.ProgramOption) (tea.Model, error) {
+		_, cmd := m.Update(tea.KeyPressMsg{Code: 'e', Text: "e"})
+		if cmd != nil {
+			edited = append(edited, "ran")
+		}
+		m, _ = m.Update(tea.KeyPressMsg{Code: 'a', Text: "a"})
+		m, _ = m.Update(tea.KeyPressMsg{Code: 's', Text: "s"})
+		return m, nil
+	}
+	if code, out, errs := runCLI(t, "review", "--tui", "--reviewed-by", "Ada", final); code != 0 || len(edited) != 1 || !strings.Contains(out, "accepted 1 sentence one by one") {
+		t.Errorf("exit %d, edited %v: %s%s", code, edited, out, errs)
+	}
 }
