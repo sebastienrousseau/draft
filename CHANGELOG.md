@@ -243,6 +243,13 @@ series until `0.0.999`.
   holding the run until its timeout. This covers one-shot CLIs, ACP
   agents and Ollama; each answer read was capped only per line before.
 
+### Security
+
+- Release binaries are built with Go 1.27.5 (was 1.27.4), which fixes
+  four standard-library vulnerabilities govulncheck reports as reachable
+  from draft: GO-2026-7049, GO-2026-7051 and GO-2026-7052 in `net/http`,
+  and GO-2026-7038 in `encoding/json`.
+
 ## [0.0.58] - 2026-12-08
 
 ### Added
