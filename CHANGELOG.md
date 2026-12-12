@@ -176,6 +176,13 @@ series until `0.0.999`.
 
 ### Fixed
 
+- A local model that was never pulled no longer fails as `unclassified`
+  with no hint. Ollama's 404 is its own class, `ModelMissing`: the error
+  ends with the `ollama pull` that fixes it, the run log records
+  `model_missing`, and the chain falls back and does not try Ollama again
+  that run. `draft --doctor` lists each configured model Ollama has not
+  pulled, and is not ready when Ollama is the only backend and lacks one.
+  Plan item P0.14.
 - An ACP agent that died could be handed back for the next call, which
   then failed with the dead agent's error instead of starting a fresh
   one. The engine fails the waiting calls before it closes the agent's

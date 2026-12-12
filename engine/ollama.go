@@ -141,7 +141,11 @@ func (o *Ollama) Generate(ctx context.Context, req Request) (Result, error) {
 	}()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		data, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrorBodyBytes))
-		return Result{}, newHTTPError("ollama", resp, strings.TrimSpace(string(data)))
+		he := newHTTPError("ollama", resp, strings.TrimSpace(string(data)))
+		if resp.StatusCode == http.StatusNotFound {
+			return Result{}, &ModelMissingError{Model: o.modelFor(req.Kind), Err: he}
+		}
+		return Result{}, he
 	}
 	return readOllamaStream(&cappedReader{r: resp.Body, left: providerOutputLimit}, req.OnChunk)
 }

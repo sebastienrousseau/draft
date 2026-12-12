@@ -32,6 +32,9 @@ const (
 	Auth
 	// Refused is the model declining this prompt: see ErrRefused.
 	Refused
+	// ModelMissing is a local model that was never pulled. Like Auth, only
+	// the user can fix it, so it falls back and is not tried again.
+	ModelMissing
 )
 
 func (c Class) String() string {
@@ -44,6 +47,8 @@ func (c Class) String() string {
 		return "not signed in"
 	case Refused:
 		return "refused"
+	case ModelMissing:
+		return "model not pulled"
 	}
 	return "unclassified"
 }
@@ -56,6 +61,10 @@ func Classify(err error) Class {
 	var signIn *signInError
 	if errors.As(err, &signIn) {
 		return Auth
+	}
+	var missing *ModelMissingError
+	if errors.As(err, &missing) {
+		return ModelMissing
 	}
 	var he *HTTPError
 	if !errors.As(err, &he) {
@@ -113,6 +122,21 @@ func parseRetryAfter(v string, now time.Time) time.Duration {
 	}
 	return max(at.Sub(now), 0)
 }
+
+// ModelMissingError is Ollama's 404 from /api/generate: the server is up
+// but Model was never pulled. Only Ollama raises it, because only there does
+// a 404 on that endpoint mean exactly this; another backend's 404 stays
+// unclassified.
+type ModelMissingError struct {
+	Model string
+	Err   *HTTPError
+}
+
+func (e *ModelMissingError) Error() string {
+	return e.Err.Error() + "; run: ollama pull " + e.Model
+}
+
+func (e *ModelMissingError) Unwrap() error { return e.Err }
 
 // signInError is a backend that cannot be called without the user's key.
 type signInError struct{ msg string }

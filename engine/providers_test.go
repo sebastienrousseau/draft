@@ -331,3 +331,34 @@ func TestRegisterRejectsAnUnrunnableProvider(t *testing.T) {
 		}
 	}
 }
+
+func TestOllamaModelsListsPulledModels(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/tags" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(`{"models":[{"name":"gemma3:4b"},{"name":"qwen3:latest"}]}`))
+	}))
+	defer srv.Close()
+	got, err := OllamaModels(srv.URL + "/")
+	if err != nil || strings.Join(got, ",") != "gemma3:4b,qwen3:latest" {
+		t.Errorf("OllamaModels = %v, %v", got, err)
+	}
+}
+
+func TestOllamaModelsReportsFailures(t *testing.T) {
+	for name, h := range map[string]http.HandlerFunc{
+		"status": func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "x", http.StatusInternalServerError) },
+		"json":   func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("not json")) },
+	} {
+		srv := httptest.NewServer(h)
+		if _, err := OllamaModels(srv.URL); err == nil {
+			t.Errorf("%s: want an error", name)
+		}
+		srv.Close()
+	}
+	if _, err := OllamaModels("http://127.0.0.1:59999"); err == nil {
+		t.Error("unreachable host: want an error")
+	}
+}
