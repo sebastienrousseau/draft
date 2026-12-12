@@ -6,6 +6,17 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+### Changed
+
+- A write retry carries the draft that failed, fenced like other text the
+  prompt does not vouch for, with the rules it broke, and asks for the
+  smallest revision that clears them. It used to resend the original
+  prompt with the errors listed, so each retry wrote a new article and
+  could break a rule the last one passed. A length error now says how
+  many words to cut or add (`article is 3337 words; maximum is 3000: cut
+  at least 337 words`). The revision is checked by the same rules. Part
+  of plan item P1.49.
+
 ## [0.0.59] - 2026-12-12
 
 ### Added

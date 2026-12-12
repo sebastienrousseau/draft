@@ -237,7 +237,7 @@ func (r *Runner) reviewOptions() validate.Options {
 // figure would block every edit that touched any other.
 var (
 	listMessagePat = regexp.MustCompile(`^(contains (?:banned (?:words|phrases)|unsafe markup)|numbers not found in any claim): (.+)$`)
-	wordCountPat   = regexp.MustCompile(`^article is \d+ words; (minimum|maximum) is \d+$`)
+	wordCountPat   = regexp.MustCompile(`^article is \d+ words; (minimum|maximum) is \d+(?:: (?:add|cut) at least \d+ words?)?$`)
 )
 
 func violationKeys(msg string) []string {
