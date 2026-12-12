@@ -162,7 +162,11 @@ func Chain(cfg config.Config) []Engine { return ChainFor(cfg, KindWrite) }
 // no session quota — while the article itself is written by the best backend
 // available.
 func ChainFor(cfg config.Config, kind Kind) []Engine {
-	return chainForName(cfg, engineNameFor(cfg, kind))
+	chain := chainForName(cfg, engineNameFor(cfg, kind))
+	if cfg.NoFallback {
+		return chain[:1]
+	}
+	return chain
 }
 
 // NameFor reports which configured engine serves a request kind, before any
@@ -245,14 +249,39 @@ func NewEngine(name string, cfg config.Config) (Engine, bool) {
 // check `--engine claud` silently produces a local-model run that the user
 // believes came from Claude. Call it once, before Chain.
 func Validate(cfg config.Config) error {
-	for _, s := range []struct{ setting, name string }{
+	for _, s := range engineSettings(cfg) {
+		if err := validateName(s.setting, s.name); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// engineSetting is one place an engine can be named, and the name there.
+type engineSetting struct{ setting, name string }
+
+// engineSettings lists every engine setting in cfg, named as the user
+// would set it.
+func engineSettings(cfg config.Config) []engineSetting {
+	return []engineSetting{
 		{"--engine / DRAFT_ENGINE", cfg.Engine},
 		{"--extract-engine / DRAFT_EXTRACT_ENGINE", cfg.ExtractEngine},
 		{"--write-engine / DRAFT_WRITE_ENGINE", cfg.WriteEngine},
 		{"DRAFT_EDIT_ENGINE", cfg.EditEngine},
-	} {
-		if err := validateName(s.setting, s.name); err != nil {
-			return err
+	}
+}
+
+// CheckInstalled reports a setting that forces a CLI provider whose binary
+// is not on PATH. Chain would fall back to Ollama past it, and a run the
+// user asked to come from that provider would come from a local model
+// instead. Ollama is not checked, since its host may be remote, nor an API
+// engine, which has no binary; an unknown name is Validate's to report.
+func CheckInstalled(cfg config.Config) error {
+	for _, s := range engineSettings(cfg) {
+		p, ok := LookupProvider(s.name)
+		if ok && !available(p.Bin) {
+			return fmt.Errorf("%s: %s is not installed (%s is not on PATH); install it or choose another engine (draft --doctor lists those installed)",
+				s.setting, p.Name, p.Bin)
 		}
 	}
 	return nil
