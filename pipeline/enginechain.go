@@ -134,10 +134,15 @@ func (r *Runner) offerDeclined(ctx context.Context, cs *chainState, req engine.R
 func (r *Runner) demote(cs *chainState, err error) {
 	r.warn(fmt.Sprintf("%s failed (%v)", cs.engines[cs.cur].Name(), err))
 	r.runLog.failure(cs.engines[cs.cur].Name(), engine.Classify(err))
-	if engine.Classify(err) == engine.Auth {
+	switch engine.Classify(err) {
+	case engine.Auth:
 		// Waiting cannot sign the user in, so rehabilitation skips it.
 		cs.markSignedOut(cs.cur)
 		r.warn("sign in to " + cs.engines[cs.cur].Name() + " to use it; this run will not try it again")
+	case engine.ModelMissing:
+		// Nor can it pull a model; the error already says how.
+		cs.markSignedOut(cs.cur)
+		r.warn(cs.engines[cs.cur].Name() + " lacks its model; this run will not try it again")
 	}
 	cs.cur++
 	cs.demotedAt = timeNow()

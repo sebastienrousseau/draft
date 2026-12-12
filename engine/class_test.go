@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -108,10 +109,43 @@ func TestOllamaClassifiesItsFailures(t *testing.T) {
 func TestClassString(t *testing.T) {
 	for c, want := range map[Class]string{
 		Unclassified: "unclassified", Transient: "transient", RateLimited: "rate limited",
-		Auth: "not signed in", Refused: "refused",
+		Auth: "not signed in", Refused: "refused", ModelMissing: "model not pulled",
 	} {
 		if got := c.String(); got != want {
 			t.Errorf("%d.String() = %q, want %q", c, got, want)
 		}
+	}
+}
+
+// Ollama answers 404 on /api/generate when the model is not pulled. That is
+// no reason to wait or retry, and the user needs the command that fixes it
+// (F55): it used to fail as unclassified with no hint.
+func TestClassifyOllamaModelNotFound(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, `{"error":"model 'gemma3:4b' not found"}`, http.StatusNotFound)
+	}))
+	defer srv.Close()
+	o := &Ollama{host: srv.URL, client: newOllamaClient(), extract: "x", write: "gemma3:4b", edit: "x"}
+	o.ensureOnce.Do(func() {})
+	_, err := o.Generate(context.Background(), Request{Kind: KindWrite, Prompt: "p"})
+	if Classify(err) != ModelMissing {
+		t.Fatalf("Classify(%v) = %v, want ModelMissing", err, Classify(err))
+	}
+	for _, want := range []string{"ollama http 404", "model 'gemma3:4b' not found", "ollama pull gemma3:4b"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("err = %q, want it to contain %q", err, want)
+		}
+	}
+	var he *HTTPError
+	if !errors.As(err, &he) || he.StatusCode != http.StatusNotFound {
+		t.Errorf("err = %#v, want the HTTPError kept underneath", err)
+	}
+}
+
+// Only Ollama knows a 404 means a missing model: another backend's 404 is
+// still unclassified.
+func TestA404ElsewhereIsUnclassified(t *testing.T) {
+	if c := Classify(&HTTPError{StatusCode: http.StatusNotFound}); c != Unclassified {
+		t.Errorf("Classify(404) = %v, want Unclassified", c)
 	}
 }
