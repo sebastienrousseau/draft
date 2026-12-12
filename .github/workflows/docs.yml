@@ -42,6 +42,13 @@ jobs:
       - name: Check intra-repo links
         run: python3 scripts/check-links.py
 
+      # The house style has no em dash; this keeps the prose it governs
+      # that way, and `make docs-lint` runs exactly this.
+      - name: Check for em dashes
+        run: |
+          python3 scripts/check-dashes.py
+          python3 scripts/test_check_dashes.py
+
       # A version in a citation file or a changelog heading is a claim, and
       # claims drift silently.
       - name: Check version consistency

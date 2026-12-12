@@ -21,7 +21,7 @@ JSON-RPC 2.0 over the agent's stdio, `initialize`, `session/new`,
 Add `engine.ACP`: one agent process per engine for the life of the run, a new
 session for every `Generate`, no session reuse. Register `claude-acp` as a
 stable provider and `gemini-acp` and `codex-acp` as experimental. The agent's
-own requests to the client — permission for a tool, a file read — are always
+own requests to the client (permission for a tool, a file read) are always
 declined, in line with [ADR 0004](0004-no-tools-granted-to-providers.md).
 
 ## Alternatives considered

@@ -18,7 +18,7 @@ invariants a change must not break.
 A source document is turned into plain text, split into bounded sections, and
 each section is sent to a model that returns candidate claims. A claim survives
 only if its quote is a verbatim substring of the section it came from. The
-surviving claims — and nothing else — are the facts a second model call is
+surviving claims (and nothing else) are the facts a second model call is
 allowed to use when it writes the article. The result is checked against house
 rules and against the ledger before it is saved.
 
@@ -43,24 +43,24 @@ cmd/draft ──────────► pipeline ──────► engin
 | Package                 | Responsibility                                                              | Depends on            |
 | ----------------------- | --------------------------------------------------------------------------- | --------------------- |
 | `cmd/draft`             | Flag parsing, job planning, headless/JSON/TUI dispatch, `--doctor`          | everything            |
-| `config`                | Resolve flags > environment > defaults; clamp and report                    | —                     |
+| `config`                | Resolve flags > environment > defaults; clamp and report                    | n/a                   |
 | `engine`                | One interface over agent CLIs and Ollama; provider registry; failover chain | `config`              |
 | `prompt`                | Build the extraction, writing, continuation and review prompts              | `rules`               |
 | `claims`                | Parse, **verify**, de-duplicate and render the claim ledger                 | `rules`               |
 | `validate`              | House rules and faithfulness checks on a finished draft                     | `claims`, `rules`     |
-| `rules`                 | The house vocabulary, length band, claim types, metric groups               | —                     |
-| `frontmatter`           | Split, generate and recombine YAML frontmatter                              | —                     |
+| `rules`                 | The house vocabulary, length band, claim types, metric groups               | n/a                   |
+| `frontmatter`           | Split, generate and recombine YAML frontmatter                              | n/a                   |
 | `pipeline`              | Orchestrate a job; emit progress events                                     | all of the above      |
 | `internal/pdf`          | Extract text and split it into bounded sections                             | `data`                |
-| `data`                  | Read CSV, TSV and JSON results as tables; recompute derived numbers         | —                     |
+| `data`                  | Read CSV, TSV and JSON results as tables; recompute derived numbers         | n/a                   |
 | `internal/fetch`        | Download a source named by URL, arXiv ID or DOI, from public HTTPS only     | `internal/pdf`        |
-| `internal/mcp`          | Serve tools over MCP 2026-07-28 and 2025-11-25, on stdio or loopback HTTP   | —                     |
+| `internal/mcp`          | Serve tools over MCP 2026-07-28 and 2025-11-25, on stdio or loopback HTTP   | n/a                   |
 | `internal/extractcache` | Content-addressed reuse of extraction output                                | `internal/atomicfile` |
-| `internal/mdspan`       | Locate code and quoted spans that must not be rewritten                     | —                     |
-| `internal/runes`        | UTF-8-safe cut points                                                       | —                     |
-| `internal/atomicfile`   | Write-and-rename, so a crash cannot truncate a draft                        | —                     |
+| `internal/mdspan`       | Locate code and quoted spans that must not be rewritten                     | n/a                   |
+| `internal/runes`        | UTF-8-safe cut points                                                       | n/a                   |
+| `internal/atomicfile`   | Write-and-rename, so a crash cannot truncate a draft                        | n/a                   |
 | `internal/render`       | Model the article; write it as HTML, DOCX or PDF, claims attached           | `provenance`          |
-| `internal/sandbox`      | Start helper processes with no network for `--offline`                      | —                     |
+| `internal/sandbox`      | Start helper processes with no network for `--offline`                      | n/a                   |
 | `internal/tui`          | The Bubble Tea dashboard                                                    | `pipeline`, `engine`  |
 
 `rules` has no dependencies on purpose: it is the vocabulary both the prompt
@@ -70,9 +70,9 @@ against. When they disagree, a draft fails a rule it was never told about.
 ## The pipeline, phase by phase
 
 `pipeline.Runner.run` walks five phases, reporting each on the event channel.
-The phases live in files named for them — `grounding.go` (read, section, extract,
+The phases live in files named for them: `grounding.go` (read, section, extract,
 verify), `composing.go` (write, continue, validate), `saving.go` (the day-folder
-set and its provenance) and `enginechain.go` (the routing and fallback) — so the
+set and its provenance) and `enginechain.go` (the routing and fallback), so the
 Runner's orchestration in `pipeline.go` reads as the sequence of phases rather
 than their internals.
 
@@ -100,7 +100,7 @@ Break one of these and the product stops being what it claims to be. Each is
 pinned by a test.
 
 1. **A claim's quote occurs verbatim in its source section.** After
-   normalisation — case, whitespace, smart quotes — and never through a
+   normalisation (case, whitespace, smart quotes) and never through a
    replacement character. `claims.Verify`, mutation-tested at 100% efficacy.
 2. **Every number in a claim also appears in its quote.** Otherwise a model can
    attach a real quote to an invented figure.
@@ -151,7 +151,7 @@ against the paper is the control for it.
 
 Almost every extension goes through one of these.
 
-**`engine.Engine`** — two methods, `Name()` and `Generate()`. A new backend
+**`engine.Engine`**: two methods, `Name()` and `Generate()`. A new backend
 implements them and nothing else changes: the pipeline, the prompts and the
 validation are identical whichever backend runs. `engine.Chain` orders backends
 and fails over between them; the cursor is sticky so a dead provider is not
@@ -168,17 +168,17 @@ either one-shot CLI invocations (`engine.Session`) or Agent Client Protocol
 agents (`engine.ACP`, one process per run, one session per call); see
 [ADR 0006](adr/0006-agent-client-protocol-transport.md).
 
-**`pdf.ExtractWith`** — the document reader seam. `pdftotext` is the default
+**`pdf.ExtractWith`**: the document reader seam. `pdftotext` is the default
 and `docling` the fidelity option; both feed the same sectioner, so the rest
 of the pipeline never learns which one ran. See
 [ADR 0007](adr/0007-pluggable-document-reader.md).
 
-**`provenance`** — after the fact, from text alone: stable claim identifiers,
+**`provenance`** (after the fact, from text alone): stable claim identifiers,
 a per-sentence attribution with byte offsets, and a C2PA manifest definition
 binding article, ledger, sources and backend. Evidence a reader can recompute,
 not a signature. See [ADR 0008](adr/0008-sentence-attribution-c2pa.md).
 
-**`pipeline.Event`** — a sum type on a channel. The TUI, the `--print` runner
+**`pipeline.Event`**: a sum type on a channel. The TUI, the `--print` runner
 and the `--json` runner are three consumers of the same stream, which is why
 the pipeline has no idea a terminal exists. `TokenEvent` is dropped under
 backpressure; every other event blocks, because losing a terminal event would
@@ -186,16 +186,16 @@ strand a caller waiting for an outcome that never comes.
 
 ## Where a change usually goes
 
-| To change…                          | Edit                                                  |
-| ----------------------------------- | ----------------------------------------------------- |
-| What the model is asked for         | `prompt/` — and the matching rule in `rules/`         |
-| What counts as a valid claim        | `claims/verify` — expect to update the mutation tests |
-| What blocks a save                  | `validate/`                                           |
-| The house vocabulary or length band | `rules/` only; both prompt and validator read it      |
-| Support for another agent CLI       | `engine.Register`, or the `defaultProviders` table    |
-| Another source format               | `internal/pdf.Extract`                                |
-| Anything about ordering or failover | `pipeline/`                                           |
+| To change…                          | Edit                                                 |
+| ----------------------------------- | ---------------------------------------------------- |
+| What the model is asked for         | `prompt/`, and the matching rule in `rules/`         |
+| What counts as a valid claim        | `claims/verify`: expect to update the mutation tests |
+| What blocks a save                  | `validate/`                                          |
+| The house vocabulary or length band | `rules/` only; both prompt and validator read it     |
+| Support for another agent CLI       | `engine.Register`, or the `defaultProviders` table   |
+| Another source format               | `internal/pdf.Extract`                               |
+| Anything about ordering or failover | `pipeline/`                                          |
 
 See [`docs/adr/`](adr/) for the decisions behind the shape, and
 [`docs/SPEC-routing-and-resume.md`](SPEC-routing-and-resume.md) for the routing
-and resume design — including an option deliberately not taken.
+and resume design, including an option deliberately not taken.

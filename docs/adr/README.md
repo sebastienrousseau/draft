@@ -2,7 +2,7 @@
 
 One file per decision that will be questioned later, in the order they were
 made. Each records the context at the time, what was chosen, and what the
-choice costs — a record whose "consequences" section is all upside is a
+choice costs: a record whose "consequences" section is all upside is a
 advertisement, not a decision record.
 
 Format: [MADR](https://adr.github.io/madr/)-flavoured, deliberately short.
