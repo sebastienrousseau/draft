@@ -295,15 +295,21 @@ func printVerifyReport(w io.Writer, path, manifestPath string, r provenance.Chec
 
 	if len(r.Sources) > 0 {
 		fmt.Fprintf(w, "\n%s\n", head("SOURCES"))
-		for _, s := range r.Sources {
-			switch {
-			case !s.Found:
-				row(note, filepath.Base(s.Path), "not on this machine (provenance still checks)")
-			case s.Matches:
-				row(ok, filepath.Base(s.Path), "unchanged since it was read")
-			default:
-				row(bad, filepath.Base(s.Path), "differs from the source that was read")
-			}
+		printSources(row, r.Sources)
+	}
+}
+
+// printSources says, for each source the article was drafted from, whether
+// the file on this machine is still the one that was read.
+func printSources(row func(status, label, detail string), sources []provenance.SourceCheck) {
+	for _, s := range sources {
+		switch {
+		case !s.Found:
+			row("--", filepath.Base(s.Path), "not on this machine (provenance still checks)")
+		case s.Matches:
+			row("ok", filepath.Base(s.Path), "unchanged since it was read")
+		default:
+			row("!!", filepath.Base(s.Path), "differs from the source that was read")
 		}
 	}
 }

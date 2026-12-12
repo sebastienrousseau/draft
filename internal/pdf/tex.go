@@ -42,22 +42,7 @@ func stripTeXComments(src string) string {
 	var b strings.Builder
 	b.Grow(len(src))
 	for _, line := range strings.SplitAfter(src, "\n") {
-		cut := -1
-		for i := 0; i < len(line); i++ {
-			if line[i] != '%' {
-				continue
-			}
-			// A percent escaped by a backslash that is not itself escaped is a
-			// literal, so count the run of backslashes immediately before it.
-			bs := 0
-			for j := i - 1; j >= 0 && line[j] == '\\'; j-- {
-				bs++
-			}
-			if bs%2 == 0 {
-				cut = i
-				break
-			}
-		}
+		cut := commentStart(line)
 		if cut < 0 {
 			b.WriteString(line)
 			continue
@@ -72,4 +57,23 @@ func stripTeXComments(src string) string {
 		}
 	}
 	return b.String()
+}
+
+// commentStart is the index of the % that opens a comment on line, or -1.
+func commentStart(line string) int {
+	for i := 0; i < len(line); i++ {
+		if line[i] != '%' {
+			continue
+		}
+		// A percent escaped by a backslash that is not itself escaped is a
+		// literal, so count the run of backslashes immediately before it.
+		bs := 0
+		for j := i - 1; j >= 0 && line[j] == '\\'; j-- {
+			bs++
+		}
+		if bs%2 == 0 {
+			return i
+		}
+	}
+	return -1
 }
