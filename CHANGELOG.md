@@ -6,6 +6,20 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+### Changed
+
+- **A forced engine that is not installed is refused** with exit 2,
+  naming the setting and the missing binary, instead of the run falling
+  back to Ollama and producing an article the user believes came from
+  the engine they named. `--doctor` still runs. Ollama and `api:` engines
+  are not checked: Ollama's host may be remote, and an API engine has no
+  binary. Breaking for a script that relied on the fallback. Part of plan
+  item P0.4.
+- `--no-fallback` stops at the first engine's failure instead of falling
+  back to the next one and finally to Ollama. Part of plan item P0.4.
+
+## [0.0.59] - 2026-12-12
+
 ### Added
 
 - `draft --attest --role editor` records the role a reviewer answers for,
@@ -85,15 +99,6 @@ series until `0.0.999`.
 
 ### Changed
 
-- **A forced engine that is not installed is refused** with exit 2,
-  naming the setting and the missing binary, instead of the run falling
-  back to Ollama and producing an article the user believes came from
-  the engine they named. `--doctor` still runs. Ollama and `api:` engines
-  are not checked: Ollama's host may be remote, and an API engine has no
-  binary. Breaking for a script that relied on the fallback. Part of plan
-  item P0.4.
-- `--no-fallback` stops at the first engine's failure instead of falling
-  back to the next one and finally to Ollama. Part of plan item P0.4.
 - README.md, AGENTS.md, DEVELOPMENT.md and docs/ no longer use em dashes,
   and `make docs-lint` (and the `docs` workflow) fails on one in README.md,
   AGENTS.md, docs/ or this changelog's `[Unreleased]` section, through
@@ -249,6 +254,13 @@ series until `0.0.999`.
   64 MiB, and the call fails with `ErrOutputTooLarge` instead of
   holding the run until its timeout. This covers one-shot CLIs, ACP
   agents and Ollama; each answer read was capped only per line before.
+
+### Security
+
+- Release binaries are built with Go 1.27.5 (was 1.27.4), which fixes
+  four standard-library vulnerabilities govulncheck reports as reachable
+  from draft: GO-2026-7049, GO-2026-7051 and GO-2026-7052 in `net/http`,
+  and GO-2026-7038 in `encoding/json`.
 
 ## [0.0.58] - 2026-12-08
 
