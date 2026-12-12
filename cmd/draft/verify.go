@@ -126,20 +126,25 @@ func findLedger(dayRoot, stem string, manifest []byte) []byte {
 		if hex.EncodeToString(sum[:]) == g.LedgerSHA256 {
 			return b
 		}
-		if own == nil && ownsLedger(filepath.Base(m), stem, g.Sources) {
+		if own == nil && ownsLedger(filepath.Base(m), stem, g) {
 			own = b
 		}
 	}
 	return own
 }
 
-// ownsLedger reports whether a ledger file name belongs to the set: either
-// named for the article, or named the way the pipeline names it, after the
-// job's sources under the date of the run.
-func ownsLedger(name, stem string, sources []provenance.Source) bool {
+// ownsLedger reports whether a ledger file name belongs to the set: the name
+// the manifest records, or its text view. A manifest from before that was
+// recorded falls back to the names a ledger could have had: named for the
+// article, or after the job's sources under the date of the run.
+func ownsLedger(name, stem string, g provenance.Grounding) bool {
+	if g.Ledger != "" {
+		return name == g.Ledger || name == strings.TrimSuffix(g.Ledger, pipeline.LedgerJSONSuffix)+pipeline.LedgerSuffix
+	}
 	if name == stem+pipeline.LedgerJSONSuffix || name == stem+pipeline.LedgerSuffix {
 		return true
 	}
+	sources := g.Sources
 	if len(sources) == 0 {
 		return false
 	}

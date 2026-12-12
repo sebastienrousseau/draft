@@ -201,7 +201,7 @@ func (r *Runner) saveProvenance(outputDir, stem, title, saved string, records []
 	man := provenance.NewManifest(provenance.ManifestInput{
 		Title: title, Body: saved, Version: r.cfg.Version,
 		Engine: r.writerName(), Model: r.writerModel(), Reader: reader, ReaderModel: readerModel,
-		PromptVersion: prompt.ClaimVersion(), LedgerSHA256: r.ledgerDigest,
+		PromptVersion: prompt.ClaimVersion(), LedgerSHA256: r.ledgerDigest, Ledger: baseOrEmpty(r.ledgerPath),
 		Sources: sources, When: now, Attribution: &att,
 		LimitationsGiven: limGiven, LimitationsCarried: limCarried,
 		References: manifestReferences(cited), Derivations: r.derived,
@@ -292,4 +292,12 @@ func saveNeedsReview(outputDir, markdown string) string {
 
 func (r *Runner) datedDir() string {
 	return filepath.Join(r.cfg.DraftsDir, time.Now().Format("2006-01-02"))
+}
+
+// baseOrEmpty is path's file name, or "" for no path.
+func baseOrEmpty(path string) string {
+	if path == "" {
+		return ""
+	}
+	return filepath.Base(path)
 }

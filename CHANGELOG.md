@@ -183,6 +183,14 @@ series until `0.0.999`.
   that run. `draft --doctor` lists each configured model Ollama has not
   pulled, and is not ready when Ollama is the only backend and lacks one.
   Plan item P0.14.
+- `draft --verify` no longer fails a sound article because a failed
+  attempt on the same sources left its ledger in the day folder. A run
+  removes its own ledger once the article is saved, so `--verify` fell
+  back to any ledger named after the same sources and reported the
+  leftover as "does not match the recorded digest". The manifest's
+  grounding assertion now records the ledger's file name (`ledger`, a
+  new field), and only that ledger or its text view is compared; a
+  manifest without it is checked as before. Plan item P0.13.
 - An ACP agent that died could be handed back for the next call, which
   then failed with the dead agent's error instead of starting a fresh
   one. The engine fails the waiting calls before it closes the agent's

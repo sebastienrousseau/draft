@@ -278,6 +278,7 @@ type ManifestInput struct {
 	ReaderModel   string // the vision model a reader sent pages to, if any
 	PromptVersion string
 	LedgerSHA256  string
+	Ledger        string // the ledger's file name; see Grounding.Ledger
 	Sources       []Source
 	When          time.Time
 	Attribution   *Attribution
@@ -338,9 +339,13 @@ const GroundingLabel = "com.draftlib.grounding"
 
 // Grounding is the data of the com.draftlib.grounding assertion.
 type Grounding struct {
-	Schema                         int      `json:"schema"`
-	ArticleSHA256                  string   `json:"article_sha256"`
-	LedgerSHA256                   string   `json:"ledger_sha256,omitempty"`
+	Schema        int    `json:"schema"`
+	ArticleSHA256 string `json:"article_sha256"`
+	LedgerSHA256  string `json:"ledger_sha256,omitempty"`
+	// Ledger is the file name of the ledger LedgerSHA256 is the digest of,
+	// so --verify compares only that file and never one another attempt
+	// on the same sources left behind. Omitted by runs before it existed.
+	Ledger                         string   `json:"ledger,omitempty"`
 	PromptVersion                  string   `json:"prompt_version,omitempty"`
 	Engine                         string   `json:"engine,omitempty"`
 	Model                          string   `json:"model,omitempty"`
@@ -392,6 +397,7 @@ func NewManifest(in ManifestInput) Manifest {
 		Schema:             Schema,
 		ArticleSHA256:      hex.EncodeToString(sum[:]),
 		LedgerSHA256:       in.LedgerSHA256,
+		Ledger:             in.Ledger,
 		PromptVersion:      in.PromptVersion,
 		Engine:             in.Engine,
 		Model:              in.Model,
