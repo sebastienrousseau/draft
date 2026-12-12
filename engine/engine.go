@@ -187,24 +187,31 @@ func engineNameFor(cfg config.Config, kind Kind) string {
 	return cfg.Engine
 }
 
+// autoChain is every installed provider, in preference order, leaving out
+// the experimental ones unless they were asked for.
+func autoChain(cfg config.Config) []Engine {
+	var chain []Engine
+	for _, p := range Providers() {
+		if p.Experimental && !cfg.Experimental {
+			continue
+		}
+		if !available(p.Bin) {
+			continue
+		}
+		if e, ok := NewEngine(p.Name, cfg); ok {
+			chain = append(chain, e)
+		}
+	}
+	return chain
+}
+
 func chainForName(cfg config.Config, name string) []Engine {
 	ollama := NewOllama(cfg)
 	switch name {
 	case config.EngineOllama:
 		return []Engine{ollama}
 	case config.EngineAuto, "":
-		var chain []Engine
-		for _, p := range Providers() {
-			if p.Experimental && !cfg.Experimental {
-				continue
-			}
-			if available(p.Bin) {
-				if e, ok := NewEngine(p.Name, cfg); ok {
-					chain = append(chain, e)
-				}
-			}
-		}
-		return append(chain, ollama)
+		return append(autoChain(cfg), ollama)
 	default:
 		if e, ok := NewEngine(name, cfg); ok {
 			return []Engine{e, ollama}

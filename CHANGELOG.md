@@ -133,6 +133,13 @@ series until `0.0.999`.
   the pages it answered, at least a minute. In the benchmark a page
   that never finished held the run about 13 minutes; on the same times
   a later page would now give up after about four.
+- Six more entries leave the complexity baseline, which falls from 8 to
+  the 2 in `pipeline/grounding.go`: `printVerifyReport` (cyclomatic 11
+  to 8), `acpConn.read` (cognitive 16 to 6), `API.Generate` (cyclomatic
+  12 to 9), `chainForName` (cognitive 16 to 3), `atomicfile.WriteSet`
+  (cognitive 16 to 8) and `stripTeXComments` (cognitive 17 to 5). No
+  behaviour changes; each failure path of `WriteSet` keeps its error
+  text and still leaves no staging file behind.
 - Four more entries leave the complexity baseline, which falls from 12
   to 8, all in the grounding gate: `Verify` (cyclomatic 15 to 4), split
   into its quote, label and number checks in the order they always ran;

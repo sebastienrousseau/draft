@@ -255,22 +255,34 @@ func (c *acpConn) read(r io.Reader) {
 		case msg.Method != "":
 			c.handleNotification(msg)
 		default:
-			var id int64
-			if err := json.Unmarshal(msg.ID, &id); err != nil {
-				continue
-			}
-			c.mu.Lock()
-			ch, ok := c.pending[id]
-			delete(c.pending, id)
-			c.mu.Unlock()
-			if ok {
-				ch <- msg
-			}
+			c.deliver(msg)
 		}
 	}
 	// EOF or a read error: the process is gone. Fail every waiter so no call
 	// hangs on a reply that will never come.
-	err := scanner.Err()
+	c.fail(c.exitError(scanner.Err()))
+}
+
+// deliver hands a reply to the call waiting on its id. A reply nobody waits
+// for, or with an id that is not a number draft sent, is dropped.
+func (c *acpConn) deliver(msg acpMessage) {
+	var id int64
+	if err := json.Unmarshal(msg.ID, &id); err != nil {
+		return
+	}
+	c.mu.Lock()
+	ch, ok := c.pending[id]
+	delete(c.pending, id)
+	c.mu.Unlock()
+	if ok {
+		ch <- msg
+	}
+}
+
+// exitError says why the agent's output ended: the read error or a closed
+// stream, with its exit status and the first line it wrote to stderr.
+func (c *acpConn) exitError(readErr error) error {
+	err := readErr
 	if err == nil {
 		err = errors.New("the agent closed its output")
 	}
@@ -280,6 +292,12 @@ func (c *acpConn) read(r io.Reader) {
 	if msg := strings.TrimSpace(c.stderr.String()); msg != "" {
 		err = fmt.Errorf("%w: %s", err, firstLine(msg))
 	}
+	return err
+}
+
+// fail records why the agent is gone and answers every pending call with
+// it, before closing done, so alive is false by the time a waiter wakes.
+func (c *acpConn) fail(err error) {
 	c.mu.Lock()
 	c.exitErr = err
 	for id, ch := range c.pending {

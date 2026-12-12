@@ -199,21 +199,10 @@ func (a *API) Generate(ctx context.Context, req Request) (Result, error) {
 		return Result{}, &signInError{msg: fmt.Sprintf("%s: %s is not set; export your API key or use an agent CLI (the keyless default)", a.Name(), a.provider.keyEnv)}
 	}
 
-	maxTokens := apiDefaultMaxTokens
-	if req.NumPredict > 0 && req.NumPredict < maxTokens {
-		maxTokens = req.NumPredict
-	}
-	payload, err := json.Marshal(a.provider.build(a.model, req.Prompt, req.Temperature, maxTokens))
+	httpReq, err := a.newRequest(ctx, req, key)
 	if err != nil {
 		return Result{}, err
 	}
-	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, a.endpoint, bytes.NewReader(payload))
-	if err != nil {
-		return Result{}, err
-	}
-	httpReq.Header.Set("Content-Type", "application/json")
-	a.provider.authorize(httpReq, key)
-
 	resp, err := a.client.Do(httpReq)
 	if err != nil {
 		return Result{}, fmt.Errorf("%s unreachable: %w", a.Name(), err)
@@ -234,6 +223,26 @@ func (a *API) Generate(ctx context.Context, req Request) (Result, error) {
 		return Result{}, fmt.Errorf("%s: %w", a.Name(), err)
 	}
 	return Result{Text: strings.TrimSpace(text), Truncated: truncated, Usage: usage}, nil
+}
+
+// newRequest builds the provider's signed request for req, its output
+// capped at apiDefaultMaxTokens or the smaller limit req asks for.
+func (a *API) newRequest(ctx context.Context, req Request, key string) (*http.Request, error) {
+	maxTokens := apiDefaultMaxTokens
+	if req.NumPredict > 0 && req.NumPredict < maxTokens {
+		maxTokens = req.NumPredict
+	}
+	payload, err := json.Marshal(a.provider.build(a.model, req.Prompt, req.Temperature, maxTokens))
+	if err != nil {
+		return nil, err
+	}
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, a.endpoint, bytes.NewReader(payload))
+	if err != nil {
+		return nil, err
+	}
+	httpReq.Header.Set("Content-Type", "application/json")
+	a.provider.authorize(httpReq, key)
+	return httpReq, nil
 }
 
 // parseAnthropic reads an Anthropic Messages response.
