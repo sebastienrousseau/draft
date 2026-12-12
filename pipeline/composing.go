@@ -175,19 +175,23 @@ func (r *Runner) validateWithRetry(ctx context.Context, basePrompt, markdown str
 	style = style.OrDefault()
 	ledger := r.writerText(records)
 	var errs []string
+	var failed string
 	for attempt := 0; attempt <= r.cfg.WriteRetries; attempt++ {
 		if attempt > 0 {
 			// One line per rule, so a run that needed retries says why.
 			for _, e := range errs {
 				r.warn(fmt.Sprintf("write retry %d: %s", attempt, e))
 			}
-			next, err := r.rewrite(ctx, basePrompt, ledger, errs)
+			next, err := r.rewrite(ctx, basePrompt, failed, ledger, errs)
 			if err != nil {
 				return markdown, err
 			}
 			markdown = next
 		}
 		markdown = r.dedupe(markdown, style)
+		// The draft as the model wrote it, derive markers and all, is what a
+		// retry revises: resolved, its markers would come back as bare numbers.
+		failed = markdown
 		var deriveErrs []string
 		markdown, r.derived, deriveErrs = resolveDerivations(markdown, values(writerLedger(records)))
 		// The checks read the article as prose, without citation or derive
@@ -208,10 +212,12 @@ func (r *Runner) validateWithRetry(ctx context.Context, basePrompt, markdown str
 	return markdown, fmt.Errorf("article failed the rules after %d retr(y/ies):\n- %s", r.cfg.WriteRetries, strings.Join(errs, "\n- "))
 }
 
-// rewrite asks for the whole article again with the previous draft's
-// violations listed.
-func (r *Runner) rewrite(ctx context.Context, basePrompt, ledger string, errs []string) (string, error) {
-	retryPrompt := basePrompt + "\n\n## FIX THESE PROBLEMS FROM YOUR PREVIOUS DRAFT\nRewrite the whole article so none of these remain. Change only what is needed.\n- " + strings.Join(errs, "\n- ") + "\n"
+// rewrite asks for the failed draft back, revised just enough to clear its
+// violations. Without the draft, a stateless engine wrote a new article each
+// time and could break a rule the last one passed; the result is checked by
+// the same rules either way.
+func (r *Runner) rewrite(ctx context.Context, basePrompt, failed, ledger string, errs []string) (string, error) {
+	retryPrompt := prompt.Retry(basePrompt, failed, errs)
 	res, err := r.generate(ctx, engine.Request{
 		Kind:        engine.KindWrite,
 		Prompt:      retryPrompt,

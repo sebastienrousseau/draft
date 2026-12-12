@@ -220,9 +220,11 @@ flowchart LR
    backend stops on a length limit, `draft` continues generation rather than
    saving half an article.
 5. **Validate and save.** Structure, length, banned vocabulary, emoji,
-   truncation and faithfulness are all enforced. A violation triggers a
-   targeted rewrite, not a shrug. Scratch files are removed unless you pass
-   `--keep-artifacts`.
+   truncation and faithfulness are all enforced. A violation sends the draft
+   back with the rules it failed (for length, how many words to cut or add),
+   and the model revises that draft rather than writing a new one; the
+   revision is checked by the same rules. Scratch files are removed unless
+   you pass `--keep-artifacts`.
 
 Those five phases are `pipeline.PhaseNames`, in that order, and each one emits
 a `pipeline.PhaseEvent` as it starts and finishes.
