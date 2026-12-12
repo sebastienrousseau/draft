@@ -6,6 +6,8 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+## [0.0.59] - 2026-12-12
+
 ### Added
 
 - `draft --attest --role editor` records the role a reviewer answers for,
