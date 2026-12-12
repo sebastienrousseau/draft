@@ -158,6 +158,7 @@ func TestErrorType(t *testing.T) {
 	for c, want := range map[engine.Class]string{
 		engine.Unclassified: "unclassified", engine.Transient: "transient",
 		engine.RateLimited: "rate_limited", engine.Auth: "auth", engine.Refused: "refused",
+		engine.ModelMissing: "model_missing",
 	} {
 		if got := errorType(c); got != want {
 			t.Errorf("errorType(%v) = %q, want %q", c, got, want)

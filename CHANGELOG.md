@@ -176,6 +176,13 @@ series until `0.0.999`.
 
 ### Fixed
 
+- A local model that was never pulled no longer fails as `unclassified`
+  with no hint. Ollama's 404 is its own class, `ModelMissing`: the error
+  ends with the `ollama pull` that fixes it, the run log records
+  `model_missing`, and the chain falls back and does not try Ollama again
+  that run. `draft --doctor` lists each configured model Ollama has not
+  pulled, and is not ready when Ollama is the only backend and lacks one.
+  Plan item P0.14.
 - `draft --verify` no longer fails a sound article because a failed
   attempt on the same sources left its ledger in the day folder. A run
   removes its own ledger once the article is saved, so `--verify` fell

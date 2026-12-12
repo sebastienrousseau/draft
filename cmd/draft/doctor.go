@@ -22,24 +22,27 @@ import (
 // probes are the environment lookups the doctor performs, injectable so the
 // report can be tested without a particular machine's tooling installed.
 type probes struct {
-	lookPath   func(string) (string, error)
-	ollamaUp   func(string) bool
-	writable   func(string) error
-	goos       string
-	providerOK func(string) bool
-	ocrServed  func(pdf.OCRServer) error
-	offline    func() error
+	lookPath func(string) (string, error)
+	ollamaUp func(string) bool
+	// ollamaModels lists the models the server has pulled.
+	ollamaModels func(string) ([]string, error)
+	writable     func(string) error
+	goos         string
+	providerOK   func(string) bool
+	ocrServed    func(pdf.OCRServer) error
+	offline      func() error
 }
 
 func defaultProbes() probes {
 	return probes{
-		lookPath:   exec.LookPath,
-		ollamaUp:   engine.IsOllamaRunning,
-		writable:   dirWritable,
-		goos:       runtime.GOOS,
-		providerOK: engine.IsAvailable,
-		ocrServed:  func(s pdf.OCRServer) error { return pdf.OCRModelServed(context.Background(), s) },
-		offline:    sandbox.Check,
+		lookPath:     exec.LookPath,
+		ollamaUp:     engine.IsOllamaRunning,
+		ollamaModels: engine.OllamaModels,
+		writable:     dirWritable,
+		goos:         runtime.GOOS,
+		providerOK:   engine.IsAvailable,
+		ocrServed:    func(s pdf.OCRServer) error { return pdf.OCRModelServed(context.Background(), s) },
+		offline:      sandbox.Check,
 	}
 }
 
@@ -143,10 +146,49 @@ func doctorBackends(cfg config.Config, p probes, row func(status, label, detail 
 		return installed > 0
 	case p.ollamaUp(cfg.OllamaHost):
 		row("ok", "ollama", "responding at "+cfg.OllamaHost)
+		// Every call to a model that is not pulled fails, so Ollama counts
+		// as a backend only with all of its models.
+		return doctorOllamaModels(cfg, p, row) || installed > 0
 	default:
 		row("--", "ollama", "installed but not responding at "+cfg.OllamaHost+" (draft will start it)")
 	}
 	return true
+}
+
+// doctorOllamaModels reports each model draft would ask Ollama for that it
+// has not pulled, and whether all of them are there. A list it cannot read
+// is reported but not held against the machine.
+func doctorOllamaModels(cfg config.Config, p probes, row func(status, label, detail string)) bool {
+	pulled, err := p.ollamaModels(cfg.OllamaHost)
+	if err != nil {
+		row("--", "ollama models", "could not list its models: "+err.Error())
+		return true
+	}
+	have := map[string]bool{}
+	for _, name := range pulled {
+		have[name] = true
+	}
+	ok := true
+	for _, m := range ollamaModelsWanted(cfg) {
+		if !have[m] && !have[m+":latest"] {
+			ok = false
+			row("!!", "ollama model", m+" is not pulled; run: ollama pull "+m)
+		}
+	}
+	return ok
+}
+
+// ollamaModelsWanted is each distinct model the Ollama stages are set to use.
+func ollamaModelsWanted(cfg config.Config) []string {
+	var out []string
+	seen := map[string]bool{"": true}
+	for _, m := range []string{cfg.ExtractModel, cfg.OllamaModel, cfg.EditModel} {
+		if !seen[m] {
+			seen[m] = true
+			out = append(out, m)
+		}
+	}
+	return out
 }
 
 // doctorPaths reports the directories a run writes to, and whether the ones
@@ -229,7 +271,7 @@ func notReady(pdfOK bool, readerFix string, backendOK, pathsOK bool) string {
 	case readerFix != "":
 		return readerFix
 	case !backendOK:
-		return "Install an agent CLI (" + strings.Join(engine.ProviderNames(), ", ") + ") or Ollama."
+		return "Install an agent CLI (" + strings.Join(engine.ProviderNames(), ", ") + ") or Ollama, with its models pulled."
 	case !pathsOK:
 		return "A required directory is not writable."
 	}

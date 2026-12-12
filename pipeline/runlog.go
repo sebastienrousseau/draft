@@ -116,6 +116,8 @@ func errorType(c engine.Class) string {
 		return "auth"
 	case engine.Refused:
 		return "refused"
+	case engine.ModelMissing:
+		return "model_missing"
 	}
 	return "unclassified"
 }

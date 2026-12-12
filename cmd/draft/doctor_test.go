@@ -18,8 +18,11 @@ import (
 // healthyProbes reports a machine with everything installed.
 func healthyProbes() probes {
 	return probes{
-		lookPath:   func(name string) (string, error) { return "/usr/bin/" + name, nil },
-		ollamaUp:   func(string) bool { return true },
+		lookPath: func(name string) (string, error) { return "/usr/bin/" + name, nil },
+		ollamaUp: func(string) bool { return true },
+		ollamaModels: func(string) ([]string, error) {
+			return []string{config.DefaultOllamaModel}, nil
+		},
 		writable:   func(string) error { return nil },
 		goos:       "darwin",
 		providerOK: func(string) bool { return true },
@@ -262,5 +265,54 @@ func TestDoctorReportsThePublisherIdentity(t *testing.T) {
 	runDoctor(cfg, healthyProbes(), &out)
 	if !strings.Contains(out.String(), "Ada Example https://example.org") || strings.Contains(out.String(), "[site]") {
 		t.Errorf("doctor should show the identity in use:\n%s", out.String())
+	}
+}
+
+// A model that is not pulled fails every Ollama call, and --doctor used to
+// say "ready" on such a machine (F55). It now names the model and the
+// command that fixes it, and is not ready when Ollama is the only backend.
+func TestDoctorReportsMissingModel(t *testing.T) {
+	cfg := doctorCfg(t)
+	cfg.OllamaModel, cfg.ExtractModel, cfg.EditModel = "gemma3:4b", "qwen3", "gemma3:4b"
+	p := healthyProbes()
+	p.ollamaModels = func(string) ([]string, error) { return []string{"gemma3:4b"}, nil }
+
+	var out strings.Builder
+	if code := runDoctor(cfg, p, &out); code != 0 {
+		t.Errorf("with session providers installed, exit = %d, want 0:\n%s", code, out.String())
+	}
+	if !strings.Contains(out.String(), "ollama pull qwen3") || strings.Contains(out.String(), "ollama pull gemma3:4b") {
+		t.Errorf("report should name qwen3 and only qwen3:\n%s", out.String())
+	}
+
+	p.providerOK = func(string) bool { return false }
+	out.Reset()
+	if code := runDoctor(cfg, p, &out); code != 1 {
+		t.Errorf("with Ollama the only backend, exit = %d, want 1:\n%s", code, out.String())
+	}
+}
+
+// Ollama names a model pulled without a tag "name:latest".
+func TestDoctorMatchesTheLatestTag(t *testing.T) {
+	cfg := doctorCfg(t)
+	cfg.OllamaModel, cfg.ExtractModel, cfg.EditModel = "qwen3", "qwen3:latest", ""
+	p := healthyProbes()
+	p.providerOK = func(string) bool { return false }
+	p.ollamaModels = func(string) ([]string, error) { return []string{"qwen3:latest"}, nil }
+	var out strings.Builder
+	if code := runDoctor(cfg, p, &out); code != 0 || strings.Contains(out.String(), "ollama pull") {
+		t.Errorf("exit = %d; qwen3 is pulled as qwen3:latest:\n%s", code, out.String())
+	}
+}
+
+// A server that cannot list its models is reported, not taken as missing.
+func TestDoctorSaysWhenModelsCannotBeListed(t *testing.T) {
+	cfg := doctorCfg(t)
+	cfg.OllamaModel = "gemma3:4b"
+	p := healthyProbes()
+	p.ollamaModels = func(string) ([]string, error) { return nil, errors.New("boom") }
+	var out strings.Builder
+	if code := runDoctor(cfg, p, &out); code != 0 || !strings.Contains(out.String(), "could not list its models: boom") {
+		t.Errorf("exit = %d:\n%s", code, out.String())
 	}
 }
