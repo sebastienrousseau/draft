@@ -85,6 +85,15 @@ series until `0.0.999`.
 
 ### Changed
 
+- **A forced engine that is not installed is refused** with exit 2,
+  naming the setting and the missing binary, instead of the run falling
+  back to Ollama and producing an article the user believes came from
+  the engine they named. `--doctor` still runs. Ollama and `api:` engines
+  are not checked: Ollama's host may be remote, and an API engine has no
+  binary. Breaking for a script that relied on the fallback. Part of plan
+  item P0.4.
+- `--no-fallback` stops at the first engine's failure instead of falling
+  back to the next one and finally to Ollama. Part of plan item P0.4.
 - README.md, AGENTS.md, DEVELOPMENT.md and docs/ no longer use em dashes,
   and `make docs-lint` (and the `docs` workflow) fails on one in README.md,
   AGENTS.md, docs/ or this changelog's `[Unreleased]` section, through

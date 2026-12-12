@@ -314,7 +314,10 @@ and drives it through its own login. No token is read, stored or logged.
 
 **Experimental** providers are invoked correctly per their `--help`, but their
 article output has not been verified end to end. Auto mode skips them unless
-you pass `--experimental`. Any provider can be forced with `--engine <name>`.
+you pass `--experimental`. Any provider can be forced with `--engine <name>`;
+one that is not installed is refused with exit 2 rather than replaced by
+Ollama. A failed call falls back to the next engine, and finally to Ollama;
+`--no-fallback` stops at the first engine's failure instead.
 
 Rows are in auto-selection preference order: the same order
 `engine.ProviderNames()` returns. Auto mode walks the list top to bottom and
@@ -428,6 +431,7 @@ read: export the table to CSV first.
 | `--strict-numbers`          | Fail a draft carrying a number found in no verified claim                                                |
 | `--second-gate`             | Drop verified claims a local model finds unsupported                                                     |
 | `--resolve-refs`            | Check cited references with arXiv, Crossref and OpenAlex                                                 |
+| `--no-fallback`             | Stop at the first engine's failure instead of falling back to the next                                   |
 | `--offline`                 | No network: Ollama on loopback, every helper sandboxed; refuses anything else                            |
 | `--allow-unchecked-refs`    | Let the article cite references that could not be checked                                                |
 | `--skeleton <name>`         | Article shape: `article` (default), `landscape`, `related-work`, `brief`, `explainer`, or a `.json` file |
