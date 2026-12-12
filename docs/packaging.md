@@ -18,16 +18,16 @@ issue and it will be treated as a bug.
 
 ## At a glance
 
-|                 |                                                              |
-| --------------- | ------------------------------------------------------------ |
-| Upstream        | <https://github.com/sebastienrousseau/draft>                 |
-| Licence         | `MIT OR Apache-2.0` (SPDX, REUSE-compliant)                  |
-| Language        | Go, `CGO_ENABLED=0` — static, no shared-library dependencies |
-| Minimum Go      | read from `go.mod`; do not hardcode                          |
-| Build           | `go build ./cmd/draft`                                       |
-| Binary          | `draft`                                                      |
-| Runtime deps    | `poppler-utils` (recommended), none required                 |
-| Networked build | no, if the module cache is vendored                          |
+|                 |                                                             |
+| --------------- | ----------------------------------------------------------- |
+| Upstream        | <https://github.com/sebastienrousseau/draft>                |
+| Licence         | `MIT OR Apache-2.0` (SPDX, REUSE-compliant)                 |
+| Language        | Go, `CGO_ENABLED=0`: static, no shared-library dependencies |
+| Minimum Go      | read from `go.mod`; do not hardcode                         |
+| Build           | `go build ./cmd/draft`                                      |
+| Binary          | `draft`                                                     |
+| Runtime deps    | `poppler-utils` (recommended), none required                |
+| Networked build | no, if the module cache is vendored                         |
 
 ## Licensing
 
@@ -61,7 +61,7 @@ github.com/charmbracelet/lipgloss
 `-mod=mod` only if you intend that.
 
 There is no vendor directory in the repository. If your build environment
-requires one, `go mod vendor` produces it deterministically — see below.
+requires one, `go mod vendor` produces it deterministically: see below.
 
 ## Building offline
 
@@ -87,10 +87,10 @@ go test ./...          # skips PDF tests if pdftotext is missing
 
 ## Runtime dependencies
 
-| Tool                        | Needed for   | Suggested relationship                                                                                                         |
-| --------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `pdftotext` (poppler-utils) | PDF sources  | **Recommends** / **Suggests** — the tool runs without it and reports the gap via `draft --doctor`, but PDFs are its main input |
-| `textutil`                  | DOCX sources | macOS only; not applicable to Linux packages                                                                                   |
+| Tool                        | Needed for   | Suggested relationship                                                                                                        |
+| --------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `pdftotext` (poppler-utils) | PDF sources  | **Recommends** / **Suggests**: the tool runs without it and reports the gap via `draft --doctor`, but PDFs are its main input |
+| `textutil`                  | DOCX sources | macOS only; not applicable to Linux packages                                                                                  |
 
 Neither is a hard requirement: `draft` reports a missing tool with an
 actionable message rather than failing at load, and Markdown and text sources
@@ -145,8 +145,8 @@ than none. If you verify it in your build environment, that result is welcome.
 ## Version and release cadence
 
 Versions are `0.0.x` while the API stabilises. What counts as a breaking change
-— including the rule that a change to *generated output* is breaking even when
-no signature moves — is in the README under
+(including the rule that a change to *generated output* is breaking even when
+no signature moves) is in the README under
 [Stability guarantees](../README.md#stability-guarantees).
 
 Releases are tag-triggered and automated; there is no fixed cadence.

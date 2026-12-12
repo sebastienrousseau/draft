@@ -3,7 +3,7 @@
 The single entry point for working on `draft`: toolchain setup, how to run
 every CI gate locally, how the tests are laid out, and how a release is cut.
 
-If a gate is green here it is green in CI — every job below is reproducible
+If a gate is green here it is green in CI: every job below is reproducible
 with one command, and where CI pins a version this file names the same pin.
 
 ## Contents
@@ -23,7 +23,7 @@ with one command, and where CI pins a version this file names the same pin.
 | Go               | 1.26 minimum, latest stable to develop | 1.26 is the declared floor in `go.mod` and is built and tested by the `msrv` CI job. See the [minimum-Go policy](README.md#minimum-go-policy).                                                                                  |
 | `golangci-lint`  | v2.13.2                                | Pinned **together with** Go 1.26 in `ci.yml`. The linter embeds `go/types` from the toolchain it was built against, so a pinned linter against a floating toolchain breaks on every Go release. Bump the pair, never one alone. |
 | Node (via `npx`) | any current                            | Only for `markdownlint-cli2`; fetched on demand.                                                                                                                                                                                |
-| Python 3         | 3.9+                                   | `codespell` and `scripts/check-links.py`.                                                                                                                                                                                       |
+| Python 3         | 3.9+                                   | `codespell`, `scripts/check-links.py` and `scripts/check-dashes.py`.                                                                                                                                                            |
 
 No build step needs cgo: `CGO_ENABLED=0` is set for releases, which is what
 makes the Linux binary static and portable.
@@ -52,7 +52,7 @@ make cover      # CI's coverage gate: every statement run
 make bench      # benchmarks
 make lint       # golangci-lint
 make complexity # complexity ceilings against complexity-baseline.txt
-make docs-lint  # markdown, spelling, intra-repo links
+make docs-lint  # markdown, spelling, intra-repo links, no em dashes
 make check      # fmt, vet, test, complexity, docs-lint
 make requirements # re-pin the docs tools' hashed Python requirements (uv)
 make workflows # audit the GitHub Actions workflows with zizmor
@@ -193,7 +193,7 @@ The two halves catch different regressions, and neither substitutes for the
 other:
 
 - **`make corpus`** replays recorded extractions, so it is deterministic and
-  runs on every push. It catches a change to *verification* — loosening the
+  runs on every push. It catches a change to *verification*: loosening the
   number check, for instance, makes the invented "34% improvement" in
   `03-number-absent-from-quote` survive.
 - **`make corpus-live`** asks a real backend to extract from the same sources
@@ -242,7 +242,7 @@ SHA-256. It is not in CI, which has no model server.
 ### The grounding gate is mutation-tested
 
 `claims` is the package that decides whether a claim is trustworthy, so line
-coverage is not sufficient evidence — a test that runs a line without asserting
+coverage is not sufficient evidence: a test that runs a line without asserting
 its behaviour still counts. `make mutation` requires **100% efficacy** on that
 package: every mutant must be killed. Treat a surviving mutant as a missing
 assertion, not a flaky tool.
@@ -281,7 +281,7 @@ this rule lives in the Cloudflare configuration and not in this repository.
 
 The practical consequence: **an external image added to the documentation will
 render on GitHub and be silently blocked on the site.** The README's shields.io
-badges hit exactly this on the day the manual first published — the markup was
+badges hit exactly this on the day the manual first published: the markup was
 correct and the images returned `200 image/svg+xml`, but the browser refused to
 load them because `img.shields.io` was not in `img-src`. It has since been
 added, so the badges render; the constraint itself has not gone away.
@@ -296,7 +296,7 @@ curl -sSI https://sebastienrousseau.com/draft/ | grep -i content-security-policy
 ```
 
 And to confirm a page's external resources are actually permitted, compare the
-origins it references against that header — a blocked resource produces no
+origins it references against that header: a blocked resource produces no
 server-side error, only an empty space and a console message.
 
 ---
@@ -307,7 +307,7 @@ Versions are `0.0.x` until `0.0.999`; the CLI surface and output layout are
 covered by the [stability policy](README.md#stability-guarantees).
 
 1. Land the change through a pull request with CI green.
-2. Update `CHANGELOG.md` — Keep a Changelog form, one heading per release.
+2. Update `CHANGELOG.md`: Keep a Changelog form, one heading per release.
 3. Write the release's highlights in `.github/release-highlights/vX.Y.Z.md`:
    2 to 4 lines of `* **Headline**: one or two plain sentences.`, no em
    dashes. The release fails before publishing anything without them.
@@ -328,8 +328,8 @@ publishing; set `check_notes_of` to a tag to check that release's notes.
 ### Recovering a failed release
 
 If `release.yml` fails partway, some artifacts may already be published while
-later steps — provenance attestation, the macOS installer, the verification
-job — never ran. A re-run has to start from a commit whose workflow contains
+later steps (provenance attestation, the macOS installer, the verification
+job) never ran. A re-run has to start from a commit whose workflow contains
 the fix, and **the tag decides which workflow file runs**, so fixing `main` is
 not enough on its own:
 

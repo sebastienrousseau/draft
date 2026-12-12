@@ -9,7 +9,7 @@
 the user downloaded from the internet into a prompt for an agent running on
 their machine, with their credentials. That is the canonical
 indirect-prompt-injection shape, and CSA's 2026 research names PDFs explicitly
-as an in-the-wild vector — the shift from theoretical to operational happened
+as an in-the-wild vector: the shift from theoretical to operational happened
 once agentic CLIs began executing shell commands rather than emitting
 suggestions.
 
@@ -23,7 +23,7 @@ An audit found four things had composed into a live path:
    `--force`, which its own help documents as an alias for `--yolo`.
 4. Default `auto` mode could select either without the user choosing it.
 
-A crafted claim would be dropped by the grounding gate — but the tool call has
+A crafted claim would be dropped by the grounding gate, but the tool call has
 already happened by then.
 
 ## Decision
@@ -47,7 +47,7 @@ Bound the blast radius rather than trying to win an adversarial text game:
   surfaces as a confusing provider error rather than a security decision.
 - **Refusing untrusted sources.** Every source is untrusted. That is the tool.
 - **Ollama only for untrusted material.** Still the right advice for genuinely
-  hostile input, and the README says so — but it cannot be the only answer,
+  hostile input, and the README says so, but it cannot be the only answer,
   because users will not classify their inputs.
 
 ## Consequences
@@ -59,7 +59,7 @@ Bound the blast radius rather than trying to win an adversarial text game:
 - `copilot` and `cursor-agent` lost flags they were previously given. This only
   reduces privilege, but both need re-verifying end to end.
 - The ledger is fenced too, because a `SOURCE_QUOTE` is verbatim source by
-  construction — whoever controls the PDF controls what reaches the writer.
+  construction: whoever controls the PDF controls what reaches the writer.
 
 ## Amendment, 2026-11: "no tools" was a claim about flags
 

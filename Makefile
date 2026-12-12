@@ -122,6 +122,8 @@ fmt: ## Format the code
 .PHONY: docs-lint
 docs-lint: ## Lint the documentation exactly as CI does (markdown, spelling, links)
 	npx --yes markdownlint-cli2
+	python3 scripts/check-dashes.py
+	python3 scripts/test_check_dashes.py
 	python3 -m pip install --quiet --disable-pip-version-check --require-hashes -r $(REQS)/codespell.txt
 	python3 -m codespell_lib
 	python3 scripts/check-links.py

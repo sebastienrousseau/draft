@@ -25,14 +25,15 @@ The repository has gates, and "it compiles" is not one of them:
 make check          # fmt, vet, test, complexity, docs-lint
 make cover          # the 100% coverage gate CI applies
 golangci-lint run   # must be zero issues
-make mutation       # 100% efficacy on claims; not in CI
+make mutation       # 100% efficacy on claims; nightly, not on pull requests
 make corpus-live    # live recall and injection; needs a backend, not in CI
 ```
 
-The last two are not in CI, so they are on you. A mutant gremlins reports as
-timed out is not a kill: rerun with `--timeout-coefficient 10` to confirm
-none lives. `make corpus-live` costs a provider call per case; if you have no
-backend to run it against, say so rather than skipping it silently.
+Neither runs on a pull request (`deep-quality` runs mutation nightly), so both
+are on you. A mutant gremlins reports as timed out is not a kill: rerun with
+`--timeout-coefficient 10` to confirm none lives. `make corpus-live` costs a
+provider call per case; if you have no backend to run it against, say so rather
+than skipping it silently.
 
 State what you ran and what you observed. If you skipped something, say so.
 A benchmark delta inside noise is not a win, a test that was never seen to
@@ -56,7 +57,7 @@ fail proves nothing, and "green on my machine" is not the full gate.
 6. **Editing `prompt.Claim` means running `make corpus-live`.** A reworded
    extraction instruction can cost most of the recall without changing a single
    test, because every test replays recorded output. The live corpus is the
-   only thing that measures it, and it is not in CI — so it is on you.
+   only thing that measures it, and it is not in CI, so it is on you.
 7. **Comments say why, not what.** The codebase is written this way throughout;
    match it. A comment restating the line below it is noise.
 8. **British English** in prose and comments.
@@ -105,4 +106,4 @@ running on their machine with their credentials.
 
 Say so in the pull request instead of guessing. An honest "I could not verify
 this on macOS" is worth more than a confident claim that turns out to be
-untested — and the reviewer can check it in a minute.
+untested, and the reviewer can check it in a minute.

@@ -34,7 +34,7 @@ only permitted source of facts.
 
 - The strongest guarantee in the product: a fabricated fact cannot reach the
   writer, because it never entered the ledger.
-- **Verification is cheap and mechanical** — no second model, no threshold — so
+- **Verification is cheap and mechanical** (no second model, no threshold), so
   it can run on every claim without affecting the cost of a run.
 - It is strict, and strictness costs recall. A correct claim whose quote was
   paraphrased by the extracting model is dropped. Typical runs drop a

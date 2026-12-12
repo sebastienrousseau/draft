@@ -85,6 +85,12 @@ series until `0.0.999`.
 
 ### Changed
 
+- README.md, AGENTS.md, DEVELOPMENT.md and docs/ no longer use em dashes,
+  and `make docs-lint` (and the `docs` workflow) fails on one in README.md,
+  AGENTS.md, docs/ or this changelog's `[Unreleased]` section, through
+  `scripts/check-dashes.py`. Released changelog sections stay as released.
+  AGENTS.md now says that mutation testing runs nightly in `deep-quality`
+  but not on pull requests. Plan item P0.12.
 - The extraction prompt datamarks its source: each gap between words
   becomes `ˆ`, so an instruction buried in a section still reads as
   document text ([ADR 0022](docs/adr/0022-datamark-the-extraction-source.md)).

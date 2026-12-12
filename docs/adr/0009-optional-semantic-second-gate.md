@@ -29,7 +29,7 @@ off by default; the verbatim gate stays the primary, always-on check.
   dependency; the pass runs through the configured engine seam instead, so a
   user points it at whatever model they already have.
 - **Fail-closed on model error.** Rejected: a flaky or offline verifier would
-  then silently thin a run's grounded material. The pass is fail-open — a model
+  then silently thin a run's grounded material. The pass is fail-open: a model
   error, a cancelled context, or an unreadable verdict keeps the claim.
 
 ## Consequences
