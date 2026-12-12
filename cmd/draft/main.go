@@ -100,9 +100,8 @@ func run(argv []string, stdout, stderr io.Writer) int {
 	if o.doctor {
 		return runDoctor(cfg, defaultProbes(), stdout)
 	}
-	if len(o.args) == 0 {
-		usage(stderr)
-		return 2
+	if code := checkRunnable(cfg, o, stderr); code != 0 {
+		return code
 	}
 
 	jobs, code := jobsFor(cfg, o, stderr)
@@ -110,6 +109,20 @@ func run(argv []string, stdout, stderr io.Writer) int {
 		return code
 	}
 	return runJobs(o, cfg, jobs, stdout, stderr)
+}
+
+// checkRunnable refuses a run with no sources, or one whose forced engine
+// is not installed, before any work, with exit 2.
+func checkRunnable(cfg config.Config, o options, stderr io.Writer) int {
+	if len(o.args) == 0 {
+		usage(stderr)
+		return 2
+	}
+	if err := engine.CheckInstalled(cfg); err != nil {
+		fmt.Fprintln(stderr, "draft:", err)
+		return 2
+	}
+	return 0
 }
 
 // options is everything the command line sets: the configuration flags, the
@@ -152,6 +165,7 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.BoolVar(&o.flags.StrictNumbers, "strict-numbers", false, "fail a draft that contains a number found in no verified claim")
 	fs.BoolVar(&o.flags.SecondGate, "second-gate", false, "run an opt-in semantic second pass; drop verified claims a local model finds unsupported by their quote")
 	fs.BoolVar(&o.flags.ResolveRefs, "resolve-refs", false, "check cited references with arXiv, Crossref and OpenAlex, sending their entries, so the article can cite them")
+	fs.BoolVar(&o.flags.NoFallback, "no-fallback", false, "stop at the first engine's failure instead of falling back to the next")
 	fs.BoolVar(&o.flags.Offline, "offline", false, "run with no network: Ollama on loopback only, every helper sandboxed; refuse anything that needs the network")
 	fs.BoolVar(&o.flags.AllowUncheckedRefs, "allow-unchecked-refs", false, "let the article cite references that could not be checked")
 	fs.StringVar(&o.flags.Skeleton, "skeleton", "", "article shape: article (default), landscape, related-work, brief, explainer, or a .json file")

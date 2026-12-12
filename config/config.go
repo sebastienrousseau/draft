@@ -128,6 +128,10 @@ type Config struct {
 	// process sandboxed, anything that needs the network refused
 	// (offline.go, ADR 0023). --offline or DRAFT_OFFLINE.
 	Offline bool
+	// NoFallback stops at the first engine's failure instead of falling
+	// back to the next one, so a run that must come from one backend never
+	// comes from another. --no-fallback.
+	NoFallback bool
 	// StructuredOutput sends claim extraction to an engine that can hold its
 	// output to claims.Schema() as JSON under that schema, instead of the
 	// CLAIM: text records. Off by default: on gemma3:4b it dropped fewer
@@ -270,6 +274,7 @@ func (c *Config) applySwitches(flags Flags) {
 	c.SecondGate = flags.SecondGate || envBool("DRAFT_SECOND_GATE")
 	c.StructuredOutput = envBool("DRAFT_STRUCTURED_OUTPUT")
 	c.Offline = flags.Offline || envBool("DRAFT_OFFLINE")
+	c.NoFallback = flags.NoFallback
 	if flags.NoCache || envBool("DRAFT_NO_CACHE") {
 		c.CacheDir = ""
 	}
@@ -395,6 +400,7 @@ type Flags struct {
 	CheckCitations     bool
 	Discover           int
 	Offline            bool
+	NoFallback         bool
 }
 
 // defaultCacheDir is the per-user cache location, following the platform
