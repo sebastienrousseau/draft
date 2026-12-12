@@ -18,6 +18,7 @@ import (
 	"github.com/sebastienrousseau/draft/data"
 	"github.com/sebastienrousseau/draft/internal/c2pa"
 	"github.com/sebastienrousseau/draft/internal/c2pa/c2patest"
+	"github.com/sebastienrousseau/draft/pipeline"
 	"github.com/sebastienrousseau/draft/provenance"
 )
 
@@ -162,6 +163,13 @@ func TestLocateSet(t *testing.T) {
 // source-hashing and ledger-checking branches and the full report.
 func writeRichSet(t *testing.T, sourceContent string, keepLedger bool, ungroundedNumber bool) (day, stem, sourcePath string) {
 	t.Helper()
+	return writeRichSetWith(t, sourceContent, keepLedger, ungroundedNumber, "")
+}
+
+// writeRichSetWith is writeRichSet for a run that records its ledger's file
+// name in the manifest, as runs do since P0.13, and keeps it under that name.
+func writeRichSetWith(t *testing.T, sourceContent string, keepLedger, ungroundedNumber bool, ledgerName string) (day, stem, sourcePath string) {
+	t.Helper()
 	day = t.TempDir()
 	stem = "2026-09-06-rich"
 	for _, d := range []string{"source", "final", "provenance"} {
@@ -193,7 +201,11 @@ func writeRichSet(t *testing.T, sourceContent string, keepLedger bool, ungrounde
 	if keepLedger {
 		lsum := sha256Bytes(ledgerBytes)
 		in.LedgerSHA256 = lsum
-		if err := os.WriteFile(filepath.Join(day, stem+"-verified-claim-ledger.md"), ledgerBytes, 0o644); err != nil {
+		name := stem + "-verified-claim-ledger.md"
+		if ledgerName != "" {
+			name, in.Ledger = ledgerName, ledgerName
+		}
+		if err := os.WriteFile(filepath.Join(day, name), ledgerBytes, 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -898,5 +910,41 @@ func TestRunVerifyRecomputesDerivations(t *testing.T) {
 	out.Reset()
 	if code := runVerifyJSON(writeDerivingSet(t, "0.09"), verifyOptions{}, &out, &errb); code != 1 || !strings.Contains(out.String(), `"recomputed": 1`) {
 		t.Fatalf("JSON record: exit %d:\n%s", code, out.String())
+	}
+}
+
+// A successful run removes its own ledger, and a failed attempt on the same
+// sources leaves one behind under its own run token. The manifest names the
+// run's ledger, so the leftover is not this set's and is never compared
+// (F53: 5 of 8 resumed articles failed --verify this way).
+func TestVerifyIgnoresFailedAttemptLedger(t *testing.T) {
+	const own = "2026-09-06-paper.aaaaaaaa" + pipeline.LedgerJSONSuffix
+	day, stem, _ := writeRichSetWith(t, "the source text", true, false, own)
+	if err := os.Remove(filepath.Join(day, own)); err != nil {
+		t.Fatal(err)
+	}
+	leftover := filepath.Join(day, "2026-09-06-paper.bbbbbbbb"+pipeline.LedgerJSONSuffix)
+	if err := os.WriteFile(leftover, []byte(`{"claims":["from the failed attempt"]}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	final := filepath.Join(day, "final", stem+"-final.md")
+	var out, errb strings.Builder
+	if code := runVerify(final, verifyOptions{}, &out, &errb); code != 0 || strings.Contains(out.String(), "does not match") {
+		t.Fatalf("a failed attempt's ledger failed verification, exit %d:\n%s", code, out.String())
+	}
+
+	// The run's own ledger, or its text view, edited is still reported.
+	for _, name := range []string{own, strings.TrimSuffix(own, pipeline.LedgerJSONSuffix) + pipeline.LedgerSuffix} {
+		path := filepath.Join(day, name)
+		if err := os.WriteFile(path, []byte("tampered"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		out.Reset()
+		if code := runVerify(final, verifyOptions{}, &out, &errb); code != 1 || !strings.Contains(out.String(), "does not match the recorded digest") {
+			t.Errorf("tampered %s should fail, exit %d:\n%s", name, code, out.String())
+		}
+		if err := os.Remove(path); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
