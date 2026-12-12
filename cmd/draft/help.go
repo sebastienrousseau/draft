@@ -66,6 +66,7 @@ var flagHelp = [][2]string{
 	{"--strict-numbers", "fail on a number found in no verified claim"},
 	{"--second-gate", "semantic second pass: drop claims a local model finds unsupported"},
 	{"--resolve-refs", "check cited references with arXiv, Crossref and OpenAlex, so the article can cite them"},
+	{"--no-fallback", "stop at the first engine's failure; never fall back"},
 	{"--offline", "no network: Ollama on loopback, every helper sandboxed; refuses anything else"},
 	{"--allow-unchecked-refs", "let the article cite references that could not be checked"},
 	{"--skeleton <name>", "article shape: article, landscape, related-work, brief, explainer, or a .json file"},
