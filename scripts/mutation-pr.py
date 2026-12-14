@@ -50,6 +50,10 @@ def report_problems(report):
 def run_package(package, report, base=None):
     """Rerun a timed-out campaign once with a longer limit; never accept it."""
     environment = os.environ.copy()
+    # Gremlins v0.6.0 builds the single argument "-cpu 1", which Go
+    # passes to the test binary as an unknown flag. That startup failure
+    # is falsely reported as a kill. Set the runtime limit without it.
+    environment["GOMAXPROCS"] = "1"
     environment["GOFLAGS"] = (environment.get("GOFLAGS", "") + " -count=1").strip()
     # Gremlins reports package-relative filenames. Its git diff must use
     # those same paths or it silently skips every changed mutant.
@@ -62,7 +66,7 @@ def run_package(package, report, base=None):
     for coefficient in (1, 10):
         report.unlink(missing_ok=True)
         command = ["go", "run", GREMLINS, "unleash", str(package_dir),
-                   "--workers", "4", "--test-cpu", "1",
+                   "--workers", "4",
                    "--threshold-efficacy", "100", "--threshold-mcover", "100",
                    "--timeout-coefficient", str(coefficient), "--output", str(report)]
         if base is not None:

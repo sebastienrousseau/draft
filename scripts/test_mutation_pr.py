@@ -57,6 +57,16 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(mp.report_problems(report), [])
         self.assertTrue(mp.report_problems(self.report("SKIPPED")))
 
+    def test_go_test_receives_no_broken_cpu_argument(self):
+        with tempfile.TemporaryDirectory() as directory:
+            def run(command, **kwargs):
+                self.assertNotIn("--test-cpu", command)
+                self.assertEqual(kwargs["env"]["GOMAXPROCS"], "1")
+                Path(command[command.index("--output") + 1]).write_text(json.dumps(self.report("KILLED")))
+                return type("Result", (), {"returncode": 0})()
+            with patch.object(mp.subprocess, "run", side_effect=run):
+                self.assertEqual(mp.run_package("./claims", Path(directory) / "result.json"), 0)
+
     def test_timeouts_are_retried_but_cannot_pass_twice(self):
         with tempfile.TemporaryDirectory() as directory:
             report = Path(directory) / "result.json"
