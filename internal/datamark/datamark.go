@@ -41,7 +41,7 @@ func Apply(body string) (string, bool) {
 	var b strings.Builder
 	b.Grow(len(body))
 	inGap := false
-	for i := 0; i < len(body); {
+	for i := range body {
 		r, size := utf8.DecodeRuneInString(body[i:])
 		if isGap(r) {
 			if !inGap {
@@ -54,7 +54,6 @@ func Apply(body string) (string, bool) {
 			b.WriteString(body[i : i+size])
 			inGap = false
 		}
-		i += size
 	}
 	return b.String(), true
 }
