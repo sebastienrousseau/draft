@@ -59,10 +59,14 @@ def run_package(package, report, base=None):
     environment["GOFLAGS"] = (environment.get("GOFLAGS", "") + " -count=1").strip()
     # Gremlins reports package-relative filenames. Its git diff must use
     # those same paths or it silently skips every changed mutant.
+    # Its diff parser treats each hunk as one contiguous addition range.
+    # Context can merge separate edits and silently omit the later ones.
+    git_config = {"diff.relative": "true", "diff.context": "0", "diff.interHunkContext": "0"}
     count = int(environment.get("GIT_CONFIG_COUNT", "0"))
-    environment["GIT_CONFIG_COUNT"] = str(count + 1)
-    environment[f"GIT_CONFIG_KEY_{count}"] = "diff.relative"
-    environment[f"GIT_CONFIG_VALUE_{count}"] = "true"
+    for offset, (key, value) in enumerate(git_config.items()):
+        environment[f"GIT_CONFIG_KEY_{count + offset}"] = key
+        environment[f"GIT_CONFIG_VALUE_{count + offset}"] = value
+    environment["GIT_CONFIG_COUNT"] = str(count + len(git_config))
     report = report.resolve()
     package_dir = Path(package).resolve()
     for coefficient in TIMEOUT_COEFFICIENTS:

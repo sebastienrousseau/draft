@@ -62,10 +62,34 @@ class ReportTest(unittest.TestCase):
             def run(command, **kwargs):
                 self.assertNotIn("--test-cpu", command)
                 self.assertEqual(kwargs["env"]["GOMAXPROCS"], "1")
+                environment = kwargs["env"]
+                git_config = {environment[f"GIT_CONFIG_KEY_{i}"]: environment[f"GIT_CONFIG_VALUE_{i}"]
+                              for i in range(int(environment["GIT_CONFIG_COUNT"]))}
+                self.assertEqual(git_config.get("diff.context"), "0")
+                self.assertEqual(git_config.get("diff.interHunkContext"), "0")
                 Path(command[command.index("--output") + 1]).write_text(json.dumps(self.report("KILLED")))
                 return type("Result", (), {"returncode": 0})()
             with patch.object(mp.subprocess, "run", side_effect=run):
                 self.assertEqual(mp.run_package("./claims", Path(directory) / "result.json"), 0)
+
+    def test_git_keeps_nearby_edits_in_separate_hunks(self):
+        real_run = mp.subprocess.run
+        with tempfile.TemporaryDirectory() as directory:
+            before, after = Path(directory) / "before.go", Path(directory) / "after.go"
+            before.write_text("one\nsame\nthree\n")
+            after.write_text("ONE\nsame\nTHREE\n")
+
+            def run(command, **kwargs):
+                result = real_run(["git", "diff", "--no-index", "--no-color", "--no-ext-diff", str(before), str(after)],
+                                  cwd=directory, env=kwargs["env"], capture_output=True, text=True, check=False)
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(sum(line.startswith("@@") for line in result.stdout.splitlines()), 2)
+                Path(command[command.index("--output") + 1]).write_text(json.dumps(self.report("KILLED")))
+                return type("Result", (), {"returncode": 0})()
+
+            with patch.object(mp.subprocess, "run", side_effect=run):
+                self.assertEqual(mp.run_package("./claims", Path(directory) / "report.json", "base"), 0)
+
 
     def test_timeouts_are_retried_but_cannot_pass_twice(self):
         with tempfile.TemporaryDirectory() as directory:
