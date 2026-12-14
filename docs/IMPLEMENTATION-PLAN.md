@@ -11,9 +11,11 @@ in the same session.
 **The verbatim gate has no rival; a release that lists what it ships, guarded
 downloads and published accuracy, not new formats, stand between draft and 10.**
 
-This plan audits `sebastienrousseau/draft` at `3da5331` on 2026-12-09 (release
-v0.0.58, nine pull requests merged since) against the published state of the art
-and against both earlier plans, which it merges: plan 3 (epics E0 to E13, WP-H1
+This plan originally audited `sebastienrousseau/draft` at `3da5331` on
+2026-12-09. The current execution baseline is `88dc0b9`, after v0.0.59
+(released 2026-12-12); PR #206 carries the next iteration. It compares
+the repository with the published state of the art and merges both earlier
+plans: plan 3 (epics E0 to E13, WP-H1
 to H11, decisions D1 to D14) and plan 4 (the 2026-12-08 audit). The five
 engineering categories average 7.4, unchanged since plan 4 re-scored at
 `44be0bd`: #179 to #181 closed blockers inside categories without lifting one.
@@ -24,11 +26,11 @@ downloads) and a release process that names every change it ships.
 | Field        | Value                                                                |
 | ------------ | -------------------------------------------------------------------- |
 | Status       | Accepted                                                             |
-| As of        | 2026-12-10                                                           |
-| Baseline     | `sebastienrousseau/draft` at `3da5331`, release v0.0.58 (2026-12-08) |
+| As of        | 2026-12-14                                                           |
+| Baseline     | `sebastienrousseau/draft` at `88dc0b9`, latest release v0.0.59       |
 | Family       | draft (lead), draftlib.github.io                                     |
 | Owner        | Sebastien Rousseau                                                   |
-| Next review  | 2027-01-08, or at the 0.0.59 release if sooner                       |
+| Next review  | At the 0.0.60 release                                                |
 | Plan version | 5 (history in section 14)                                            |
 | View         | <https://claude.ai/artifact/9twd6N2AURYmgKjQuBE3dK>                  |
 
@@ -95,13 +97,13 @@ drops squash-merged pull requests, so v0.0.58's notes omit #169 and #172
 | P0.1 Land PR #169                                              | Done                                | #169 merged as `6fe7ef0`, released in v0.0.58                                                                                                | Nothing                                                                                   |
 | P0.2 Renew the signing certificate                             | Done                                | #172; certificate expires 2028-01-07; issue #171 closed                                                                                      | Nothing                                                                                   |
 | P0.3 Disclosure policy and CRA status (WP-H8)                  | Partial                             | #174: `SECURITY.md` "Disclosure" and "EU Cyber Resilience Act" sections                                                                      | The paid-launch checklist (Art. 13 and 14)                                                |
-| P0.4 Provider output cap and failure classes (WP-H4)           | Partial                             | #174 (64 MiB cap), #176 (ADR 0021)                                                                                                           | Classes for session CLIs and ACP agents; `--no-fallback`; a forced missing engine exits 2 |
+| P0.4 Provider output cap and failure classes (WP-H4)           | Done                                | #174, #176, #202 and PR #206; three-OS CI run 49388356827                                                                                    | 249 engine mutants killed; no survivors or timeouts                                       |
 | P0.5 Plan drift                                                | Done                                | plan 4 on 2026-12-09; repeated in this version (section 3)                                                                                   | Nothing                                                                                   |
 | P0.6 Exact coverage gate                                       | Done                                | #180: `scripts/cover-gate.py`, 10,273 of 10,273 on CI                                                                                        | Nothing                                                                                   |
 | P0.7 Release 0.0.59                                            | Done                                | v0.0.59 published 2026-12-12 with 28 pull requests; notes pass `release-notes.py check`                                                      | Nothing                                                                                   |
 | P0.8 Release notes name every merged pull request              | Done                                | #187 merged as `e6d6c38`; v0.0.58 notes corrected by the owner                                                                               | Nothing                                                                                   |
 | P0.9 Resolver downloads behind the fetch guard (WP-E5.1, part) | Done                                | #188 merged as `0909a8f`                                                                                                                     | Nothing                                                                                   |
-| P0.10 Gates that hold the bars are required (WP-H2)            | Partial                             | `regression` and `complexity` required since 2026-11-30                                                                                      | Reintroduction proof; `workflow audit` required; mutation on pull requests                |
+| P0.10 Gates that hold the bars are required (WP-H2)            | Partial                             | `regression` and `complexity` required since 2026-11-30                                                                                      | Proofs recorded; final required checks on PR #206 pending                                 |
 | P0.11 Release notes and their gate (WP-H1)                     | Done                                | `scripts/release-notes.py`; notes of 0.0.51 to 0.0.58 pass its check                                                                         | Nothing (F39 is P0.8)                                                                     |
 | P0.12 Tone and documentation drift (WP-H11, part)              | Done                                | #200 merged as `385d42e`; `scripts/check-dashes.py` in `make docs-lint`                                                                      | Nothing                                                                                   |
 | P0.13 Verify ignores another attempt's ledger                  | Done                                | #199 merged as `7e71f00`; a real resumed set verified on 2026-12-12                                                                          | Nothing                                                                                   |
@@ -116,9 +118,10 @@ drops squash-merged pull requests, so v0.0.58's notes omit #169 and #172
 | P1.21 to P1.46 (plan 3's M0 to M5 packages)                    | 24 Done, 2 Partial                  | #156 to #162, #168, #169; tags v0.0.51 to v0.0.58                                                                                            | P1.42 "cited by"; P1.43 live fetch; P1.36 to P1.38 remainders in P1.20                    |
 | P2.1 to P2.21                                                  | Open, Partial, Done, Blocked or Cut | section 7; P2.5 Done (#189); P2.9 Done (#191, #193, #194); P2.4 Partial (trust list, #190), in-band Blocked; D1, D4 and D7 block seven items | See each item                                                                             |
 
-**Next:** 0.0.59 was released on 2026-12-12. P0.4's remainder (#202
-open, then session-CLI and ACP failure classes), P1.49 and P2.10; P2.1
-is unblocked by D15.
+**Current execution:** PR #206 completes P0.4/P0.10 and P1.49 and starts
+P2.1, in that order. #202 and #203 are merged. P2.1 has a synthetic case
+loader and scorer; outside-set evaluation remains unfinished. D15 unblocks
+that measurement without changing the engineering scores.
 
 ### Earlier Status
 
@@ -186,11 +189,11 @@ dozen local agent CLIs or Ollama, with no tools granted to providers (ADR 0004).
 **Stack.** Go 1.26.0 minimum (raised in #175), one binary, 41 packages, 31,215
 lines of non-test Go and 37,727 of tests (`git ls-files` at `3da5331`), four
 direct dependencies (`charm.land/bubbles/v2`, `bubbletea/v2`, `lipgloss/v2`,
-`github.com/charmbracelet/colorprofile`), 21 ADRs, nine workflows, 16 required
+`github.com/charmbracelet/colorprofile`), 21 ADRs, nine workflows, 18 required
 checks. Readers shell out to pdftotext, Docling and an olmOCR model served by
 Ollama or vLLM.
 
-**Family.** draft (lead, v0.0.58, 2026-12-08) and draftlib.github.io (the
+**Family.** draft (lead, v0.0.59, 2026-12-12) and draftlib.github.io (the
 draftlib.com site, no releases, `main` at `a45b576` on 2026-12-05). Full table
 in section 12.
 
@@ -541,7 +544,7 @@ matches the latest release, checked by a script (P2.21). Adoption is a ceiling.
 | C3  | Build and Install UX            | 9       | `Makefile`, `GNUmakefile` with `PREFIX` and `DESTDIR`, staged install contract, generated manpage and completions                                                                                                                                                                                                              | `install contract` (required)                                              |
 | C4  | Releases and Pre-built Binaries | 7       | Tag-triggered GoReleaser, signed tags, titles `draft <version>`, Sigstore-signed checksums, SBOM per archive, build provenance, deb, rpm, apk, pkg; notes written and checked by `release.yml` since 0.0.56. Costs: v0.0.58's notes omit #169 and #172 (F39); 9 merged pull requests unreleased (F40); Signed-Releases 8       | `release.yml` notes check (blocks publishing, not a required status check) |
 | C5  | Packaging and Distribution      | 7       | `pkg/{aur,brew,docker,nix}`, `pkg/VERIFY.md`, `docs/packaging.md`, native packages per release. Costs: no distro submission recorded; no Repology badge                                                                                                                                                                        | `install contract` (required)                                              |
-| C6  | Quality Gates in CI             | 8       | 16 required checks across three operating systems and the minimum Go, exact coverage, `api surface`, `regression`, `complexity`. Costs: fuzzing and mutation nightly, not per pull request; `workflow audit` not required (F44)                                                                                                | branch protection on `main`                                                |
+| C6  | Quality Gates in CI             | 8       | 18 required checks across three operating systems and the minimum Go, exact coverage, `api surface`, `regression`, `complexity`, `workflow audit` and changed-code `mutation`. Fuzzing and full mutation also run nightly                                                                                                      | branch protection on `main`                                                |
 | C7  | Supply Chain and Security       | 7       | `SECURITY.md` with disclosure policy and CRA section, govulncheck, REUSE, pinned actions (Pinned-Dependencies 9), four direct dependencies, Dependabot, zizmor. Costs: Best Practices 0 (F35), Scorecard 8.1 under 9, no `KEYS.asc`, F41                                                                                       | `govulncheck`, `reuse` (required)                                          |
 | C8  | Community and Governance        | 9       | CODE_OF_CONDUCT, CONTRIBUTING, GOVERNANCE, SUPPORT, AGENTS, CITATION.cff, DCO, CODEOWNERS, issue and PR templates, `.editorconfig`, pre-commit, codespell, devcontainer. Held at 9 until a second maintainer exists                                                                                                            | `DCO sign-off`, `docs-lint` (required)                                     |
 |     | **Average**                     | **7.9** |                                                                                                                                                                                                                                                                                                                                |                                                                            |
@@ -737,14 +740,14 @@ within noise.
 | P1.46 VLM reader and page numbers (WP-E5.4)                        | Kept                               | Done    | `--reader olmocr` and `auto`; `Page` on records and findings (ADR 0020)                                                                                                                                  | **Done 2026-12-08 (#169, v0.0.58).** olmOCR 79.2%, `auto` 58.1%. Captions moved to P2.18                                                                    |
 | P1.47 Reschedule a set                                             | Added                              | Open    | `draft reschedule <set> --to YYYY-MM-DD`: renames the set, rewrites every date field the profile generates, rebuilds the final, re-verifies (replaces `move-draft.sh`, F54)                              | `TestRescheduleRewritesEveryDateField`, `TestRescheduleRefusesOccupiedDay`, `TestRescheduledSetVerifies`                                                    |
 | P1.48 Verify and attest a folder                                   | Added                              | Open    | `draft --verify DIR` and `draft --attest DIR`: every set under the folder, one line each, a total, exit 1 on any failure (replaces `verify-drafts.sh` and `attest-draft.sh`, F54)                        | `TestVerifyDirFailsWhenAnySetFails`, `TestAttestDirAttestsEverySet`                                                                                         |
-| P1.49 Write retries revise the failed draft                        | Added                              | Open    | A retry carries the failed draft and asks for the smallest edit that fixes the named rules; an overrun names how many words to cut                                                                       | `TestRetryPromptCarriesFailedDraft`; a recorded merged run passes within 2 retries                                                                          |
+| P1.49 Write retries revise the failed draft                        | Added                              | Done    | A retry carries the failed draft and asks for the smallest edit that fixes the named rules; an overrun names how many words to cut                                                                       | `TestRetryPromptCarriesFailedDraft`; a recorded merged run passes within 2 retries                                                                          |
 | P1.50 Memory profiles (WP-E10.2)                                   | Added: split from P1.9             | Blocked | `--doctor` picks a profile by memory and pins its models by digest; warns before olmOCR under 16 GiB                                                                                                     | Blocked on the maintainer naming the models per profile                                                                                                     |
 
 ### P2: Differentiators Backed by Research (0.0.64 to 0.0.67, and when unblocked)
 
 | Item                                                               | Mark  | State   | Change                                                                                                                                                                          | Done When                                                                                                                  |
 | ------------------------------------------------------------------ | ----- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| P2.1 Measure `draft check` on outside sets (WP-E3.4)               | Kept  | Open    | `bench/check` loads CiteAudit, CiteCheck and arXiv 2605.08583 where licences allow (D15); precision and recall for `REF-FABRICATED` and the support labels                      | Nightly job publishes numbers per set with intervals; a 2-point drop fails it                                              |
+| P2.1 Measure `draft check` on outside sets (WP-E3.4)               | Kept  | Partial | `bench/check` loads CiteAudit, CiteCheck and arXiv 2605.08583 where licences allow (D15); precision and recall for `REF-FABRICATED` and the support labels                      | Nightly job publishes numbers per set with intervals; a 2-point drop fails it                                              |
 | P2.2 GitHub Action with SARIF (WP-E12.3)                           | Kept  | Open    | Composite action running `draft check --sarif` on changed manuscripts, installing the signed release                                                                            | A sample repository shows findings in code scanning                                                                        |
 | P2.3 Local entailment check                                        | Kept  | Open    | Optional second gate (MiniCheck class) on whether a claim follows from its verified quote; warns, never adds a claim                                                            | Ships only at precision 0.95 or better on outside sets or DraftBench; otherwise recorded as tried                          |
 | P2.4 In-band C2PA for text and a trust list (WP-E11.1)             | Kept  | Partial | Opt-in manifest per C2PA 2.3 §9.2.4 and Appendix A.7, beside the sidecar; "self-signed" said plainly                                                                            | Round trip through `c2patool`; `--verify` reads both                                                                       |
@@ -797,27 +800,34 @@ docs/PAID-LAUNCH.md: "Support period", "Records", "Single point of contact", "Re
 
 #### P0.4. Provider Output Cap and Failure Classes (WP-H4)
 
-- **Problem:** F28, F43. The cap (#174) and the classes for the API engines and
-  Ollama (#176, ADR 0021: `Unclassified`, `Transient`, `RateLimited`, `Auth`,
-  `Refused`) shipped. Session CLIs and ACP agents still report failures as text,
-  which is the default path; WP-H4's `--no-fallback` and the fatal forced
-  missing engine were not built; the `engine` mutation run was not repeated
-  after #176.
-- **Change:** classify session CLI and ACP failures from their exit codes and
-  recorded stderr into the same classes; add `--no-fallback`; a forced
-  `--engine` whose binary is missing exits 2 with the install hint.
+- **Problem:** F28, F43. The output cap and API/Ollama classes shipped in
+  #174/#176; #202 added `--no-fallback` and exit 2 for a forced missing
+  engine. Structured session failures still lost their class on nonzero
+  exit, and ACP transport errors masqueraded as authentication responses.
+- **Change:** PR #206 preserves structured session error codes and HTTP
+  statuses and ACP's documented authentication code. Transport errors keep
+  their original cause. Unknown text and unsupported codes stay unclassified;
+  stderr wording is not a classification contract (ADR 0021).
 - **Files:** `engine/class.go`, `engine/session.go`, `engine/acp.go`,
   `pipeline/enginechain.go`, `cmd/draft/main.go`, `cmd/draft/help.go`.
 - **Interface:** one flag; `engine.Classify` gains inputs, not cases.
 
 ```go
-func Classify(err error) Class // now also for *SessionError and *ACPError
+func Classify(err error) Class // structured causes survive CLI/ACP transport
 // CLI: --no-fallback   stop at the first engine's failure
 ```
 
-- **Test first:** table tests over captured stderr from each CLI (signed out,
-  rate limited, refused) that expect `Auth`, `RateLimited`, `Refused` and get
-  `Unclassified` today; `TestForcedMissingEngineExitsTwo`.
+- **Evidence:** a real Claude 2.1.346 signed-out stream, typed failure tables,
+  nonzero-exit routing and ACP transport tests fail before the fix and pass
+  after it. Earlier mutation counts are invalidated: the pinned tool
+  passed `-cpu 1` as one Go argument and counted test-startup failures
+  as kills. PR #206 removes that option and limits runtime CPUs through
+  `GOMAXPROCS`. The valid full-engine campaign killed 249 mutants, with
+  no survivors or timeouts (100% efficacy). Nineteen initializer and switch-case positions
+  are not mapped by the tool to Go coverage: full-engine mutation coverage is 92.91%,
+  not 100%; this item requires efficacy. The
+  required Linux, macOS and Windows jobs all passed in run 49388356827
+  on PR #206.
 - **Done when:** the tests pass on 3 OSes and `gremlins unleash ./engine`
   reports 100% efficacy.
 - **Gate:** the `test` jobs (required); P0.10's mutation check.
@@ -915,27 +925,34 @@ Client: &http.Client{Transport: fetch.GuardedTransport()}
 
 #### P0.10. Gates That Hold the Bars Are Required (WP-H2)
 
-- **Problem:** F2, F44. `regression` and `complexity` are required (D8), but no
-  pull request has shown `regression` blocking a reintroduced slowdown;
-  `workflow audit` (#181) is not required; mutation runs nightly only.
-- **Change:** a throwaway pull request that reintroduces 0.0.53's double
-  attribution must be blocked by `regression`, then closed; add `workflow audit`
-  to the required checks; a pull-request job runs gremlins on the gate packages
-  a change touches (`claims`, `data`, `refs/...`, `check`, `skeleton`,
-  `engine`).
-- **Files:** `.github/workflows/ci.yml` (mutation job), branch protection (owner
-  setting), `DEVELOPMENT.md`, `AGENTS.md`.
-- **Interface:** none.
-
-```text
-required checks += "workflow audit", "mutation (changed)"
-```
-
-- **Test first:** the reintroduction pull request, which today would show
-  `regression` red; a mutation job run against a branch that deletes one
-  assertion in `claims`, which must fail.
-- **Done when:** the reintroduction pull request is blocked and closed; branch
-  protection lists the new contexts.
+- **Problem:** F2, F44. Performance and complexity were required, but the
+  performance bar had no demonstrated blocking proof; workflow auditing and
+  mutation were optional on pull requests.
+- **Change:** PR #206 mutation-tests changed gate lines. Test-only changes
+  retest the owning package; unchanged nested parents are not selected.
+  Empty campaigns, survivors, uncovered mutants and unresolved timeouts fail.
+  Timeouts are rerun with a tenfold limit. The full nightly campaign uses
+  the same report checks without reducing its package scope.
+- **Files:** `.github/workflows/ci.yml`, `scripts/mutation-pr.py`,
+  `Makefile`, branch protection, `DEVELOPMENT.md`, `AGENTS.md`.
+- **Interface:** no product flags.
+- **Evidence:** duplicate eager attribution on `e819f63` failed required
+  `regression` in run 49388356540: package geometric means +44.40% time,
+  +78.33% bytes and +271.41% allocations. The PR was blocked. `a669aaf`
+  removes the probe. The proof stays in the one release PR, respecting the
+  single-active-PR rule; no throwaway PR is merged.
+- **Protection:** on 2026-12-14, strict required checks increased from 16
+  to 18 by adding `workflow audit` and `mutation`, after both contexts
+  passed. Every existing context and application binding was preserved.
+- **Mutation proof:** deleting the page assertion left two page-attribution
+  mutants alive at `page.go:23` and `:25`. Required `mutation` failed in
+  run 49395127687 on `d14242e`, blocking PR #206. `2449e00` restores the
+  assertion. All probes are removed from the final tree. The permanent
+  runner calibration also proves a lost assertion survives, then that its
+  restoration kills both probe mutants. See
+  [the gate evidence](evidence/2026-12-14-gates.md).
+- **Done when:** blocking proofs are recorded, probes are removed, and the
+  final release PR passes the 18 required contexts.
 - **Gate:** the contexts themselves.
 - **Breaking:** none.
 - **Rollback:** remove them from the required list.
@@ -1639,10 +1656,20 @@ draft --attest ~/Drop/Drafts/Published/2026-12-03 --reviewed-by "Sebastien Rouss
 
 #### P1.49. Write Retries Revise the Failed Draft
 
-- **Problem:** F56. `rewrite` (`pipeline/composing.go:213`) appends the rule
-  errors to the original prompt and asks the model to "change only what is
-  needed", but does not include the draft that failed, so with a stateless
-  engine each retry writes a new article. On 2026-12-09, 5 of 8 merged topics
+- **Status:** implemented in #203 and PR #206. #203 carries the failed draft
+  and word-count corrections. PR #206 names the self-written citation's
+  sentence and only offers markers from its attributed verified claims;
+  an unattributed sentence receives no guessed marker.
+- **Live evidence:** the original 2026-12-09 PQC ledger was unavailable.
+  The replacement authored two-source fixture passed through the real
+  Codex no-tools session at 2,368 words, 40 verified claims and zero retries
+  used of the default two. It needed no repair and does not estimate a
+  success rate. Unit tests separately force citation and length failures.
+  See [the recording](evidence/2026-12-14-merged-retry.md).
+- **Problem:** F56. Before #203, `rewrite` appended rule errors to the
+  original prompt and asked for small changes without including the failed
+  draft. A stateless engine therefore wrote a new article on each retry.
+  On 2026-12-09, 5 of 8 merged topics
   failed after the default 2 retries: overruns of 6 to 557 words against 3,000
   (one retry went from 3,021 to 3,403 words), and one topic wrote the same
   self-made citation on every attempt. The prompt already aims at 90% of the cap
@@ -1663,10 +1690,10 @@ draft --attest ~/Drop/Drafts/Published/2026-12-03 --reviewed-by "Sebastien Rouss
 <previous draft, fenced>
 ```
 
-- **Test first:** `TestRetryPromptCarriesFailedDraft` and
-  `TestLengthErrorNamesWordsToCut`; both fail today. Then a recorded merged run
-  (the 2026-12-09 `pqc-migration` ledger) on `corpus-live` must pass within 2
-  retries.
+- **Regression tests:** failed-draft, word-count and citation correction
+  tests pass. A real merged run using the reproducible replacement fixture
+  passes within the default two retries and word cap. The original PQC
+  ledger is not represented as having been replayed.
 - **Done when:** the tests pass and the recorded run passes at the default cap.
 - **Gate:** the `test` jobs (required); `make corpus-live` (manual).
 - **Breaking:** none (prompts change; CHANGELOG).
@@ -1700,6 +1727,16 @@ draft --profile 16gb paper.pdf     # --doctor reports the chosen profile
 
 #### P2.1. Measure Draft Check on Outside Sets (WP-E3.4)
 
+- **Status:** started in PR #206. `bench/check` loads bounded JSONL cases,
+  retains support labels, and scores fabrication findings using the product
+  checker's confusion counts. Reports group by versioned source and include
+  95% Wilson intervals and explicit undefined denominators. An eight-case
+  authored fixture with one error each way gives precision/recall 0.75.
+  Tests cover every statement and the loader has a native fuzz target.
+- **Remaining:** outside-set licence review and pinned URLs/digests, actual
+  checker predictions, support scoring, published per-set measurements and
+  a nightly regression gate. No outside accuracy is claimed. See
+  [measurement scope and format](draftbench.md).
 - **Problem:** F51. A verifier that flags real papers as fabricated is worse
   than none; only `TestFabricationMetricsOnTinySet` exists. Plan 3 waited on D7;
   plan 4 proposed published sets (D15).
@@ -1721,8 +1758,9 @@ type Case struct {
 }
 ```
 
-- **Test first:** a four-real, four-fake fixture with one error each way gives
-  precision 0.75 and recall 0.75 through the loader; fails today (no loader).
+- **Test:** the authored four-positive, four-negative fixture passes through
+  the loader with one error each way: precision 0.75 and recall 0.75. These
+  labels validate arithmetic, not accuracy on real references.
 - **Done when:** the nightly job publishes numbers per set and a 2-point drop
   fails it.
 - **Gate:** `draftbench` (nightly, required once stable).
@@ -2206,7 +2244,7 @@ review 0.0.64, M10 offline 0.0.65, M11 compliance 0.0.66, M12 distribution
 0.0.67) is Modified: plan 4 pulled offline and the Action forward and put
 figures behind D1. Every release also clears the hygiene gate (alerts,
 `govulncheck`) first, ships a CHANGELOG section and standard notes, and passes
-the 16 required checks. Dependencies: P0.8 before P0.7; P1.9 before P1.14 and
+the 18 required checks. Dependencies: P0.8 before P0.7; P1.9 before P1.14 and
 P1.15; P1.8 before P2.16 and P2.17; P2.5 before P2.12; P2.1
 before P2.3 and P2.13; P2.6 before P1.15 and WP-E8.2; P0.13 before P1.48;
 P1.48 before P2.11.

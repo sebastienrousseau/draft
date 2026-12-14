@@ -8,6 +8,11 @@ series until `0.0.999`.
 
 ### Fixed
 
+- Invisible-only claim quotes no longer expand into unrelated source text
+  during repair. Truncated BibTeX string macros are rejected when their
+  closing delimiter is missing. Boundary regressions and forward scans
+  replace mutation results invalidated by the tool startup failure.
+
 - Citation retry errors name the sentence and offer only markers carried
   by its corresponding verified claims. Unattributed sentences receive no
   guessed marker. A real two-source Codex run passed at 2,368 words with
