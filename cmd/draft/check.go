@@ -19,6 +19,7 @@ import (
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/internal/extractcache"
+	"github.com/sebastienrousseau/draft/internal/fetch"
 	"github.com/sebastienrousseau/draft/internal/pdf"
 	"github.com/sebastienrousseau/draft/prompt"
 	"github.com/sebastienrousseau/draft/refs"
@@ -40,18 +41,27 @@ type checkOptions struct {
 var (
 	checkHTTP     = &http.Client{}
 	checkAttempts = 0
+	// checkDownloadHTTP fetches full texts at addresses records give,
+	// through the fetch guard.
+	checkDownloadHTTP = fetch.Guarded()
 )
 
 // runCheck is `draft check`: verify manuscripts draft did not write.
 func runCheck(argv []string, stdout, stderr io.Writer) int {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	defer cancel()
+	return checkWith(ctx, argv, stdout, stderr)
+}
+
+// checkWith is the check under ctx, so `draft serve` can stop one whose
+// client cancelled it.
+func checkWith(ctx context.Context, argv []string, stdout, stderr io.Writer) int {
 	o, code := parseCheck(argv, stderr)
 	if code >= 0 {
 		return code
 	}
 	cfg := config.Load(config.Flags{Reader: o.reader})
 	cfg.Version = version
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
-	defer cancel()
 	opts, err := checkSetup(ctx, cfg, o)
 	if err != nil {
 		fmt.Fprintln(stderr, "draft check:", err)
@@ -134,7 +144,7 @@ func checkSetup(ctx context.Context, cfg config.Config, o checkOptions) (check.O
 		}
 		doi := f(time.Second, nil)
 		opts.DOIExists = func(ctx context.Context, d string) (bool, error) { return doi.DOIExists(ctx, "", d) }
-		texts.Download = downloader(&resolve.Fetcher{Client: checkHTTP, UserAgent: "draft/" + version, Interval: time.Second, MaxBody: 64 << 20, Attempts: checkAttempts})
+		texts.Download = downloader(&resolve.Fetcher{Client: checkDownloadHTTP, UserAgent: "draft/" + version, Interval: time.Second, MaxBody: 64 << 20, Attempts: checkAttempts})
 	}
 	opts.Texts = texts
 	if !o.noSupport {

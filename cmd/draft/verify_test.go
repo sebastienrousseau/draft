@@ -18,6 +18,7 @@ import (
 	"github.com/sebastienrousseau/draft/data"
 	"github.com/sebastienrousseau/draft/internal/c2pa"
 	"github.com/sebastienrousseau/draft/internal/c2pa/c2patest"
+	"github.com/sebastienrousseau/draft/pipeline"
 	"github.com/sebastienrousseau/draft/provenance"
 )
 
@@ -162,6 +163,13 @@ func TestLocateSet(t *testing.T) {
 // source-hashing and ledger-checking branches and the full report.
 func writeRichSet(t *testing.T, sourceContent string, keepLedger bool, ungroundedNumber bool) (day, stem, sourcePath string) {
 	t.Helper()
+	return writeRichSetWith(t, sourceContent, keepLedger, ungroundedNumber, "")
+}
+
+// writeRichSetWith is writeRichSet for a run that records its ledger's file
+// name in the manifest, as runs do since P0.13, and keeps it under that name.
+func writeRichSetWith(t *testing.T, sourceContent string, keepLedger, ungroundedNumber bool, ledgerName string) (day, stem, sourcePath string) {
+	t.Helper()
 	day = t.TempDir()
 	stem = "2026-09-06-rich"
 	for _, d := range []string{"source", "final", "provenance"} {
@@ -193,7 +201,11 @@ func writeRichSet(t *testing.T, sourceContent string, keepLedger bool, ungrounde
 	if keepLedger {
 		lsum := sha256Bytes(ledgerBytes)
 		in.LedgerSHA256 = lsum
-		if err := os.WriteFile(filepath.Join(day, stem+"-verified-claim-ledger.md"), ledgerBytes, 0o644); err != nil {
+		name := stem + "-verified-claim-ledger.md"
+		if ledgerName != "" {
+			name, in.Ledger = ledgerName, ledgerName
+		}
+		if err := os.WriteFile(filepath.Join(day, name), ledgerBytes, 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -428,7 +440,7 @@ func TestSignatureFor(t *testing.T) {
 	bodyPath := filepath.Join(dir, "x-body.md")
 
 	// No sidecar -> nil.
-	if sig := signatureFor(bodyPath, manifestPath, false, false); sig != nil {
+	if sig := signatureFor(bodyPath, manifestPath, false, verifyOptions{}); sig != nil {
 		t.Errorf("no credential should yield nil, got %+v", sig)
 	}
 	if err := os.WriteFile(sidecarPath, []byte("cred"), 0o644); err != nil {
@@ -441,7 +453,7 @@ func TestSignatureFor(t *testing.T) {
 
 	// c2patool absent -> present, unchecked, not a failure.
 	c2paAvail = func() bool { return false }
-	sig := signatureFor(bodyPath, manifestPath, false, false)
+	sig := signatureFor(bodyPath, manifestPath, false, verifyOptions{})
 	if sig == nil || !sig.Present || sig.Checked {
 		t.Errorf("absent c2patool: %+v", sig)
 	}
@@ -449,36 +461,36 @@ func TestSignatureFor(t *testing.T) {
 	c2paAvail = func() bool { return true }
 
 	// verify error -> checked, invalid.
-	c2paVerify = func(context.Context, string, []byte) (c2pa.Report, error) { return c2pa.Report{}, errVerify }
-	sig = signatureFor(bodyPath, manifestPath, false, false)
+	c2paVerify = func(context.Context, string, []byte, string) (c2pa.Report, error) { return c2pa.Report{}, errVerify }
+	sig = signatureFor(bodyPath, manifestPath, false, verifyOptions{})
 	if sig == nil || !sig.Checked || sig.Valid {
 		t.Errorf("verify error: %+v", sig)
 	}
 
 	// valid, untrusted.
-	c2paVerify = func(context.Context, string, []byte) (c2pa.Report, error) {
+	c2paVerify = func(context.Context, string, []byte, string) (c2pa.Report, error) {
 		return c2pa.Report{SignatureValid: true, Trusted: false, State: "Valid", Assertions: signedAssertions(t, manifestPath)}, nil
 	}
-	sig = signatureFor(bodyPath, manifestPath, false, false)
+	sig = signatureFor(bodyPath, manifestPath, false, verifyOptions{})
 	if sig == nil || !sig.Valid || sig.Trusted {
 		t.Errorf("valid untrusted: %+v", sig)
 	}
 
 	// valid, but signing none of the manifest's assertions -> invalid.
-	c2paVerify = func(context.Context, string, []byte) (c2pa.Report, error) {
+	c2paVerify = func(context.Context, string, []byte, string) (c2pa.Report, error) {
 		return c2pa.Report{SignatureValid: true, Trusted: true, State: "Valid"}, nil
 	}
-	sig = signatureFor(bodyPath, manifestPath, false, false)
+	sig = signatureFor(bodyPath, manifestPath, false, verifyOptions{})
 	if sig == nil || sig.Valid || sig.Unbound == "" {
 		t.Errorf("unbound credential: %+v", sig)
 	}
 
 	// the manifest gone -> invalid, not a panic.
 	_ = os.Remove(manifestPath)
-	c2paVerify = func(context.Context, string, []byte) (c2pa.Report, error) {
+	c2paVerify = func(context.Context, string, []byte, string) (c2pa.Report, error) {
 		return c2pa.Report{SignatureValid: true, State: "Valid"}, nil
 	}
-	if sig = signatureFor(bodyPath, manifestPath, false, false); sig == nil || sig.Valid || sig.Unbound == "" {
+	if sig = signatureFor(bodyPath, manifestPath, false, verifyOptions{}); sig == nil || sig.Valid || sig.Unbound == "" {
 		t.Errorf("unreadable manifest: %+v", sig)
 	}
 }
@@ -578,7 +590,7 @@ func TestRunVerifyWithMockedSignatures(t *testing.T) {
 
 	t.Run("valid and trusted signature", func(t *testing.T) {
 		c2paAvail = func() bool { return true }
-		c2paVerify = func(context.Context, string, []byte) (c2pa.Report, error) {
+		c2paVerify = func(context.Context, string, []byte, string) (c2pa.Report, error) {
 			return c2pa.Report{SignatureValid: true, Trusted: true, State: "Valid", Assertions: signedAssertions(t, manifestPath)}, nil
 		}
 		var out, errb strings.Builder
@@ -602,7 +614,7 @@ func TestRunVerifyWithMockedSignatures(t *testing.T) {
 	// signature is the only thing that can fail it.
 	t.Run("signature over an excluded article", func(t *testing.T) {
 		c2paAvail = func() bool { return true }
-		c2paVerify = func(context.Context, string, []byte) (c2pa.Report, error) {
+		c2paVerify = func(context.Context, string, []byte, string) (c2pa.Report, error) {
 			return c2pa.Report{State: "Valid", Uncovered: "the credential's data hash excludes 1 byte range(s) of the article"}, nil
 		}
 		var out, errb strings.Builder
@@ -617,7 +629,7 @@ func TestRunVerifyWithMockedSignatures(t *testing.T) {
 
 	t.Run("valid untrusted signature", func(t *testing.T) {
 		c2paAvail = func() bool { return true }
-		c2paVerify = func(context.Context, string, []byte) (c2pa.Report, error) {
+		c2paVerify = func(context.Context, string, []byte, string) (c2pa.Report, error) {
 			return c2pa.Report{SignatureValid: true, Trusted: false, State: "Valid", Assertions: signedAssertions(t, manifestPath)}, nil
 		}
 		var out, errb strings.Builder
@@ -632,7 +644,7 @@ func TestRunVerifyWithMockedSignatures(t *testing.T) {
 
 	t.Run("invalid signature", func(t *testing.T) {
 		c2paAvail = func() bool { return true }
-		c2paVerify = func(context.Context, string, []byte) (c2pa.Report, error) {
+		c2paVerify = func(context.Context, string, []byte, string) (c2pa.Report, error) {
 			return c2pa.Report{SignatureValid: false, Trusted: false, State: "Invalid"}, nil
 		}
 		var out, errb strings.Builder
@@ -653,7 +665,7 @@ func TestRunVerifyWithMockedSignatures(t *testing.T) {
 
 	t.Run("verify returns error", func(t *testing.T) {
 		c2paAvail = func() bool { return true }
-		c2paVerify = func(context.Context, string, []byte) (c2pa.Report, error) {
+		c2paVerify = func(context.Context, string, []byte, string) (c2pa.Report, error) {
 			return c2pa.Report{}, fmt.Errorf("c2patool failed")
 		}
 		var out, errb strings.Builder
@@ -730,7 +742,7 @@ func TestRunVerifyFailsACredentialThatDoesNotVouchForTheManifest(t *testing.T) {
 			}
 			signed := signedAssertions(t, manifestPath)
 			c2paAvail = func() bool { return true }
-			c2paVerify = func(context.Context, string, []byte) (c2pa.Report, error) {
+			c2paVerify = func(context.Context, string, []byte, string) (c2pa.Report, error) {
 				return c2pa.Report{SignatureValid: true, Trusted: true, State: "Valid", Assertions: signed}, nil
 			}
 			finalPath := filepath.Join(day, "final", stem+"-final.md")
@@ -828,7 +840,7 @@ func TestRunVerifyRequireSignature(t *testing.T) {
 		t.Errorf("unchecked credential: exit %d, want 1\n%s", code, out)
 	}
 	c2paAvail = func() bool { return true }
-	c2paVerify = func(context.Context, string, []byte) (c2pa.Report, error) {
+	c2paVerify = func(context.Context, string, []byte, string) (c2pa.Report, error) {
 		return c2pa.Report{SignatureValid: true, State: "Valid", Assertions: signedAssertions(t, manifestPath)}, nil
 	}
 	if code, out, _ := runCLI(t, "--verify", final, "--require-signature"); code != 0 {
@@ -898,5 +910,41 @@ func TestRunVerifyRecomputesDerivations(t *testing.T) {
 	out.Reset()
 	if code := runVerifyJSON(writeDerivingSet(t, "0.09"), verifyOptions{}, &out, &errb); code != 1 || !strings.Contains(out.String(), `"recomputed": 1`) {
 		t.Fatalf("JSON record: exit %d:\n%s", code, out.String())
+	}
+}
+
+// A successful run removes its own ledger, and a failed attempt on the same
+// sources leaves one behind under its own run token. The manifest names the
+// run's ledger, so the leftover is not this set's and is never compared
+// (F53: 5 of 8 resumed articles failed --verify this way).
+func TestVerifyIgnoresFailedAttemptLedger(t *testing.T) {
+	const own = "2026-09-06-paper.aaaaaaaa" + pipeline.LedgerJSONSuffix
+	day, stem, _ := writeRichSetWith(t, "the source text", true, false, own)
+	if err := os.Remove(filepath.Join(day, own)); err != nil {
+		t.Fatal(err)
+	}
+	leftover := filepath.Join(day, "2026-09-06-paper.bbbbbbbb"+pipeline.LedgerJSONSuffix)
+	if err := os.WriteFile(leftover, []byte(`{"claims":["from the failed attempt"]}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	final := filepath.Join(day, "final", stem+"-final.md")
+	var out, errb strings.Builder
+	if code := runVerify(final, verifyOptions{}, &out, &errb); code != 0 || strings.Contains(out.String(), "does not match") {
+		t.Fatalf("a failed attempt's ledger failed verification, exit %d:\n%s", code, out.String())
+	}
+
+	// The run's own ledger, or its text view, edited is still reported.
+	for _, name := range []string{own, strings.TrimSuffix(own, pipeline.LedgerJSONSuffix) + pipeline.LedgerSuffix} {
+		path := filepath.Join(day, name)
+		if err := os.WriteFile(path, []byte("tampered"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		out.Reset()
+		if code := runVerify(final, verifyOptions{}, &out, &errb); code != 1 || !strings.Contains(out.String(), "does not match the recorded digest") {
+			t.Errorf("tampered %s should fail, exit %d:\n%s", name, code, out.String())
+		}
+		if err := os.Remove(path); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

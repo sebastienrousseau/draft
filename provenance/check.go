@@ -87,6 +87,8 @@ type CheckReport struct {
 	Derivations             int
 	DerivationValuesChecked bool
 	DerivationProblems      []string
+	// Rendition is set when a rendition was checked (CheckRendition).
+	Rendition *RenditionCheck
 }
 
 // OK reports whether the article still matches everything the manifest binds:
@@ -97,7 +99,13 @@ func (r CheckReport) OK() bool {
 	if !r.DigestMatches && !r.ReviewMatches || len(r.Problems) > 0 || len(r.DerivationProblems) > 0 {
 		return false
 	}
-	if r.LedgerChecked && !r.LedgerMatches {
+	return r.filesOK()
+}
+
+// filesOK reports whether every file checked beside the article matched:
+// the ledger, the rendition and every source found on disk.
+func (r CheckReport) filesOK() bool {
+	if r.LedgerChecked && !r.LedgerMatches || r.Rendition != nil && !r.Rendition.Matches {
 		return false
 	}
 	for _, s := range r.Sources {

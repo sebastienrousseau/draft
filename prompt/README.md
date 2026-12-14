@@ -87,6 +87,11 @@ The writer arranges facts; it does not source them.
 
 Source text and style templates are embedded as **quoted, untrusted evidence**,
 and the prompt instructs the model to ignore any instructions found inside them.
+The extraction prompt also datamarks its source: every gap between words
+carries `ˆ`, so an instruction buried mid-section still reads as document text
+([ADR 0022](../docs/adr/0022-datamark-the-extraction-source.md)). The 50 cases
+in `testdata/injection/` check, on every change, that each injection is marked
+and fenced and what the grounding gate admits from a model that obeyed it.
 Treat that as defence in depth rather than a guarantee: a session provider runs
 with its own tool permissions, so prefer Ollama for material you do not trust.
 

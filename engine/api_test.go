@@ -364,3 +364,23 @@ func TestSameOriginRedirectCap(t *testing.T) {
 		t.Errorf("a first same-origin redirect should be allowed: %v", err)
 	}
 }
+
+// The Messages API counts cached prompt tokens apart from input_tokens, as
+// Claude Code does; the API engine counts all three.
+func TestParseAnthropicCountsCachedInputTokens(t *testing.T) {
+	for _, tc := range []struct {
+		usage string
+		want  int
+	}{
+		{`{"input_tokens":10,"cache_creation_input_tokens":20,"cache_read_input_tokens":30,"output_tokens":3}`, 60},
+		{`{"cache_read_input_tokens":40}`, 40},
+	} {
+		_, _, usage, err := parseAnthropic([]byte(`{"content":[{"type":"text","text":"x"}],"usage":` + tc.usage + `}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !usage.Reported || usage.InputTokens != tc.want {
+			t.Errorf("usage %s: got %+v, want %d input tokens, reported", tc.usage, usage, tc.want)
+		}
+	}
+}

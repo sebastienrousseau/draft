@@ -1,0 +1,32 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+package main
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/sebastienrousseau/draft/check"
+	"github.com/sebastienrousseau/draft/config"
+	"github.com/sebastienrousseau/draft/internal/fetch"
+)
+
+// draft check downloads full texts at addresses records give, so its
+// download goes through the fetch guard, as the pipeline's does.
+func TestCheckDownloadRefusesAPrivateAddress(t *testing.T) {
+	served := 0
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { served++ }))
+	t.Cleanup(srv.Close)
+	opts, err := checkSetup(context.Background(), config.Config{CacheDir: t.TempDir()}, checkOptions{noSupport: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = opts.Texts.(check.SourceTexts).Download(context.Background(), srv.URL+"/a.pdf")
+	if !errors.Is(err, fetch.ErrPrivateAddress) || served != 0 {
+		t.Fatalf("err = %v after %d requests, want ErrPrivateAddress before any", err, served)
+	}
+}

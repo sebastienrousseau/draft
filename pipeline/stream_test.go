@@ -28,7 +28,7 @@ func streamLabel(req engine.Request) string {
 	switch {
 	case req.Kind == engine.KindEdit:
 		return "edit"
-	case strings.Contains(req.Prompt, "FIX THESE PROBLEMS"):
+	case strings.Contains(req.Prompt, "YOUR PREVIOUS DRAFT FAILED"):
 		return "rewrite"
 	case req.NumPredict == continuePredictTokens:
 		return "continue"

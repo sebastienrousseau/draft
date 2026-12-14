@@ -27,6 +27,10 @@ func fakeTool(t *testing.T) {
 	script := filepath.Join(dir, "fake-c2patool.sh")
 	body := `#!/bin/sh
 case "$*" in
+  *--certs*)
+    printf '%s' "$FAKE_CERTS"
+    exit 0
+    ;;
   *--external-manifest*)
     [ -n "$FAKE_VERIFY_FAIL" ] && exit 1
     case "$*" in *--detailed*) ;; *) [ -n "$FAKE_REQUIRE_DETAILED" ] && exit 1 ;; esac
@@ -103,7 +107,7 @@ func TestVerifyToolError(t *testing.T) {
 	if Available() {
 		t.Skip("unexpected binary on PATH")
 	}
-	if _, err := Verify(context.Background(), writeArticle(t), []byte("x")); err == nil {
+	if _, err := Verify(context.Background(), writeArticle(t), []byte("x"), ""); err == nil {
 		t.Error("expected an error when c2patool is unavailable")
 	}
 }
@@ -122,7 +126,7 @@ func TestParseReportFlatStatus(t *testing.T) {
 func TestVerifyDirectWithFakeTool(t *testing.T) {
 	fakeTool(t)
 	t.Setenv("FAKE_VERIFY_JSON", validJSON)
-	rep, err := Verify(context.Background(), writeArticle(t), []byte("fake-sidecar"))
+	rep, err := Verify(context.Background(), writeArticle(t), []byte("fake-sidecar"), "")
 	if err != nil {
 		t.Fatalf("Verify: %v", err)
 	}
@@ -135,7 +139,7 @@ func TestVerifyDirectInformationalAndFailures(t *testing.T) {
 	fakeTool(t)
 	reportJSON := `{"validation_state":"Valid","validation_results":{"activeManifest":{"success":[],"failure":[{"code":"ingredient.unverified"},{"code":""},{"code":"signingCredential.untrusted"},{"code":"assertion.dataHash.mismatch"}]}}}`
 	t.Setenv("FAKE_VERIFY_JSON", reportJSON)
-	rep, err := Verify(context.Background(), writeArticle(t), []byte("fake-sidecar"))
+	rep, err := Verify(context.Background(), writeArticle(t), []byte("fake-sidecar"), "")
 	if err != nil {
 		t.Fatalf("Verify: %v", err)
 	}
@@ -150,7 +154,7 @@ func TestVerifyDirectInformationalAndFailures(t *testing.T) {
 func TestVerifyDirectToolFailure(t *testing.T) {
 	fakeTool(t)
 	t.Setenv("FAKE_VERIFY_FAIL", "1")
-	if _, err := Verify(context.Background(), writeArticle(t), []byte("fake-sidecar")); err == nil {
+	if _, err := Verify(context.Background(), writeArticle(t), []byte("fake-sidecar"), ""); err == nil {
 		t.Error("expected error when tool fails")
 	}
 }
@@ -183,7 +187,7 @@ func TestSignVerifyError(t *testing.T) {
 func TestVerifyParseReportError(t *testing.T) {
 	fakeTool(t)
 	t.Setenv("FAKE_VERIFY_JSON", "not json")
-	if _, err := Verify(context.Background(), writeArticle(t), []byte("sidecar")); err == nil {
+	if _, err := Verify(context.Background(), writeArticle(t), []byte("sidecar"), ""); err == nil {
 		t.Error("expected error when report is not json")
 	}
 }

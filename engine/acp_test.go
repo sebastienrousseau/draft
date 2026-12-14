@@ -527,3 +527,18 @@ func TestACPCancelsATurnThatRunsATool(t *testing.T) {
 		}
 	})
 }
+
+// Between the reader failing the waiting calls and closing done, a caller
+// woken by the failure can ask the pool for a session again. The agent is
+// already dead then, so alive must say so, or the pool hands the dead
+// agent back and the next call fails with the old death (seen on CI, run
+// 48540621130).
+func TestACPDeadOnceItsExitIsRecorded(t *testing.T) {
+	c := &acpConn{done: make(chan struct{}), exitErr: errors.New("the agent closed its output")}
+	if c.alive() {
+		t.Error("an agent whose exit was recorded was reported alive")
+	}
+	if !(&acpConn{done: make(chan struct{})}).alive() {
+		t.Error("a running agent was reported dead")
+	}
+}

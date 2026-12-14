@@ -281,3 +281,22 @@ func TestReviewHonoursCustomStyleAndReportsUsage(t *testing.T) {
 		t.Errorf("DoneEvent.Usage should report the review run's token usage, got %+v", done.Usage)
 	}
 }
+
+// Edits that change length apply as if each saw the original text, and
+// edits that touch without overlapping are both applied; every allowed
+// reason is accepted.
+func TestApplySurgicalEditsInAnyOrder(t *testing.T) {
+	out, err := applySurgicalEdits("abcdef", []surgicalEdit{
+		{Find: "cd", Replace: "YYY", Reason: "filler"},
+		{Find: "ab", Replace: "X", Reason: "generic"},
+		{Find: "f", Replace: "", Reason: "weak ending"},
+	})
+	if err != nil || out != "XYYYe" {
+		t.Errorf("out = %q, %v", out, err)
+	}
+	for _, r := range []string{"banned word", "generic", "repeated opening", "forced choppiness", "weak ending", "filler", "factual correction"} {
+		if _, err := applySurgicalEdits("abc", []surgicalEdit{{Find: "b", Replace: "x", Reason: r}}); err != nil {
+			t.Errorf("reason %q: %v", r, err)
+		}
+	}
+}

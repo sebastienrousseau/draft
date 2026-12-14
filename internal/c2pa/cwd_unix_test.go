@@ -7,6 +7,7 @@ package c2pa
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -49,4 +50,14 @@ func inUnsearchableDir(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
+}
+
+// A relative trust list with no working directory to place it is refused,
+// not passed on to be read from wherever c2patool runs.
+func TestTrustListCannotResolveARelativePath(t *testing.T) {
+	article := writeArticle(t)
+	inUnsearchableDir(t)
+	if _, err := Verify(context.Background(), article, []byte("x"), "list.pem"); !errors.Is(err, ErrTrustList) {
+		t.Errorf("Verify = %v", err)
+	}
 }

@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/sebastienrousseau/draft/engine"
+	"github.com/sebastienrousseau/draft/internal/fetch"
 	"github.com/sebastienrousseau/draft/internal/pdf"
 	"github.com/sebastienrousseau/draft/prompt"
 	"github.com/sebastienrousseau/draft/provenance"
@@ -221,12 +222,15 @@ var arxivVersion = regexp.MustCompile(`v\d+$`)
 func versionSuffix(id string) string { return arxivVersion.FindString(id) }
 
 // fullText reads a work's text from where its record says: a local file
-// the user's library names, or, with --resolve-refs, an address. A
+// the user's library names, or, with --resolve-refs, an https address. A
 // download is kept in the cache as text, so it is read once.
 func (r *Runner) fullText(ctx context.Context, loc, resolver string) (string, error) {
 	u, err := url.Parse(loc)
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") {
 		return extractText(ctx, r.localPath(loc, resolver))
+	}
+	if u.Scheme != "https" {
+		return "", fmt.Errorf("%s: %w", u.Redacted(), fetch.ErrNotHTTPS)
 	}
 	if !r.cfg.References.Resolve {
 		return "", fmt.Errorf("it is online, and --resolve-refs is off")
@@ -281,7 +285,10 @@ func (r *Runner) download(ctx context.Context, u *url.URL) (string, error) {
 }
 
 // textFetcher is a fetcher for full texts: larger bodies, and no cache,
-// because the text read from one is cached instead.
+// because the text read from one is cached instead. A full text's address
+// comes from a third party's record, not from a source draft chose, so it
+// goes through the fetch guard unless the run has its own client (offline,
+// or a test).
 func (r *Runner) textFetcher(name string, interval time.Duration) *resolve.Fetcher {
 	c := &r.citations
 	if f := c.fetchers[name]; f != nil {
@@ -289,6 +296,9 @@ func (r *Runner) textFetcher(name string, interval time.Duration) *resolve.Fetch
 	}
 	f := r.fetcher(name, interval, nil)
 	f.Cache, f.MaxBody = nil, maxFullTextBytes
+	if f.Client == nil {
+		f.Client = fetch.Guarded()
+	}
 	return f
 }
 

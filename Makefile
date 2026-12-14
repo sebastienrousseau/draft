@@ -54,8 +54,8 @@ corpus: ## Run the grounding corpus against the recorded extractions
 	go test ./claims/ -run Corpus -v
 
 .PHONY: corpus-live
-corpus-live: ## Measure live recall on the corpus (needs a backend; costs a call per case)
-	DRAFT_CORPUS_LIVE=1 go test ./pipeline/ -run TestCorpusLiveRecall -v -timeout 20m
+corpus-live: ## Measure live recall and injection on the corpora (needs a backend; costs a call per case)
+	DRAFT_CORPUS_LIVE=1 go test ./pipeline/ -run 'TestCorpusLive(Recall|Injection)$$' -count=1 -v -timeout 40m
 
 .PHONY: bench-readers
 # BENCH is olmOCR-Bench's bench_data directory; the scorer is AllenAI's
@@ -70,7 +70,7 @@ bench-readers: ## Score the readers on the pinned olmOCR-Bench subset (needs BEN
 # A cached test result makes gremlins see a fraction of the mutants and still
 # report 100%, so the gate would pass having tested almost nothing.
 mutation: ## Mutation-test the grounding gate, the reference reader, the support check, draft check and the data reader
-	for pkg in ./claims ./data ./refs ./refs/bibtex ./refs/resolve ./refs/support ./check ./skeleton; do \
+	for pkg in ./claims ./internal/datamark ./data ./refs ./refs/bibtex ./refs/resolve ./refs/support ./check ./skeleton; do \
 	  GOFLAGS=-count=1 go run github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0 unleash $$pkg \
 	    --workers 4 --test-cpu 1 --threshold-efficacy 100 --threshold-mcover 100 || exit 1; \
 	done
@@ -122,6 +122,8 @@ fmt: ## Format the code
 .PHONY: docs-lint
 docs-lint: ## Lint the documentation exactly as CI does (markdown, spelling, links)
 	npx --yes markdownlint-cli2
+	python3 scripts/check-dashes.py
+	python3 scripts/test_check_dashes.py
 	python3 -m pip install --quiet --disable-pip-version-check --require-hashes -r $(REQS)/codespell.txt
 	python3 -m codespell_lib
 	python3 scripts/check-links.py

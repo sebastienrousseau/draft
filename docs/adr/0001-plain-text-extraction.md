@@ -40,7 +40,7 @@ tables, formulae and scans are out of scope.
   latency. That ratio is the product.
 - **Recall, not precision, is what suffers.** A claim drawn from a table cannot
   be quote-matched, so it is dropped. The draft stays honest and becomes
-  thinner, and the run reports the loss only as a count — a user is likely to
+  thinner, and the run reports the loss only as a count: a user is likely to
   read it as the model being lazy.
 - Scanned PDFs are refused with an OCR suggestion rather than silently
   producing nothing.

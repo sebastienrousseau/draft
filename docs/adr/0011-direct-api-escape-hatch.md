@@ -6,7 +6,7 @@
 ## Context
 
 [0003](0003-session-cli-backends.md) drives already-authenticated agent CLIs so
-no API key is ever read or stored — the core promise. But a machine with no
+no API key is ever read or stored: the core promise. But a machine with no
 agent CLI installed and no local Ollama had no online path at all except to go
 install one.
 
@@ -23,7 +23,7 @@ auto mode, and a failed call still falls over to Ollama like any other backend.
   different product and would break the keyless promise for everyone.
 - **No escape hatch at all.** Rejected: it left a bare machine with no online
   option, and users worked around it by installing a CLI purely to satisfy the
-  tool — friction with no benefit.
+  tool: friction with no benefit.
 - **Auto-selecting the API when a key is present.** Rejected: presence of a key
   in the environment must not silently change where source text and credentials
   go. The hatch is explicit-only.

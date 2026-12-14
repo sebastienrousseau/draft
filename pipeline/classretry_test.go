@@ -163,3 +163,25 @@ func TestSleep(t *testing.T) {
 		t.Errorf("sleep on a cancelled context = %v", err)
 	}
 }
+
+// Waiting cannot pull a model either, so a backend missing its model is not
+// tried again after the rehabilitation delay.
+func TestEngineMissingItsModelIsNotRehabilitated(t *testing.T) {
+	now := time.Now()
+	orig := timeNow
+	timeNow = func() time.Time { return now }
+	defer func() { timeNow = orig }()
+
+	missing := &scripted{name: "missing", errs: []error{&engine.ModelMissingError{Model: "m", Err: &engine.HTTPError{Engine: "x", StatusCode: http.StatusNotFound}}}}
+	flaky := &scripted{name: "flaky", errs: []error{errors.New("exit status 1")}}
+	last := &scripted{name: "last"}
+	r := NewRunner(config.Config{}, []engine.Engine{missing, flaky, last}, nil)
+	if res, err := r.generate(context.Background(), engine.Request{}); err != nil || res.Text != "ok from last" {
+		t.Fatalf("res = %q, err = %v", res.Text, err)
+	}
+	now = now.Add(rehabilitationDelay + time.Minute)
+	res, err := r.generate(context.Background(), engine.Request{})
+	if err != nil || res.Text != "ok from flaky" || missing.calls != 1 {
+		t.Errorf("res = %q, err = %v, missing calls = %d; want flaky rehabilitated and the engine missing its model left alone", res.Text, err, missing.calls)
+	}
+}

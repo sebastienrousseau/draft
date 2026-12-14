@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -34,16 +35,63 @@ type Review struct {
 	// Edited records that the approved text is not the text draft wrote, so
 	// the grounding figures describe draft's version, not this one.
 	Edited bool `json:"edited"`
+	// Role is what the reviewer answered for (editor, legal), empty when
+	// none was given. Earlier holds the reviews other roles made of the
+	// same text before this one: every review stays in the one assertion,
+	// so the signature check compares them all.
+	Role    string   `json:"role,omitempty"`
+	Earlier []Review `json:"earlier,omitempty"`
+	// Accepted lists the sentences the reviewer accepted one by one, by
+	// index, when the review applied a decisions file; empty otherwise.
+	Accepted []int `json:"accepted,omitempty"`
 }
 
-// Attest returns manifest with a review of body by reviewer at when, and the
-// review itself. An earlier review is replaced, not kept beside the new one:
-// a review answers for the text as it now stands, and only one text stands.
-// The rest of the manifest is carried over unchanged.
+// Attestation is who reviews a text, in what role and when, and which of its
+// sentences they accepted one by one.
+type Attestation struct {
+	Reviewer string
+	Role     string
+	When     time.Time
+	Accepted []int
+}
+
+// rolePattern is a role: a lower-case word, hyphens allowed inside, so
+// roles compare exactly and list cleanly after --require-reviews.
+var rolePattern = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$`)
+
+// ValidRole reports whether role can name a reviewer's role.
+func ValidRole(role string) error {
+	if !rolePattern.MatchString(role) {
+		return fmt.Errorf("role %q must be a lower-case word of at most 32 letters, digits and inner hyphens", role)
+	}
+	return nil
+}
+
+// Attest is AttestAs with no role.
 func Attest(manifest []byte, body, reviewer string, when time.Time) ([]byte, Review, error) {
-	reviewer = strings.TrimSpace(reviewer)
+	return AttestAs(manifest, body, reviewer, "", when)
+}
+
+// AttestAs returns manifest with a review of body by reviewer, in role, at
+// when, and the review itself. A review answers for the text as it now
+// stands, and only one text stands: an earlier review in the same role, or
+// of another text, is dropped, and those by other roles of this text are
+// kept in Earlier. The rest of the manifest is carried over unchanged.
+func AttestAs(manifest []byte, body, reviewer, role string, when time.Time) ([]byte, Review, error) {
+	return AttestWith(manifest, body, Attestation{Reviewer: reviewer, Role: role, When: when})
+}
+
+// AttestWith is AttestAs for the review a, which may carry the sentences
+// accepted one by one.
+func AttestWith(manifest []byte, body string, a Attestation) ([]byte, Review, error) {
+	reviewer, role, when := strings.TrimSpace(a.Reviewer), a.Role, a.When
 	if reviewer == "" {
 		return nil, Review{}, errors.New("a review needs a reviewer")
+	}
+	if role != "" {
+		if err := ValidRole(role); err != nil {
+			return nil, Review{}, err
+		}
 	}
 	g, _, err := ParseManifest(manifest)
 	if err != nil {
@@ -63,8 +111,11 @@ func Attest(manifest []byte, body, reviewer string, when time.Time) ([]byte, Rev
 		Reviewer:      reviewer,
 		When:          when.UTC().Format(time.RFC3339),
 		ArticleSHA256: hex.EncodeToString(sum[:]),
+		Role:          role,
+		Accepted:      a.Accepted,
 	}
 	rv.Edited = rv.ArticleSHA256 != g.ArticleSHA256
+	rv.Earlier = standing(previousReview(assertions), rv)
 	updated, err := withReview(assertions, rv, g.Model)
 	if err != nil {
 		return nil, Review{}, err
@@ -74,6 +125,67 @@ func Attest(manifest []byte, body, reviewer string, when time.Time) ([]byte, Rev
 	top["assertions"], _ = json.Marshal(updated)
 	out, err := json.MarshalIndent(top, "", "  ")
 	return out, rv, err
+}
+
+// previousReview is the review assertion manifest already carries, if any.
+// A malformed one is dropped with the rest of the old reviews: the new
+// review replaces it.
+func previousReview(assertions []json.RawMessage) *Review {
+	for _, a := range assertions {
+		if labelOf(a) != ReviewLabel {
+			continue
+		}
+		var e struct {
+			Data Review `json:"data"`
+		}
+		if json.Unmarshal(a, &e) == nil {
+			return &e.Data
+		}
+	}
+	return nil
+}
+
+// standing returns the reviews in prev, and those it kept, that still stand
+// beside rv: of the same text, by another role, the latest per role.
+func standing(prev *Review, rv Review) []Review {
+	if prev == nil {
+		return nil
+	}
+	var out []Review
+	seen := map[string]bool{rv.Role: true}
+	for _, r := range append([]Review{*prev}, prev.Earlier...) {
+		if r.Role == "" || seen[r.Role] || r.ArticleSHA256 != rv.ArticleSHA256 {
+			continue
+		}
+		seen[r.Role] = true
+		r.Earlier = nil
+		out = append(out, r)
+	}
+	return out
+}
+
+// MissingRoles returns each of roles that no review of the text being
+// checked was made in.
+func (r CheckReport) MissingRoles(roles []string) []string {
+	var missing []string
+	for _, role := range roles {
+		if !r.reviewedAs(role) {
+			missing = append(missing, role)
+		}
+	}
+	return missing
+}
+
+func (r CheckReport) reviewedAs(role string) bool {
+	if r.Review == nil {
+		return false
+	}
+	for _, rv := range append([]Review{*r.Review}, r.Review.Earlier...) {
+		if rv.Role == role && rv.covers(r.BodySHA256) {
+			return true
+		}
+	}
+	return false
 }
 
 // covers reports whether rv approved the text with digest sum. No review

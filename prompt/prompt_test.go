@@ -4,6 +4,8 @@
 package prompt
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -46,7 +48,7 @@ func TestSkeletonMatchesStructureMarkers(t *testing.T) {
 
 func TestClaimPromptContainsSource(t *testing.T) {
 	p := Claim("SOME SOURCE TEXT")
-	if !strings.Contains(p, "SOME SOURCE TEXT") {
+	if !strings.Contains(p, "SOMEˆSOURCEˆTEXT") {
 		t.Error("claim prompt must embed the source")
 	}
 	if !strings.Contains(p, "SOURCE_QUOTE") {
@@ -160,9 +162,19 @@ func TestClaimVersionIsStableAndPromptSpecific(t *testing.T) {
 	}
 	// The source text is not part of the version: two different papers must
 	// share a prompt version, or the cache key would double-count the body.
-	if !strings.Contains(Claim("body one"), "body one") || !strings.Contains(Claim("body two"), "body two") {
+	if !strings.Contains(Claim("body one"), "bodyˆone") || !strings.Contains(Claim("body two"), "bodyˆtwo") {
 		t.Fatal("Claim() no longer embeds its source")
 	}
+	// The datamark notice is part of the instructions, so editing it must
+	// move the version and retire cached extractions made under the old one.
+	if first == hashOf(claimWith("")) || ClaimJSONVersion() == hashOf(claimJSONWith("")) {
+		t.Fatal("a claim prompt version leaves out the datamark notice")
+	}
+}
+
+func hashOf(s string) string {
+	sum := sha256.Sum256([]byte(s))
+	return hex.EncodeToString(sum[:8])
 }
 
 func TestWritingWithStyleCarriesTheStyle(t *testing.T) {

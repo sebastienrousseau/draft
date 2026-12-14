@@ -94,7 +94,7 @@ func TestSaveWritesVerifiableSignature(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rep, err := c2pa.Verify(context.Background(), bodies[0], sc)
+	rep, err := c2pa.Verify(context.Background(), bodies[0], sc, "")
 	if err != nil {
 		t.Fatal(err)
 	}

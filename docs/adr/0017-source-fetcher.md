@@ -69,3 +69,18 @@ ingredient's `document_id`.
   download it and pass the file.
 - `refs/resolve.Fetcher`'s full-text downloads still accept HTTP and
   private addresses. Moving them onto this guard is its own change.
+
+## Amendment, 2026-12: cited works' full texts go through the guard
+
+A cited work's full text is downloaded at an address a bibliographic
+record gives (an OpenAlex `pdf_url`, a Semantic Scholar entry): someone
+else's data, as much as a URL in a document is. `--check-citations`,
+`--discover` and `draft check` now download it with `fetch.Guarded()`,
+the client a named source uses, and accept `https` addresses only. A
+plain `http` address is refused before any request, and a refusal by the
+guard is not retried, since the same address is refused again.
+
+Bibliographic lookups (Crossref, OpenAlex, arXiv, Semantic Scholar) keep
+their own client: their hosts are fixed in the code, not read from a
+record. A test that serves a full text from loopback passes its own
+client, as an offline run does.

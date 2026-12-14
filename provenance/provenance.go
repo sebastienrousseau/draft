@@ -278,6 +278,7 @@ type ManifestInput struct {
 	ReaderModel   string // the vision model a reader sent pages to, if any
 	PromptVersion string
 	LedgerSHA256  string
+	Ledger        string // the ledger's file name; see Grounding.Ledger
 	Sources       []Source
 	When          time.Time
 	Attribution   *Attribution
@@ -291,6 +292,11 @@ type ManifestInput struct {
 	// Derivations are the numbers the article computes from data values,
 	// each recomputed before it was accepted.
 	Derivations []data.Derivation
+	// Renditions are the other formats written from the article.
+	Renditions []Rendition
+	// Offline records a run made under --offline, with the network cut
+	// off (ADR 0023).
+	Offline bool
 }
 
 // Manifest is a C2PA manifest definition in the shape c2patool reads: the
@@ -333,9 +339,13 @@ const GroundingLabel = "com.draftlib.grounding"
 
 // Grounding is the data of the com.draftlib.grounding assertion.
 type Grounding struct {
-	Schema                         int      `json:"schema"`
-	ArticleSHA256                  string   `json:"article_sha256"`
-	LedgerSHA256                   string   `json:"ledger_sha256,omitempty"`
+	Schema        int    `json:"schema"`
+	ArticleSHA256 string `json:"article_sha256"`
+	LedgerSHA256  string `json:"ledger_sha256,omitempty"`
+	// Ledger is the file name of the ledger LedgerSHA256 is the digest of,
+	// so --verify compares only that file and never one another attempt
+	// on the same sources left behind. Omitted by runs before it existed.
+	Ledger                         string   `json:"ledger,omitempty"`
 	PromptVersion                  string   `json:"prompt_version,omitempty"`
 	Engine                         string   `json:"engine,omitempty"`
 	Model                          string   `json:"model,omitempty"`
@@ -363,6 +373,13 @@ type Grounding struct {
 	// never signed. Set by MarkSigned; omitted when false, so an unsigned
 	// manifest is unchanged.
 	Signed bool `json:"signed,omitempty"`
+	// Renditions are the other formats the article was written in, each
+	// with its digest. Omitted when none was asked for.
+	Renditions []Rendition `json:"renditions,omitempty"`
+	// Offline records that the run had the network cut off: Ollama on
+	// loopback only and every helper sandboxed (ADR 0023). Omitted when
+	// false, so an ordinary run's manifest is unchanged.
+	Offline bool `json:"offline,omitempty"`
 }
 
 // digitalSourceType is the IPTC term for content produced by a trained
@@ -380,6 +397,7 @@ func NewManifest(in ManifestInput) Manifest {
 		Schema:             Schema,
 		ArticleSHA256:      hex.EncodeToString(sum[:]),
 		LedgerSHA256:       in.LedgerSHA256,
+		Ledger:             in.Ledger,
 		PromptVersion:      in.PromptVersion,
 		Engine:             in.Engine,
 		Model:              in.Model,
@@ -390,6 +408,8 @@ func NewManifest(in ManifestInput) Manifest {
 		LimitationsCarried: in.LimitationsCarried,
 		References:         in.References,
 		Derivations:        in.Derivations,
+		Offline:            in.Offline,
+		Renditions:         in.Renditions,
 	}
 	if in.Attribution != nil {
 		for _, c := range in.Attribution.Claims {

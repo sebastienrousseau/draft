@@ -80,6 +80,26 @@ type Usage struct {
 	Reported bool
 }
 
+// anthropicUsage is the usage object of Anthropic's Messages API, which
+// Claude Code's result event repeats. input_tokens counts only the prompt
+// after the last cache breakpoint; a prompt served from or written to the
+// cache is counted in the other two fields. A Claude Code call reported 2
+// input tokens of a 52,626-token prompt that way, so all three are summed.
+type anthropicUsage struct {
+	InputTokens         int `json:"input_tokens"`
+	CacheCreationTokens int `json:"cache_creation_input_tokens"`
+	CacheReadTokens     int `json:"cache_read_input_tokens"`
+	OutputTokens        int `json:"output_tokens"`
+}
+
+// usage converts u, with any provider-reported cost, to a Usage. Anything
+// non-zero counts as reported.
+func (u anthropicUsage) usage(costUSD float64) Usage {
+	in := u.InputTokens + u.CacheCreationTokens + u.CacheReadTokens
+	return Usage{InputTokens: in, OutputTokens: u.OutputTokens, CostUSD: costUSD,
+		Reported: in > 0 || u.OutputTokens > 0 || costUSD > 0}
+}
+
 // Add accumulates another call's usage into this one.
 func (u *Usage) Add(other Usage) {
 	u.InputTokens += other.InputTokens
@@ -142,7 +162,11 @@ func Chain(cfg config.Config) []Engine { return ChainFor(cfg, KindWrite) }
 // no session quota — while the article itself is written by the best backend
 // available.
 func ChainFor(cfg config.Config, kind Kind) []Engine {
-	return chainForName(cfg, engineNameFor(cfg, kind))
+	chain := chainForName(cfg, engineNameFor(cfg, kind))
+	if cfg.NoFallback {
+		return chain[:1]
+	}
+	return chain
 }
 
 // NameFor reports which configured engine serves a request kind, before any
@@ -167,24 +191,31 @@ func engineNameFor(cfg config.Config, kind Kind) string {
 	return cfg.Engine
 }
 
+// autoChain is every installed provider, in preference order, leaving out
+// the experimental ones unless they were asked for.
+func autoChain(cfg config.Config) []Engine {
+	var chain []Engine
+	for _, p := range Providers() {
+		if p.Experimental && !cfg.Experimental {
+			continue
+		}
+		if !available(p.Bin) {
+			continue
+		}
+		if e, ok := NewEngine(p.Name, cfg); ok {
+			chain = append(chain, e)
+		}
+	}
+	return chain
+}
+
 func chainForName(cfg config.Config, name string) []Engine {
 	ollama := NewOllama(cfg)
 	switch name {
 	case config.EngineOllama:
 		return []Engine{ollama}
 	case config.EngineAuto, "":
-		var chain []Engine
-		for _, p := range Providers() {
-			if p.Experimental && !cfg.Experimental {
-				continue
-			}
-			if available(p.Bin) {
-				if e, ok := NewEngine(p.Name, cfg); ok {
-					chain = append(chain, e)
-				}
-			}
-		}
-		return append(chain, ollama)
+		return append(autoChain(cfg), ollama)
 	default:
 		if e, ok := NewEngine(name, cfg); ok {
 			return []Engine{e, ollama}
@@ -218,14 +249,39 @@ func NewEngine(name string, cfg config.Config) (Engine, bool) {
 // check `--engine claud` silently produces a local-model run that the user
 // believes came from Claude. Call it once, before Chain.
 func Validate(cfg config.Config) error {
-	for _, s := range []struct{ setting, name string }{
+	for _, s := range engineSettings(cfg) {
+		if err := validateName(s.setting, s.name); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// engineSetting is one place an engine can be named, and the name there.
+type engineSetting struct{ setting, name string }
+
+// engineSettings lists every engine setting in cfg, named as the user
+// would set it.
+func engineSettings(cfg config.Config) []engineSetting {
+	return []engineSetting{
 		{"--engine / DRAFT_ENGINE", cfg.Engine},
 		{"--extract-engine / DRAFT_EXTRACT_ENGINE", cfg.ExtractEngine},
 		{"--write-engine / DRAFT_WRITE_ENGINE", cfg.WriteEngine},
 		{"DRAFT_EDIT_ENGINE", cfg.EditEngine},
-	} {
-		if err := validateName(s.setting, s.name); err != nil {
-			return err
+	}
+}
+
+// CheckInstalled reports a setting that forces a CLI provider whose binary
+// is not on PATH. Chain would fall back to Ollama past it, and a run the
+// user asked to come from that provider would come from a local model
+// instead. Ollama is not checked, since its host may be remote, nor an API
+// engine, which has no binary; an unknown name is Validate's to report.
+func CheckInstalled(cfg config.Config) error {
+	for _, s := range engineSettings(cfg) {
+		p, ok := LookupProvider(s.name)
+		if ok && !available(p.Bin) {
+			return fmt.Errorf("%s: %s is not installed (%s is not on PATH); install it or choose another engine (draft --doctor lists those installed)",
+				s.setting, p.Name, p.Bin)
 		}
 	}
 	return nil

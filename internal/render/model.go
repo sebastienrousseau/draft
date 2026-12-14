@@ -1,0 +1,121 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+// Package render turns a finished article's Markdown into a small document
+// model and writes that model as HTML, DOCX or PDF.
+//
+// The Markdown stays the article: its digest is what the manifest records
+// and what --verify checks, and the model is read from it, never the other
+// way round. A renderer therefore cannot change what the article says, only
+// how it is laid out, and each rendition is bound to the manifest by its own
+// digest (ADR 0024).
+//
+// The model knows only what the writer is asked to produce: a title,
+// headings, paragraphs, lists, the Executive Summary quote, the lead aside
+// and rules, with bold, italic, code and links inside them. Anything else is
+// kept as plain text rather than dropped, so a rendition never loses words.
+//
+// Every span of text carries the attribution sentence it belongs to, so a
+// renderer marks claims without reading byte offsets itself.
+package render
+
+import "github.com/sebastienrousseau/draft/provenance"
+
+// Article is a parsed article body.
+type Article struct {
+	// Title is the text of the level-one heading the article opens with,
+	// which is not also kept as a block: every renderer sets it apart. A
+	// level-one heading anywhere else stays a heading.
+	Title  string
+	Blocks []Block
+	claims map[int][]string
+}
+
+// Kind is the sort of a Block.
+type Kind int
+
+// The block kinds.
+const (
+	Paragraph Kind = iota
+	Heading
+	List
+	Quote
+	Lead
+	Rule
+)
+
+var kindNames = [...]string{"paragraph", "heading", "list", "quote", "lead", "rule"}
+
+func (k Kind) String() string { return kindNames[k] }
+
+// Block is one block of the article. Which fields are set depends on Kind:
+// Spans for a paragraph or heading, Items for a list, Children for a quote
+// or the lead.
+type Block struct {
+	Kind     Kind
+	Level    int // a heading's level, 1 to 6
+	Ordered  bool
+	Start    int // an ordered list's first number; the rest follow it
+	Spans    []Span
+	Items    [][]Span
+	Children []Block
+}
+
+// Style is a set of inline styles.
+type Style uint8
+
+// The inline styles.
+const (
+	Bold Style = 1 << iota
+	Italic
+	Code
+)
+
+// Span is a run of text with one style. Sentence is the index of the
+// attribution sentence it belongs to, or -1 for text outside every
+// sentence (headings, the lead, the space between two sentences).
+type Span struct {
+	Text     string
+	Style    Style
+	Href     string
+	Sentence int
+
+	start    int  // byte offset of the text in the body
+	verbatim bool // Text is body[start:start+len(Text)]
+}
+
+// Claims returns the claim IDs of attribution sentence i.
+func (a Article) Claims(i int) []string {
+	return a.claims[i]
+}
+
+// Parse reads body, the article Markdown the attribution was computed over,
+// and attaches each of sentences to the text it covers.
+func Parse(body string, sentences []provenance.Sentence) Article {
+	a := Article{claims: map[int][]string{}}
+	for _, s := range sentences {
+		if len(s.Claims) > 0 {
+			a.claims[s.Index] = s.Claims
+		}
+	}
+	blocks := parseBlocks(splitLines(body, 0))
+	if len(blocks) > 0 && blocks[0].Kind == Heading && blocks[0].Level == 1 {
+		a.Title = plain(blocks[0].Spans)
+		blocks = blocks[1:]
+	}
+	a.Blocks = attachAll(blocks, sentences)
+	return a
+}
+
+// plain is the text of spans without their styles.
+func plain(spans []Span) string {
+	n := 0
+	for _, s := range spans {
+		n += len(s.Text)
+	}
+	b := make([]byte, 0, n)
+	for _, s := range spans {
+		b = append(b, s.Text...)
+	}
+	return string(b)
+}

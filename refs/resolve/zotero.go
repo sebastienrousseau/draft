@@ -9,11 +9,11 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
 
+	"github.com/sebastienrousseau/draft/internal/sandbox"
 	"github.com/sebastienrousseau/draft/refs"
 )
 
@@ -47,7 +47,7 @@ func Zotero(ctx context.Context, dir string) (*BibFile, error) {
 var runSQLite = func(ctx context.Context, db, query string) ([]byte, error) {
 	// -init with no file skips the user's ~/.sqliterc, whose settings
 	// (a timer, echoed pragmas) would be mixed into the JSON.
-	return exec.CommandContext(ctx, "sqlite3", "-init", os.DevNull, "-batch", "-readonly", "-json", db, query).Output()
+	return sandbox.Command(ctx, "sqlite3", "-init", os.DevNull, "-batch", "-readonly", "-json", db, query).Output()
 }
 
 // copyDB copies the library to a private temporary file.

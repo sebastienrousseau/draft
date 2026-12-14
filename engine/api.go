@@ -199,21 +199,10 @@ func (a *API) Generate(ctx context.Context, req Request) (Result, error) {
 		return Result{}, &signInError{msg: fmt.Sprintf("%s: %s is not set; export your API key or use an agent CLI (the keyless default)", a.Name(), a.provider.keyEnv)}
 	}
 
-	maxTokens := apiDefaultMaxTokens
-	if req.NumPredict > 0 && req.NumPredict < maxTokens {
-		maxTokens = req.NumPredict
-	}
-	payload, err := json.Marshal(a.provider.build(a.model, req.Prompt, req.Temperature, maxTokens))
+	httpReq, err := a.newRequest(ctx, req, key)
 	if err != nil {
 		return Result{}, err
 	}
-	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, a.endpoint, bytes.NewReader(payload))
-	if err != nil {
-		return Result{}, err
-	}
-	httpReq.Header.Set("Content-Type", "application/json")
-	a.provider.authorize(httpReq, key)
-
 	resp, err := a.client.Do(httpReq)
 	if err != nil {
 		return Result{}, fmt.Errorf("%s unreachable: %w", a.Name(), err)
@@ -236,6 +225,26 @@ func (a *API) Generate(ctx context.Context, req Request) (Result, error) {
 	return Result{Text: strings.TrimSpace(text), Truncated: truncated, Usage: usage}, nil
 }
 
+// newRequest builds the provider's signed request for req, its output
+// capped at apiDefaultMaxTokens or the smaller limit req asks for.
+func (a *API) newRequest(ctx context.Context, req Request, key string) (*http.Request, error) {
+	maxTokens := apiDefaultMaxTokens
+	if req.NumPredict > 0 && req.NumPredict < maxTokens {
+		maxTokens = req.NumPredict
+	}
+	payload, err := json.Marshal(a.provider.build(a.model, req.Prompt, req.Temperature, maxTokens))
+	if err != nil {
+		return nil, err
+	}
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, a.endpoint, bytes.NewReader(payload))
+	if err != nil {
+		return nil, err
+	}
+	httpReq.Header.Set("Content-Type", "application/json")
+	a.provider.authorize(httpReq, key)
+	return httpReq, nil
+}
+
 // parseAnthropic reads an Anthropic Messages response.
 func parseAnthropic(body []byte) (string, bool, Usage, error) {
 	var r struct {
@@ -243,12 +252,9 @@ func parseAnthropic(body []byte) (string, bool, Usage, error) {
 			Type string `json:"type"`
 			Text string `json:"text"`
 		} `json:"content"`
-		StopReason string `json:"stop_reason"`
-		Usage      struct {
-			InputTokens  int `json:"input_tokens"`
-			OutputTokens int `json:"output_tokens"`
-		} `json:"usage"`
-		Error *struct {
+		StopReason string         `json:"stop_reason"`
+		Usage      anthropicUsage `json:"usage"`
+		Error      *struct {
 			Message string `json:"message"`
 		} `json:"error"`
 	}
@@ -264,8 +270,7 @@ func parseAnthropic(body []byte) (string, bool, Usage, error) {
 			b.WriteString(c.Text)
 		}
 	}
-	usage := Usage{InputTokens: r.Usage.InputTokens, OutputTokens: r.Usage.OutputTokens, Reported: r.Usage.InputTokens > 0 || r.Usage.OutputTokens > 0}
-	return b.String(), r.StopReason == "max_tokens", usage, nil
+	return b.String(), r.StopReason == "max_tokens", r.Usage.usage(0), nil
 }
 
 // parseOpenAI reads an OpenAI Chat Completions response.

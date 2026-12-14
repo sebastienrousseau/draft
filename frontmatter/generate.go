@@ -13,6 +13,10 @@ import (
 	"github.com/sebastienrousseau/draft/internal/atomicfile"
 )
 
+// Language is the language tag of every article draft writes, as the
+// frontmatter states it and the renditions declare it.
+const Language = "en-GB"
+
 // articleSchema is the structured-data type every article declares. FAQPage
 // is not among it: Google stopped showing FAQ rich results on 7 May 2026, so
 // the type earned nothing and the seo check flags it.
@@ -137,7 +141,7 @@ func (g *generator) page() {
 	g.optional("image_width", ifSet("162", sf.image))
 	g.optional("image", sf.image)
 	g.field("keywords", meta.Keywords)
-	g.field("language", "en-GB")
+	g.field("language", Language)
 	g.field("last_reviewed", g.dateStr)
 	g.field("layout", "report")
 	g.field("locale", "en_GB")

@@ -4,11 +4,11 @@
 Status: **shipped in 0.0.29**, except [extraction batching](#not-doing-yet-extraction-batching),
 which remains proposed and is gated on the experiment described there.
 
-Kept as the design record for what was built and why — including the option
+Kept as the design record for what was built and why, including the option
 deliberately not taken.
 
 This specifies five changes aimed at the only thing that actually costs time in
-a `draft` run — model calls — plus the one bug found while designing them.
+a `draft` run (model calls) plus the one bug found while designing them.
 
 ## Contents
 
@@ -25,8 +25,8 @@ a `draft` run — model calls — plus the one bug found while designing them.
 
 ## Why these five
 
-The repository's own measurements set the frame. The deterministic Go path —
-extraction, sectioning, claim verification, house-rule validation — runs in
+The repository's own measurements set the frame. The deterministic Go path
+(extraction, sectioning, claim verification, house-rule validation) runs in
 **~110 ms**. Claim extraction against a local model on a 12-section paper runs
 in **~645–825 s**. Model calls are over 99% of wall clock.
 
@@ -40,14 +40,14 @@ That has two consequences:
 
 Ranked by value ÷ effort:
 
-| # | Change                    | Lever                                      | Status                                     |
-| - | ------------------------- | ------------------------------------------ | ------------------------------------------ |
-| 1 | Per-`Kind` engine routing | ~13 session calls per paper → 1            | shipped 0.0.29                             |
-| 2 | Ledger resume             | A failed run costs seconds, not 10 minutes | shipped 0.0.29                             |
-| 3 | `--dry-run`               | Stop committing to a long run blind        | shipped 0.0.29                             |
-| 4 | Queue-sticky fallback     | Removes N× repeated dead-provider retries  | shipped 0.0.29                             |
-| 5 | Extraction ETA            | Tells you if this is 2 or 20 minutes       | shipped 0.0.29                             |
-| 6 | Extraction batching       | 3–4× off the dominant cost                 | **proposed** — needs the recall experiment |
+| #   | Change                    | Lever                                      | Status                                    |
+| --- | ------------------------- | ------------------------------------------ | ----------------------------------------- |
+| 1   | Per-`Kind` engine routing | ~13 session calls per paper → 1            | shipped 0.0.29                            |
+| 2   | Ledger resume             | A failed run costs seconds, not 10 minutes | shipped 0.0.29                            |
+| 3   | `--dry-run`               | Stop committing to a long run blind        | shipped 0.0.29                            |
+| 4   | Queue-sticky fallback     | Removes N× repeated dead-provider retries  | shipped 0.0.29                            |
+| 5   | Extraction ETA            | Tells you if this is 2 or 20 minutes       | shipped 0.0.29                            |
+| 6   | Extraction batching       | 3–4× off the dominant cost                 | **proposed**: needs the recall experiment |
 
 ---
 
@@ -142,7 +142,7 @@ func (r *Runner) chainFor(k engine.Kind) *chainState
 ```
 
 `NewRunner` populates all three kinds with the *same* `*chainState` pointer, so
-a uniform runner keeps one shared cursor — preserving today's behaviour exactly,
+a uniform runner keeps one shared cursor, preserving today's behaviour exactly,
 including cross-kind stickiness. `NewRoutedRunner` gives each kind its own.
 
 ### Files
@@ -180,7 +180,7 @@ including cross-kind stickiness. `NewRoutedRunner` gives each kind its own.
 ### Problem
 
 Extraction is 80–95% of a run. When the write phase fails after `WriteRetries`,
-`run` returns an error and every extracted claim is thrown away — even though
+`run` returns an error and every extracted claim is thrown away, even though
 `cleanupArtifacts` only deletes the ledger on **success**, so the verified
 ledger is *already sitting on disk*. Nothing reads it back.
 
@@ -212,14 +212,14 @@ re-verifies it as below, and writes its own.
 draft --resume paper.pdf
 ```
 
-1. Resolve and section the sources as normal (~110 ms — cheap enough to always
+1. Resolve and section the sources as normal (~110 ms: cheap enough to always
    redo, and it is what makes re-verification possible).
 2. Look for the ledger for these sources in today's folder.
 3. If found, parse it and **re-verify every record against the freshly
    sectioned text**, one section at a time as a fresh run does, then run the
    opt-in second gate and rewrite the ledger with the records kept. A record
-   whose quote no longer appears in any one section — because the source
-   changed, or because the quote runs across a section boundary — is dropped
+   whose quote no longer appears in any one section (because the source
+   changed, or because the quote runs across a section boundary) is dropped
    and reported.
 4. Skip `PhaseClaims` entirely; proceed to write.
 
@@ -320,7 +320,7 @@ func (r *Runner) DryRun(ctx context.Context, job Job) (DryRunReport, error)
 ```
 
 Reuses `sections()` verbatim, so it exercises the same resolve and extraction
-path a real run would — a dry run that succeeds is real evidence the sources
+path a real run would: a dry run that succeeds is real evidence the sources
 are readable.
 
 ---
@@ -361,7 +361,7 @@ claim section 3/12 · ~4m20s remaining
 
 Emit as part of the existing `LogEvent` line rather than a new event type, and
 show it in the dashboard status line. Estimate from a rolling mean of completed
-sections, not just the first (the first is unrepresentative — it settles the
+sections, not just the first (the first is unrepresentative: it settles the
 engine chain and warms the model).
 
 ---
@@ -377,8 +377,8 @@ It is **not** in this spec, because it fights a deliberate design decision:
 const MaxSectionChars = 4500
 ```
 
-Quote verification stays sound when batched — verify against the concatenated
-batch, and a quote must still appear in real source text — so the risk is not
+Quote verification stays sound when batched (verify against the concatenated
+batch, and a quote must still appear in real source text), so the risk is not
 correctness but **claim quality** on a 4B model given 18,000 characters.
 
 **Proposed experiment before any code**, on a fixed corpus of ~10 papers:
@@ -389,8 +389,8 @@ correctness but **claim quality** on a 4B model given 18,000 characters.
 | B           | 2                 |
 | C           | 4                 |
 
-Measure: wall clock, claims verified, claims dropped, and — the one that
-matters — claims *found by A but missed by B/C*. Batching is worth shipping
+Measure: wall clock, claims verified, claims dropped, and (the one that
+matters) claims *found by A but missed by B/C*. Batching is worth shipping
 only if recall holds within a few percent. Ship behind
 `DRAFT_EXTRACT_BATCH=n`, default 1, if it does.
 

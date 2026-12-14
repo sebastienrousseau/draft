@@ -5,6 +5,9 @@ package main
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -34,6 +37,9 @@ func TestRunRejectsUnknownEngine(t *testing.T) {
 }
 
 func TestRunAcceptsKnownEngine(t *testing.T) {
+	// The engine must also be installed, or the run stops at exit 2; a
+	// stand-in on PATH is enough, since the run never reaches it.
+	installStandIn(t, "claude")
 	var out, errb bytes.Buffer
 	// A valid engine with a missing source fails at resolution (1), not
 	// validation (2) — which proves validation let it through.
@@ -142,4 +148,19 @@ func TestUsageSuffixAndRecord(t *testing.T) {
 	if got == nil || got.InputTokens != 10 || got.CostUSD != 0.1 {
 		t.Errorf("usage record = %+v", got)
 	}
+}
+
+// installStandIn makes PATH hold only an executable named bin that does
+// nothing, so a check that bin is installed passes on a machine without it.
+func installStandIn(t *testing.T, bin string) {
+	t.Helper()
+	dir := t.TempDir()
+	name, body := bin, "#!/bin/sh\nexit 0\n"
+	if runtime.GOOS == "windows" {
+		name, body = bin+".bat", "@exit /b 0\r\n"
+	}
+	if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
 }

@@ -28,6 +28,7 @@ import (
 
 	"github.com/sebastienrousseau/draft/internal/proc"
 	"github.com/sebastienrousseau/draft/internal/runes"
+	"github.com/sebastienrousseau/draft/internal/sandbox"
 )
 
 // MaxSectionChars bounds a single extraction section so a small local model is
@@ -408,7 +409,7 @@ func runTool(ctx context.Context, timeout time.Duration, name string, args ...st
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	cmd := exec.CommandContext(ctx, name, args...)
+	cmd := sandbox.Command(ctx, name, args...)
 	proc.Bound(cmd)
 	var stdout bytes.Buffer
 	cmd.Stdout = &limitedWriter{w: &stdout, remaining: MaxSourceBytes}

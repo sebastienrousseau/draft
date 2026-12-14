@@ -15,11 +15,9 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/signal"
 	"path/filepath"
 	"runtime/debug"
 	"strings"
-	"syscall"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -75,8 +73,8 @@ func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 // run is the testable core of the command: it parses argv, plans jobs, and
 // dispatches to the headless runner or the TUI, returning a process exit code.
 func run(argv []string, stdout, stderr io.Writer) int {
-	if isCheck(argv) {
-		return runCheck(argv[1:], stdout, stderr)
+	if sub := subcommand(argv); sub != nil {
+		return sub(argv[1:], stdout, stderr)
 	}
 	var o options
 	fs := newFlagSet(&o, stderr)
@@ -102,17 +100,29 @@ func run(argv []string, stdout, stderr io.Writer) int {
 	if o.doctor {
 		return runDoctor(cfg, defaultProbes(), stdout)
 	}
+	if code := checkRunnable(cfg, o, stderr); code != 0 {
+		return code
+	}
+
+	jobs, code := jobsFor(cfg, o, stderr)
+	if code != 0 {
+		return code
+	}
+	return runJobs(o, cfg, jobs, stdout, stderr)
+}
+
+// checkRunnable refuses a run with no sources, or one whose forced engine
+// is not installed, before any work, with exit 2.
+func checkRunnable(cfg config.Config, o options, stderr io.Writer) int {
 	if len(o.args) == 0 {
 		usage(stderr)
 		return 2
 	}
-
-	jobs, err := buildJobs(cfg, o.args, o.reviewPath)
-	if err != nil {
+	if err := engine.CheckInstalled(cfg); err != nil {
 		fmt.Fprintln(stderr, "draft:", err)
-		return 1
+		return 2
 	}
-	return runJobs(o, cfg, jobs, stdout, stderr)
+	return 0
 }
 
 // options is everything the command line sets: the configuration flags, the
@@ -123,8 +133,12 @@ type options struct {
 	requireSignature                                         bool
 	clearCache, doctor, manPage, trustConfig, stats          bool
 	reviewPath, frontmatterPath, completionShell, verifyPath string
-	attestPath, reviewedBy, seoPath                          string
+	attestPath, reviewedBy, seoPath, format, role, trustList string
+	requireReviews, decisionsPath                            string
 	args                                                     []string
+	// decisions are the verdicts draft review --tui made, applied like a
+	// --decisions file.
+	decisions []byte
 }
 
 // newFlagSet declares every flag, storing each into o.
@@ -151,12 +165,15 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.BoolVar(&o.flags.StrictNumbers, "strict-numbers", false, "fail a draft that contains a number found in no verified claim")
 	fs.BoolVar(&o.flags.SecondGate, "second-gate", false, "run an opt-in semantic second pass; drop verified claims a local model finds unsupported by their quote")
 	fs.BoolVar(&o.flags.ResolveRefs, "resolve-refs", false, "check cited references with arXiv, Crossref and OpenAlex, sending their entries, so the article can cite them")
+	fs.BoolVar(&o.flags.NoFallback, "no-fallback", false, "stop at the first engine's failure instead of falling back to the next")
+	fs.BoolVar(&o.flags.Offline, "offline", false, "run with no network: Ollama on loopback only, every helper sandboxed; refuse anything that needs the network")
 	fs.BoolVar(&o.flags.AllowUncheckedRefs, "allow-unchecked-refs", false, "let the article cite references that could not be checked")
 	fs.StringVar(&o.flags.Skeleton, "skeleton", "", "article shape: article (default), landscape, related-work, brief, explainer, or a .json file")
 	fs.StringVar(&o.flags.Bib, "bib", "", "BibTeX file you vouch for, which resolves the references it describes offline")
 	fs.StringVar(&o.flags.Zotero, "zotero", "", "Zotero data folder whose library resolves references offline")
 	fs.IntVar(&o.flags.Discover, "discover", 0, "also read up to N of the works the verified claims cite, as sources, through their own verified claims (needs --resolve-refs, --bib or --zotero)")
 	fs.BoolVar(&o.flags.CheckCitations, "check-citations", false, "check that each cited work's text supports the claim citing it; remove a citation its full text does not")
+	fs.StringVar(&o.format, "format", "", "also write the article as html, docx and/or pdf, comma-separated, each bound to the manifest")
 	fs.BoolVar(&o.flags.NoCache, "no-cache", false, "ignore cached claim extractions and re-extract everything")
 	fs.BoolVar(&o.clearCache, "clear-cache", false, "delete every cached claim extraction and exit")
 	fs.StringVar(&o.reviewPath, "review", "", "enhance an existing draft with surgical edits grounded in the sources")
@@ -167,9 +184,13 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.BoolVar(&o.stats, "stats", false, "summarise the cost and time of runs from the records --json wrote, per engine, and exit")
 	fs.StringVar(&o.verifyPath, "verify", "", "check an article against the provenance written beside it, and exit")
 	fs.BoolVar(&o.requireSignature, "require-signature", false, "with --verify: fail a set that has no valid signed credential")
+	fs.StringVar(&o.requireReviews, "require-reviews", "", "with --verify: fail unless this text was reviewed in each of these comma-separated roles")
+	fs.StringVar(&o.trustList, "trust-list", "", "with --verify: a PEM file of trusted roots the credential must chain to")
 	fs.StringVar(&o.seoPath, "seo", "", "check final articles against Google Search guidance, and exit")
 	fs.StringVar(&o.attestPath, "attest", "", "record that --reviewed-by reviewed an article as it now stands, and exit")
 	fs.StringVar(&o.reviewedBy, "reviewed-by", "", "with --attest: the person taking editorial responsibility")
+	fs.StringVar(&o.role, "role", "", "with --attest: the role the reviewer answers for, such as editor or legal")
+	fs.StringVar(&o.decisionsPath, "decisions", "", "with --attest: apply a decisions file saved from draft review --html; refused while a sentence is flagged")
 	fs.StringVar(&o.completionShell, "completion", "", "print a shell completion script: bash, zsh, or fish")
 	fs.BoolVar(&o.dryRun, "dry-run", false, "report what a run would do, without calling a model")
 	fs.BoolVar(&o.doctor, "doctor", false, "check that this machine can run draft, and exit")
@@ -207,10 +228,8 @@ func runInfo(o options, stdout, stderr io.Writer) (code int, done bool) {
 // only the publisher identity.
 func runOnFile(o options, stdout, stderr io.Writer) (code int, done bool) {
 	switch {
-	case o.verifyPath != "" && o.jsonOut:
-		return runVerifyJSON(o.verifyPath, verifyOptions{requireSignature: o.requireSignature}, stdout, stderr), true
 	case o.verifyPath != "":
-		return runVerify(o.verifyPath, verifyOptions{requireSignature: o.requireSignature}, stdout, stderr), true
+		return runVerifyCLI(o, stdout, stderr), true
 	case o.seoPath != "":
 		return runSEO(o, stdout, stderr), true
 	case o.attestPath != "":
@@ -281,15 +300,13 @@ func checkConfig(cfg config.Config, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "draft: --skeleton:", cfg.SkeletonErr)
 		return 2
 	}
-	return 0
+	return checkOffline(cfg, stderr)
 }
 
 // runJobs runs the queue in the mode the flags chose: a dry run, JSON or
 // plain headless output, or the TUI.
 func runJobs(o options, cfg config.Config, jobs []pipeline.Job, stdout, stderr io.Writer) int {
-	// A signal-aware context so Ctrl+C (headless) and quitting the TUI abort any
-	// in-flight session subprocess or Ollama request instead of orphaning it.
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, stop := jobContext(cfg)
 	defer stop()
 	// One Runner for the whole queue. Constructing one per job reset the
 	// fallback cursor every time, so a dead provider was retried — and
@@ -306,7 +323,7 @@ func runJobs(o options, cfg config.Config, jobs []pipeline.Job, stdout, stderr i
 	case o.headless:
 		failures = runHeadless(ctx, cfg, runner, jobs, stdout, stderr)
 	default:
-		if err := runTUI(ctx, stop, cfg, runner, jobs, o.flags.Engine == ""); err != nil {
+		if err := runTUI(ctx, stop, cfg, runner, jobs, offersEngineChoice(o, cfg)); err != nil {
 			fmt.Fprintln(stderr, err)
 			return 1
 		}
@@ -417,7 +434,7 @@ func usage(w io.Writer) {
 
 	usageBanner(w)
 
-	fmt.Fprintf(w, "%s\n  draft [flags] <source> [more-sources...]\n  draft check [flags] <manuscript> [more...]   (see draft check -h)\n\n", head("USAGE"))
+	fmt.Fprintf(w, "%s\n  draft [flags] <source> [more-sources...]\n  draft check [flags] <manuscript> [more...]   (see draft check -h)\n  draft serve [--root DIR] [--http ADDR]      (tools for agents, over MCP)\n\n", head("USAGE"))
 	fmt.Fprintf(w, "  %s\n  %s\n\n",
 		dim("Bare filenames resolve against ~/Drop/Drafts/Sources."),
 		dim("Each source becomes its own draft, processed as a queue."))

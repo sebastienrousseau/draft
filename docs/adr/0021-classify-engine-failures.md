@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-08
+- **Amended:** 2026-12-12, adding `ModelMissing` (plan item P0.14)
 
 ## Context
 
@@ -19,7 +20,7 @@ form a program can read: a status code and, for a rate limit, a
 
 ## Decision
 
-`engine.Classify` puts a failure in one of five classes, from typed errors
+`engine.Classify` puts a failure in one of six classes, from typed errors
 only:
 
 | Class          | From                      | The chain                                                                            |
@@ -27,6 +28,7 @@ only:
 | `Transient`    | HTTP 502, 503, 504        | tries once more after 2 s, then falls back                                           |
 | `RateLimited`  | HTTP 429                  | tries once more after `Retry-After` (10 s if none); falls back at once past a minute |
 | `Auth`         | HTTP 401, 403; no API key | falls back, says to sign in, never returns this run                                  |
+| `ModelMissing` | Ollama's HTTP 404         | falls back, names the `ollama pull` that fixes it, never returns this run            |
 | `Refused`      | `ErrRefused`              | unchanged: offers the prompt to the engines behind                                   |
 | `Unclassified` | everything else           | unchanged: falls back, tries again after 15 minutes                                  |
 

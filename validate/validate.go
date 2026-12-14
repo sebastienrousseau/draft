@@ -145,12 +145,21 @@ func hasHeading(headings []string, want string) bool {
 func lengthError(md string, style rules.Style) string {
 	w := WordCount(md)
 	if w < style.MinWords {
-		return fmt.Sprintf("article is %d words; minimum is %d", w, style.MinWords)
+		return fmt.Sprintf("article is %d words; minimum is %d: add at least %s", w, style.MinWords, words(style.MinWords-w))
 	}
 	if w > style.MaxWords {
-		return fmt.Sprintf("article is %d words; maximum is %d", w, style.MaxWords)
+		return fmt.Sprintf("article is %d words; maximum is %d: cut at least %s", w, style.MaxWords, words(w-style.MaxWords))
 	}
 	return ""
+}
+
+// words is n with "word" or "words". A retry told only that a draft is
+// over the maximum cut too little; told how many words, it can aim.
+func words(n int) string {
+	if n == 1 {
+		return "1 word"
+	}
+	return fmt.Sprintf("%d words", n)
 }
 
 // vocabularyErrors reports banned words and phrases in the writer's prose.

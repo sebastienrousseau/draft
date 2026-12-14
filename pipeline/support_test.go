@@ -209,7 +209,7 @@ func TestAskSupportReusesACachedAnswer(t *testing.T) {
 }
 
 func TestFullTextDownloadsAPDFOnlyWhenAllowed(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasSuffix(r.URL.Path, ".pdf") {
 			_, _ = w.Write([]byte("%PDF-1.4 fake"))
 			return
@@ -232,6 +232,9 @@ func TestFullTextDownloadsAPDFOnlyWhenAllowed(t *testing.T) {
 	}
 	cfg.References.Resolve = true
 	r, _, _ = supportRunner(t, cfg, "", false)
+	// The test server is on loopback, which the real client refuses
+	// (TestFullTextRefusesPrivateAddress); its own client stands in.
+	r.refClient = srv.Client()
 	r.cache = extractcache.Open(t.TempDir())
 	text, err := r.fullText(context.Background(), srv.URL+"/a.pdf", "openalex")
 	if err != nil || text != citedFullText || read != "%PDF-1.4 fake" {

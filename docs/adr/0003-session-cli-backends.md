@@ -24,7 +24,7 @@ available or a call fails, fall back to a local Ollama model.
 - **Ollama only.** Removes the dependency entirely, but a 4B local model writes
   visibly worse prose than a frontier model, and quality is the point.
 - **A protocol client (ACP).** The right long-term answer, and now standardised
-  with a registry — but it did not exist in usable form when this was decided.
+  with a registry, but it did not exist in usable form when this was decided.
 
 ## Consequences
 

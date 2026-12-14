@@ -2,7 +2,7 @@
 
 One file per decision that will be questioned later, in the order they were
 made. Each records the context at the time, what was chosen, and what the
-choice costs — a record whose "consequences" section is all upside is a
+choice costs: a record whose "consequences" section is all upside is a
 advertisement, not a decision record.
 
 Format: [MADR](https://adr.github.io/madr/)-flavoured, deliberately short.
@@ -30,6 +30,10 @@ Format: [MADR](https://adr.github.io/madr/)-flavoured, deliberately short.
 | [0019](0019-html-and-epub-readers.md)                         | Read HTML and EPUB with the standard library and a tokenizer of our own      | Accepted |
 | [0020](0020-vlm-reader.md)                                    | Read hard pages with olmOCR, chosen page by page                             | Accepted |
 | [0021](0021-classify-engine-failures.md)                      | Route an engine failure by what it says about the backend                    | Accepted |
+| [0022](0022-datamark-the-extraction-source.md)                | Datamark the source text the extraction prompt carries                       | Accepted |
+| [0023](0023-enforce-offline.md)                               | Enforce `--offline` with the operating system                                | Accepted |
+| [0024](0024-article-renditions.md)                            | Render HTML, DOCX and PDF from the article, bound by digest                  | Accepted |
+| [0025](0025-mcp-server.md)                                    | Serve the checks to agents over MCP, read-only and confined                  | Accepted |
 
 ## Writing a new one
 

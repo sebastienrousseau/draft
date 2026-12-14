@@ -8,7 +8,7 @@
 [0008](0008-sentence-attribution-c2pa.md) emits a C2PA manifest *definition*
 and `draft --verify` recomputes digests. For regulatory or enterprise use the
 provenance claim needs to be a *signed* Content Credential, and a verifier
-needs an outcome it can consume without the CLI — while the tool's keyless,
+needs an outcome it can consume without the CLI, while the tool's keyless,
 local-first promise must not be compromised.
 
 ## Decision

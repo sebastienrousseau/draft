@@ -39,7 +39,7 @@ while still invalidating every entry when the instructions change.
 - **A cached entry is never trusted on its own account.** The raw text is
   re-parsed and re-verified against the freshly read section, so a stale or
   tampered entry can only ever yield *fewer* verified claims, never an
-  ungrounded one — the same property that makes `--resume` safe. A test replays
+  ungrounded one: the same property that makes `--resume` safe. A test replays
   an entry against a section that no longer supports it and asserts the drop.
 - Cache state now exists on disk. Entries expire after 30 days, a corrupt one
   is removed rather than becoming a permanent miss, `--no-cache` skips it, and

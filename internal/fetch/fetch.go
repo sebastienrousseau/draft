@@ -174,7 +174,7 @@ func (c *Client) client() *http.Client {
 	if c.HTTP != nil {
 		return c.HTTP
 	}
-	return newHTTPClient(Public, systemLookup, RequestTimeout)
+	return Guarded()
 }
 
 func (c *Client) maxBytes() int64 {

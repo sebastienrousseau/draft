@@ -35,9 +35,24 @@ type VerificationRecord struct {
 	Review     *ReviewState    `json:"review,omitempty"`
 	// Derivations is present when the manifest records any. Added within v1.
 	Derivations *DerivationState `json:"derivations,omitempty"`
+	// Rendition is present when the file checked was a rendition (HTML,
+	// DOCX or PDF) rather than the Markdown. Added within v1.
+	Rendition *RenditionState `json:"rendition,omitempty"`
 	// Error says why the set could not be read at all, in which case
 	// Verified is false and nothing else was checked. Added within v1.
 	Error string `json:"error,omitempty"`
+	// MissingRoles are the roles --require-reviews named that no review of
+	// this text was made in; any fails the record. Added within v1.
+	MissingRoles []string `json:"missing_roles,omitempty"`
+}
+
+// RequireRoles records the required roles report has no review in, and
+// fails the record when there are any.
+func (rec *VerificationRecord) RequireRoles(r CheckReport, roles []string) {
+	rec.MissingRoles = r.MissingRoles(roles)
+	if len(rec.MissingRoles) > 0 {
+		rec.Verified = false
+	}
 }
 
 // DisclosureState is how the manifest says the article was made, the
@@ -48,6 +63,15 @@ type DisclosureState struct {
 	// HumanOversightLevel is the C2PA AI disclosure's declared human
 	// involvement: prompt_guided, or human_validated once a review is attested.
 	HumanOversightLevel string `json:"human_oversight_level,omitempty"`
+}
+
+// RenditionState is how a rendition held up against the manifest's record
+// of it: whether the manifest names it, and whether its digest matches.
+type RenditionState struct {
+	Path     string `json:"path"`
+	Format   string `json:"format,omitempty"`
+	Recorded bool   `json:"recorded"`
+	Matches  bool   `json:"matches"`
 }
 
 // DerivationState is how the numbers the article computed from data held up
@@ -66,6 +90,13 @@ type ReviewState struct {
 	SHA256   string `json:"sha256"`
 	Edited   bool   `json:"edited"`
 	Matches  bool   `json:"matches"`
+	// Role and Earlier (other roles' reviews of the same text) were added
+	// within v1.
+	Role    string        `json:"role,omitempty"`
+	Earlier []ReviewState `json:"earlier,omitempty"`
+	// Accepted counts the sentences the reviewer accepted one by one, with
+	// draft review --html; added within v1.
+	Accepted int `json:"accepted,omitempty"`
 }
 
 // ArticleState is the body digest and whether it still matches the manifest.
@@ -129,6 +160,15 @@ type SignatureState struct {
 	// (--require-signature): then a missing credential, or one that could not
 	// be checked here, fails the record. Added within v1.
 	Required bool `json:"required,omitempty"`
+	// Root is the common name of the certificate the signing chain ends
+	// at, and SelfSigned is true when it signed itself: anyone can make
+	// such a root, so only a trust list vouches for it. Added within v1.
+	Root       string `json:"root,omitempty"`
+	SelfSigned bool   `json:"self_signed,omitempty"`
+	// TrustList is true when a trust list was given (--trust-list): then a
+	// credential that does not chain to one of its roots fails the record.
+	// Added within v1.
+	TrustList bool `json:"trust_list,omitempty"`
 }
 
 // Acceptable reports whether the credential state lets a set verify. A
@@ -139,7 +179,7 @@ func (s SignatureState) Acceptable() bool {
 	if !s.Checked {
 		return !s.Required
 	}
-	return s.Valid
+	return s.Valid && (s.Trusted || !s.TrustList)
 }
 
 // NewVerificationRecord builds a record from a CheckReport and an optional
@@ -162,7 +202,7 @@ func NewVerificationRecord(r CheckReport, sig *SignatureState) VerificationRecor
 		Disclosure: DisclosureState{AIGenerated: AIGenerated(r.SourceType), DigitalSourceType: r.SourceType, HumanOversightLevel: r.Oversight},
 	}
 	if rv := r.Review; rv != nil {
-		rec.Review = &ReviewState{Reviewer: rv.Reviewer, When: rv.When, SHA256: rv.ArticleSHA256, Edited: rv.Edited, Matches: r.ReviewMatches}
+		rec.Review = reviewState(*rv, r.BodySHA256)
 	}
 	if r.LedgerChecked {
 		rec.Ledger = &DigestState{Checked: true, Matches: r.LedgerMatches}
@@ -173,10 +213,23 @@ func NewVerificationRecord(r CheckReport, sig *SignatureState) VerificationRecor
 	if r.Derivations > 0 {
 		rec.Derivations = &DerivationState{Recomputed: r.Derivations, ValuesChecked: r.DerivationValuesChecked, Problems: r.DerivationProblems}
 	}
+	if rd := r.Rendition; rd != nil {
+		rec.Rendition = &RenditionState{Path: rd.Path, Format: rd.Format, Recorded: rd.Recorded, Matches: rd.Matches}
+	}
 	rec.Signature = sig
 	// A signature fails the verdict when it was checked and found invalid, or
 	// is missing or unchecked where one was expected or required; see
 	// SignatureState.Acceptable. This matches `draft --verify`.
 	rec.Verified = r.OK() && (sig == nil || sig.Acceptable())
 	return rec
+}
+
+// reviewState is rv as the record reports it, with whether it covers the
+// text whose digest is body.
+func reviewState(rv Review, body string) *ReviewState {
+	st := &ReviewState{Reviewer: rv.Reviewer, When: rv.When, SHA256: rv.ArticleSHA256, Edited: rv.Edited, Matches: rv.covers(body), Role: rv.Role, Accepted: len(rv.Accepted)}
+	for _, e := range rv.Earlier {
+		st.Earlier = append(st.Earlier, *reviewState(e, body))
+	}
+	return st
 }

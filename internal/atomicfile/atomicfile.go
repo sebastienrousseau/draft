@@ -96,31 +96,12 @@ func WriteSet(files map[string][]byte, perm os.FileMode) error {
 
 	// Stage every file first.
 	for dst, data := range files {
-		tmp, err := createTemp(filepath.Dir(dst), "."+filepath.Base(dst)+".tmp-*")
+		tmp, err := stage(dst, data, perm)
 		if err != nil {
 			cleanup()
-			return fmt.Errorf("staging a write to %s: %w", dst, err)
+			return err
 		}
-		pending = append(pending, staged{tmp: tmp.Name(), dst: dst})
-
-		if _, err := tmp.Write(data); err != nil {
-			_ = tmp.Close()
-			cleanup()
-			return fmt.Errorf("writing %s: %w", dst, err)
-		}
-		if err := tmp.Sync(); err != nil {
-			_ = tmp.Close()
-			cleanup()
-			return fmt.Errorf("flushing %s: %w", dst, err)
-		}
-		if err := tmp.Close(); err != nil {
-			cleanup()
-			return fmt.Errorf("closing %s: %w", dst, err)
-		}
-		if err := chmod(tmp.Name(), perm); err != nil {
-			cleanup()
-			return fmt.Errorf("setting mode on %s: %w", dst, err)
-		}
+		pending = append(pending, staged{tmp: tmp, dst: dst})
 	}
 
 	// Then publish them.
@@ -131,4 +112,32 @@ func WriteSet(files map[string][]byte, perm os.FileMode) error {
 		}
 	}
 	return nil
+}
+
+// stage writes data to a new temporary file beside dst, flushed and with
+// mode perm, and returns its name. On failure it removes the file itself.
+func stage(dst string, data []byte, perm os.FileMode) (string, error) {
+	tmp, err := createTemp(filepath.Dir(dst), "."+filepath.Base(dst)+".tmp-*")
+	if err != nil {
+		return "", fmt.Errorf("staging a write to %s: %w", dst, err)
+	}
+	name := tmp.Name()
+	fail := func(what string, err error) (string, error) {
+		_ = tmp.Close()
+		_ = os.Remove(name)
+		return "", fmt.Errorf("%s %s: %w", what, dst, err)
+	}
+	if _, err := tmp.Write(data); err != nil {
+		return fail("writing", err)
+	}
+	if err := tmp.Sync(); err != nil {
+		return fail("flushing", err)
+	}
+	if err := tmp.Close(); err != nil {
+		return fail("closing", err)
+	}
+	if err := chmod(name, perm); err != nil {
+		return fail("setting mode on", err)
+	}
+	return name, nil
 }

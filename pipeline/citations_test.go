@@ -182,6 +182,9 @@ func TestRunCitesAResolvedReferenceThroughItsClaim(t *testing.T) {
 	if sha256Hex(string(data)) != g.LedgerSHA256 {
 		t.Error("the manifest does not name the ledger that binds the references")
 	}
+	if g.Ledger != filepath.Base(ledgers[0]) {
+		t.Errorf("manifest ledger = %q, want %q", g.Ledger, filepath.Base(ledgers[0]))
+	}
 }
 
 // bodyPath is the body file saved beside a final document.

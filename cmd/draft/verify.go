@@ -30,7 +30,7 @@ var (
 
 // setSuffixes are the filename endings that identify one file of a draft set,
 // longest first so "-frontmatter.yaml" is matched before a bare stem guess.
-var setSuffixes = []string{"-body.md", "-final.md", "-frontmatter.yaml", "-c2pa.json", "-attribution.json"}
+var setSuffixes = []string{"-body.md", "-final.md", "-final.html", "-final.docx", "-final.pdf", "-frontmatter.yaml", "-c2pa.json", "-attribution.json"}
 
 // locateSet resolves any one file of a day-folder set to the body Markdown and
 // the C2PA manifest beside it. The layout is <day>/{source,yaml,final,provenance}/<stem>-<kind>,
@@ -85,6 +85,9 @@ func loadSet(path string) (report provenance.CheckReport, bodyPath, manifestPath
 	ledger := findLedger(dayRoot, stem, manifest)
 	resolve, refused := sourceResolver(manifestPath)
 	report = provenance.CheckArticle(body+"\n", manifest, ledger, resolve)
+	if err = checkRendition(&report, path); err != nil {
+		return
+	}
 	err = refused()
 	return
 }
@@ -123,20 +126,25 @@ func findLedger(dayRoot, stem string, manifest []byte) []byte {
 		if hex.EncodeToString(sum[:]) == g.LedgerSHA256 {
 			return b
 		}
-		if own == nil && ownsLedger(filepath.Base(m), stem, g.Sources) {
+		if own == nil && ownsLedger(filepath.Base(m), stem, g) {
 			own = b
 		}
 	}
 	return own
 }
 
-// ownsLedger reports whether a ledger file name belongs to the set: either
-// named for the article, or named the way the pipeline names it, after the
-// job's sources under the date of the run.
-func ownsLedger(name, stem string, sources []provenance.Source) bool {
+// ownsLedger reports whether a ledger file name belongs to the set: the name
+// the manifest records, or its text view. A manifest from before that was
+// recorded falls back to the names a ledger could have had: named for the
+// article, or after the job's sources under the date of the run.
+func ownsLedger(name, stem string, g provenance.Grounding) bool {
+	if g.Ledger != "" {
+		return name == g.Ledger || name == strings.TrimSuffix(g.Ledger, pipeline.LedgerJSONSuffix)+pipeline.LedgerSuffix
+	}
 	if name == stem+pipeline.LedgerJSONSuffix || name == stem+pipeline.LedgerSuffix {
 		return true
 	}
+	sources := g.Sources
 	if len(sources) == 0 {
 		return false
 	}
@@ -155,6 +163,12 @@ type verifyOptions struct {
 	// requireSignature fails a set that carries no valid, bound credential,
 	// or one that could not be checked here.
 	requireSignature bool
+	// requireReviews are roles the text must have been reviewed in
+	// (--require-reviews editor,legal).
+	requireReviews []string
+	// trustList is a PEM file of trusted roots; a credential must then
+	// chain to one of them.
+	trustList string
 }
 
 func runVerify(path string, opts verifyOptions, stdout, stderr io.Writer) int {
@@ -175,20 +189,26 @@ func runVerify(path string, opts verifyOptions, stdout, stderr io.Writer) int {
 	// When a signed credential sits beside the set, validate its signature too,
 	// binding it to the body file the manifest was computed over.
 	sigOK := true
-	if sig := signatureFor(bodyPath, manifestPath, report.Grounding.Signed, opts.requireSignature); sig != nil {
+	if sig := signatureFor(bodyPath, manifestPath, report.Grounding.Signed, opts); sig != nil {
 		sigOK = printSignatureReport(stdout, sig)
 	}
 
+	rolesOK := printRequiredRoles(stdout, report, opts.requireReviews)
+
 	fmt.Fprintln(stdout)
-	if report.OK() && sigOK {
+	if report.OK() && sigOK && rolesOK {
 		if !report.DigestMatches {
-			fmt.Fprintln(stdout, "  "+brand.Help.Render("Verified as reviewed. "+report.Review.Reviewer+" took editorial responsibility for this text."))
+			fmt.Fprintln(stdout, "  "+brand.Help.Render("Verified as reviewed. "+reviewerName(*report.Review)+" took editorial responsibility for this text."))
 			return 0
 		}
 		fmt.Fprintln(stdout, "  "+brand.Help.Render("Verified. The article matches the provenance written beside it."))
 		return 0
 	}
-	fmt.Fprintln(stdout, "  "+brand.Accent.Render("Not verified.")+" "+notVerifiedReason(report))
+	reason := notVerifiedReason(report)
+	if report.OK() && sigOK {
+		reason = "A review this text needs is missing; see REQUIRED REVIEWS above."
+	}
+	fmt.Fprintln(stdout, "  "+brand.Accent.Render("Not verified.")+" "+reason)
 	return 1
 }
 
@@ -208,9 +228,10 @@ func runVerifyJSON(path string, opts verifyOptions, stdout, stderr io.Writer) in
 	}
 	var sig *provenance.SignatureState
 	if len(report.Problems) == 0 {
-		sig = signatureFor(bodyPath, manifestPath, report.Grounding.Signed, opts.requireSignature)
+		sig = signatureFor(bodyPath, manifestPath, report.Grounding.Signed, opts)
 	}
 	record := provenance.NewVerificationRecord(report, sig)
+	record.RequireRoles(report, opts.requireReviews)
 	// A record holds only strings, booleans, integers and slices of them,
 	// none with a custom marshaller, so encoding it cannot fail.
 	b, _ := json.MarshalIndent(record, "", "  ")
@@ -258,6 +279,7 @@ func printVerifyReport(w io.Writer, path, manifestPath string, r provenance.Chec
 		row(note, "written with", strings.TrimSpace(r.Grounding.Engine+" "+r.Grounding.Model))
 	}
 	printArticle(row, r)
+	printRendition(row, r)
 	if r.LedgerChecked {
 		if r.LedgerMatches {
 			row(ok, "claim ledger", "matches the verified claims")
@@ -278,15 +300,21 @@ func printVerifyReport(w io.Writer, path, manifestPath string, r provenance.Chec
 
 	if len(r.Sources) > 0 {
 		fmt.Fprintf(w, "\n%s\n", head("SOURCES"))
-		for _, s := range r.Sources {
-			switch {
-			case !s.Found:
-				row(note, filepath.Base(s.Path), "not on this machine (provenance still checks)")
-			case s.Matches:
-				row(ok, filepath.Base(s.Path), "unchanged since it was read")
-			default:
-				row(bad, filepath.Base(s.Path), "differs from the source that was read")
-			}
+		printSources(row, r.Sources)
+	}
+}
+
+// printSources says, for each source the article was drafted from, whether
+// the file on this machine is still the one that was read.
+func printSources(row func(status, label, detail string), sources []provenance.SourceCheck) {
+	for _, s := range sources {
+		switch {
+		case !s.Found:
+			row("--", filepath.Base(s.Path), "not on this machine (provenance still checks)")
+		case s.Matches:
+			row("ok", filepath.Base(s.Path), "unchanged since it was read")
+		default:
+			row("!!", filepath.Base(s.Path), "differs from the source that was read")
 		}
 	}
 }
@@ -340,31 +368,6 @@ func printArticle(row func(status, label, detail string), r provenance.CheckRepo
 	}
 }
 
-// printReview prints the REVIEW section when a person has attested the
-// article. A review of different text is a failure only when nothing else
-// accounts for the article as it stands.
-func printReview(w io.Writer, r provenance.CheckReport) {
-	rv := r.Review
-	if rv == nil {
-		return
-	}
-	row := func(status, label, detail string) {
-		fmt.Fprintf(w, "  %-3s %-20s %s\n", status, label, brand.Help.Render(detail))
-	}
-	fmt.Fprintf(w, "\n%s\n", brand.Title.Render("REVIEW"))
-	switch {
-	case r.ReviewMatches:
-		row("ok", "reviewed by", rv.Reviewer+" at "+rv.When+", who takes editorial responsibility")
-	case r.DigestMatches:
-		row("--", "reviewed by", rv.Reviewer+" at "+rv.When+", of a different text from this one")
-	default:
-		row("!!", "reviewed by", rv.Reviewer+" at "+rv.When+", but the article has changed since")
-	}
-	if r.ReviewMatches && rv.Edited {
-		row("--", "grounding", "the figures below describe the text draft wrote, before the reviewer's edits")
-	}
-}
-
 // signatureFor validates a detached C2PA credential beside the set, if one is
 // present, and returns its state. It returns nil when no credential
 // accompanies the article and the manifest records none; a recorded
@@ -372,7 +375,8 @@ func printReview(w io.Writer, r provenance.CheckReport) {
 // installed the credential is reported as present-but-unchecked rather than
 // failed: the digest checks still stand, and a verifier that can check the
 // signature still can.
-func signatureFor(bodyPath, manifestPath string, expected, required bool) *provenance.SignatureState {
+func signatureFor(bodyPath, manifestPath string, expected bool, opts verifyOptions) *provenance.SignatureState {
+	required := opts.requireSignature
 	sc, err := os.ReadFile(sidecarPath(manifestPath))
 	if err != nil {
 		if !expected && !required {
@@ -385,13 +389,14 @@ func signatureFor(bodyPath, manifestPath string, expected, required bool) *prove
 	if !c2paAvail() {
 		return &provenance.SignatureState{Present: true, State: "unchecked: c2patool not installed", Expected: expected, Required: required}
 	}
-	rep, err := c2paVerify(context.Background(), bodyPath, sc)
+	rep, err := c2paVerify(context.Background(), bodyPath, sc, opts.trustList)
 	if err != nil {
 		return &provenance.SignatureState{Present: true, Checked: true, State: "error: " + err.Error(), Expected: expected, Required: required}
 	}
 	st := &provenance.SignatureState{
 		Present: true, Checked: true, Valid: rep.SignatureValid, Trusted: rep.Trusted, State: rep.State,
 		Uncovered: rep.Uncovered, Expected: expected, Required: required,
+		Root: rep.Root, SelfSigned: rep.SelfSigned, TrustList: opts.trustList != "",
 	}
 	// The signature covers the article bytes; the evidence about them is in
 	// the unsigned manifest, so the credential must have signed that too.
@@ -432,10 +437,23 @@ func signatureRow(sig *provenance.SignatureState) (status, label, detail string)
 	case !sig.Valid:
 		return "!!", "signature", "INVALID — the credential does not match this article"
 	case sig.Trusted:
-		return "ok", "signature", "valid and trusted"
+		return "ok", "signature", "valid and trusted" + rootClause(sig, ", on the trust list")
+	case sig.TrustList:
+		return "!!", "trust", "NOT TRUSTED: " + strings.TrimPrefix(rootClause(sig, ", which is not on the trust list"), ": ")
+	case sig.SelfSigned:
+		return "--", "signature", "valid; self-signed" + rootClause(sig, ", which signed itself and is on no trust list")
 	default:
 		return "--", "signature", "valid; signing certificate not in a known trust list (e.g. a development certificate)"
 	}
+}
+
+// rootClause names the root the signing chain ends at, followed by what is
+// known of it.
+func rootClause(sig *provenance.SignatureState, what string) string {
+	if sig.Root == "" {
+		return strings.TrimPrefix(what, ", ")
+	}
+	return fmt.Sprintf(": the chain ends at %q%s", sig.Root, what)
 }
 
 // credentialRow is the SIGNATURE line for a credential that is missing or

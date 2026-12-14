@@ -15,7 +15,7 @@ import (
 // or a constrained model is told one format and forced into another.
 func TestClaimJSONAsksForTheSchemaShape(t *testing.T) {
 	p := ClaimJSON("the body")
-	if !strings.Contains(p, "the body") {
+	if !strings.Contains(p, "theˆbody") {
 		t.Fatal("ClaimJSON() does not embed its source")
 	}
 	for _, field := range []string{`"claims"`, `"claim"`, `"source_quote"`, `"type"`, `"strength"`} {

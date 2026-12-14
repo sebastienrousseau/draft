@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"github.com/sebastienrousseau/draft/internal/fetch"
 )
 
 // Cache keeps response bodies between runs, so a reference resolved once is
@@ -139,6 +141,10 @@ func (f *Fetcher) try(ctx context.Context, url string) (body []byte, wait time.D
 		req.Header.Set(k, v)
 	}
 	resp, err := f.client().Do(req)
+	if errors.Is(err, fetch.ErrPrivateAddress) || errors.Is(err, fetch.ErrNotHTTPS) {
+		// The guard refused the address: asking again gets the same answer.
+		return nil, -1, err
+	}
 	if err != nil {
 		return nil, 0, err
 	}

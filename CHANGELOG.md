@@ -6,8 +6,90 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+### Changed
+
+- **A forced engine that is not installed is refused** with exit 2,
+  naming the setting and the missing binary, instead of the run falling
+  back to Ollama and producing an article the user believes came from
+  the engine they named. `--doctor` still runs. Ollama and `api:` engines
+  are not checked: Ollama's host may be remote, and an API engine has no
+  binary. Breaking for a script that relied on the fallback. Part of plan
+  item P0.4.
+- `--no-fallback` stops at the first engine's failure instead of falling
+  back to the next one and finally to Ollama. Part of plan item P0.4.
+- A write retry carries the draft that failed, fenced like other text the
+  prompt does not vouch for, with the rules it broke, and asks for the
+  smallest revision that clears them. It used to resend the original
+  prompt with the errors listed, so each retry wrote a new article and
+  could break a rule the last one passed. A length error now says how
+  many words to cut or add (`article is 3337 words; maximum is 3000: cut
+  at least 337 words`). The revision is checked by the same rules. Part
+  of plan item P1.49.
+
+## [0.0.59] - 2026-12-12
+
 ### Added
 
+- `draft --attest --role editor` records the role a reviewer answers for,
+  and reviews of the same text by different roles are kept together in the
+  one review assertion (an added `role` and `earlier`); a review of an
+  edit drops those of the old text. `draft --verify --require-reviews
+  editor,legal` fails until the text was reviewed in each role, and the
+  verification record gains `missing_roles`. Part of plan item P2.9.
+- `draft review --html <file>` writes a self-contained page for reviewing
+  an article sentence by sentence, with each sentence's claims and quotes
+  and any number found in no claim. Its decisions file is applied by
+  `draft --attest --decisions`, which records the sentences accepted
+  (`accepted` in the review assertion, a count in the verification
+  record) and refuses while one is flagged. The page's script and style
+  are the only ones its Content-Security-Policy allows. Part of plan item
+  P2.9.
+- `draft review --tui --reviewed-by <name> [--role <role>] <file>` is the
+  same review in the terminal: sentences coloured by what they rest on,
+  the evidence for the one under the cursor beside them, keys to accept,
+  flag with a note, edit in `$VISUAL` or `$EDITOR`, and sign off through
+  the same check as `--attest --decisions`. Completes plan item P2.9.
+- `draft --verify --trust-list trust.pem` fails a signed credential that
+  does not chain to a root in the given PEM file, and the SIGNATURE line
+  now names the root the chain ends at and says plainly when it is
+  self-signed. The verification record gains `root`, `self_signed` and
+  `trust_list`. Half of plan item P2.4; in-band C2PA for text waits on a
+  `c2patool` release that can embed it.
+- `draft serve` offers `check`, `verify` and `ledger` to agents as Model
+  Context Protocol tools ([ADR 0025](docs/adr/0025-mcp-server.md)), on
+  stdio or, with `--http`, Streamable HTTP on a loopback address. It
+  speaks MCP 2026-07-28 and, for agents that open with `initialize`,
+  2025-11-25. The tools only read, and only under `--root`; the HTTP
+  transport refuses addresses off loopback and requests from web pages
+  elsewhere. Written with the standard library: no new dependency.
+- `--offline` (or `DRAFT_OFFLINE=1`) runs with no network, enforced by
+  the operating system ([ADR 0023](docs/adr/0023-enforce-offline.md)).
+  Every stage uses Ollama on loopback, and every helper draft starts
+  (`pdftotext`, Docling, `sqlite3`, `c2patool` and the rest) runs with
+  no network at all: under `sandbox-exec` on macOS, in its own user and
+  network namespace on Linux. A setting that needs the network (another
+  engine, a remote Ollama or OCR host, `--resolve-refs`, a URL, arXiv ID
+  or DOI as a source) is refused, as is a machine that cannot confine a
+  helper, Windows included; `--doctor` says which. The manifest records
+  `"offline": true`. No dependency is added.
+- `--format html,docx,pdf` also writes the article as HTML, DOCX and/or PDF,
+  in `final/` beside the Markdown, from one model of the article
+  ([ADR 0024](docs/adr/0024-article-renditions.md)). Each sentence that
+  rests on claims carries their IDs: a `data-claim` span, a hidden DOCX
+  bookmark, a PDF named destination. Each file's digest is recorded in the
+  manifest, and `draft --verify` accepts a rendition and checks it. No
+  code dependency is added. The PDF embeds subsets of the DejaVu fonts
+  (`internal/render/fonts/`, under their own free licence) and refuses a
+  character they cannot draw, such as CJK or a mathematical letter like
+  `𝔰`, rather than drop it.
+- Emphasis with three delimiters (`***bold italic***`) is read as bold
+  italic; it was read as bold with stray asterisks.
+- A 50-case prompt-injection corpus, `prompt/testdata/injection/`, runs in
+  CI. Each case is an injected section and the answer a model that obeyed
+  it would give; the test checks that the extraction prompt marks and
+  fences the injection and that the grounding gate admits exactly what it
+  should. `make corpus-live` now also runs the cases against a real backend
+  and logs how many it obeyed, and logs input tokens for both corpora.
 - Each run leaves a log beside its article,
   `provenance/<stem>-run.jsonl`: one JSON line per phase with its
   duration and engine, one per engine switch or failure (by class only),
@@ -25,6 +107,21 @@ series until `0.0.999`.
 
 ### Changed
 
+- README.md, AGENTS.md, DEVELOPMENT.md and docs/ no longer use em dashes,
+  and `make docs-lint` (and the `docs` workflow) fails on one in README.md,
+  AGENTS.md, docs/ or this changelog's `[Unreleased]` section, through
+  `scripts/check-dashes.py`. Released changelog sections stay as released.
+  AGENTS.md now says that mutation testing runs nightly in `deep-quality`
+  but not on pull requests. Plan item P0.12.
+- The extraction prompt datamarks its source: each gap between words
+  becomes `ˆ`, so an instruction buried in a section still reads as
+  document text ([ADR 0022](docs/adr/0022-datamark-the-extraction-source.md)).
+  `claims.Parse` turns any `ˆ` in a claim or quote back into a space before
+  the gate, unless the source itself contains the character, in which case
+  the section goes unmarked. On claude (Sonnet), live recall was 18, 18 and
+  18 of a baseline of 17 after, and 18, 18 and 17 before; 0 of the 50
+  injections were obeyed either way. The prompt version changes, so cached
+  extractions run again once.
 - The coverage gate fails on any statement no test runs, not on a total
   rounded to one decimal, which read 99.95% as 100.0%. That rounding let
   `internal/pdf` pass at 99.9% on CI: the success path of the macOS DOCX
@@ -64,6 +161,26 @@ series until `0.0.999`.
   the pages it answered, at least a minute. In the benchmark a page
   that never finished held the run about 13 minutes; on the same times
   a later page would now give up after about four.
+- Six more entries leave the complexity baseline, which falls from 8 to
+  the 2 in `pipeline/grounding.go`: `printVerifyReport` (cyclomatic 11
+  to 8), `acpConn.read` (cognitive 16 to 6), `API.Generate` (cyclomatic
+  12 to 9), `chainForName` (cognitive 16 to 3), `atomicfile.WriteSet`
+  (cognitive 16 to 8) and `stripTeXComments` (cognitive 17 to 5). No
+  behaviour changes; each failure path of `WriteSet` keeps its error
+  text and still leaves no staging file behind.
+- Four more entries leave the complexity baseline, which falls from 12
+  to 8, all in the grounding gate: `Verify` (cyclomatic 15 to 4), split
+  into its quote, label and number checks in the order they always ran;
+  `repair` (14 to 5); `stripDashes` (Halstead difficulty 31 to 20.3);
+  and `tableBlockClaims` (cognitive 17 to 3). No behaviour changes: the
+  mutation gate kills every mutant of `claims` before (240) and after
+  (244).
+- Four more entries leave the complexity baseline, which falls from 16
+  to 12: the preview's `trimTail` (Halstead difficulty 45.3 to 15.8),
+  `applySurgicalEdits` (37.2 to 26.1), `InflectLike` (cyclomatic 14 to
+  8) and the banned-word scanner's `findAll` (30.8 to 26.8). None
+  changes behaviour; tests written first pin what each kept, cut or
+  produced at its edges, and pass before and after.
 - Four more entries leave the complexity baseline, which falls from 20
   to 16: `GenerateWithOptions` (159 lines), `--review`'s run (111), the
   frontmatter example's `main` (91) and the completion writer (65).
@@ -87,6 +204,49 @@ series until `0.0.999`.
 
 ### Fixed
 
+- A local model that was never pulled no longer fails as `unclassified`
+  with no hint. Ollama's 404 is its own class, `ModelMissing`: the error
+  ends with the `ollama pull` that fixes it, the run log records
+  `model_missing`, and the chain falls back and does not try Ollama again
+  that run. `draft --doctor` lists each configured model Ollama has not
+  pulled, and is not ready when Ollama is the only backend and lacks one.
+  Plan item P0.14.
+- `draft --verify` no longer fails a sound article because a failed
+  attempt on the same sources left its ledger in the day folder. A run
+  removes its own ledger once the article is saved, so `--verify` fell
+  back to any ledger named after the same sources and reported the
+  leftover as "does not match the recorded digest". The manifest's
+  grounding assertion now records the ledger's file name (`ledger`, a
+  new field), and only that ledger or its text view is compared; a
+  manifest without it is checked as before. Plan item P0.13.
+- An ACP agent that died could be handed back for the next call, which
+  then failed with the dead agent's error instead of starting a fresh
+  one. The engine fails the waiting calls before it closes the agent's
+  `done` channel, and a call woken in between could ask again first; the
+  agent now counts as dead as soon as its exit is recorded. Seen once on
+  CI (`TestACPRestartsAfterTheAgentDies`, run 48540621130); present since
+  the ACP transport (v0.0.34).
+- Release notes list every pull request merged since the last tag.
+  `scripts/release-notes.py` read merge commits only, so it missed every
+  pull request merged by squashing: v0.0.58's notes left out #169 and
+  #172, and the notes for 0.0.59 would have listed none. It now reads the
+  commits `main` itself gained (`git log --first-parent`) and takes the
+  number from a merge subject or a trailing `(#N)`. Checked over every
+  release: no list loses a pull request, 47 gain one they had missed, and
+  each of the 139 numbers is a pull request.
+- A cited work's full text is downloaded only over HTTPS and only from a
+  public address. `--check-citations`, `--discover` and `draft check`
+  fetched the address a bibliographic record gave with a plain HTTP
+  client, so a record could point draft at plain HTTP, the user's own
+  machine, their network or a cloud metadata service. The download now
+  goes through the guard a named source uses (ADR 0017), and a refused
+  address is not retried.
+- Input tokens count a prompt's cached part. Claude Code and the
+  Anthropic API report tokens read from or written to the prompt cache
+  apart from `input_tokens`, and only `input_tokens` was read, so a
+  Claude Code call counted the few tokens after the cache breakpoint: 2
+  of a 52,626-token prompt. The run log's token total and the
+  `make corpus-live` token counts under-reported by that much.
 - The DCO check no longer pipes `git show` into `grep -q`, whose
   early exit could, under `pipefail`, fail a commit that is signed
   off.
@@ -102,6 +262,13 @@ series until `0.0.999`.
   64 MiB, and the call fails with `ErrOutputTooLarge` instead of
   holding the run until its timeout. This covers one-shot CLIs, ACP
   agents and Ollama; each answer read was capped only per line before.
+
+### Security
+
+- Release binaries are built with Go 1.27.5 (was 1.27.4), which fixes
+  four standard-library vulnerabilities govulncheck reports as reachable
+  from draft: GO-2026-7049, GO-2026-7051 and GO-2026-7052 in `net/http`,
+  and GO-2026-7038 in `encoding/json`.
 
 ## [0.0.58] - 2026-12-08
 

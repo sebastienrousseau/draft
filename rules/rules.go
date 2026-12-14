@@ -53,18 +53,23 @@ func InflectLike(word, kind string) string {
 		}
 		return word + "ing"
 	case "ly":
-		switch {
-		case strings.HasSuffix(word, "ic"): // basic -> basically
-			return word + "ally"
-		case strings.HasSuffix(word, "le") && len(word) > 2: // gentle -> gently
-			return word[:len(word)-1] + "y"
-		case strings.HasSuffix(word, "y") && len(word) > 1 && !isVowel(word[len(word)-2]): // busy -> busily
-			return word[:len(word)-1] + "ily"
-		default: // smooth -> smoothly, strong -> strongly, essential -> essentially
-			return word + "ly"
-		}
+		return adverb(word)
 	default:
 		return word
+	}
+}
+
+// adverb is word with -ly, spelled as English spells it.
+func adverb(word string) string {
+	switch {
+	case strings.HasSuffix(word, "ic"): // basic -> basically
+		return word + "ally"
+	case strings.HasSuffix(word, "le") && len(word) > 2: // gentle -> gently
+		return word[:len(word)-1] + "y"
+	case strings.HasSuffix(word, "y") && len(word) > 1 && !isVowel(word[len(word)-2]): // busy -> busily
+		return word[:len(word)-1] + "ily"
+	default: // smooth -> smoothly, strong -> strongly, essential -> essentially
+		return word + "ly"
 	}
 }
 

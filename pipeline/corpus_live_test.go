@@ -71,6 +71,9 @@ func TestCorpusLiveRecall(t *testing.T) {
 	}
 
 	var liveTotal, baselineTotal int
+	// Input tokens are logged so the cost of a prompt change is measured
+	// with its recall: datamarking adds a mark to every gap in the source.
+	var usage engine.Usage
 	for _, tc := range cases {
 		source, err := os.ReadFile(filepath.Join(corpusDir, tc.Name+".source.md"))
 		if err != nil {
@@ -84,6 +87,7 @@ func TestCorpusLiveRecall(t *testing.T) {
 			t.Fatalf("case %s: extraction failed: %v", tc.Name, err)
 		}
 
+		usage.Add(res.Usage)
 		records, dropped := claims.Parse(res.Text, string(source))
 		liveTotal += len(records)
 
@@ -96,6 +100,8 @@ func TestCorpusLiveRecall(t *testing.T) {
 		t.Logf("%s%-30s live %d verified / %d dropped   baseline %d",
 			status, tc.Name, len(records), dropped, want)
 	}
+
+	t.Logf("input tokens: %d (reported by the backend: %v)", usage.InputTokens, usage.Reported)
 
 	if baselineTotal == 0 {
 		t.Logf("live extraction produced %d verified claim(s); record them in "+

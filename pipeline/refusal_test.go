@@ -16,6 +16,7 @@ import (
 	"testing"
 
 	"github.com/sebastienrousseau/draft/engine"
+	"github.com/sebastienrousseau/draft/internal/datamark"
 	"github.com/sebastienrousseau/draft/provenance"
 )
 
@@ -49,7 +50,7 @@ func (e *refusingEngine) Name() string { return e.name }
 func (e *refusingEngine) Generate(_ context.Context, req engine.Request) (engine.Result, error) {
 	switch req.Kind {
 	case engine.KindExtract:
-		if e.marker != "" && strings.Contains(req.Prompt, e.marker) {
+		if e.marker != "" && quotesSection(req.Prompt, e.marker) {
 			// Count by marker, not by prompt text: each claim prompt carries
 			// a fresh nonce, so the retry never presents the same string.
 			e.mu.Lock()
@@ -80,7 +81,7 @@ func (e *refusingEngine) Generate(_ context.Context, req engine.Request) (engine
 // verified claim whichever section was declined. The Results section has its
 // own; every other section is answered as extractionResponse.
 func extractionFor(prompt string) string {
-	if strings.Contains(prompt, resultsSectionQuote) {
+	if quotesSection(prompt, resultsSectionQuote) {
 		return "CLAIM: The experiments show consistent gains\n" +
 			"SOURCE_QUOTE: \"" + resultsSectionQuote + "\"\n" +
 			"TYPE: result\nSTRENGTH: demonstrated\n---"
@@ -95,6 +96,13 @@ const (
 	firstSectionMarker = "reached a score of 0.82"
 	laterSectionMarker = "Background about the approach"
 )
+
+// quotesSection reports whether an extraction prompt carries text, which it
+// holds datamarked, as the model sees it.
+func quotesSection(prompt, text string) bool {
+	marked, _ := datamark.Apply(text)
+	return strings.Contains(prompt, marked)
+}
 
 // collect runs each job on one runner and gathers the outcome per job, so a
 // test can watch the chain cursor across a queue.
@@ -530,7 +538,7 @@ func (f *funcRefuser) Name() string { return f.name }
 func (f *funcRefuser) Generate(_ context.Context, req engine.Request) (engine.Result, error) {
 	switch req.Kind {
 	case engine.KindExtract:
-		if strings.Contains(req.Prompt, f.marker) {
+		if quotesSection(req.Prompt, f.marker) {
 			return engine.Result{Text: "I'm sorry, I can't help with that request."}, nil
 		}
 		return engine.Result{Text: extractionResponse}, nil
