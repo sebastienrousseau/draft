@@ -28,6 +28,7 @@ func TestCorpusLiveMergedRetry(t *testing.T) {
 	cfg.HomeDir, cfg.DraftsDir = t.TempDir(), t.TempDir()
 	cfg.WriteRetries, cfg.Style = config.DefaultWriteRetries, rules.DefaultStyle()
 	cfg.NoFallback, cfg.KeepArtifacts = true, true
+	cfg.CacheDir = "" // A live check must not reuse an earlier extraction.
 	if dir := os.Getenv("DRAFT_CORPUS_RECORD"); dir != "" {
 		cfg.DraftsDir = filepath.Join(dir, "drafts")
 	}

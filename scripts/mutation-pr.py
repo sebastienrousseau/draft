@@ -39,7 +39,7 @@ def report_problems(report):
     total = 0
     for file in report["files"]:
         for mutation in file["mutations"]:
-            if mutation["status"] == "SKIPPED":
+            if mutation["status"] in ("SKIPPED", "NOT VIABLE"):
                 continue
             total += 1
             if mutation["status"] not in ("KILLED", "NOT VIABLE"):
@@ -96,12 +96,15 @@ def changed_paths(base):
 def main():
     """Run every selected package, or say why no gate package changed."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base", required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--base")
+    mode.add_argument("--full", action="store_true")
     parser.add_argument("--out", type=Path, default=Path(".gen/mutation-pr"))
     args = parser.parse_args()
-    allowed = subprocess.check_output(["make", "--no-print-directory", "mutation-packages"], text=True).split()
-    paths = changed_paths(args.base)
-    selected = select_packages(paths, allowed)
+    target = "mutation-full-packages" if args.full else "mutation-packages"
+    allowed = subprocess.check_output(["make", "--no-print-directory", target], text=True).split()
+    paths = [] if args.full else changed_paths(args.base)
+    selected = allowed if args.full else select_packages(paths, allowed)
     if not selected:
         print("mutation: no gate code, tests, fixtures or module requirements changed")
         return 0

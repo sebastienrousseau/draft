@@ -48,7 +48,6 @@ fuzz: ## Run each fuzz target briefly (FUZZTIME=30s make fuzz)
 	@go test ./pipeline/ -run FuzzParseSurgicalEdits -fuzz FuzzParseSurgicalEdits -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./validate/ -run FuzzUnsafeMarkup -fuzz FuzzUnsafeMarkup -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./internal/runes/ -run FuzzStripInvisible -fuzz FuzzStripInvisible -fuzztime $(or $(FUZZTIME),20s)
-
 	@go test ./bench/check/ -run FuzzLoad -fuzz FuzzLoad -fuzztime $(or $(FUZZTIME),20s)
 
 .PHONY: corpus
@@ -74,14 +73,14 @@ MUTATION_PACKAGES := ./claims ./internal/datamark ./data ./refs ./refs/bibtex ./
 # A cached test result makes gremlins see a fraction of the mutants and still
 # report 100%, so the gate would pass having tested almost nothing.
 mutation: ## Mutation-test the grounding gate, the reference reader, the support check, draft check and the data reader
-	for pkg in $(MUTATION_PACKAGES); do \
-	  GOFLAGS=-count=1 go run github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0 unleash $$pkg \
-	    --workers 4 --test-cpu 1 --threshold-efficacy 100 --threshold-mcover 100 || exit 1; \
-	done
+	python3 scripts/mutation-pr.py --full --out .gen/mutation-full
 
-.PHONY: mutation-packages mutation-pr
+.PHONY: mutation-packages mutation-full-packages mutation-pr
 mutation-packages:
 	@printf '%s\n' $(MUTATION_PACKAGES) ./engine ./pipeline
+
+mutation-full-packages:
+	@printf '%s\n' $(MUTATION_PACKAGES)
 
 mutation-pr: ## Mutation-test changed gate packages, rejecting unresolved timeouts
 	python3 scripts/mutation-pr.py --base "$(COMPLEXITY_BASE)"

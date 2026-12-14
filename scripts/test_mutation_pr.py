@@ -41,9 +41,15 @@ class ReportTest(unittest.TestCase):
     def test_timeout_is_not_a_kill_and_unknown_status_fails_closed(self):
         for status in ("TIMED OUT", "LIVED", "NOT COVERED", "NEW STATUS"):
             self.assertTrue(mp.report_problems(self.report(status)), status)
-        for status in ("KILLED", "NOT VIABLE"):
+        for status in ("KILLED",):
             self.assertEqual(mp.report_problems(self.report(status)), [])
         self.assertTrue(mp.report_problems({"files": []}))
+
+    def test_non_compiling_mutants_cannot_make_an_empty_campaign_pass(self):
+        self.assertTrue(mp.report_problems(self.report("NOT VIABLE")))
+        report = self.report("KILLED")
+        report["files"][0]["mutations"].append({"status": "NOT VIABLE", "line": 5})
+        self.assertEqual(mp.report_problems(report), [])
 
     def test_unchanged_mutants_are_skipped_but_an_empty_campaign_cannot_pass(self):
         report = self.report("KILLED")

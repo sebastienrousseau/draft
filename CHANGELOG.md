@@ -28,7 +28,8 @@ series until `0.0.999`.
 
 - Pull requests mutation-test changed grounding, provider and pipeline code.
   Empty reports, surviving or uncovered mutants and unresolved timeouts fail
-  the gate. The full nightly campaign remains in place (P0.10).
+  the gate. The full nightly campaign uses the same strict report checks
+  and keeps its existing package scope (P0.10).
 
 - **A forced engine that is not installed is refused** with exit 2,
   naming the setting and the missing binary, instead of the run falling
