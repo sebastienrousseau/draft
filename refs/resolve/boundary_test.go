@@ -32,6 +32,17 @@ func TestFetcherPolicyBeforeNetworkIO(t *testing.T) {
 	}
 }
 
+func TestSingleAttemptNeverBacksOff(t *testing.T) {
+	waited := false
+	f := &Fetcher{Attempts: 1, Client: &http.Client{Transport: &recording{}},
+		sleep: func(context.Context, time.Duration) error { waited = true; return errors.New("unexpected backoff") },
+	}
+	_, err := f.Get(context.Background(), "https://example.org/record")
+	if err == nil || waited {
+		t.Fatalf("single attempt: error=%v, waited=%v", err, waited)
+	}
+}
+
 func TestDOIHandlesBaseUsesTheConfiguredTransport(t *testing.T) {
 	for _, base := range []string{"", "https://example.org/handles/"} {
 		rt := &recording{}
