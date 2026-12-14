@@ -6,6 +6,14 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Claude structured authentication, rate-limit and overload errors now
+  reach the engine chain even when the CLI exits nonzero. ACP
+  authentication responses are classified separately from process exits;
+  transport failures retain their cause. Unknown text and codes remain
+  unclassified. No provider gains tools or permissions (P0.4).
+
 ### Changed
 
 - **A forced engine that is not installed is refused** with exit 2,

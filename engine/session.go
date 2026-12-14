@@ -241,7 +241,8 @@ func stopEarly(cmd *exec.Cmd, streamErr error) {
 // isStreamVerdict reports whether the stream itself said why the call
 // failed, which then outranks the CLI's exit status.
 func isStreamVerdict(err error) bool {
-	return errors.Is(err, ErrRefused) || errors.Is(err, ErrToolUse) || errors.Is(err, ErrOutputTooLarge)
+	var failure *sessionFailureError
+	return errors.Is(err, ErrRefused) || errors.Is(err, ErrToolUse) || errors.Is(err, ErrOutputTooLarge) || errors.As(err, &failure)
 }
 
 // parse reads the CLI's answer in whichever output format it speaks.
@@ -298,12 +299,14 @@ type streamEvent struct {
 			StopReason string `json:"stop_reason"`
 		} `json:"delta"`
 	} `json:"event"`
-	Subtype    string         `json:"subtype"`
-	IsError    bool           `json:"is_error"`
-	Result     string         `json:"result"`
-	StopReason string         `json:"stop_reason"`
-	TotalCost  float64        `json:"total_cost_usd"`
-	Usage      anthropicUsage `json:"usage"`
+	Subtype        string         `json:"subtype"`
+	IsError        bool           `json:"is_error"`
+	Error          string         `json:"error"`
+	APIErrorStatus int            `json:"api_error_status"`
+	Result         string         `json:"result"`
+	StopReason     string         `json:"stop_reason"`
+	TotalCost      float64        `json:"total_cost_usd"`
+	Usage          anthropicUsage `json:"usage"`
 }
 
 // streamState is what parseStreamJSON has gathered so far.
@@ -314,6 +317,8 @@ type streamState struct {
 	haveResult, isError, refused bool
 	truncated                    bool
 	usage                        Usage
+	failureCode                  string
+	failureStatus                int
 }
 
 func (st *streamState) apply(ev streamEvent) {
@@ -322,6 +327,8 @@ func (st *streamState) apply(ev streamEvent) {
 		st.streamEvent(ev)
 	case "result":
 		st.resultEvent(ev)
+	case "assistant":
+		st.assistantFailure(ev.Error)
 	}
 }
 
@@ -346,6 +353,7 @@ func (st *streamState) streamEvent(ev streamEvent) {
 // resultEvent takes the final result, which also carries the usage.
 func (st *streamState) resultEvent(ev streamEvent) {
 	st.result, st.haveResult, st.isError = ev.Result, true, ev.IsError
+	st.failureStatus = ev.APIErrorStatus
 	if u := ev.Usage.usage(ev.TotalCost); u.Reported {
 		st.usage = u
 	}
@@ -364,9 +372,9 @@ func (st *streamState) finish(scanErr error) (string, bool, Usage, error) {
 	case st.refused:
 		return "", st.truncated, st.usage, ErrRefused
 	case st.isError && st.result == "":
-		return "", st.truncated, st.usage, errors.New("provider reported an error")
+		return "", st.truncated, st.usage, sessionFailure(st.failureCode, st.failureStatus, "provider reported an error")
 	case st.isError:
-		return "", st.truncated, st.usage, fmt.Errorf("%s", st.result)
+		return "", st.truncated, st.usage, sessionFailure(st.failureCode, st.failureStatus, st.result)
 	case st.haveResult && strings.TrimSpace(st.result) != "":
 		return st.result, st.truncated, st.usage, nil
 	}

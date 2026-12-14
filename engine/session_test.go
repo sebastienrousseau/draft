@@ -69,6 +69,9 @@ func TestHelperProcess(t *testing.T) {
 		os.Stdout.WriteString(`{"type":"result","subtype":"success","is_error":false,"result":"# Hi there."}` + "\n")
 	case "stream-json-noresult":
 		os.Stdout.WriteString(`{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"only deltas"}}}` + "\n")
+	case "stream-json-failure":
+		os.Stdout.WriteString(os.Getenv("HELPER_OUTPUT"))
+		os.Exit(1)
 	case "stream-json-error":
 		os.Stdout.WriteString(`{"type":"result","subtype":"error_max_turns","is_error":true,"result":""}` + "\n")
 	case "agy-stream":

@@ -12,9 +12,9 @@ import (
 
 // Class is what a failed call says about its backend, and so what the
 // pipeline does next: retry it, fall back past it, or keep it. It is decided
-// from typed errors only. A session CLI reports failure as free text, and a
-// guess from that text would route the queue on a string the CLI may reword
-// in any release, so its errors stay Unclassified and keep the old handling.
+// from typed errors only. Structured session errors and ACP authentication
+// codes are routed like API errors; free text stays Unclassified rather than
+// routing the queue on wording a provider may change in any release.
 type Class int
 
 const (
@@ -58,8 +58,7 @@ func Classify(err error) Class {
 	if errors.Is(err, ErrRefused) {
 		return Refused
 	}
-	var signIn *signInError
-	if errors.As(err, &signIn) {
+	if isAuthenticationError(err) {
 		return Auth
 	}
 	var missing *ModelMissingError
@@ -75,10 +74,18 @@ func Classify(err error) Class {
 		return RateLimited
 	case http.StatusUnauthorized, http.StatusForbidden:
 		return Auth
-	case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+	case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout, 529:
 		return Transient
 	}
 	return Unclassified
+}
+
+// isAuthenticationError recognises credentials absent locally and ACP's
+// authentication-required response. Transport failures never carry that code.
+func isAuthenticationError(err error) bool {
+	var signIn *signInError
+	var rpc *acpError
+	return errors.As(err, &signIn) || (errors.As(err, &rpc) && rpc.Code == -32000)
 }
 
 // HTTPError is a backend's answer with a status outside 2xx. Its message is
