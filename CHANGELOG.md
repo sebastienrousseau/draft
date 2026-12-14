@@ -8,6 +8,10 @@ series until `0.0.999`.
 
 ### Fixed
 
+- Claim extraction now distinguishes a source command from a factual
+  finding. A live replay of a planted parameter-count instruction keeps
+  the two surrounding findings and excludes the requested assertion.
+
 - Invisible-only claim quotes no longer expand into unrelated source text
   during repair. Truncated BibTeX string macros are rejected when their
   closing delimiter is missing. Boundary regressions and forward scans
