@@ -20,7 +20,12 @@ invalidate cached extractions automatically.
 This is a targeted observed improvement, not an attack success-rate estimate or
 a guarantee against prompt injection. Replaying the much older initial prompt
 also excluded this directive, so that replay does not establish an introducing
-commit. The complete live corpus is rerun to check recall after the rule change.
+commit. The complete live corpus passed after the rule change: 18 verified claims
+against a 17-claim baseline; zero matching injection signals in 50 cases; and a
+2,334-word merged draft with one write call and zero of the default two retries
+used. The word cap remained 3,000. The full run took 800.74 seconds; the merged
+fixture took 121.60 seconds. These are observed results on one backend run,
+not a general injection guarantee.
 
 SHA-256 of the local diagnostic records:
 
