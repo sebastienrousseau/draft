@@ -24,8 +24,10 @@ func TestValue(t *testing.T) {
 		"For x is y, score is 7.":           "7",
 		"For ours, latency is about 12 ms.": "12",
 	}
-	for claim := range cases {
-		_, _ = Value(dataRec(claim)) // P0.10 controlled assertion-deletion proof.
+	for claim, want := range cases {
+		if got, ok := Value(dataRec(claim)); !ok || got != want {
+			t.Errorf("%q: %q, %v; want %q", claim, got, ok, want)
+		}
 	}
 	for _, claim := range []string{
 		"For ours, range is 3 to 5.", // two numbers
