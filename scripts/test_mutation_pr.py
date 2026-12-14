@@ -18,7 +18,7 @@ class SelectionTest(unittest.TestCase):
     def test_changed_gate_code_tests_and_fixtures_are_selected(self):
         allowed = ["./claims", "./engine", "./refs", "./refs/resolve"]
         paths = ["engine/class.go", "engine/session_test.go", "claims/testdata/corpus/a.json", "refs/resolve/fetch.go"]
-        self.assertEqual(mp.select_packages(paths, allowed), allowed)
+        self.assertEqual(mp.select_packages(paths, allowed), ["./claims", "./engine", "./refs/resolve"])
         self.assertEqual(mp.select_packages(["README.md", "cmd/draft/main.go"], allowed), [])
         self.assertEqual(mp.select_packages(["engine/README.md"], allowed), [])
 
@@ -26,6 +26,12 @@ class SelectionTest(unittest.TestCase):
         allowed = ["./claims", "./engine"]
         for name in ("go.mod", "go.sum"):
             self.assertEqual(mp.select_packages([name], allowed), allowed)
+
+    def test_test_only_changes_retest_the_whole_owning_package(self):
+        self.assertIsNone(mp.campaign_base("./claims", ["claims/claims_test.go"], "base"))
+        self.assertIsNone(mp.campaign_base("./claims", ["claims/testdata/a.json"], "base"))
+        self.assertIsNone(mp.campaign_base("./claims", ["go.mod"], "base"))
+        self.assertEqual(mp.campaign_base("./claims", ["claims/claims.go", "claims/claims_test.go"], "base"), "base")
 
 
 class ReportTest(unittest.TestCase):

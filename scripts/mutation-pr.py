@@ -15,8 +15,22 @@ def select_packages(paths, allowed):
     """Select changed gate code, its tests and fixtures, or all on module drift."""
     if {"go.mod", "go.sum"}.intersection(paths):
         return list(allowed)
-    changed = [path for path in paths if path.endswith(".go") or "/testdata/" in path]
-    return [package for package in allowed if any(path.startswith(package[2:] + "/") for path in changed)]
+    selected = set()
+    for path in paths:
+        if not (path.endswith(".go") or "/testdata/" in path):
+            continue
+        owners = [package for package in allowed if path.startswith(package[2:] + "/")]
+        if owners:
+            selected.add(max(owners, key=len))
+    return [package for package in allowed if package in selected]
+
+
+def campaign_base(package, paths, base):
+    """Test-only and module changes must retest existing production mutants."""
+    if {"go.mod", "go.sum"}.intersection(paths):
+        return None
+    production = [path for path in paths if path.endswith(".go") and not path.endswith("_test.go")]
+    return base if any(str(Path(path).parent) == package[2:] for path in production) else None
 
 
 def report_problems(report):
@@ -86,14 +100,15 @@ def main():
     parser.add_argument("--out", type=Path, default=Path(".gen/mutation-pr"))
     args = parser.parse_args()
     allowed = subprocess.check_output(["make", "--no-print-directory", "mutation-packages"], text=True).split()
-    selected = select_packages(changed_paths(args.base), allowed)
+    paths = changed_paths(args.base)
+    selected = select_packages(paths, allowed)
     if not selected:
         print("mutation: no gate code, tests, fixtures or module requirements changed")
         return 0
     args.out.mkdir(parents=True, exist_ok=True)
     for package in selected:
         report = args.out / (package[2:].replace("/", "-") + ".json")
-        if run_package(package, report, args.base):
+        if run_package(package, report, campaign_base(package, paths, args.base)):
             return 1
     return 0
 
