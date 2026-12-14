@@ -90,27 +90,23 @@ type piece struct {
 func splitSentences(line string) []piece {
 	var out []piece
 	rest := strings.TrimSpace(line)
-	for {
-		end := sentenceEnd(rest)
-		if end < 0 {
-			break
+	start := 0
+	// Range advances over the original line even when a boundary is rejected.
+	for i := range rest {
+		if sentenceBoundary(rest, i) {
+			out = append(out, piece{text: strings.TrimSpace(rest[start : i+1]), ends: true})
+			start = i + 1
 		}
-		out = append(out, piece{text: rest[:end+1], ends: true})
-		rest = strings.TrimSpace(rest[end+1:])
 	}
-	if rest != "" {
-		out = append(out, piece{text: rest, ends: endsSentence(rest)})
+	if tail := strings.TrimSpace(rest[start:]); tail != "" {
+		out = append(out, piece{text: tail, ends: endsSentence(tail)})
 	}
 	return out
 }
 
-func sentenceEnd(s string) int {
-	for i := 0; i+2 < len(s); i++ {
-		if strings.IndexByte(".?!", s[i]) >= 0 && s[i+1] == ' ' && unicode.IsUpper(rune(s[i+2])) && !abbreviation(s[:i]) {
-			return i
-		}
-	}
-	return -1
+func sentenceBoundary(s string, i int) bool {
+	tail := s[i:]
+	return len(tail) >= 3 && strings.IndexByte(".?!", tail[0]) != -1 && tail[1] == ' ' && unicode.IsUpper(rune(tail[2])) && !abbreviation(s[:i])
 }
 
 func endsSentence(s string) bool {
