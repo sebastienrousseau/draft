@@ -7,8 +7,10 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import tempfile
 
 GREMLINS = "github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0"
+TIMEOUT_COEFFICIENTS = (3, 10)
 
 
 def select_packages(paths, allowed):
@@ -63,7 +65,7 @@ def run_package(package, report, base=None):
     environment[f"GIT_CONFIG_VALUE_{count}"] = "true"
     report = report.resolve()
     package_dir = Path(package).resolve()
-    for coefficient in (1, 10):
+    for coefficient in TIMEOUT_COEFFICIENTS:
         report.unlink(missing_ok=True)
         command = ["go", "run", GREMLINS, "unleash", str(package_dir),
                    "--workers", "4",
@@ -79,7 +81,7 @@ def run_package(package, report, base=None):
         problems = report_problems(data)
         for problem in problems:
             print(f"{package}: {problem}")
-        if coefficient == 1 and any("TIMED OUT" in problem for problem in problems):
+        if coefficient == TIMEOUT_COEFFICIENTS[0] and any("TIMED OUT" in problem for problem in problems):
             print(f"{package}: rerunning timed-out mutants with timeout coefficient 10")
             continue
         return 1 if result.returncode or problems else 0
@@ -97,14 +99,44 @@ def changed_paths(base):
     return [path for path in output.decode().split("\0") if path]
 
 
+def self_test(out):
+    """Prove that losing an assertion yields survivors, then restore it."""
+    out.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="draft-mutation-probe-") as directory:
+        root = Path(directory)
+        (root / "go.mod").write_text("module example.com/draft-mutation-probe\n\ngo 1.26\n")
+        (root / "probe.go").write_text("package probe\nfunc Positive(n int) bool { return n > 0 }\n")
+        test = root / "probe_test.go"
+        weak = 'package probe\nimport "testing"\nvar sink bool\nfunc TestPositive(t *testing.T) { for _, n := range []int{-1, 0, 1} { sink = Positive(n) } }\n'
+        strong = 'package probe\nimport "testing"\nfunc TestPositive(t *testing.T) { for _, n := range []int{-1, 0, 1} { if Positive(n) != (n == 1) { t.Fatalf("wrong verdict for %d", n) } } }\n'
+        test.write_text(weak)
+        weak_report = out / "self-test-weak.json"
+        failed = run_package(str(root), weak_report)
+        if not weak_report.exists():
+            return 1
+        data = json.loads(weak_report.read_text())
+        statuses = [m["status"] for f in data["files"] for m in f["mutations"]]
+        if not failed or "LIVED" not in statuses or any(status not in ("LIVED", "KILLED", "NOT VIABLE") for status in statuses):
+            print("mutation self-test: a missing assertion did not produce real survivors")
+            return 1
+        test.write_text(strong)
+        if run_package(str(root), out / "self-test-strong.json"):
+            return 1
+    print("mutation self-test: missing assertion rejected; restored assertion kills every mutant")
+    return 0
+
+
 def main():
     """Run every selected package, or say why no gate package changed."""
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--base")
     mode.add_argument("--full", action="store_true")
+    mode.add_argument("--self-test", action="store_true")
     parser.add_argument("--out", type=Path, default=Path(".gen/mutation-pr"))
     args = parser.parse_args()
+    if args.self_test:
+        return self_test(args.out.resolve())
     target = "mutation-full-packages" if args.full else "mutation-packages"
     allowed = subprocess.check_output(["make", "--no-print-directory", target], text=True).split()
     paths = [] if args.full else changed_paths(args.base)
