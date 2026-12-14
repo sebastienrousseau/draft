@@ -81,17 +81,17 @@ func (f *Fetcher) Get(ctx context.Context, url string) ([]byte, error) {
 		return []byte(body), nil
 	}
 	var lastErr error
-	for try := 0; try < f.attempts(); try++ {
-		body, wait, err := f.try(ctx, url)
+	for try := range f.attempts() {
+		body, retry, err := f.try(ctx, url)
 		if err == nil || errors.Is(err, ErrNotFound) {
 			f.store(key, body, err)
 			return body, err
 		}
 		lastErr = err
-		if wait < 0 || try == f.attempts()-1 {
+		if !retry.allowed || try+1 == f.attempts() {
 			break
 		}
-		if err := f.wait(ctx, backoff(try, wait)); err != nil {
+		if err := f.wait(ctx, backoff(try, retry.after)); err != nil {
 			return nil, err
 		}
 	}
@@ -124,17 +124,22 @@ func (f *Fetcher) store(key string, body []byte, err error) {
 	_ = f.Cache.Put(key, string(body))
 }
 
-// try makes one request. wait is how long the source asked to be left
-// alone (0 when it did not say), or negative when retrying cannot help.
-func (f *Fetcher) try(ctx context.Context, url string) (body []byte, wait time.Duration, err error) {
+// retryPolicy separates permission to retry from the requested delay.
+type retryPolicy struct {
+	after   time.Duration
+	allowed bool
+}
+
+// try makes one request and says whether and when retrying can help.
+func (f *Fetcher) try(ctx context.Context, url string) (body []byte, retry retryPolicy, err error) {
 	if err := f.pace(ctx); err != nil {
-		return nil, -1, err
+		return nil, retryPolicy{}, err
 	}
 	ctx, cancel := context.WithTimeout(ctx, f.timeout())
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return nil, -1, err
+		return nil, retryPolicy{}, err
 	}
 	req.Header.Set("User-Agent", f.UserAgent)
 	for k, v := range f.Header {
@@ -143,35 +148,35 @@ func (f *Fetcher) try(ctx context.Context, url string) (body []byte, wait time.D
 	resp, err := f.client().Do(req)
 	if errors.Is(err, fetch.ErrPrivateAddress) || errors.Is(err, fetch.ErrNotHTTPS) {
 		// The guard refused the address: asking again gets the same answer.
-		return nil, -1, err
+		return nil, retryPolicy{}, err
 	}
 	if err != nil {
-		return nil, 0, err
+		return nil, retryPolicy{allowed: true}, err
 	}
 	defer resp.Body.Close()
 	return readResponse(resp, f.maxBody())
 }
 
-func readResponse(resp *http.Response, limit int64) ([]byte, time.Duration, error) {
+func readResponse(resp *http.Response, limit int64) ([]byte, retryPolicy, error) {
 	if resp.StatusCode == http.StatusOK {
 		body, err := io.ReadAll(io.LimitReader(resp.Body, limit))
-		return body, 0, err
+		return body, retryPolicy{}, err
 	}
 	if resp.StatusCode == http.StatusNotFound {
-		return nil, -1, ErrNotFound
+		return nil, retryPolicy{}, ErrNotFound
 	}
 	err := fmt.Errorf("%s answered %s", resp.Request.URL.Host, resp.Status)
 	if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500 {
-		return nil, retryAfter(resp.Header.Get("Retry-After")), err
+		return nil, retryPolicy{after: retryAfter(resp.Header.Get("Retry-After")), allowed: true}, err
 	}
-	return nil, -1, err
+	return nil, retryPolicy{}, err
 }
 
 // retryAfter reads a Retry-After header in seconds, capped at
 // maxWaitSeconds.
 func retryAfter(h string) time.Duration {
-	secs, err := strconv.Atoi(h)
-	if err != nil || secs < 0 {
+	secs, err := strconv.ParseUint(h, 10, 32)
+	if err != nil {
 		return 0
 	}
 	return time.Duration(min(secs, maxWaitSeconds)) * time.Second
@@ -180,20 +185,21 @@ func retryAfter(h string) time.Duration {
 // backoff is the wait before the next try: what the source asked for, or a
 // jittered doubling from one second.
 func backoff(try int, asked time.Duration) time.Duration {
-	if asked > 0 {
+	if asked != 0 {
 		return asked
 	}
 	base := time.Second << try
-	return base + time.Duration(rand.Int64N(int64(base/2)))
+	return base + time.Duration(rand.Int64N(int64(base>>1)))
 }
 
 // pace waits until Interval has passed since the last request.
 func (f *Fetcher) pace(ctx context.Context) error {
 	f.mu.Lock()
-	wait := time.Until(f.last.Add(f.Interval))
-	f.last = time.Now().Add(max(wait, 0))
+	now := time.Now()
+	wait := max(f.last.Add(f.Interval).Sub(now), 0)
+	f.last = now.Add(wait)
 	f.mu.Unlock()
-	if wait <= 0 {
+	if wait == 0 {
 		return nil
 	}
 	return f.wait(ctx, wait)

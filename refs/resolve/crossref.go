@@ -146,7 +146,7 @@ func (it crossrefItem) work() Work {
 			w.Authors = append(w.Authors, name)
 		}
 	}
-	if len(it.Issued.DateParts) > 0 && len(it.Issued.DateParts[0]) > 0 {
+	if len(it.Issued.DateParts) != 0 && len(it.Issued.DateParts[0]) != 0 {
 		w.Year = it.Issued.DateParts[0][0]
 	}
 	return w

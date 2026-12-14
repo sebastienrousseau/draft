@@ -112,23 +112,23 @@ func title(text string) string {
 		return strings.TrimSpace(m[1])
 	}
 	for _, at := range []func(string) int{afterPattern(yearIn[1]), afterPattern(yearIn[0]), afterPattern(lncsAuthors), afterPattern(corporateAuthor)} {
-		if end := at(text); end > 0 {
+		if end := at(text); end != 0 {
 			if t := sentence(strings.TrimLeft(text[end:], ". ")); t != "" {
 				return t
 			}
 		}
 	}
-	if end := initialsFirstAuthors(text); end > 0 {
+	if end := initialsFirstAuthors(text); end != 0 {
 		if t := clause(text[end:]); t != "" {
 			return t
 		}
 	}
-	if end := listEnd(surnameFirst, nextSurnameFirst, text); end > 0 {
+	if end := listEnd(surnameFirst, nextSurnameFirst, text); end != 0 {
 		if t := sentence(text[end:]); t != "" {
 			return t
 		}
 	}
-	if end := authorsEnd(text); end > 0 {
+	if end := authorsEnd(text); end != 0 {
 		return sentence(strings.TrimLeft(text[end:], ". "))
 	}
 	return ""
@@ -190,7 +190,7 @@ func listEnd(list, more *regexp.Regexp, text string) int {
 func clause(s string) string {
 	s = strings.TrimSpace(strings.TrimLeftFunc(s, unicode.IsControl))
 	for _, sep := range []string{", ", ". "} {
-		if i := strings.Index(s, sep); i >= 0 {
+		if i := strings.Index(s, sep); i != -1 {
 			s = s[:i]
 		}
 	}
@@ -214,7 +214,7 @@ func afterPattern(pat *regexp.Regexp) func(string) int {
 // title, if it reads as a title.
 func sentence(s string) string {
 	s = strings.TrimSpace(strings.TrimLeftFunc(s, unicode.IsControl))
-	if end := sentenceEnd(s); end > 0 {
+	if end := sentenceEnd(s); end != -1 {
 		s = s[:end]
 	}
 	s = strings.TrimSpace(titleTail.ReplaceAllString(s, ""))
@@ -258,11 +258,11 @@ func authorsEnd(text string) int {
 // author written "Lianmin Zheng", or a corporate author whole.
 func firstAuthor(text string) string {
 	seg := text
-	if i := strings.IndexAny(seg, ",;("); i >= 0 {
+	if i := strings.IndexAny(seg, ",;("); i != -1 {
 		seg = seg[:i]
 	}
 	for _, sep := range []string{" and ", " et al", " & "} {
-		if i := strings.Index(seg, sep); i >= 0 {
+		if i := strings.Index(seg, sep); i != -1 {
 			seg = seg[:i]
 		}
 	}
