@@ -340,13 +340,19 @@ var IsOnline = func() bool {
 	return false
 }
 
+// probeClient builds the bounded clients used for health and model queries.
+// A factory lets tests verify deadlines without waiting for a network timeout.
+var probeClient = func(timeout time.Duration) *http.Client {
+	return &http.Client{Timeout: timeout}
+}
+
 // IsOllamaRunning reports whether a local Ollama server is responding at host.
 func IsOllamaRunning(host string) bool {
 	if host == "" {
 		host = "http://127.0.0.1:11434"
 	}
 	url := strings.TrimRight(host, "/") + "/api/tags"
-	client := &http.Client{Timeout: 500 * time.Millisecond}
+	client := probeClient(500 * time.Millisecond)
 	resp, err := client.Get(url)
 	if err != nil {
 		return false
@@ -358,7 +364,7 @@ func IsOllamaRunning(host string) bool {
 // OllamaModels lists the models a local Ollama server at host has pulled,
 // by the names Ollama gives them ("gemma3:4b", "qwen3:latest").
 func OllamaModels(host string) ([]string, error) {
-	client := &http.Client{Timeout: 2 * time.Second}
+	client := probeClient(2 * time.Second)
 	resp, err := client.Get(strings.TrimRight(host, "/") + "/api/tags")
 	if err != nil {
 		return nil, err
@@ -427,11 +433,13 @@ func checkAutostartHost(host string) error {
 	return nil
 }
 
+var pollSleep = time.Sleep
+
 // waitForOllama polls host until it answers or wait elapses.
 func waitForOllama(host string, wait time.Duration) bool {
 	deadline := time.Now().Add(wait)
 	for time.Now().Before(deadline) {
-		time.Sleep(250 * time.Millisecond)
+		pollSleep(250 * time.Millisecond)
 		if IsOllamaRunning(host) {
 			return true
 		}

@@ -182,6 +182,9 @@ func acpFakeAgent(badVersion bool) {
 
 func acpEngine(t *testing.T, cfg config.Config) *ACP {
 	t.Helper()
+	if cfg.CallTimeout == 0 {
+		cfg.CallTimeout = 2 * time.Second
+	}
 	a, ok := NewACP("claude-acp", cfg)
 	if !ok {
 		t.Fatal("claude-acp should be a registered ACP provider")
@@ -434,6 +437,8 @@ func TestLimitedBufferKeepsTheHead(t *testing.T) {
 
 // Wire-level branches the fake agent cannot provoke from the outside.
 func TestACPConnInternals(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
 	e := &acpError{Code: -32603, Message: "Internal error", Data: json.RawMessage(`{"details":"boom"}`)}
 	if got := e.Error(); got != `Internal error (-32603): {"details":"boom"}` {
 		t.Errorf("Error() with data = %q", got)
@@ -445,7 +450,7 @@ func TestACPConnInternals(t *testing.T) {
 	// A call on a connection whose agent has already exited fails at once
 	// with the exit error, without writing anything.
 	dead := &acpConn{pending: map[int64]chan acpMessage{}, sessions: map[string]*acpSession{}, exitErr: errors.New("gone")}
-	if err := dead.call(context.Background(), "x", nil, nil); err == nil || err.Error() != "gone" {
+	if err := dead.call(ctx, "x", nil, nil); err == nil || err.Error() != "gone" {
 		t.Errorf("call on a dead agent = %v", err)
 	}
 
@@ -485,7 +490,7 @@ func TestACPConnInternals(t *testing.T) {
 
 	// A write to a closed stdin surfaces from call.
 	wr := &acpConn{pending: map[int64]chan acpMessage{}, sessions: map[string]*acpSession{}, stdin: closedWriter{}}
-	if err := wr.call(context.Background(), "x", nil, nil); err == nil {
+	if err := wr.call(ctx, "x", nil, nil); err == nil || !strings.Contains(err.Error(), "closed") {
 		t.Error("call must report a failed write")
 	}
 	if got := wr.write(func() {}); got == nil {

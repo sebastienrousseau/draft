@@ -276,7 +276,7 @@ func (s *Session) parse(r io.Reader, onChunk func(string)) (res Result, err erro
 // one.
 func parseStreamJSON(r io.Reader, onChunk func(string)) (text string, truncated bool, usage Usage, err error) {
 	scanner := bufio.NewScanner(r)
-	scanner.Buffer(make([]byte, 0, 64*1024), 8*1024*1024)
+	scanner.Buffer(nil, 8*1024*1024)
 	st := streamState{onChunk: onChunk}
 	for scanner.Scan() {
 		var ev streamEvent

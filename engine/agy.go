@@ -40,7 +40,7 @@ func agyUserEvent(prompt string) string {
 // from a turn that ran a tool is discarded rather than trusted.
 func parseAgyStreamJSON(r io.Reader, onChunk func(string)) (string, Usage, error) {
 	scanner := bufio.NewScanner(r)
-	scanner.Buffer(make([]byte, 0, 64*1024), 16*1024*1024)
+	scanner.Buffer(nil, 16*1024*1024)
 	var turn agyTurn
 	for scanner.Scan() {
 		var ev agyEvent
@@ -120,7 +120,7 @@ func (t *agyTurn) apply(ev agyEvent, onChunk func(string)) error {
 }
 
 func (t *agyTurn) setUsage(in, out, total int) {
-	if in == 0 && out == 0 && total > 0 {
+	if in == 0 && out == 0 {
 		in = total // agy reports only a total
 	}
 	if in > 0 || out > 0 {

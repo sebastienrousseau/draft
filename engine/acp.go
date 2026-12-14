@@ -244,7 +244,7 @@ func startACP(ctx context.Context, p Provider) (*acpConn, error) {
 // tools and never will.
 func (c *acpConn) read(r io.Reader) {
 	scanner := bufio.NewScanner(r)
-	scanner.Buffer(make([]byte, 0, 64*1024), 16*1024*1024)
+	scanner.Buffer(nil, 16*1024*1024)
 	for scanner.Scan() {
 		var msg acpMessage
 		if err := json.Unmarshal(scanner.Bytes(), &msg); err != nil {
@@ -481,13 +481,8 @@ type limitedBuffer struct {
 func (l *limitedBuffer) Write(p []byte) (int, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if room := l.limit - l.buf.Len(); room > 0 {
-		if len(p) > room {
-			l.buf.Write(p[:room])
-		} else {
-			l.buf.Write(p)
-		}
-	}
+	room := max(0, l.limit-l.buf.Len())
+	l.buf.Write(p[:min(len(p), room)])
 	return len(p), nil
 }
 

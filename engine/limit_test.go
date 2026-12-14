@@ -14,6 +14,17 @@ import (
 	"github.com/sebastienrousseau/draft/config"
 )
 
+func TestCappedReaderRejectsTheNextReadAtTheLimit(t *testing.T) {
+	r := &cappedReader{r: strings.NewReader("abc"), left: 2}
+	buf := make([]byte, 2)
+	if n, err := r.Read(buf); n != 2 || err != nil || string(buf) != "ab" {
+		t.Fatalf("%q %d %v", buf, n, err)
+	}
+	if n, err := r.Read(buf); n != 0 || !errors.Is(err, ErrOutputTooLarge) {
+		t.Fatalf("exhausted read %d %v", n, err)
+	}
+}
+
 // A provider that writes without end is stopped once it passes the cap,
 // whatever format it speaks, and the call says why rather than waiting for
 // its timeout. The helper writes 8 MiB against a 1 MiB cap.

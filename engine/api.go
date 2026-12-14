@@ -145,13 +145,19 @@ func NewAPIEngine(name string, cfg config.Config) (*API, bool) {
 	}, true
 }
 
+// providerDialer makes transport time budgets observable without dialing
+// an outside network. The runtime still uses the standard net.Dialer.
+var providerDialer = func(timeout time.Duration) *net.Dialer {
+	return &net.Dialer{Timeout: timeout}
+}
+
 // newAPIClient bounds the dial and idle connection but not the wait for the
 // full response: a hosted model can take minutes to write an article, and the
 // overall call is bounded by the context instead (see Generate).
 func newAPIClient() *http.Client {
 	return &http.Client{
 		Transport: &http.Transport{
-			DialContext:         (&net.Dialer{Timeout: 10 * time.Second}).DialContext,
+			DialContext:         providerDialer(10 * time.Second).DialContext,
 			IdleConnTimeout:     90 * time.Second,
 			MaxIdleConnsPerHost: 2,
 		},
@@ -229,8 +235,8 @@ func (a *API) Generate(ctx context.Context, req Request) (Result, error) {
 // capped at apiDefaultMaxTokens or the smaller limit req asks for.
 func (a *API) newRequest(ctx context.Context, req Request, key string) (*http.Request, error) {
 	maxTokens := apiDefaultMaxTokens
-	if req.NumPredict > 0 && req.NumPredict < maxTokens {
-		maxTokens = req.NumPredict
+	if req.NumPredict > 0 {
+		maxTokens = min(req.NumPredict, maxTokens)
 	}
 	payload, err := json.Marshal(a.provider.build(a.model, req.Prompt, req.Temperature, maxTokens))
 	if err != nil {

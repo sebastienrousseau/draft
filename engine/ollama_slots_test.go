@@ -35,7 +35,9 @@ func twoAtOnce(o *Ollama) []error {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			_, errs[i] = o.Generate(context.Background(), Request{Prompt: "p"})
+			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+			defer cancel()
+			_, errs[i] = o.Generate(ctx, Request{Prompt: "p"})
 		}(i)
 	}
 	wg.Wait()
