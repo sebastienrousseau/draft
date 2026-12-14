@@ -141,7 +141,7 @@ func optional(s string) string {
 // skipped: the returned count reflects records that genuinely no longer verify.
 func ParseLedger(ledger, source string) (records []Record, dropped int) {
 	i := strings.Index(ledger, "CLAIM:")
-	if i < 0 {
+	if i == -1 {
 		// No records at all — an empty ledger renders as a header and "NONE".
 		// Parse would read that header as one malformed block and report a
 		// phantom drop.
@@ -170,7 +170,7 @@ func ParseLedgerSections(ledger string, sections []string) (records []Record, dr
 // record takes the label of the section its quote verified in.
 func parseTextSections(ledger string, sections []Section) (records []Record, dropped int) {
 	i := strings.Index(ledger, "CLAIM:")
-	if i < 0 {
+	if i == -1 {
 		// An empty ledger renders as a header and "NONE"; see ParseLedger.
 		return nil, 0
 	}

@@ -29,7 +29,7 @@ func Value(rec Record) (value string, ok bool) {
 		return "", false
 	}
 	i := strings.LastIndex(rec.Claim, " is ")
-	if i < 0 {
+	if i == -1 {
 		return "", false
 	}
 	cell := strings.TrimSuffix(rec.Claim[i+len(" is "):], ".")

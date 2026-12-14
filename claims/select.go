@@ -44,7 +44,7 @@ func SelectForPrompt(records []Record, maxClaims, maxChars int) []Record {
 	limSlots := min(len(lims), maxClaims, max(minLimitationSlots, maxClaims/5))
 	chosenLims := spread(lims, limSlots)
 	chosenRest := spread(rest, maxClaims-len(chosenLims))
-	if spare := maxClaims - len(chosenLims) - len(chosenRest); spare > 0 {
+	if spare := maxClaims - len(chosenLims) - len(chosenRest); spare != 0 {
 		chosenLims = append(chosenLims, spread(without(lims, chosenLims), spare)...)
 	}
 	return budgeted(records, chosenLims, chosenRest, maxChars)
@@ -56,7 +56,8 @@ func isLimitation(r Record) bool {
 
 // spread picks k of idx at evenly spaced, centred positions, in order.
 func spread(idx []int, k int) []int {
-	if k >= len(idx) {
+	k = min(k, len(idx))
+	if k == len(idx) {
 		return slices.Clone(idx)
 	}
 	out := make([]int, 0, k)

@@ -164,7 +164,7 @@ func ResumeLedger(data []byte, sections []Section) (records []Record, dropped in
 // an order: the quote must still verify there.
 func storedFirst(sections []Section, label string) []Section {
 	i := slices.IndexFunc(sections, func(s Section) bool { return s.Label == label })
-	if i <= 0 {
+	if i == -1 || i == 0 {
 		return sections
 	}
 	out := make([]Section, 0, len(sections))
