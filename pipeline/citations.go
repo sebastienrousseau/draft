@@ -397,8 +397,8 @@ func (r *Runner) checkCitations(md string) []string {
 	}
 	errs = append(errs, r.tooFewCitations(md)...)
 	plain := stripCitations(md)
-	for _, m := range refs.Markers(plain) {
-		add(fmt.Sprintf("the article writes its own citation %q: cite only with the markers CITES gives", m.Text))
+	for _, detail := range r.citationRetryDetails(plain) {
+		add(detail)
 	}
 	if referencesHeading.MatchString(plain) {
 		add("the article carries its own reference list: leave it out; one is added from the verified references")

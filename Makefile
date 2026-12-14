@@ -55,7 +55,7 @@ corpus: ## Run the grounding corpus against the recorded extractions
 
 .PHONY: corpus-live
 corpus-live: ## Measure live recall and injection on the corpora (needs a backend; costs a call per case)
-	DRAFT_CORPUS_LIVE=1 go test ./pipeline/ -run 'TestCorpusLive(Recall|Injection)$$' -count=1 -v -timeout 40m
+	DRAFT_CORPUS_LIVE=1 go test ./pipeline/ -run 'TestCorpusLive(Recall|Injection|MergedRetry)$$' -count=1 -v -timeout 40m
 
 .PHONY: bench-readers
 # BENCH is olmOCR-Bench's bench_data directory; the scorer is AllenAI's

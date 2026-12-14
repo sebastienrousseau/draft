@@ -8,6 +8,11 @@ series until `0.0.999`.
 
 ### Fixed
 
+- Citation retry errors name the sentence and offer only markers carried
+  by its corresponding verified claims. Unattributed sentences receive no
+  guessed marker. A real two-source Codex run passed at 2,368 words with
+  zero retries used out of the default two (P1.49).
+
 - Claude structured authentication, rate-limit and overload errors now
   reach the engine chain even when the CLI exits nonzero. ACP
   authentication responses are classified separately from process exits;

@@ -259,6 +259,10 @@ func TestAMarkerTheWriterWasNotGivenIsRewritten(t *testing.T) {
 	if eng.writeCalls != 2 || !containsLog(logs, "cites [r0123456789], which no CLAIM's CITES gives") || !containsLog(logs, `writes its own citation "(Smith, 2023)"`) {
 		t.Errorf("%d writes; logs %q", eng.writeCalls, logs)
 	}
+	if !strings.Contains(eng.lastWritePrompt, "use only the markers its attributed claims carry: ["+luID+"]") || !strings.Contains(eng.lastWritePrompt, "Routing helps small models and scales well") {
+		t.Fatalf("retry lost the failed sentence or its verified marker: %s", eng.lastWritePrompt)
+	}
+
 }
 
 func containsLog(logs []string, want string) bool {
