@@ -16,6 +16,10 @@ series until `0.0.999`.
 
 ### Changed
 
+- Pull requests mutation-test changed grounding, provider and pipeline code.
+  Empty reports, surviving or uncovered mutants and unresolved timeouts fail
+  the gate. The full nightly campaign remains in place (P0.10).
+
 - **A forced engine that is not installed is refused** with exit 2,
   naming the setting and the missing binary, instead of the run falling
   back to Ollama and producing an article the user believes came from

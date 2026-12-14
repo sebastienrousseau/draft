@@ -67,13 +67,22 @@ bench-readers: ## Score the readers on the pinned olmOCR-Bench subset (needs BEN
 	"$(or $(BENCH_PY),python3)" -m olmocr.bench.benchmark --dir "$(or $(OUT),.gen/bench-readers)"
 
 .PHONY: mutation
+MUTATION_PACKAGES := ./claims ./internal/datamark ./data ./refs ./refs/bibtex ./refs/resolve ./refs/support ./check ./skeleton
+
 # A cached test result makes gremlins see a fraction of the mutants and still
 # report 100%, so the gate would pass having tested almost nothing.
 mutation: ## Mutation-test the grounding gate, the reference reader, the support check, draft check and the data reader
-	for pkg in ./claims ./internal/datamark ./data ./refs ./refs/bibtex ./refs/resolve ./refs/support ./check ./skeleton; do \
+	for pkg in $(MUTATION_PACKAGES); do \
 	  GOFLAGS=-count=1 go run github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0 unleash $$pkg \
 	    --workers 4 --test-cpu 1 --threshold-efficacy 100 --threshold-mcover 100 || exit 1; \
 	done
+
+.PHONY: mutation-packages mutation-pr
+mutation-packages:
+	@printf '%s\n' $(MUTATION_PACKAGES) ./engine ./pipeline
+
+mutation-pr: ## Mutation-test changed gate packages, rejecting unresolved timeouts
+	python3 scripts/mutation-pr.py --base "$(COMPLEXITY_BASE)"
 
 .PHONY: api
 api: ## Report how the public API moved since the last release
@@ -131,6 +140,7 @@ docs-lint: ## Lint the documentation exactly as CI does (markdown, spelling, lin
 	python3 scripts/test_release_notes.py
 	python3 scripts/test_bench_gate.py
 	python3 scripts/test_cover_gate.py
+	python3 scripts/test_mutation_pr.py
 	@# Assembling the manual needs no dependencies and catches a root document
 	@# that was added without a page, which is otherwise only found by the
 	@# full mkdocs build in `make manual`.

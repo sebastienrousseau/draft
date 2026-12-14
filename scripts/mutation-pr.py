@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: MIT OR Apache-2.0
+"""Run changed gate packages at 100% mutation efficacy, rejecting timeouts."""
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+
+GREMLINS = "github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0"
+
+
+def select_packages(paths, allowed):
+    """Select changed gate code, its tests and fixtures, or all on module drift."""
+    if {"go.mod", "go.sum"}.intersection(paths):
+        return list(allowed)
+    changed = [path for path in paths if path.endswith(".go") or "/testdata/" in path]
+    return [package for package in allowed if any(path.startswith(package[2:] + "/") for path in changed)]
+
+
+def report_problems(report):
+    """Only an actual kill or a non-compiling mutant is a resolved mutant."""
+    problems = []
+    total = 0
+    for file in report["files"]:
+        for mutation in file["mutations"]:
+            if mutation["status"] == "SKIPPED":
+                continue
+            total += 1
+            if mutation["status"] not in ("KILLED", "NOT VIABLE"):
+                problems.append(f"{file['file_name']}:{mutation['line']}: {mutation['status']}")
+    return problems if total else ["no mutants were tested"]
+
+
+def run_package(package, report, base=None):
+    """Rerun a timed-out campaign once with a longer limit; never accept it."""
+    environment = os.environ.copy()
+    environment["GOFLAGS"] = (environment.get("GOFLAGS", "") + " -count=1").strip()
+    # Gremlins reports package-relative filenames. Its git diff must use
+    # those same paths or it silently skips every changed mutant.
+    count = int(environment.get("GIT_CONFIG_COUNT", "0"))
+    environment["GIT_CONFIG_COUNT"] = str(count + 1)
+    environment[f"GIT_CONFIG_KEY_{count}"] = "diff.relative"
+    environment[f"GIT_CONFIG_VALUE_{count}"] = "true"
+    report = report.resolve()
+    package_dir = Path(package).resolve()
+    for coefficient in (1, 10):
+        report.unlink(missing_ok=True)
+        command = ["go", "run", GREMLINS, "unleash", str(package_dir),
+                   "--workers", "4", "--test-cpu", "1",
+                   "--threshold-efficacy", "100", "--threshold-mcover", "100",
+                   "--timeout-coefficient", str(coefficient), "--output", str(report)]
+        if base is not None:
+            command.extend(["--diff", base])
+        result = subprocess.run(command, env=environment, cwd=package_dir, check=False)
+        if not report.exists():
+            print(f"{package}: mutation tool produced no report")
+            return 1
+        data = json.loads(report.read_text(encoding="utf-8"))
+        problems = report_problems(data)
+        for problem in problems:
+            print(f"{package}: {problem}")
+        if coefficient == 1 and any("TIMED OUT" in problem for problem in problems):
+            print(f"{package}: rerunning timed-out mutants with timeout coefficient 10")
+            continue
+        return 1 if result.returncode or problems else 0
+    return 1
+
+
+def changed_paths(base):
+    """Read the complete PR range, including deletions and renamed gate files."""
+    revision = subprocess.check_output(
+        ["git", "rev-parse", "--verify", "--end-of-options", base + "^{commit}"], text=True
+    ).strip()
+    output = subprocess.check_output(
+        ["git", "diff", "--name-only", "--no-renames", "-z", revision + "...HEAD"]
+    )
+    return [path for path in output.decode().split("\0") if path]
+
+
+def main():
+    """Run every selected package, or say why no gate package changed."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--base", required=True)
+    parser.add_argument("--out", type=Path, default=Path(".gen/mutation-pr"))
+    args = parser.parse_args()
+    allowed = subprocess.check_output(["make", "--no-print-directory", "mutation-packages"], text=True).split()
+    selected = select_packages(changed_paths(args.base), allowed)
+    if not selected:
+        print("mutation: no gate code, tests, fixtures or module requirements changed")
+        return 0
+    args.out.mkdir(parents=True, exist_ok=True)
+    for package in selected:
+        report = args.out / (package[2:].replace("/", "-") + ".json")
+        if run_package(package, report, args.base):
+            return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
