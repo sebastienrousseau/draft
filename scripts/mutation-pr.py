@@ -79,6 +79,9 @@ def run_package(package, report, base=None):
             return 1
         data = json.loads(report.read_text(encoding="utf-8"))
         problems = report_problems(data)
+        if base is not None and problems == ["no mutants were tested"]:
+            print(f"{package}: no changed-line mutants; testing the full package")
+            return run_package(package, report)
         for problem in problems:
             print(f"{package}: {problem}")
         if coefficient == TIMEOUT_COEFFICIENTS[0] and any("TIMED OUT" in problem for problem in problems):

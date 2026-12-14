@@ -97,5 +97,24 @@ class ReportTest(unittest.TestCase):
             self.assertEqual(len(calls), 2)
 
 
+    def test_empty_diff_retests_the_full_package_and_checks_its_result(self):
+        for full_status, expected in (("KILLED", 0), ("LIVED", 1), ("SKIPPED", 1)):
+            with self.subTest(full_status=full_status), tempfile.TemporaryDirectory() as directory:
+                calls = []
+                report = Path(directory) / "result.json"
+
+                def run(command, **kwargs):
+                    calls.append(command)
+                    status = "SKIPPED" if "--diff" in command else full_status
+                    report.write_text(json.dumps(self.report(status)))
+                    return type("Result", (), {"returncode": 0})()
+
+                with patch.object(mp.subprocess, "run", side_effect=run):
+                    self.assertEqual(mp.run_package("./internal/datamark", report, "base"), expected)
+                self.assertEqual(len(calls), 2)
+                self.assertIn("--diff", calls[0])
+                self.assertNotIn("--diff", calls[1])
+
+
 if __name__ == "__main__":
     unittest.main()
