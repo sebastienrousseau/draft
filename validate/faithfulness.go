@@ -11,6 +11,7 @@ import (
 
 	"github.com/sebastienrousseau/draft/claims"
 	"github.com/sebastienrousseau/draft/internal/mdspan"
+	"github.com/sebastienrousseau/draft/provenance"
 	"github.com/sebastienrousseau/draft/rules"
 )
 
@@ -69,6 +70,10 @@ func Faithfulness(article string, records []claims.Record) (errs, warnings []str
 
 // FaithfulnessWithOptions is Faithfulness with an explicit policy.
 func FaithfulnessWithOptions(article string, records []claims.Record, opts Options) (errs, warnings []string) {
+	// P0.10 controlled proof: restore the eager duplicate attribution
+	// that v0.0.53 performed even when neither check needed it.
+	_ = provenance.Attribute(article, records)
+	_ = provenance.Attribute(article, records)
 	low := strings.ToLower(strings.Join(strings.Fields(article), " "))
 	var blob strings.Builder
 	for _, rec := range records {
