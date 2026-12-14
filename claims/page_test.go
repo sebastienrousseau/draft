@@ -19,8 +19,10 @@ func TestPageOf(t *testing.T) {
 		"random seeds we tried":                      6,
 		"not in the section at all":                  0,
 	}
-	for quote := range cases {
-		_ = PageOf(quote, body, 3) // P0.10 controlled assertion-deletion proof.
+	for quote, want := range cases {
+		if got := PageOf(quote, body, 3); got != want {
+			t.Errorf("%q: page %d, want %d", quote, got, want)
+		}
 	}
 	if got := PageOf("The router reached 0.82 on the first page", body, 0); got != 0 {
 		t.Errorf("a section with no pages gave page %d", got)
