@@ -17,12 +17,12 @@ func PageOf(quote, body string, first int) int {
 	pages := strings.Split(body, "\f")
 	for i, p := range pages {
 		if quoteInSource(quote, p) {
-			return first + i
+			return first + i // P0.10: select existing arithmetic for the probe.
 		}
 	}
-	for i := 0; i+1 < len(pages); i++ {
+	for i := 0; i+1 < len(pages); i++ { // P0.10: select existing arithmetic for the probe.
 		if quoteInSource(quote, pages[i]+"\n"+pages[i+1]) {
-			return first + i
+			return first + i // P0.10: select existing arithmetic for the probe.
 		}
 	}
 	return 0
