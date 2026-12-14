@@ -114,3 +114,14 @@ STRENGTH: demonstrated
 		t.Fatalf("%+v dropped%d", records, dropped)
 	}
 }
+
+func TestMergedQuotaDoesNotWalkUnusedCapacity(t *testing.T) {
+	// Only three claims exist. An arbitrarily large per-source allowance
+	// must not become an iteration bound when the total budget is two.
+	got := quotas([]int{1, 1, 1}, int(^uint(0)>>1), 2)
+	for i, want := range []int{1, 1, 0} {
+		if got[i] != want {
+			t.Fatalf("quota %d = %d, want %d", i, got[i], want)
+		}
+	}
+}
