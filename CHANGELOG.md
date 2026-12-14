@@ -21,6 +21,11 @@ series until `0.0.999`.
 
 ### Changed
 
+- P2.1 starts with a JSONL case loader and fabrication metrics, including
+  per-dataset confusion matrices and 95% Wilson intervals. An authored
+  eight-case fixture validates 0.75 precision and recall; outside-set
+  evaluation and nightly reporting remain unfinished.
+
 - Pull requests mutation-test changed grounding, provider and pipeline code.
   Empty reports, surviving or uncovered mutants and unresolved timeouts fail
   the gate. The full nightly campaign remains in place (P0.10).
