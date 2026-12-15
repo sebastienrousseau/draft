@@ -1,0 +1,75 @@
+{
+  "schema": "draft.bench-check/v1",
+  "fingerprint": "f62bccc3f5d033f5b3cb8c182d1ad4693f66978310201011123542fd0ae6a3c0",
+  "backend": "live/v1+codex/session-default",
+  "tasks": {
+    "support": {
+      "finding": "CITE-UNSUPPORTED",
+      "overall": {
+        "abstentions": 0,
+        "coverage": {
+          "value": 1,
+          "low": 0.6755924351161198,
+          "high": 1,
+          "defined": true
+        },
+        "true_positive": 4,
+        "false_positive": 0,
+        "false_negative": 0,
+        "true_negative": 4,
+        "precision": {
+          "value": 1,
+          "low": 0.5101091635454027,
+          "high": 1,
+          "defined": true
+        },
+        "recall": {
+          "value": 1,
+          "low": 0.5101091635454027,
+          "high": 1,
+          "defined": true
+        }
+      },
+      "sets": {
+        "citecheck-support@a76b3ec0ef0dadf43576a06b75866722886e47c8": {
+          "abstentions": 0,
+          "coverage": {
+            "value": 1,
+            "low": 0.6755924351161198,
+            "high": 1,
+            "defined": true
+          },
+          "true_positive": 4,
+          "false_positive": 0,
+          "false_negative": 0,
+          "true_negative": 4,
+          "precision": {
+            "value": 1,
+            "low": 0.5101091635454027,
+            "high": 1,
+            "defined": true
+          },
+          "recall": {
+            "value": 1,
+            "low": 0.5101091635454027,
+            "high": 1,
+            "defined": true
+          }
+        }
+      },
+      "cases": 8,
+      "strata": {
+        "citecheck-support@a76b3ec0ef0dadf43576a06b75866722886e47c8": {
+          "attributable": {
+            "cases": 4,
+            "flagged": 0
+          },
+          "unsupported": {
+            "cases": 4,
+            "flagged": 4
+          }
+        }
+      }
+    }
+  }
+}

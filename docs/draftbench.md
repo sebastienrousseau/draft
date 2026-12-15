@@ -2,8 +2,9 @@
 
 P2.1 now has a native runner, reviewed source catalogue, bounded input cache,
 separate citation tasks and a two-percentage-point regression comparison.
-The outside bibliographic baseline is being measured. An unavailable service
-fails a campaign instead of publishing an incomplete population as a score.
+The [first external results](evidence/2026-12-15-draftbench.md) and native
+baseline are recorded, including their shortfalls. An unavailable service fails
+a campaign instead of publishing an incomplete population as a score.
 
 ## What is measured
 
@@ -71,7 +72,7 @@ are diagnostic measurements, not representative accuracy estimates.
 Reports state confusion counts, precision, recall, adjudication coverage,
 95% Wilson intervals, source strata, backend and a canonical case fingerprint.
 Undefined denominators remain undefined. Abstentions remain in recall
- denominators and reduce coverage. Every case needs one prediction; missing,
+denominators and reduce coverage. Every case needs one prediction; missing,
 unknown or duplicate IDs fail the campaign.
 
 The authored corpus has 500 registry-known and 500 invented works in each
@@ -80,8 +81,8 @@ registry is independently constructed from authored metadata. A perfect score
 here validates contracts and is not an external accuracy claim. Authored
 references cannot be sent to public registries by this command.
 
-Source downloads are limited to 32 MiB per resource and 64 MiB in memory, with
-a 30-second request deadline. Inputs are fetched once per verified digest.
+Source downloads are limited to 32 MiB per resource and 64 MiB of raw cached
+resources, with a 30-second request deadline. Inputs are fetched once per verified digest.
 Registry requests use existing product guards, rate limits, body limits,
 two bounded attempts and response caching. A campaign has a 30-minute deadline
 by default, capped at 45 minutes. There are no new dependencies.

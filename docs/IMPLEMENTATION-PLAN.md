@@ -26,7 +26,7 @@ downloads) and a release process that names every change it ships.
 | Field        | Value                                                                |
 | ------------ | -------------------------------------------------------------------- |
 | Status       | Accepted                                                             |
-| As of        | 2026-12-14                                                           |
+| As of        | 2026-12-15                                                           |
 | Baseline     | `sebastienrousseau/draft` at `88dc0b9`, latest release v0.0.59       |
 | Family       | draft (lead), draftlib.github.io                                     |
 | Owner        | Sebastien Rousseau                                                   |
@@ -39,7 +39,7 @@ downloads) and a release process that names every change it ships.
 | Figure                                          | Value                                                                       | Source                                                                 |
 | ----------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | Engineering average                             | 7.4 / 10, unchanged from 7.4 on 2026-12-09 at `44be0bd` (6.8 on 2026-12-08) | section 5, scored 2026-12-09                                           |
-| Statements covered on CI                        | 10,273 of 10,273 (100.0%, examples excluded)                                | `ci` run 48308633494, `build` job, 2026-12-09                          |
+| Statements covered locally                      | 13,158 of 13,158 (100.0%, examples excluded)                                | `make cover`, 2026-12-15                                               |
 | Pull requests merged since plan 3's last status | 11 (#169, #172 to #181); 9 of them not yet released                         | `gh pr list --state merged --search "merged:>=2026-12-08"`, 2026-12-09 |
 
 **Engineering Scorecard**
@@ -59,38 +59,37 @@ maintainer.
 
 ## 1. Status
 
-### Status on 2026-12-09
+### Status on 2026-12-15
 
-draft is at v0.0.58 (2026-12-08). It carries plan 3's M5 (URL, data, HTML and
-EPUB inputs; page numbers; the olmOCR and `auto` readers, #168 and #169).
-Thirteen pull requests merged since are not yet released: #173 to #181 and
-pull requests #183 to #186. Since plan 4 re-scored at `44be0bd`, #179 cut the
-complexity baseline from 20 to 16 entries, #180 made the coverage gate fail
-on any unrun statement (P0.6), and #181 stopped 21 workflow checkouts
-persisting the job token and added a zizmor workflow audit. Since this plan
-was written, #183 datamarked the extraction source (P1.6), #184 counted the
-cached input tokens the claude CLI reports, #185 added HTML, DOCX and PDF
-renditions bound to the manifest (P1.8), and #186 made `--offline` a
-guarantee the operating system enforces (P1.9); P1.7 and P1.10 were dropped.
-Default-branch CI is green at `9d3d4b6`, there are no open alerts or issues,
-the only open pull request is this plan (#182), and govulncheck finds
-nothing. Two defects were found for this plan: the release-notes script
-drops squash-merged pull requests, so v0.0.58's notes omit #169 and #172
-(F39), and cited-work downloads bypass the source fetcher's address guard
-(F41). Next: fix the notes script, then tag 0.0.59.
+The latest release is v0.0.59. The default-branch execution baseline is
+`88dc0b9`; PR #206 on `feat/v0.0.60` carries the current work and remains
+unmerged. P0.4/P0.10 and P1.49 are implemented. P2.1 now has actual native
+measurements, reviewed source pins, explicit task gold, recorded baselines and
+nightly regression comparison. Its first external campaign published the
+shortfalls: fabrication recall 0/4, reference-error recall 8/40, and precision
+0.50 for the deterministic support baseline. A separate eight-case Codex
+support run scored four true positives and four true negatives.
+
+Repository health has zero open issues, dependency PRs or security alerts.
+The full local gate, exact coverage, lint and race checks pass. Native full
+mutation and the Codex live corpus pass; the live merged-count regression was
+reproduced and corrected without changing the prose cap. Fresh PR checks are
+required before merge, including a new native comparison
+against the recorded external baseline. None of
+these changes publishes a release or changes the engineering scores.
 
 | Measure              | Value                                                                                                                                                                                     | How It Was Measured                                                                                   |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | Release              | v0.0.59, 2026-12-12T11:53:18Z, titled `draft 0.0.59`; tag signed (SSH signature on the annotated tag); 21 assets                                                                          | `gh release view v0.0.59`; `git tag -v v0.0.59`; `scripts/release-notes.py check v0.0.59`, 2026-12-12 |
-| Default branch CI    | Green at `9d3d4b6`: `ci` (all 12 of its jobs, `workflow audit` included), `codeql`, `docs`, `scorecard`; nightly `deep-quality` green on 2026-12-07, 08 and 09                            | `gh run list --branch main --limit 6`; `gh run view 48414551890`, 2026-12-09                          |
-| Open alerts          | 0 Dependabot, 0 code scanning, 0 secret scanning                                                                                                                                          | `gh api "repos/sebastienrousseau/draft/<kind>/alerts?state=open" --jq length`, 2026-12-09             |
-| Open issues and PRs  | 0 and 1 (#182, this plan)                                                                                                                                                                 | `gh issue list`, `gh pr list`, 2026-12-09                                                             |
+| Default branch CI    | Green at `88dc0b9`; latest default-branch and deep-quality runs checked                                                                                                                   | `gh run list`, 2026-12-15                                                                             |
+| Open alerts          | 0 Dependabot, 0 code scanning, 0 secret scanning                                                                                                                                          | GitHub alerts API, 2026-12-15                                                                         |
+| Open issues and PRs  | 0 open issues; one release PR, #206                                                                                                                                                       | `gh issue list`, `gh pr list`, 2026-12-15                                                             |
 | OpenSSF Scorecard    | 8.1 (Scorecard v5.7.0, run 2026-12-09T13:06:30Z): Code-Review 0, Contributors 0, CII-Best-Practices 0, Branch-Protection 3, Signed-Releases 8, Pinned-Dependencies 9, the other twelve 10 | `curl -s https://api.securityscorecards.dev/projects/github.com/sebastienrousseau/draft`, 2026-12-09  |
-| Coverage             | 100.0%: 11,292 of 11,292 statements, examples excluded, every package at 100.0%                                                                                                           | `scripts/cover-gate.py` in the `build` job, `ci` run 48414551890, 2026-12-09                          |
-| Unreleased on `main` | None released since v0.0.59 (#173 to #181, #183 to #201); #202 open                                                                                                                       | `git log --oneline v0.0.59..origin/main`, 2026-12-12                                                  |
-| Complexity baseline  | 2 entries, both in `pipeline/grounding.go`; no non-test Go file over 500 lines (largest `internal/pdf/pdf.go`, 485)                                                                       | `grep -vc '^#' complexity-baseline.txt`; `wc -l`, at `ec654f8`                                        |
-| Vulnerabilities      | None found                                                                                                                                                                                | `make vuln` (govulncheck), 2026-12-09                                                                 |
-| Local gate           | `make check` passes (fmt, vet, test, complexity, docs-lint) in 32 s                                                                                                                       | run in a fresh worktree at `3da5331`, 2026-12-09                                                      |
+| Coverage             | 13,158 of 13,158 statements, examples excluded                                                                                                                                            | `make cover`, 2026-12-15                                                                              |
+| Unreleased on `main` | #202, #203, #205 and the canonical plan; next release not published                                                                                                                       | `git log v0.0.59..origin/main`, 2026-12-15                                                            |
+| Complexity baseline  | 2 entries, both in `pipeline/grounding.go`; no baseline increase                                                                                                                          | `make complexity`, 2026-12-15                                                                         |
+| Vulnerabilities      | None found                                                                                                                                                                                | govulncheck against the official database mirror; CI govulncheck also green, 2026-12-15               |
+| Local gate           | `make check`, exact coverage, lint and race tests pass                                                                                                                                    | Repository commands and evidence logs, 2026-12-15                                                     |
 
 | Item                                                           | State                               | Evidence                                                                                                                                     | What Is Left                                                                              |
 | -------------------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -118,12 +117,17 @@ drops squash-merged pull requests, so v0.0.58's notes omit #169 and #172
 | P1.21 to P1.46 (plan 3's M0 to M5 packages)                    | 24 Done, 2 Partial                  | #156 to #162, #168, #169; tags v0.0.51 to v0.0.58                                                                                            | P1.42 "cited by"; P1.43 live fetch; P1.36 to P1.38 remainders in P1.20                    |
 | P2.1 to P2.21                                                  | Open, Partial, Done, Blocked or Cut | section 7; P2.5 Done (#189); P2.9 Done (#191, #193, #194); P2.4 Partial (trust list, #190), in-band Blocked; D1, D4 and D7 block seven items | See each item                                                                             |
 
-**Current execution:** PR #206 completes P0.4/P0.10 and P1.49 and starts
-P2.1, in that order. #202 and #203 are merged. P2.1 has a synthetic case
-loader and scorer; outside-set evaluation remains unfinished. D15 unblocks
-that measurement without changing the engineering scores.
+**Current execution:** PR #206 completes P0.4/P0.10 and P1.49 and implements
+P2.1's external evaluation. Measurements and the initial native baselines are
+recorded; the nightly job enforces the fixed comparison and uploads results.
+PR acceptance checks remain required. CiteAudit stays excluded until its
+maintainer publishes reuse
+permission. Engineering scores are unchanged.
 
 ### Earlier Status
+
+- 2026-12-14: P0.4/P0.10 and P1.49 complete in PR #206; P2.1 loader and
+  scorer started.
 
 - 2026-12-09 (plan 4, at `44be0bd`): eight pull requests merged since its first
   audit (#169, #172 to #178); average 7.4, up from 6.8; P0.1, P0.2, P0.4, P0.5
@@ -747,7 +751,7 @@ within noise.
 
 | Item                                                               | Mark  | State   | Change                                                                                                                                                                          | Done When                                                                                                                  |
 | ------------------------------------------------------------------ | ----- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| P2.1 Measure `draft check` on outside sets (WP-E3.4)               | Kept  | Partial | `bench/check` loads CiteAudit, CiteCheck and arXiv 2605.08583 where licences allow (D15); precision and recall for `REF-FABRICATED` and the support labels                      | Nightly job publishes numbers per set with intervals; a 2-point drop fails it                                              |
+| P2.1 Measure `draft check` on outside sets (WP-E3.4)               | Kept  | Done    | Native 80-case external results, reviewed pins, recorded baselines and 2,103 authored checks; shortfalls published                                                              | Review/merge PR #206; make the nightly context required once stable                                                        |
 | P2.2 GitHub Action with SARIF (WP-E12.3)                           | Kept  | Open    | Composite action running `draft check --sarif` on changed manuscripts, installing the signed release                                                                            | A sample repository shows findings in code scanning                                                                        |
 | P2.3 Local entailment check                                        | Kept  | Open    | Optional second gate (MiniCheck class) on whether a claim follows from its verified quote; warns, never adds a claim                                                            | Ships only at precision 0.95 or better on outside sets or DraftBench; otherwise recorded as tried                          |
 | P2.4 In-band C2PA for text and a trust list (WP-E11.1)             | Kept  | Partial | Opt-in manifest per C2PA 2.3 §9.2.4 and Appendix A.7, beside the sidecar; "self-signed" said plainly                                                                            | Round trip through `c2patool`; `--verify` reads both                                                                       |
@@ -1732,17 +1736,22 @@ draft --profile 16gb paper.pdf     # --doctor reports the chosen profile
 
 #### P2.1. Measure Draft Check on Outside Sets (WP-E3.4)
 
-- **Status:** native benchmark implementation in PR #206. Reviewed source pins,
+- **Status:** Done in PR #206 (unmerged). Reviewed source pins,
   gold-free product predictions, task-specific scoring, bounded caches and a
   fixed two-percentage-point comparison are implemented. The authored corpus
   runs 2,103 cases; external source populations and exclusions are documented.
-- **Remaining:** complete the external bibliographic measurement and record its
-  native baseline, run the nightly job and finish the final validation evidence.
-  A real eight-case Codex support sample completed with four true positives and
-  four true negatives. This small sample is not a general accuracy claim. See
-  [measurement scope and format](draftbench.md).
+- **Measurements:** the complete 80-case external run is recorded. Fabrication
+  recall is 0/4 with precision undefined; reference-error recall is 8/40.
+  The deterministic support baseline has precision 0.50 and recall 1.00.
+  A separate real eight-case Codex support sample scored four true positives
+  and four true negatives. These small samples are not general accuracy claims.
+  See [results and protocol](evidence/2026-12-15-draftbench.md).
+- **Handover:** review and merge PR #206 after its acceptance checks pass.
+  Baselines never update automatically; the nightly context becomes required
+  once live-service behaviour is stable.
 - **Problem:** F51. A verifier that flags real papers as fabricated is worse
-  than none; only `TestFabricationMetricsOnTinySet` exists. Plan 3 waited on D7;
+  than none. Before this work only `TestFabricationMetricsOnTinySet` existed.
+  Plan 3 waited on D7;
   plan 4 proposed published sets (D15).
 - **Change:** `bench/check` reduces each outside set to one row type; reports
   precision and recall per finding code and per set with confidence intervals;
@@ -1750,17 +1759,9 @@ draft --profile 16gb paper.pdf     # --doctor reports the chosen profile
   0.99 or better, recall 0.95 or better, or the shortfall published as it is.
 - **Files:** `bench/check/dataset.go` (new), `cmd/draftbench/check.go` (new),
   `.github/workflows/draftbench.yml` (new), `docs/draftbench.md`.
-- **Interface:**
-
-```go
-type Case struct {
-	Manuscript string // text holding the citation
-	Reference  string // the reference entry as written
-	Fabricated bool   // gold: the cited work does not exist
-	Support    string // "attributable" | "extrapolatory" | "contradictory" | ""
-	Source     string // dataset name and version
-}
-```
+- **Interface:** the canonical [case definition](../bench/check/dataset.go)
+  names the task and its applicable gold. External inputs are HTTPS selectors
+  plus whole-resource digests; authored synthetic cases may contain text.
 
 - **Test:** the authored four-positive, four-negative fixture passes through
   the loader with one error each way: precision 0.75 and recall 0.75. These
@@ -1771,6 +1772,18 @@ type Case struct {
 - **Breaking:** none.
 - **Rollback:** withdraw a result with a dated note.
 - **Effort:** M · **Depends on:** D15 · **Owner:** Sebastien Rousseau
+
+The execution steps for this item stay in this canonical plan:
+
+| Step | Action | Done-condition | Verification |
+| --- | --- | --- | --- |
+| 1 | Pin reviewed external sources and their label mappings | Every enabled input has an immutable URL, digest and licence evidence; excluded inputs have an exact reason | Source catalogue validation and fetch digest tests |
+| 2 | Extend case loading and score all three tasks | Explicit task gold, per-source confusion counts, support strata and confidence intervals; missing predictions cannot change denominators | Red/green loader and scoring tests, native fuzzing |
+| 3 | Run actual native checker and support decisions | Predictions come from product rules and independent inputs, not gold; unavailable services are reported explicitly | End-to-end tests with fixed source services and reversed gold |
+| 4 | Add a bounded CLI and input cache | One command prepares, evaluates and compares pinned cases; digest mismatch, malformed input and missing baseline fail | CLI integration, resource-limit and cache tests |
+| 5 | Measure and record results | External per-set results and authored regression results state their scope, source hashes and backend; shortfalls are published | Actual checker runs, real Codex support sample, exported reports |
+| 6 | Enforce nightly regression checking | A two-percentage-point drop fails; source changes and missing cases cannot silently pass; reports are uploaded by CI | Deliberate regression rejection, workflow audit and a manual workflow run |
+| 7 | Complete review evidence | Exact 100% statement coverage, performance and required CI checks pass; plan and PR describe the final implementation | Repository gates, full mutation and live corpus, signed commits and PR readback |
 
 #### P2.2. GitHub Action With SARIF (WP-E12.3)
 
