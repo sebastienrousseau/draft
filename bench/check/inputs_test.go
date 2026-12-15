@@ -49,7 +49,7 @@ func TestInputPointersAndByteLimitsFailClosed(t *testing.T) {
 	if got, err := cache.Read(context.Background(), server.URL+"#json=/key~1~0/0", sum); err != nil || got != "ok" {
 		t.Fatalf("%q %v", got, err)
 	}
-	for _, fragment := range []string{"json=/missing", "json=/key~1~0/-1", "json=/key~1~0/2", "json=/key~1~0/no", "json=/key~2", "bad=/key"} {
+	for _, fragment := range []string{"json=/missing", "json=/key~1~0/-1", "json=/key~1~0/2", "json=/key~1~0/no", "json=/key~1~0/+0", "json=/key~1~0/-0", "json=/key~1~0/00", "json=/key~2", "bad=/key"} {
 		if _, err := cache.Read(context.Background(), server.URL+"#"+fragment, sum); err == nil {
 			t.Fatal(fragment)
 		}

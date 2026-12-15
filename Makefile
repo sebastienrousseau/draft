@@ -49,6 +49,8 @@ fuzz: ## Run each fuzz target briefly (FUZZTIME=30s make fuzz)
 	@go test ./validate/ -run FuzzUnsafeMarkup -fuzz FuzzUnsafeMarkup -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./internal/runes/ -run FuzzStripInvisible -fuzz FuzzStripInvisible -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./bench/check/ -run FuzzLoad -fuzz FuzzLoad -fuzztime $(or $(FUZZTIME),20s)
+	@go test ./bench/check/ -run FuzzInputSelectors -fuzz FuzzInputSelectors -fuzztime $(or $(FUZZTIME),20s)
+	@go test ./bench/check/ -run FuzzSourceAdapters -fuzz FuzzSourceAdapters -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./refs/bibtex/ -run FuzzParse -fuzz FuzzParse -fuzztime $(or $(FUZZTIME),20s)
 
 .PHONY: corpus

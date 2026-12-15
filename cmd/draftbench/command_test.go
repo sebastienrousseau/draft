@@ -131,9 +131,12 @@ func TestCLIComparisonRejectsRealPredictionRegression(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &report); err != nil {
 		t.Fatal(err)
 	}
-	m := report.Tasks[bench.Fabrication]
-	m.Overall.Recall.Value = .9
-	report.Tasks[bench.Fabrication] = m
+	options := bench.SyntheticOptions()
+	options.DOIExists = func(context.Context, string) (bool, error) { return true, nil }
+	report, err := bench.Run(context.Background(), bench.Synthetic(), options, nil, report.Backend)
+	if err != nil {
+		t.Fatal(err)
+	}
 	raw, _ := json.Marshal(report)
 	file(t, current, raw)
 	if code, _, _ := invoke("compare", "-baseline", baseline, "-current", current); code == 0 {

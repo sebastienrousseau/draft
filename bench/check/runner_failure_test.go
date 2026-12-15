@@ -131,3 +131,12 @@ func TestBackendsKeepBoundsAndUseTheProductSupportPrompt(t *testing.T) {
 		}
 	}
 }
+
+func TestDOISystemOutageCannotBecomeBenchmarkAbstention(t *testing.T) {
+	options := SyntheticOptions()
+	options.DOIExists = func(context.Context, string) (bool, error) { return false, errors.New("DOI service offline") }
+	input := Input{ID: "doi-outage", Task: Fabrication, Reference: "Smith. An invented result. 2025. doi:10.1234/absent"}
+	if _, err := CheckInput(context.Background(), input, options); err == nil {
+		t.Fatal("DOI outage was published as a completed adjudication")
+	}
+}

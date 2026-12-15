@@ -71,13 +71,10 @@ func TestRegressionUsesPercentagePointsAndFixedPopulation(t *testing.T) {
 			t.Fatal("regression or population drift accepted")
 		}
 	}
-	current := cloneReport(t, base)
-	m := current.Tasks[Fabrication]
-	m.Overall.Recall.Value = .98
-	current.Tasks[Fabrication] = m
-	if err := Compare(current, base); err != nil {
+	if err := compareEstimate(Estimate{Value: .98, Defined: true}, Estimate{Value: 1, Defined: true}); err != nil {
 		t.Fatalf("exact two-point boundary: %v", err)
 	}
+
 }
 
 // The negative control changes a real checker dependency, never saved scores:
@@ -100,5 +97,25 @@ func TestRegressionRejectsNativeDOIAdjudicationLoss(t *testing.T) {
 	}
 	if err := Compare(current, baseline); err == nil {
 		t.Fatal("native checker regression passed")
+	}
+}
+
+func TestComparisonRejectsInternallyCorruptMeasuredReports(t *testing.T) {
+	base := regressionFixture(t)
+	for _, change := range []func(*SuiteReport){
+		func(r *SuiteReport) { m := r.Tasks[Fabrication]; m.Overall.TruePositive = -1; r.Tasks[Fabrication] = m },
+		func(r *SuiteReport) {
+			m := r.Tasks[Fabrication]
+			m.Overall.Recall.Value = .99
+			r.Tasks[Fabrication] = m
+		},
+		func(r *SuiteReport) { m := r.Tasks[Fabrication]; m.Cases = 0; r.Tasks[Fabrication] = m },
+		func(r *SuiteReport) { m := r.Tasks[Fabrication]; m.Overall.Abstentions = 3; r.Tasks[Fabrication] = m },
+	} {
+		r := cloneReport(t, base)
+		change(&r)
+		if err := Compare(r, r); err == nil {
+			t.Fatal("self-comparison accepted corrupt report")
+		}
 	}
 }

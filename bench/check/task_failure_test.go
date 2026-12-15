@@ -104,3 +104,63 @@ func TestMissingStratumSourceAndEmptyIdentityFail(t *testing.T) {
 		t.Fatal("empty identity")
 	}
 }
+
+func TestComparisonChecksBothReportsAndEachSourceRate(t *testing.T) {
+	base := regressionFixture(t)
+	malformed := cloneReport(t, base)
+	m := malformed.Tasks[Fabrication]
+	m.Overall.Recall.Value = .5
+	malformed.Tasks[Fabrication] = m
+	if err := Compare(base, malformed); err == nil {
+		t.Fatal("corrupt baseline")
+	}
+	missing := cloneReport(t, base)
+	missing.Tasks[ContextSupport] = missing.Tasks[Fabrication]
+	delete(missing.Tasks, Fabrication)
+	if err := Compare(missing, base); err == nil {
+		t.Fatal("missing task")
+	}
+	r := cloneReport(t, base)
+	m = r.Tasks[Fabrication]
+	bad := m.Sets["synthetic@1"]
+	bad.Recall.Value = .1
+	m.Sets["synthetic@1"] = bad
+	r.Tasks[Fabrication] = m
+	if err := Compare(r, base); err == nil {
+		t.Fatal("corrupt source estimate")
+	}
+	m.Sets = map[string]Metrics{}
+	r.Tasks[Fabrication] = m
+	if err := Compare(r, base); err == nil {
+		t.Fatal("source count sum")
+	}
+	r = cloneReport(t, base)
+	m = r.Tasks[Fabrication]
+	v := m.Sets["synthetic@1"]
+	v.FalsePositive = 1
+	v.TrueNegative = 0
+	v.Precision = proportion(1, 2)
+	m.Sets["synthetic@1"] = v
+	r.Tasks[Fabrication] = m
+	if err := Compare(r, base); err == nil {
+		t.Fatal("source precision loss")
+	}
+	if err := compareMetrics(Metrics{TruePositive: 1}, Metrics{TrueNegative: 1}); err == nil {
+		t.Fatal("gold population drift")
+	}
+	if err := compareEstimate(Estimate{Value: .97, Defined: true}, Estimate{Value: 1, Defined: true}); err == nil {
+		t.Fatal("greater-than-two-point drop")
+	}
+}
+
+func TestMetricValidationRejectsImpossibleCountsAndLostDenominators(t *testing.T) {
+	if err := validateMetrics(Metrics{TruePositive: -1}); err == nil {
+		t.Fatal("negative count")
+	}
+	if err := validateMetrics(Metrics{TrueNegative: 1, Abstentions: 2}); err == nil {
+		t.Fatal("abstentions exceed all cases")
+	}
+	if err := compareEstimate(Estimate{}, proportion(1, 1)); err == nil {
+		t.Fatal("defined precision became undefined")
+	}
+}

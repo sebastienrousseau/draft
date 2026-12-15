@@ -65,7 +65,20 @@ func checkReference(ctx context.Context, in Input, options nativecheck.Options) 
 	if body == "" {
 		body = "A cited work [1]."
 	}
+	var doiError error
+	if exists := options.DOIExists; exists != nil {
+		options.DOIExists = func(ctx context.Context, doi string) (bool, error) {
+			ok, err := exists(ctx, doi)
+			if err != nil {
+				doiError = err
+			}
+			return ok, err
+		}
+	}
 	report := nativecheck.Check(ctx, in.ID, body, options)
+	if doiError != nil {
+		return Prediction{}, fmt.Errorf("case %s: DOI service: %w", in.ID, doiError)
+	}
 	if report.Unavailable {
 		return Prediction{}, fmt.Errorf("case %s: a reference service was unavailable", in.ID)
 	}

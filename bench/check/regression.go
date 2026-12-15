@@ -13,6 +13,11 @@ import (
 // populations and backend must match: a different experiment needs its own
 // measured baseline, never an automatic re-baseline of a failing campaign.
 func Compare(current, baseline SuiteReport) error {
+	for _, r := range []SuiteReport{current, baseline} {
+		if err := validateReport(r); err != nil {
+			return err
+		}
+	}
 	if err := compareIdentity(current, baseline); err != nil {
 		return err
 	}
@@ -83,9 +88,6 @@ func population(m Metrics) [2]int {
 }
 
 func compareEstimate(now, old Estimate) error {
-	if !validEstimate(now) || !validEstimate(old) {
-		return fmt.Errorf("invalid estimate")
-	}
 	if old.Defined && !now.Defined {
 		return fmt.Errorf("previously measured denominator became undefined")
 	}

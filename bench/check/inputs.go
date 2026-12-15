@@ -225,7 +225,7 @@ func pointerStep(value any, key string) (any, error) {
 		return next, nil
 	case []any:
 		index, err := strconv.Atoi(key)
-		if err != nil || index < 0 || index >= len(node) {
+		if err != nil || index < 0 || index >= len(node) || strconv.Itoa(index) != key {
 			return nil, fmt.Errorf("JSON index %q out of bounds", key)
 		}
 		return node[index], nil
