@@ -135,6 +135,41 @@ acceptable for merge under the all-nine rule while any row remains below nine.
   checks. This is not a claim that
   every downloaded package was installed or every archive reproduced.
 
+## Subsequent execution evidence
+
+- PR #207 adds the signed-release composite Action. Its first live upload
+  produced a GitHub annotation at `.github/fixtures/manuscript.md:6`.
+  The fabricated-reference case remains a required negative integration test;
+  a separate clean case exercises uploads without introducing product findings.
+  The helper passes 16 contracts and exact coverage of 215 executable lines.
+- The Docker `--network none` pipeline and check contract passed on GitHub
+  at `396aa0a`. It uses deterministic test engines, not live model inference.
+- The owner-authorised review configuration now requires one approving review
+  and still dismisses stale approvals. A real independent review is outstanding.
+- All nine [end-to-end measurements](2026-12-15-end-to-end-performance.md)
+  are recorded, including three local deadline failures and missing OCR weights.
+  These observations do not establish successful local performance or RAM profiles.
+- Native package contracts exposed unsuccessful explicit-help exit statuses
+  in the published 0.0.59 CLI. A regression reproduces this on the release
+  build; the current source repair covers the root and all five subcommands.
+  The repaired candidate's help check is separate from immutable release assets.
+  The local source gate passes at 14,419/14,419 statements with zero lint
+  issues. Fresh CI must pass before this repair is accepted.
+- Website sources now correct grounding, privacy, provider-limit and reader
+  claims. Local build, HTML, contrast, frontmatter, regression, audit and exact
+  helper coverage pass. Rendered axe reports zero violations on 25 pages and
+  111 manual-review cases. Lighthouse passes at 97/98/99/99 performance on its
+  four pages, with accessibility, best practices and SEO at 100. Earlier
+  homepage observations were 83 and 98, so no comparative speedup is claimed.
+  The website patch is local and unpublished. Its generator still reports a
+  generic contact-form requirement on the GitHub-links contact page.
+
+These additions do not claim that the all-nine threshold is met. Cursor
+requires authentication, Gemini CLI and Nix are absent, RAM-profile and OCR
+model choices remain unresolved, and public badge/distribution evidence still
+requires owner actions. No registration, legal certification or independent
+human approval is invented.
+
 ## Human review and decision packet
 
 No invitation, review request, badge application or publication was sent.
@@ -160,6 +195,19 @@ No invitation, review request, badge application or publication was sent.
    submissions and tracking. The public Homebrew cask already exists; prepare
    and test any additional recipe before the human sends it. No upstream
    submission or Repology entry is claimed.
+
+6. **Additional verification tools:** Gemini CLI (`@google/gemini-cli`) and
+   Nix are not installed. Named dependency approval is required before either
+   installation. Cursor needs an authenticated session. Keep their native
+   loader/build checks unverified until the tools and access exist.
+7. **OCR execution:** the configured model is
+   `hf.co/lmstudio-community/olmOCR-2-7B-1025-GGUF:Q4_K_M`. It is absent.
+   Select an appropriate existing OCR endpoint or explicitly approve the named
+   model installation on suitable hardware before claiming the long-PDF result.
+8. **Website publication:** the verified patch remains local in
+   `draftlib.github.io` on `feat/v0.0.3`. Pushing that branch triggers a
+   Cloudflare preview. Publishing requires the maintainer's decision; it is
+   separate from the conditional core 0.0.60 release authorisation.
 
 All remaining implementation items and their ordering live in the
 [canonical plan](../IMPLEMENTATION-PLAN.md#mandatory-acceptance-floor-2026-12-15).

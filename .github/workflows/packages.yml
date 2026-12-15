@@ -56,7 +56,14 @@ jobs:
           sudo installer -pkg "$PACKAGE" -target /
           test "$(/usr/local/bin/draft --version)" = 'draft 0.0.59'
           sudo rm /usr/local/bin/draft
-      - name: Exercise installed archive commands on the native OS
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: true
+      - name: Build the help-status repair for this native OS
+        shell: bash
+        run: go build -o "$RUNNER_TEMP/draft-help-candidate.exe" ./cmd/draft
+      - name: Exercise installed archive commands and repaired candidate help
         shell: bash
         env:
           ARCHIVE_BINARY: ${{ steps.archive.outputs.binary }}
@@ -65,8 +72,10 @@ jobs:
           python3 - <<'PY'
           import os, subprocess
           binary = os.environ['ARCHIVE_BINARY']
+          candidate = os.path.join(os.environ['RUNNER_TEMP'], 'draft-help-candidate.exe')
+          assert subprocess.check_output([candidate, '--help'], stderr=subprocess.STDOUT)
           assert subprocess.check_output([binary, '--version'], text=True).strip() == 'draft 0.0.59'
-          for args in [['--help'], ['--man'], ['--completion', 'bash'], ['--completion', 'zsh'], ['--completion', 'fish']]:
+          for args in [['--man'], ['--completion', 'bash'], ['--completion', 'zsh'], ['--completion', 'fish']]:
               assert subprocess.check_output([binary, *args])
           result = subprocess.run([binary, 'check', '--offline', '--no-support', '--sarif', '.github/fixtures/manuscript.md'], capture_output=True, text=True)
           assert result.returncode == 0, result.stderr

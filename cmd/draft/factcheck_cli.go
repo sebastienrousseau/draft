@@ -23,7 +23,10 @@ func runFactcheck(args []string, stdout, stderr io.Writer) int {
 	fs.SetOutput(stderr)
 	var flags config.Flags
 	addProviderFlags(fs, &flags)
-	if err := fs.Parse(args); err != nil || fs.NArg() != 1 {
+	if code, stop := parseFlags(fs, args); stop {
+		return code
+	}
+	if fs.NArg() != 1 {
 		fmt.Fprintln(stderr, "usage: draft factcheck [provider flags] ARTICLE-SET-FILE")
 		return 2
 	}

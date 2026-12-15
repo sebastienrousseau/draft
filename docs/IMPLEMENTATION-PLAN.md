@@ -127,7 +127,9 @@ uploads results. The P1.12 native CLI, required correction-log verification,
 source snapshots, rendition regeneration, signing and recoverable publication
 now pass local checks at 14,403/14,403 statements. Full provenance mutation
 testing kills all 194 mutants, with no uncovered or timed-out mutants. The
-new CLI still needs changed-code mutation and fresh PR checks. The
+CLI checkpoint passed 455 changed-code mutants, 1,585 full critical-package
+mutants and live corpus checks. The subsequent Action/package contracts and
+help-status repair require their own fresh checks. The
 [dated acceptance audit](evidence/2026-12-15-scorecard.md) keeps six categories
 below the mandatory nine-point floor. CiteAudit stays excluded until its
 maintainer publishes reuse

@@ -11,6 +11,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -78,8 +79,8 @@ func run(argv []string, stdout, stderr io.Writer) int {
 	}
 	var o options
 	fs := newFlagSet(&o, stderr)
-	if err := fs.Parse(argv); err != nil {
-		return 2
+	if code, stop := parseFlags(fs, argv); stop {
+		return code
 	}
 	o.args = fs.Args()
 	if code, done := runInfo(o, stdout, stderr); done {
@@ -109,6 +110,18 @@ func run(argv []string, stdout, stderr io.Writer) int {
 		return code
 	}
 	return runJobs(o, cfg, jobs, stdout, stderr)
+}
+
+// parseFlags distinguishes an explicit help request from invalid usage.
+func parseFlags(fs *flag.FlagSet, args []string) (int, bool) {
+	err := fs.Parse(args)
+	if err == nil {
+		return 0, false
+	}
+	if errors.Is(err, flag.ErrHelp) {
+		return 0, true
+	}
+	return 2, true
 }
 
 // checkRunnable refuses a run with no sources, or one whose forced engine

@@ -54,6 +54,10 @@ series until `0.0.999`.
 
 ### Fixed
 
+- Explicit help requests now exit successfully for the root command and every
+  subcommand. Invalid arguments still fail. Published 0.0.59 retains the old
+  help status; native package contracts also build and test this repair.
+
 - The mutation CI job installs the existing PDF tools before command-package
   integration tests, matching the native test jobs. Missing Poppler now reaches
   setup rather than preventing the mutation baseline from running.
