@@ -8,9 +8,11 @@ import os
 import platform
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
+import zipfile
 from pathlib import Path
 from urllib.parse import quote
 
@@ -38,11 +40,12 @@ def release_tag(value):
 def archive_name(tag, system=None, machine=None):
     system = system or platform.system()
     machine = (machine or platform.machine()).lower()
-    systems = {"Linux": "linux", "Darwin": "darwin"}
+    systems = {"Linux": "linux", "Darwin": "darwin", "Windows": "windows"}
     machines = {"x86_64": "amd64", "amd64": "amd64", "aarch64": "arm64", "arm64": "arm64"}
     if system not in systems or machine not in machines:
-        raise ValueError("the Action supports Linux and macOS on amd64 or arm64")
-    return f"draft_{tag[1:]}_{systems[system]}_{machines[machine]}.tar.gz"
+        raise ValueError("the Action supports Linux, macOS and Windows on amd64 or arm64")
+    suffix = "zip" if system == "Windows" else "tar.gz"
+    return f"draft_{tag[1:]}_{systems[system]}_{machines[machine]}.{suffix}"
 
 
 def verify_checksum(archive, manifest):
@@ -55,6 +58,8 @@ def verify_checksum(archive, manifest):
 
 
 def extract_binary(archive, destination):
+    if archive.suffix == ".zip":
+        return extract_zip(archive, destination)
     with tarfile.open(archive, "r:gz") as source:
         members = [item for item in source.getmembers() if item.name == "draft"]
         if len(members) != 1:
@@ -69,6 +74,21 @@ def extract_binary(archive, destination):
     return path
 
 
+def extract_zip(archive, destination):
+    with zipfile.ZipFile(archive) as source:
+        members = [item for item in source.infolist() if item.filename == "draft.exe"]
+        if len(members) != 1:
+            raise ValueError("archive must contain exactly one draft.exe binary")
+        member = members[0]
+        if stat.S_ISLNK(member.external_attr >> 16) or not 0 < member.file_size <= 128 << 20:
+            raise ValueError("draft.exe must be a bounded regular file")
+        path = destination / "draft.exe"
+        with source.open(member) as reader, path.open("xb") as writer:
+            shutil.copyfileobj(reader, writer)
+    path.chmod(0o755)
+    return path
+
+
 def outputs(env, **values):
     with Path(env["GITHUB_OUTPUT"]).open("a") as output:
         for key, value in values.items():
@@ -77,9 +97,7 @@ def outputs(env, **values):
             output.write(f"{key}={value}\n")
 
 
-def install(destination, env):
-    tag = release_tag(env.get("INPUT_VERSION", ""))
-    name = archive_name(tag)
+def verified_download(destination, tag, name, require_provenance=True):
     destination.mkdir(mode=0o700)
     command = ["gh", "release", "download", tag, "--repo", REPOSITORY, "--dir", str(destination)]
     for pattern in [name, "checksums.txt", "checksums.txt.sigstore.json"]:
@@ -102,23 +120,43 @@ def install(destination, env):
     )
     archive = destination / name
     verify_checksum(archive, destination / "checksums.txt")
-    subprocess.run(
-        [
-            "gh",
-            "attestation",
-            "verify",
-            str(archive),
-            "--repo",
-            REPOSITORY,
-            "--cert-identity",
-            identity,
-            "--source-ref",
-            f"refs/tags/{tag}",
-        ],
-        check=True,
-    )
+    if require_provenance:
+        subprocess.run(
+            [
+                "gh",
+                "attestation",
+                "verify",
+                str(archive),
+                "--repo",
+                REPOSITORY,
+                "--cert-identity",
+                identity,
+                "--source-ref",
+                f"refs/tags/{tag}",
+            ],
+            check=True,
+        )
+    return archive
+
+
+def install(destination, env):
+    tag = release_tag(env.get("INPUT_VERSION", ""))
+    archive = verified_download(destination, tag, archive_name(tag))
     binary = extract_binary(archive, destination)
     outputs(env, binary=binary, version=tag)
+
+
+def native_package(destination, env):
+    tag = release_tag(env.get("INPUT_VERSION", ""))
+    archive = archive_name(tag)
+    if "_darwin_" in archive:
+        name = f"draft_{tag[1:]}_universal.pkg"
+    elif "_linux_" in archive:
+        name = archive.removesuffix("tar.gz") + "deb"
+    else:
+        raise ValueError("native packages are available on Linux and macOS")
+    asset = verified_download(destination, tag, name, require_provenance=name.endswith(".pkg"))
+    outputs(env, artifact=asset, version=tag)
 
 
 def local_file(root, name):
@@ -217,10 +255,12 @@ def check_files(binary, root, report_path, env):
 def main(argv, env):
     if argv[0] == "install":
         install(Path(argv[1]), env)
+    elif argv[0] == "native":
+        native_package(Path(argv[1]), env)
     elif argv[0] == "check":
         check_files(argv[1], Path(env["GITHUB_WORKSPACE"]), Path(argv[2]), env)
     else:
-        raise ValueError("expected install or check")
+        raise ValueError("expected install, native or check")
 
 
 if __name__ == "__main__":

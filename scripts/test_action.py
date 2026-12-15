@@ -45,7 +45,7 @@ class ActionTests(unittest.TestCase):
             self.assertEqual(
                 action.archive_name("v0.0.59", system, machine), f"draft_0.0.59_{expected}.tar.gz"
             )
-        for system, machine in [("Windows", "AMD64"), ("Linux", "sparc")]:
+        for system, machine in [("Plan9", "AMD64"), ("Linux", "sparc")]:
             with self.assertRaises(ValueError):
                 action.archive_name("v0.0.59", system, machine)
 
@@ -285,6 +285,66 @@ class ActionTests(unittest.TestCase):
 
         with patch("sys.argv", [str(SOURCE), "unknown"]), self.assertRaises(ValueError):
             runpy.run_path(str(SOURCE), run_name="__main__")
+
+    def test_windows_zip_binary_is_bounded_and_not_a_link(self):
+        import zipfile
+
+        self.assertEqual(
+            action.archive_name("v0.0.59", "Windows", "AMD64"), "draft_0.0.59_windows_amd64.zip"
+        )
+        for filename, content, attrs, valid in [
+            ("draft.exe", b"binary", 0, True),
+            ("other", b"binary", 0, False),
+            ("draft.exe", b"", 0, False),
+            ("draft.exe", b"target", 0o120777 << 16, False),
+        ]:
+            archive = self.root / "windows.zip"
+            with zipfile.ZipFile(archive, "w") as out:
+                member = zipfile.ZipInfo(filename)
+                member.external_attr = attrs
+                out.writestr(member, content)
+            dest = self.root / (str(attrs) + str(valid) + filename)
+            dest.mkdir(exist_ok=True)
+            if valid:
+                self.assertEqual(action.extract_binary(archive, dest).read_bytes(), b"binary")
+            else:
+                with self.assertRaises(ValueError):
+                    action.extract_binary(archive, dest)
+
+    def test_native_package_selects_current_architecture(self):
+        env = {"INPUT_VERSION": "v0.0.59", "GITHUB_OUTPUT": str(self.root / "outputs")}
+        for archive, expected in [
+            ("draft_0.0.59_linux_arm64.tar.gz", "draft_0.0.59_linux_arm64.deb"),
+            ("draft_0.0.59_darwin_arm64.tar.gz", "draft_0.0.59_universal.pkg"),
+        ]:
+            with (
+                patch.object(action, "archive_name", return_value=archive),
+                patch.object(
+                    action, "verified_download", return_value=self.root / expected
+                ) as download,
+            ):
+                action.native_package(self.root / "download", env)
+                self.assertEqual(download.call_args.args[2], expected)
+        with (
+            patch.object(action, "archive_name", return_value="draft_windows.zip"),
+            self.assertRaises(ValueError),
+        ):
+            action.native_package(self.root, env)
+        with patch.object(action, "native_package") as native:
+            action.main(["native", str(self.root)], env)
+            native.assert_called_once_with(self.root, env)
+
+    def test_legacy_native_package_signature_without_false_provenance_claim(self):
+        with patch.object(action.subprocess, "run") as run, patch.object(action, "verify_checksum"):
+            result = action.verified_download(
+                self.root / "download",
+                "v0.0.59",
+                "draft_0.0.59_linux_amd64.deb",
+                require_provenance=False,
+            )
+        self.assertEqual(result.name, "draft_0.0.59_linux_amd64.deb")
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_args_list[1].args[0][:2], ["cosign", "verify-blob"])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,73 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: MIT OR Apache-2.0
+name: released package contracts
+on:
+  pull_request:
+    branches: ['**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    name: released package (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      INPUT_VERSION: v0.0.59
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Install the signature and provenance verified archive
+        id: archive
+        shell: bash
+        run: python3 -I scripts/action.py install "$RUNNER_TEMP/draft-archive-contract"
+      - name: Verify the native package
+        if: runner.os != 'Windows'
+        id: native
+        shell: bash
+        run: python3 -I scripts/action.py native "$RUNNER_TEMP/draft-native-contract"
+      - name: Install the Debian package and match its attested binary
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          PACKAGE: ${{ steps.native.outputs.artifact }}
+          ARCHIVE_BINARY: ${{ steps.archive.outputs.binary }}
+        run: |
+          sudo dpkg --install "$PACKAGE"
+          cmp /usr/bin/draft "$ARCHIVE_BINARY"
+          test "$(/usr/bin/draft --version)" = 'draft 0.0.59'
+          sudo dpkg --purge draft
+          test ! -e /usr/bin/draft
+      - name: Install and remove the signed macOS package
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          PACKAGE: ${{ steps.native.outputs.artifact }}
+        run: |
+          pkgutil --check-signature "$PACKAGE"
+          xcrun stapler validate "$PACKAGE"
+          sudo installer -pkg "$PACKAGE" -target /
+          test "$(/usr/local/bin/draft --version)" = 'draft 0.0.59'
+          sudo rm /usr/local/bin/draft
+      - name: Exercise installed archive commands on the native OS
+        shell: bash
+        env:
+          ARCHIVE_BINARY: ${{ steps.archive.outputs.binary }}
+          DRAFT_NO_CONFIG: '1'
+        run: |
+          python3 - <<'PY'
+          import os, subprocess
+          binary = os.environ['ARCHIVE_BINARY']
+          assert subprocess.check_output([binary, '--version'], text=True).strip() == 'draft 0.0.59'
+          for args in [['--help'], ['--man'], ['--completion', 'bash'], ['--completion', 'zsh'], ['--completion', 'fish']]:
+              assert subprocess.check_output([binary, *args])
+          result = subprocess.run([binary, 'check', '--offline', '--no-support', '--sarif', '.github/fixtures/manuscript.md'], capture_output=True, text=True)
+          assert result.returncode == 0, result.stderr
+          PY
