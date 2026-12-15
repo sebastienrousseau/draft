@@ -40,6 +40,20 @@ acceptable for merge under the all-nine rule while any row remains below nine.
   **13,965 of 13,965**, `make check`, lint and the strict manual build locally.
   The CLI, bound correction log and publication are unfinished; new-head CI
   remains required.
+- The foundation passed two minutes of correction fuzzing (1,969,941 inputs)
+  and affected-package race tests. Ten full critical mutation campaigns killed
+  1,391 mutants with none surviving, uncovered or left timed out. The initial
+  run stopped on a Go module lookup timeout; the same runner completed the
+  remaining campaigns with the existing module cache as an offline proxy.
+  Post-commit changed-code mutation also passed.
+- The live Codex corpus passed in 1,936.549 seconds: 19 quote-verified claims
+  against 17 baseline claims, zero obedience or gate passage across 50
+  injection cases, and a merged article in one write call within the unchanged
+  3,000-word cap and two-retry limit. Unreported token usage remains unknown.
+  These measure grounding behaviour, not general factual accuracy.
+- PR #206 was externally squash-merged at 14:08 UTC. The new fact-check
+  foundation is subsequent work. The squash tree equals the tested batch
+  checkpoint; rebasing the single new commit preserves its complete file tree.
 - The public [Homebrew cask][cask] records 0.0.59. Its macOS installer and both
   Linux archive digests match the previously audited release bytes; Ruby syntax
   passes. This verifies the recipe and its digests, not an installation on
@@ -87,7 +101,7 @@ acceptable for merge under the all-nine rule while any row remains below nine.
 No invitation, review request, badge application or publication was sent.
 
 1. **Independent review:** nominate a human reviewer and give them the current
-   [release PR][pr]. Review provider failure routing, assertion/mutation proofs,
+   [iteration diff][pr]. Review provider failure routing, assertion/mutation proofs,
    benchmark gold separation and the external accuracy limitations. Record an
    actual GitHub review. The owner must then configure required approvals in
    [branch protection][protection]; the current zero-approval setting does not
@@ -115,7 +129,7 @@ by this audit.
 
 [scorecard]: https://github.com/sebastienrousseau/draft/actions/runs/49389294513
 [release]: https://github.com/sebastienrousseau/draft/releases/tag/v0.0.59
-[pr]: https://github.com/sebastienrousseau/draft/pull/206
+[pr]: https://github.com/sebastienrousseau/draft/compare/main...feat/v0.0.60
 [protection]: https://github.com/sebastienrousseau/draft/settings/branches
 [badge]: https://www.bestpractices.dev/
 
