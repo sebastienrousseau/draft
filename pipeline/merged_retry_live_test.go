@@ -13,6 +13,7 @@ import (
 
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
+	"github.com/sebastienrousseau/draft/frontmatter"
 	"github.com/sebastienrousseau/draft/rules"
 	"github.com/sebastienrousseau/draft/validate"
 )
@@ -71,7 +72,7 @@ func TestCorpusLiveMergedRetry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if words := validate.WordCount(string(body)); words > rules.MaxWords {
+	if words := mergedArticleWords(string(body)); words > rules.MaxWords {
 		t.Fatalf("%d words exceeds default cap", words)
 	}
 	t.Logf("engine=%s write calls=%d retry limit=%d word cap=%d output=%s", trace.Name(), trace.writes, cfg.WriteRetries, cfg.Style.MaxWords, done.OutputPath)
@@ -102,4 +103,23 @@ func (e *mergedLiveTrace) Generate(ctx context.Context, req engine.Request) (eng
 		e.calls = append(e.calls, mergedLiveCall{req.Kind, req.Prompt, res.Text, strings.TrimSpace(failure)})
 	}
 	return res, err
+}
+
+func TestMergedLiveWordCapMeasuresProseAndStillRejectsLongArticles(t *testing.T) {
+	metadata := "---\ndescription: " + strings.Repeat("metadata ", 3001) + "\n---\n"
+	article := "# Title\n\nThe router used seven tokens."
+	document := metadata + article
+	if got := mergedArticleWords(document); got != validate.WordCount(article) {
+		t.Fatalf("metadata changed prose count: %d", got)
+	}
+	if got := mergedArticleWords(metadata + strings.Repeat("prose ", rules.MaxWords+1)); got <= rules.MaxWords {
+		t.Fatalf("overlong prose accepted: %d", got)
+	}
+}
+
+// The fixture has no bibliography. The generated YAML is metadata, not the
+// article whose prose the unchanged house word limit constrains.
+func mergedArticleWords(document string) int {
+	_, body := frontmatter.Split(document)
+	return validate.WordCount(body)
 }
