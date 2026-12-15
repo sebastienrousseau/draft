@@ -10,7 +10,7 @@ remain provisional until this increment passes the required branch checks.
 
 | Category | Assessment | Evidence and remaining gap |
 | --- | --- | --- |
-| Architecture and Features | 8 | Shared renderers, verification, review attestations and MCP shipped in 0.0.59. Batch and source-backed fact-check entry points remain open (P1.11, P1.12). |
+| Architecture and Features | 8 | Shared renderers, verification, review attestations and MCP shipped in 0.0.59. Batch is implemented on the branch. The fact-check CLI, bound correction log and safe publication remain unfinished (P1.12). |
 | Performance and Resources | 7 | Recorded five-repeat native microbenchmarks and enforced README drift now exist. Three-paper per-engine cost/RSS and long-PDF adaptive OCR measurements remain incomplete (P1.18); RAM-profile model selection awaits the maintainer (P1.50). |
 | Security and Supply Chain | 8 | Offline confinement, guarded fetching, datamarking and required workflow audits exist. Independent human review, public best-practices evidence and applicable remaining offline/CRA requirements still need closure. |
 | Verification and Reliability | 9 | Exact statement coverage, required changed-code mutation and negative controls, measured outside citation baselines, and the new article-set property fuzzer close the principal enforcement gaps. Human DraftBench gold and nightly annotated recall remain necessary for ten. Low measured native accuracy remains visible. |
@@ -24,7 +24,7 @@ remain provisional until this increment passes the required branch checks.
 | C2 Documentation | 9 | Strict manual and public-symbol documentation checks, ADRs, link checking and a new migration guide covering the actual compatibility changes. |
 | C3 Build and Install UX | 9 | Existing required staged native install contract and generated help, manpage and completions. |
 | C4 Releases and Pre-built Binaries | 9 | Live 0.0.59 assets, signed tag, checksum signature and all archive/installer provenance verified; 0.0.58 and 0.0.59 notes pass the merged-PR/digest check. Reproducible rebuilds remain unproven and prevent a claim of ten. |
-| C5 Packaging and Distribution | 7 | Native packages and ecosystem templates exist. Actual distribution submissions and tracking are still absent; templates alone do not establish distribution. |
+| C5 Packaging and Distribution | 7 | Native packages and a public Homebrew cask at 0.0.59 exist; all three cask digests match the audited release assets. Installation contracts and distribution tracking remain unproven. |
 | C6 Quality Gates in CI | 9 | Eighteen strict required contexts and demonstrated regression/mutation rejection; the performance drift check joins the existing required build context. Full new-head CI is still required. |
 | C7 Supply Chain and Security | 7 | Current automated Scorecard remains 8.1, below the plan's nine-point requirement. CII-Best-Practices and Code-Review are zero; owner actions and real independent review cannot be substituted by local code. |
 | C8 Community and Governance | 9 | Existing governance, DCO, contribution and agent contracts. The historical ceiling of nine until a second maintainer exists remains in force. |
@@ -34,7 +34,20 @@ acceptable for merge under the all-nine rule while any row remains below nine.
 
 ## Evidence collected in this increment
 
-- The application/library statement gate reports **13,422 of 13,422** covered.
+- Batch checkpoint `d5bee20` passed all 18 required CI contexts, with 20
+  successful checks across the workflows. Its statement gate passed
+  **13,847 of 13,847**. The fact-check foundation now passes
+  **13,965 of 13,965**, `make check`, lint and the strict manual build locally.
+  The CLI, bound correction log and publication are unfinished; new-head CI
+  remains required.
+- The public [Homebrew cask][cask] records 0.0.59. Its macOS installer and both
+  Linux archive digests match the previously audited release bytes; Ruby syntax
+  passes. This verifies the recipe and its digests, not an installation on
+  those systems. The earlier formula-path 404 did not establish that the cask
+  was absent.
+
+- The earlier checkpoint passed the application/library statement gate at
+  **13,422 of 13,422** covered.
   `make check`, `make cover`, `golangci-lint run` and `make manual` passed.
 - `FuzzArticleSetContract` passed two minutes with 642 executions. It covers
   repeated body/frontmatter edits through body and final inputs in both folder
@@ -90,9 +103,10 @@ No invitation, review request, badge application or publication was sent.
    project in the [OpenSSF portal][badge], retaining a public project URL and
    evidence for each passing criterion. An account or a self-declared passing
    badge cannot be supplied by repository files.
-5. **Distribution:** select the first distribution and maintainer for a real
-   submission. Prepare and test the appropriate recipe before the human sends
-   it. No upstream submission or Repology entry is claimed.
+5. **Remaining distribution:** nominate a maintainer for additional distribution
+   submissions and tracking. The public Homebrew cask already exists; prepare
+   and test any additional recipe before the human sends it. No upstream
+   submission or Repology entry is claimed.
 
 All remaining implementation items and their ordering live in the
 [canonical plan](../IMPLEMENTATION-PLAN.md#mandatory-acceptance-floor-2026-12-15).
@@ -104,3 +118,5 @@ by this audit.
 [pr]: https://github.com/sebastienrousseau/draft/pull/206
 [protection]: https://github.com/sebastienrousseau/draft/settings/branches
 [badge]: https://www.bestpractices.dev/
+
+[cask]: https://github.com/sebastienrousseau/homebrew-tap/blob/main/Casks/draft.rb

@@ -8,6 +8,12 @@ series until `0.0.999`.
 
 ### Added
 
+- A fact-check library and proposal-only pipeline re-verify source claims,
+  validate bounded corrections and check arithmetic against current data.
+  Corrections preserve original byte offsets; unsupported, overlapping or
+  ambiguous edits reject the whole proposal. This is the P1.12 foundation:
+  the CLI, verification-bound correction log and publication are unfinished.
+
 - `draft run batch.conf` accepts a strict flat manifest, runs one merged job
   per topic, continues after failed jobs and schedules empty publishing days.
   Private snapshots keep provenance valid when successful sources are archived;
@@ -67,7 +73,7 @@ series until `0.0.999`.
 - Pull requests mutation-test changed grounding, provider and pipeline code.
   Empty reports, surviving or uncovered mutants and unresolved timeouts fail
   the gate. The full nightly campaign uses the same strict report checks
-  and keeps its existing package scope (P0.10).
+  and also includes the new correction validator (P0.10, P1.12).
 
 - **A forced engine that is not installed is refused** with exit 2,
   naming the setting and the missing binary, instead of the run falling

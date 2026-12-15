@@ -20,13 +20,7 @@ var deriveMarker = regexp.MustCompile(`\[=\s*([a-z]+)\s+(d[0-9a-f]{10})\s+(d[0-9
 
 // values maps each data value the writer was shown to the number it holds.
 func values(records []claims.Record) map[string]string {
-	out := map[string]string{}
-	for _, rec := range records {
-		if v, ok := claims.Value(rec); ok {
-			out[claims.ValueID(rec)] = v
-		}
-	}
-	return out
+	return claims.DataValues(records)
 }
 
 // resolveDerivations replaces each derive marker whose computation checks

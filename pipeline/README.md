@@ -194,6 +194,20 @@ when generation actually happened. A zero value retains the ordinary run's
 starting day, including when it finishes after midnight. A scheduled date does
 not carry into the next job on a reused runner.
 
+## Correction proposals
+
+`Runner.ProposeFactcheck` re-reads source files, verifies the extracted ledger
+and requests bounded corrections through the edit engine. It returns a
+`FactcheckResult` only after quote, number, arithmetic and introduced-rule checks
+pass. A no-op retains the input bytes. The result records the actual responding
+engine, including a one-request alternate after a refusal, and the configured
+or display model. It does not claim the session provider's internal model ID.
+
+This method does not publish an article or attest human review. Its caller must
+pin sources and update provenance and renditions together. It owns the event
+channel just as with `Run`, and must drain or buffer events while a proposal
+runs. One runner executes one job at a time.
+
 ## License
 
 Licensed under either of [Apache License 2.0](../LICENSE-APACHE) or
