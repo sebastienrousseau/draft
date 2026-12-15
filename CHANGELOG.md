@@ -8,6 +8,18 @@ series until `0.0.999`.
 
 ### Added
 
+- A migration guide covers provider selection, typed failures, writing retries
+  and the limits of the new citation measurements after 0.0.59.
+
+- Article-set contract fuzzing checks repeated body and metadata edits, stable
+  identity and byte-identical no-ops in both supported folder layouts. Seeds
+  run in the required tests and extended fuzzing runs nightly (P1.17).
+
+- Performance documentation now comes from raw native benchmark observations,
+  with five repeats, source/machine context, medians and observed ranges.
+  `make perf-check` rejects modified measurements or README drift; recording
+  and checking are separate, and the normal gate includes the drift check.
+
 - Native citation benchmarks now separate nonexistent works, reference errors
   and contextual support. A reviewed source catalogue pins data and licences;
   bounded caches verify hashes before exposing gold-free checker inputs.
@@ -38,10 +50,11 @@ series until `0.0.999`.
 
 ### Changed
 
-- P2.1 starts with a JSONL case loader and fabrication metrics, including
-  per-dataset confusion matrices and 95% Wilson intervals. An authored
-  eight-case fixture validates 0.75 precision and recall; outside-set
-  evaluation and nightly reporting remain unfinished.
+- P2.1 now measures pinned outside citation sets nightly, alongside authored
+  regressions, with per-source confusion matrices and 95% Wilson intervals.
+  The 80-case diagnostic slice exposes low native recall and support false
+  positives; it is not a whole-corpus accuracy claim. Fixed baselines reject
+  precision, recall or adjudication-coverage drops greater than two points.
 
 - Pull requests mutation-test changed grounding, provider and pipeline code.
   Empty reports, surviving or uncovered mutants and unresolved timeouts fail

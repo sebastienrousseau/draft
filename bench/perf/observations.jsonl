@@ -1,0 +1,80 @@
+{"Time":"2026-12-15T11:20:59.20626Z","Action":"start","Package":"github.com/sebastienrousseau/draft/claims"}
+{"Time":"2026-12-15T11:20:59.615203Z","Action":"output","Package":"github.com/sebastienrousseau/draft/claims","Output":"goos: darwin\n"}
+{"Time":"2026-12-15T11:20:59.616007Z","Action":"output","Package":"github.com/sebastienrousseau/draft/claims","Output":"goarch: arm64\n"}
+{"Time":"2026-12-15T11:20:59.616015Z","Action":"output","Package":"github.com/sebastienrousseau/draft/claims","Output":"pkg: github.com/sebastienrousseau/draft/claims\n"}
+{"Time":"2026-12-15T11:20:59.616037Z","Action":"output","Package":"github.com/sebastienrousseau/draft/claims","Output":"cpu: Apple A18 Pro\n"}
+{"Time":"2026-12-15T11:20:59.616046Z","Action":"run","Package":"github.com/sebastienrousseau/draft/claims","Test":"BenchmarkParse"}
+{"Time":"2026-12-15T11:20:59.616052Z","Action":"output","Package":"github.com/sebastienrousseau/draft/claims","Test":"BenchmarkParse","Output":"=== RUN   BenchmarkParse\n","OutputType":"frame"}
+{"Time":"2026-12-15T11:20:59.616057Z","Action":"output","Package":"github.com/sebastienrousseau/draft/claims","Test":"BenchmarkParse","Output":"BenchmarkParse\n"}
+{"Time":"2026-12-15T11:20:59.991142Z","Action":"output","Package":"github.com/sebastienrousseau/draft/claims","Test":"BenchmarkParse","Output":"BenchmarkParse \t   30307\t      9028 ns/op\t    1640 B/op\t      26 allocs/op\n"}
+{"Time":"2026-12-15T11:21:00.402969Z","Action":"output","Package":"github.com/sebastienrousseau/draft/claims","Output":"BenchmarkParse \t   31165\t     10057 ns/op\t    1640 B/op\t      26 allocs/op\n"}
+{"Time":"2026-12-15T11:21:00.817303Z","Action":"output","Package":"github.com/sebastienrousseau/draft/claims","Output":"BenchmarkParse \t   28934\t     10664 ns/op\t    1640 B/op\t      26 allocs/op\n"}
+{"Time":"2026-12-15T11:21:01.225133Z","Action":"output","Package":"github.com/sebastienrousseau/draft/claims","Output":"BenchmarkParse \t   31701\t      9820 ns/op\t    1640 B/op\t      26 allocs/op\n"}
+{"Time":"2026-12-15T11:21:01.618497Z","Action":"output","Package":"github.com/sebastienrousseau/draft/claims","Output":"BenchmarkParse \t   30673\t      9570 ns/op\t    1640 B/op\t      26 allocs/op\n"}
+{"Time":"2026-12-15T11:21:01.618538Z","Action":"output","Package":"github.com/sebastienrousseau/draft/claims","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-15T11:21:01.619961Z","Action":"output","Package":"github.com/sebastienrousseau/draft/claims","Output":"ok  \tgithub.com/sebastienrousseau/draft/claims\t2.411s\n"}
+{"Time":"2026-12-15T11:21:01.619989Z","Action":"pass","Package":"github.com/sebastienrousseau/draft/claims","Elapsed":2.414}
+{"Time":"2026-12-15T11:21:01.628994Z","Action":"start","Package":"github.com/sebastienrousseau/draft/validate"}
+{"Time":"2026-12-15T11:21:01.997636Z","Action":"output","Package":"github.com/sebastienrousseau/draft/validate","Output":"goos: darwin\n"}
+{"Time":"2026-12-15T11:21:01.997796Z","Action":"output","Package":"github.com/sebastienrousseau/draft/validate","Output":"goarch: arm64\n"}
+{"Time":"2026-12-15T11:21:01.997818Z","Action":"output","Package":"github.com/sebastienrousseau/draft/validate","Output":"pkg: github.com/sebastienrousseau/draft/validate\n"}
+{"Time":"2026-12-15T11:21:01.997839Z","Action":"output","Package":"github.com/sebastienrousseau/draft/validate","Output":"cpu: Apple A18 Pro\n"}
+{"Time":"2026-12-15T11:21:01.997869Z","Action":"run","Package":"github.com/sebastienrousseau/draft/validate","Test":"BenchmarkErrors"}
+{"Time":"2026-12-15T11:21:01.997884Z","Action":"output","Package":"github.com/sebastienrousseau/draft/validate","Test":"BenchmarkErrors","Output":"=== RUN   BenchmarkErrors\n","OutputType":"frame"}
+{"Time":"2026-12-15T11:21:01.997901Z","Action":"output","Package":"github.com/sebastienrousseau/draft/validate","Test":"BenchmarkErrors","Output":"BenchmarkErrors\n"}
+{"Time":"2026-12-15T11:21:02.519553Z","Action":"output","Package":"github.com/sebastienrousseau/draft/validate","Test":"BenchmarkErrors","Output":"BenchmarkErrors                 \t    1980\t    148452 ns/op\t    4100 B/op\t       1 allocs/op\n"}
+{"Time":"2026-12-15T11:21:03.070354Z","Action":"output","Package":"github.com/sebastienrousseau/draft/validate","Output":"BenchmarkErrors                 \t    1934\t    152103 ns/op\t    4100 B/op\t       1 allocs/op\n"}
+{"Time":"2026-12-15T11:21:03.428312Z","Action":"output","Package":"github.com/sebastienrousseau/draft/validate","Output":"BenchmarkErrors                 \t    2024\t    169023 ns/op\t    4100 B/op\t       1 allocs/op\n"}
+{"Time":"2026-12-15T11:21:03.753275Z","Action":"output","Package":"github.com/sebastienrousseau/draft/validate","Output":"BenchmarkErrors                 \t    1849\t    166314 ns/op\t    4100 B/op\t       1 allocs/op\n"}
+{"Time":"2026-12-15T11:21:04.058786Z","Action":"output","Package":"github.com/sebastienrousseau/draft/validate","Output":"BenchmarkErrors                 \t    1917\t    150631 ns/op\t    4100 B/op\t       1 allocs/op\n"}
+{"Time":"2026-12-15T11:21:04.058839Z","Action":"run","Package":"github.com/sebastienrousseau/draft/validate","Test":"BenchmarkFaithfulnessWithClaims"}
+{"Time":"2026-12-15T11:21:04.058852Z","Action":"output","Package":"github.com/sebastienrousseau/draft/validate","Test":"BenchmarkFaithfulnessWithClaims","Output":"=== RUN   BenchmarkFaithfulnessWithClaims\n","OutputType":"frame"}
+{"Time":"2026-12-15T11:21:04.058868Z","Action":"output","Package":"github.com/sebastienrousseau/draft/validate","Test":"BenchmarkFaithfulnessWithClaims","Output":"BenchmarkFaithfulnessWithClaims\n"}
+{"Time":"2026-12-15T11:21:04.358759Z","Action":"output","Package":"github.com/sebastienrousseau/draft/validate","Test":"BenchmarkFaithfulnessWithClaims","Output":"BenchmarkFaithfulnessWithClaims \t      96\t   3085162 ns/op\t  590540 B/op\t    6533 allocs/op\n"}
+{"Time":"2026-12-15T11:21:04.64322Z","Action":"output","Package":"github.com/sebastienrousseau/draft/validate","Output":"BenchmarkFaithfulnessWithClaims \t     100\t   2808847 ns/op\t  590537 B/op\t    6533 allocs/op\n"}
+{"Time":"2026-12-15T11:21:04.934876Z","Action":"output","Package":"github.com/sebastienrousseau/draft/validate","Output":"BenchmarkFaithfulnessWithClaims \t     100\t   2883004 ns/op\t  590537 B/op\t    6533 allocs/op\n"}
+{"Time":"2026-12-15T11:21:05.268989Z","Action":"output","Package":"github.com/sebastienrousseau/draft/validate","Output":"BenchmarkFaithfulnessWithClaims \t     100\t   3305503 ns/op\t  590537 B/op\t    6533 allocs/op\n"}
+{"Time":"2026-12-15T11:21:05.558692Z","Action":"output","Package":"github.com/sebastienrousseau/draft/validate","Output":"BenchmarkFaithfulnessWithClaims \t     100\t   2862932 ns/op\t  590537 B/op\t    6533 allocs/op\n"}
+{"Time":"2026-12-15T11:21:05.558721Z","Action":"output","Package":"github.com/sebastienrousseau/draft/validate","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-15T11:21:05.559346Z","Action":"output","Package":"github.com/sebastienrousseau/draft/validate","Output":"ok  \tgithub.com/sebastienrousseau/draft/validate\t3.930s\n"}
+{"Time":"2026-12-15T11:21:05.559369Z","Action":"pass","Package":"github.com/sebastienrousseau/draft/validate","Elapsed":3.93}
+{"Time":"2026-12-15T11:21:05.566102Z","Action":"start","Package":"github.com/sebastienrousseau/draft/internal/pdf"}
+{"Time":"2026-12-15T11:21:05.950551Z","Action":"output","Package":"github.com/sebastienrousseau/draft/internal/pdf","Output":"goos: darwin\n"}
+{"Time":"2026-12-15T11:21:05.950675Z","Action":"output","Package":"github.com/sebastienrousseau/draft/internal/pdf","Output":"goarch: arm64\n"}
+{"Time":"2026-12-15T11:21:05.950689Z","Action":"output","Package":"github.com/sebastienrousseau/draft/internal/pdf","Output":"pkg: github.com/sebastienrousseau/draft/internal/pdf\n"}
+{"Time":"2026-12-15T11:21:05.950704Z","Action":"output","Package":"github.com/sebastienrousseau/draft/internal/pdf","Output":"cpu: Apple A18 Pro\n"}
+{"Time":"2026-12-15T11:21:05.950731Z","Action":"run","Package":"github.com/sebastienrousseau/draft/internal/pdf","Test":"BenchmarkSplitSections"}
+{"Time":"2026-12-15T11:21:05.950743Z","Action":"output","Package":"github.com/sebastienrousseau/draft/internal/pdf","Test":"BenchmarkSplitSections","Output":"=== RUN   BenchmarkSplitSections\n","OutputType":"frame"}
+{"Time":"2026-12-15T11:21:05.950768Z","Action":"output","Package":"github.com/sebastienrousseau/draft/internal/pdf","Test":"BenchmarkSplitSections","Output":"BenchmarkSplitSections\n"}
+{"Time":"2026-12-15T11:21:06.304765Z","Action":"output","Package":"github.com/sebastienrousseau/draft/internal/pdf","Test":"BenchmarkSplitSections","Output":"BenchmarkSplitSections \t     751\t    416426 ns/op\t   66845 B/op\t      28 allocs/op\n"}
+{"Time":"2026-12-15T11:21:06.64619Z","Action":"output","Package":"github.com/sebastienrousseau/draft/internal/pdf","Output":"BenchmarkSplitSections \t     636\t    461107 ns/op\t   66862 B/op\t      28 allocs/op\n"}
+{"Time":"2026-12-15T11:21:06.991857Z","Action":"output","Package":"github.com/sebastienrousseau/draft/internal/pdf","Output":"BenchmarkSplitSections \t     721\t    420347 ns/op\t   66850 B/op\t      28 allocs/op\n"}
+{"Time":"2026-12-15T11:21:07.366785Z","Action":"output","Package":"github.com/sebastienrousseau/draft/internal/pdf","Output":"BenchmarkSplitSections \t     723\t    459933 ns/op\t   66850 B/op\t      28 allocs/op\n"}
+{"Time":"2026-12-15T11:21:07.714242Z","Action":"output","Package":"github.com/sebastienrousseau/draft/internal/pdf","Output":"BenchmarkSplitSections \t     675\t    447353 ns/op\t   66856 B/op\t      28 allocs/op\n"}
+{"Time":"2026-12-15T11:21:07.71429Z","Action":"output","Package":"github.com/sebastienrousseau/draft/internal/pdf","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-15T11:21:07.715117Z","Action":"output","Package":"github.com/sebastienrousseau/draft/internal/pdf","Output":"ok  \tgithub.com/sebastienrousseau/draft/internal/pdf\t2.149s\n"}
+{"Time":"2026-12-15T11:21:07.71513Z","Action":"pass","Package":"github.com/sebastienrousseau/draft/internal/pdf","Elapsed":2.149}
+{"Time":"2026-12-15T11:21:07.725215Z","Action":"start","Package":"github.com/sebastienrousseau/draft/bench/check"}
+{"Time":"2026-12-15T11:21:08.114761Z","Action":"output","Package":"github.com/sebastienrousseau/draft/bench/check","Output":"goos: darwin\n"}
+{"Time":"2026-12-15T11:21:08.114943Z","Action":"output","Package":"github.com/sebastienrousseau/draft/bench/check","Output":"goarch: arm64\n"}
+{"Time":"2026-12-15T11:21:08.114961Z","Action":"output","Package":"github.com/sebastienrousseau/draft/bench/check","Output":"pkg: github.com/sebastienrousseau/draft/bench/check\n"}
+{"Time":"2026-12-15T11:21:08.11498Z","Action":"output","Package":"github.com/sebastienrousseau/draft/bench/check","Output":"cpu: Apple A18 Pro\n"}
+{"Time":"2026-12-15T11:21:08.115006Z","Action":"run","Package":"github.com/sebastienrousseau/draft/bench/check","Test":"BenchmarkNativeCitation"}
+{"Time":"2026-12-15T11:21:08.115018Z","Action":"output","Package":"github.com/sebastienrousseau/draft/bench/check","Test":"BenchmarkNativeCitation","Output":"=== RUN   BenchmarkNativeCitation\n","OutputType":"frame"}
+{"Time":"2026-12-15T11:21:08.115034Z","Action":"output","Package":"github.com/sebastienrousseau/draft/bench/check","Test":"BenchmarkNativeCitation","Output":"BenchmarkNativeCitation\n"}
+{"Time":"2026-12-15T11:21:08.409426Z","Action":"output","Package":"github.com/sebastienrousseau/draft/bench/check","Test":"BenchmarkNativeCitation","Output":"BenchmarkNativeCitation \t   11000\t     26723 ns/op\t    6417 B/op\t     119 allocs/op\n"}
+{"Time":"2026-12-15T11:21:08.688435Z","Action":"output","Package":"github.com/sebastienrousseau/draft/bench/check","Output":"BenchmarkNativeCitation \t   10000\t     27863 ns/op\t    6409 B/op\t     119 allocs/op\n"}
+{"Time":"2026-12-15T11:21:08.953359Z","Action":"output","Package":"github.com/sebastienrousseau/draft/bench/check","Output":"BenchmarkNativeCitation \t   10000\t     26449 ns/op\t    6409 B/op\t     119 allocs/op\n"}
+{"Time":"2026-12-15T11:21:09.245406Z","Action":"output","Package":"github.com/sebastienrousseau/draft/bench/check","Output":"BenchmarkNativeCitation \t   10000\t     29166 ns/op\t    6409 B/op\t     119 allocs/op\n"}
+{"Time":"2026-12-15T11:21:09.539996Z","Action":"output","Package":"github.com/sebastienrousseau/draft/bench/check","Output":"BenchmarkNativeCitation \t   10000\t     29409 ns/op\t    6409 B/op\t     119 allocs/op\n"}
+{"Time":"2026-12-15T11:21:09.540054Z","Action":"run","Package":"github.com/sebastienrousseau/draft/bench/check","Test":"BenchmarkScoreSuite"}
+{"Time":"2026-12-15T11:21:09.540064Z","Action":"output","Package":"github.com/sebastienrousseau/draft/bench/check","Test":"BenchmarkScoreSuite","Output":"=== RUN   BenchmarkScoreSuite\n","OutputType":"frame"}
+{"Time":"2026-12-15T11:21:09.540078Z","Action":"output","Package":"github.com/sebastienrousseau/draft/bench/check","Test":"BenchmarkScoreSuite","Output":"BenchmarkScoreSuite\n"}
+{"Time":"2026-12-15T11:21:09.81388Z","Action":"output","Package":"github.com/sebastienrousseau/draft/bench/check","Test":"BenchmarkScoreSuite","Output":"BenchmarkScoreSuite     \t      48\t   5684533 ns/op\t 6940054 B/op\t    8642 allocs/op\n"}
+{"Time":"2026-12-15T11:21:10.175157Z","Action":"output","Package":"github.com/sebastienrousseau/draft/bench/check","Output":"BenchmarkScoreSuite     \t      64\t   5628137 ns/op\t 6953092 B/op\t    8640 allocs/op\n"}
+{"Time":"2026-12-15T11:21:10.454952Z","Action":"output","Package":"github.com/sebastienrousseau/draft/bench/check","Output":"BenchmarkScoreSuite     \t      49\t   5681888 ns/op\t 6898862 B/op\t    8639 allocs/op\n"}
+{"Time":"2026-12-15T11:21:10.755168Z","Action":"output","Package":"github.com/sebastienrousseau/draft/bench/check","Output":"BenchmarkScoreSuite     \t      56\t   5344599 ns/op\t 6743464 B/op\t    8638 allocs/op\n"}
+{"Time":"2026-12-15T11:21:11.072009Z","Action":"output","Package":"github.com/sebastienrousseau/draft/bench/check","Output":"BenchmarkScoreSuite     \t      60\t   5264335 ns/op\t 6834116 B/op\t    8639 allocs/op\n"}
+{"Time":"2026-12-15T11:21:11.072056Z","Action":"output","Package":"github.com/sebastienrousseau/draft/bench/check","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-15T11:21:11.072757Z","Action":"output","Package":"github.com/sebastienrousseau/draft/bench/check","Output":"ok  \tgithub.com/sebastienrousseau/draft/bench/check\t3.347s\n"}
+{"Time":"2026-12-15T11:21:11.072772Z","Action":"pass","Package":"github.com/sebastienrousseau/draft/bench/check","Elapsed":3.348}

@@ -1,0 +1,229 @@
+{
+  "schema": "draft.perf/v1",
+  "measured_at": "2026-12-15T11:20:59.20626Z",
+  "go_version": "go1.27.5",
+  "goos": "darwin",
+  "goarch": "arm64",
+  "cpu": "Apple A18 Pro",
+  "revision": "a2521c6e6f3ac34a7bfc9c9c4afaf3cd0e11f581",
+  "dirty": true,
+  "raw_sha256": "83de59ee571ab6dd7b02e8d262f6949c1eb67bd3bbf44f0962ff7f01104602f4",
+  "benchmarks": [
+    {
+      "package": "github.com/sebastienrousseau/draft/bench/check",
+      "name": "BenchmarkNativeCitation",
+      "samples": [
+        {
+          "iterations": 11000,
+          "nanoseconds": 26723,
+          "bytes": 6417,
+          "allocations": 119
+        },
+        {
+          "iterations": 10000,
+          "nanoseconds": 27863,
+          "bytes": 6409,
+          "allocations": 119
+        },
+        {
+          "iterations": 10000,
+          "nanoseconds": 26449,
+          "bytes": 6409,
+          "allocations": 119
+        },
+        {
+          "iterations": 10000,
+          "nanoseconds": 29166,
+          "bytes": 6409,
+          "allocations": 119
+        },
+        {
+          "iterations": 10000,
+          "nanoseconds": 29409,
+          "bytes": 6409,
+          "allocations": 119
+        }
+      ]
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/bench/check",
+      "name": "BenchmarkScoreSuite",
+      "samples": [
+        {
+          "iterations": 48,
+          "nanoseconds": 5684533,
+          "bytes": 6940054,
+          "allocations": 8642
+        },
+        {
+          "iterations": 64,
+          "nanoseconds": 5628137,
+          "bytes": 6953092,
+          "allocations": 8640
+        },
+        {
+          "iterations": 49,
+          "nanoseconds": 5681888,
+          "bytes": 6898862,
+          "allocations": 8639
+        },
+        {
+          "iterations": 56,
+          "nanoseconds": 5344599,
+          "bytes": 6743464,
+          "allocations": 8638
+        },
+        {
+          "iterations": 60,
+          "nanoseconds": 5264335,
+          "bytes": 6834116,
+          "allocations": 8639
+        }
+      ]
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/claims",
+      "name": "BenchmarkParse",
+      "samples": [
+        {
+          "iterations": 30307,
+          "nanoseconds": 9028,
+          "bytes": 1640,
+          "allocations": 26
+        },
+        {
+          "iterations": 31165,
+          "nanoseconds": 10057,
+          "bytes": 1640,
+          "allocations": 26
+        },
+        {
+          "iterations": 28934,
+          "nanoseconds": 10664,
+          "bytes": 1640,
+          "allocations": 26
+        },
+        {
+          "iterations": 31701,
+          "nanoseconds": 9820,
+          "bytes": 1640,
+          "allocations": 26
+        },
+        {
+          "iterations": 30673,
+          "nanoseconds": 9570,
+          "bytes": 1640,
+          "allocations": 26
+        }
+      ]
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/internal/pdf",
+      "name": "BenchmarkSplitSections",
+      "samples": [
+        {
+          "iterations": 751,
+          "nanoseconds": 416426,
+          "bytes": 66845,
+          "allocations": 28
+        },
+        {
+          "iterations": 636,
+          "nanoseconds": 461107,
+          "bytes": 66862,
+          "allocations": 28
+        },
+        {
+          "iterations": 721,
+          "nanoseconds": 420347,
+          "bytes": 66850,
+          "allocations": 28
+        },
+        {
+          "iterations": 723,
+          "nanoseconds": 459933,
+          "bytes": 66850,
+          "allocations": 28
+        },
+        {
+          "iterations": 675,
+          "nanoseconds": 447353,
+          "bytes": 66856,
+          "allocations": 28
+        }
+      ]
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/validate",
+      "name": "BenchmarkErrors",
+      "samples": [
+        {
+          "iterations": 1980,
+          "nanoseconds": 148452,
+          "bytes": 4100,
+          "allocations": 1
+        },
+        {
+          "iterations": 1934,
+          "nanoseconds": 152103,
+          "bytes": 4100,
+          "allocations": 1
+        },
+        {
+          "iterations": 2024,
+          "nanoseconds": 169023,
+          "bytes": 4100,
+          "allocations": 1
+        },
+        {
+          "iterations": 1849,
+          "nanoseconds": 166314,
+          "bytes": 4100,
+          "allocations": 1
+        },
+        {
+          "iterations": 1917,
+          "nanoseconds": 150631,
+          "bytes": 4100,
+          "allocations": 1
+        }
+      ]
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/validate",
+      "name": "BenchmarkFaithfulnessWithClaims",
+      "samples": [
+        {
+          "iterations": 96,
+          "nanoseconds": 3085162,
+          "bytes": 590540,
+          "allocations": 6533
+        },
+        {
+          "iterations": 100,
+          "nanoseconds": 2808847,
+          "bytes": 590537,
+          "allocations": 6533
+        },
+        {
+          "iterations": 100,
+          "nanoseconds": 2883004,
+          "bytes": 590537,
+          "allocations": 6533
+        },
+        {
+          "iterations": 100,
+          "nanoseconds": 3305503,
+          "bytes": 590537,
+          "allocations": 6533
+        },
+        {
+          "iterations": 100,
+          "nanoseconds": 2862932,
+          "bytes": 590537,
+          "allocations": 6533
+        }
+      ]
+    }
+  ]
+}

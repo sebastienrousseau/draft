@@ -350,6 +350,70 @@ and were not independently checked.
 
 ## 5. Scored Audit
 
+### Mandatory acceptance floor, 2026-12-15
+
+The maintainer requires **at least 9/10 in every category**, in both the five
+engineering categories and the eight Repository Standard categories. An
+average above nine cannot compensate for a category at eight. This is a target,
+not a reassignment of the historical scores: a category moves only when its
+recorded criteria are demonstrated and enforced. Unknown or unmeasured results
+remain unknown, and the existing coverage and performance gates stay intact.
+
+The PDF's scoring text predates implemented renderers, offline enforcement and
+the MCP server. Re-audit the current tree before treating those as gaps. Native
+citation measurements now exist, but their low recall and small samples remain
+visible; passing a measurement protocol is not a claim of high accuracy.
+
+| Category | Minimum | Evidence needed before assigning nine |
+| --- | --- | --- |
+| Architecture and Features | 9 | Verify the existing shared render model and review attestations; implement and test the missing batch and fact-check entry points (P1.11, P1.12) |
+| Performance and Resources | 9 | Generated performance table with a CI drift check; dated end-to-end cost/time records on three licensed papers; long-PDF adaptive-limit measurement (P1.18); resolve model selection before RAM-profile work (P1.50) |
+| Security and Supply Chain | 9 | Verified offline and fetch boundaries in required checks; current dependency and workflow audits; public signing-verification instructions; close the applicable badge and review requirements |
+| Verification and Reliability | 9 | Exact statement coverage, required mutation and negative controls, nightly pinned external measurements; explicitly retain unresolved gold/annotation requirements and accuracy shortfalls |
+| Product, DX and Observability | 9 | README-linked measurements, actionable diagnostics, SARIF Action (P2.2), portable agent integration (P2.12), current website evidence (P2.21) |
+| C1 Identity and README | 9 | README matches current behaviour, toolchain, stability and security guarantees; measured results replace stale unmeasured claims and checks keep it consistent |
+| C2 Documentation | 9 | Strict rendered manual, documented public API and a migration guide exercised against the actual compatibility changes |
+| C3 Build and Install UX | 9 | Native build and staged installation checks pass with generated help, completions and manpage; retain the existing verified contract |
+| C4 Releases and Pre-built Binaries | 9 | Audit the live release's complete notes, signatures, artifacts and provenance; add reproducibility evidence without publishing or retagging on implied authority |
+| C5 Packaging and Distribution | 9 | Exercise the committed native package and ecosystem recipes; verify the required public distribution/tracking evidence rather than counting files |
+| C6 Quality Gates in CI | 9 | Required strict checks and demonstrated regression rejection cover the changed quality boundaries; retain full fuzz/mutation scope and exact coverage |
+| C7 Supply Chain and Security | 9 | Current live supply-chain evidence and named verification identities; satisfy the remaining public badge/review requirements with their actual owners |
+| C8 Community and Governance | 9 | Current contributor, governance, DCO and review processes; independent review evidence where required; no invented maintainers, contributors or adoption |
+
+Execution order:
+
+1. Record the current code, gate and external-evidence audit. Prepare the human
+   decisions and review/annotation packet for requirements code cannot supply.
+2. Make performance figures reproducible and enforce README drift (P1.18),
+   preserving raw observations, scope, variance and unknown costs.
+3. Complete the article-set contract and missing batch/fact-check tests and
+   implementation, retaining exact coverage and the verbatim gate.
+4. Complete the README/migration, SARIF and agent integration requirements,
+   exercising the actual install and check paths.
+5. Verify releases, packages and public supply-chain evidence; prepare any
+   human-only registrations or attestations with exact evidence and actions.
+6. Re-score each category separately against the recorded checks. Do not call
+   the all-nine goal complete while any category lacks its evidence.
+
+Verified starting evidence for this acceptance work: `a2521c6`, all 18 strict
+required contexts green, zero issues/dependency PRs/security alerts, and the
+latest completed Scorecard workflow reporting 8.1 on 2026-12-14. That workflow
+reports Code-Review 0, CII-Best-Practices 0, Branch-Protection 3 and Contributors
+0. The public result API returned 404 during this audit; the workflow's own
+result is retained as evidence, rather than claiming the public badge is live.
+Required human approvals are currently zero. The installed local candidates
+are `qwen3.5:4b` and `qwen3.5-code:latest`; no new model is pulled and defaults
+are unchanged while the maintainer's selection is pending.
+
+Human inputs currently required by the existing plan are the second independent
+reviewer/annotator (D7), the local model/digests for RAM profiles (P1.50), and any
+owner registration, signing-identity or publication action the audit proves
+necessary. These do not block the independent implementation steps above.
+
+The [dated acceptance audit](evidence/2026-12-15-scorecard.md) records the
+provisional current assessments, collected evidence and human review packet.
+The tables below retain the historical 2026-12-09 baseline.
+
 ### Engineering Scorecard
 
 | Category                      | Score | Primary Bottleneck                                                                                                                  | Key Unlock to 10                                                                                               |
@@ -712,8 +776,8 @@ within noise.
 | P1.14 Offline CI job (WP-E10.4)                                    | Kept                               | Open    | A job runs the pipeline and `draft check` in a container with `--network none`                                                                                                                           | `offline` green and required                                                                                                                                |
 | P1.15 Second gate on by default offline (WP-E10.3)                 | Kept                               | Blocked | Enable `--second-gate` when the local entailment model fits; measure on DraftBench                                                                                                                       | `TestSecondGateDefaultsOnWhenProfileFits`; DraftBench delta published. Blocked on P2.6 (D7)                                                                 |
 | P1.16 ACP-first backends (WP-H6)                                   | Kept                               | Open    | ACP adapters first in `auto`; one-shot `claude` with `--bare` only when `ANTHROPIC_API_KEY` is set                                                                                                       | `TestAutoPrefersACPAdapter`; `TestProvidersKeepTheirRestrictions` still passes                                                                              |
-| P1.17 Article-set contract test (WP-H9)                            | Kept                               | Open    | One property test over randomised edits: edits kept, no-op byte-identical                                                                                                                                | `FuzzArticleSetContract` in CI and nightly                                                                                                                  |
-| P1.18 Measured costs and a generated performance table (WP-E0.3)   | Kept                               | Partial | `make perf-table` regenerates the README table; `draft --stats` on three CC-BY papers with claude, codex and gemma3:4b; a long-PDF olmOCR run                                                            | `make perf-table && git diff --exit-code README.md` passes in CI. **Partial (#161):** `--stats` done                                                        |
+| P1.17 Article-set contract test (WP-H9)                            | Kept                               | Partial | One property test over randomised edits: edits kept, no-op byte-identical                                                                                                                                | Seeds and metadata-loss control pass locally; nightly target wired. Branch CI pending (#206).                                                               |
+| P1.18 Measured costs and a generated performance table (WP-E0.3)   | Kept                               | Partial | `make perf-table` regenerates the README table; `draft --stats` on three CC-BY papers with claude, codex and gemma3:4b; a long-PDF olmOCR run                                                            | **Partial (#161, #206):** stats and native table/drift gate done; three-paper cost/RSS and long-PDF measurements remain                                     |
 | P1.19 Reference parsing to target accuracy (WP-E2.7)               | Kept                               | Partial | A golden corpus of 30 lists in five styles; ISBN with checksum; footnote URLs                                                                                                                            | `TestGoldenFieldAccuracy` at 0.95 on DOI, arXiv, year and title. **Partial (#160):** model fallback and title rules                                         |
 | P1.20 `draft check` remainders (WP-E3.1, WP-E3.2, WP-E3.3)         | Modified: grouped                  | Open    | `--record` (verification record extension); the pdftotext-against-Docling hidden-text comparison for `INJECTION`; `--html` (after P2.9's HTML view)                                                      | A test per flag; a white-on-white fixture raises `INJECTION`                                                                                                |
 | P1.21 Schema-constrained output (WP-E0.1)                          | Kept                               | Done    | `Request.Schema` set on extraction for capable engines, opt-in (D9)                                                                                                                                      | **Done 2026-11-28 (#156, #157).** Default decision moved to P2.6                                                                                            |

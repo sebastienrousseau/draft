@@ -43,6 +43,7 @@ bench: ## Run benchmarks
 fuzz: ## Run each fuzz target briefly (FUZZTIME=30s make fuzz)
 	@go test ./claims/ -run FuzzParse -fuzz FuzzParse -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./frontmatter/ -run FuzzSplit -fuzz FuzzSplit -fuzztime $(or $(FUZZTIME),20s)
+	@go test ./frontmatter/ -run FuzzArticleSetContract -fuzz FuzzArticleSetContract -fuzztime $(or $(FUZZTIME),20s) -fuzzminimizetime=1s
 	@go test ./frontmatter/ -run FuzzExtractMetadata -fuzz FuzzExtractMetadata -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./seo/ -run FuzzParseCheck -fuzz FuzzParseCheck -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./pipeline/ -run FuzzParseSurgicalEdits -fuzz FuzzParseSurgicalEdits -fuzztime $(or $(FUZZTIME),20s)
@@ -189,7 +190,7 @@ tidy: ## Tidy module dependencies
 	go mod tidy
 
 .PHONY: check
-check: fmt vet test complexity docs-lint ## Format, vet, test, complexity, and lint the docs
+check: fmt vet test complexity perf-check docs-lint ## Format, vet, test, complexity, and lint the docs
 
 .PHONY: clean
 clean: ## Remove build artefacts
@@ -210,3 +211,18 @@ draftbench: ## Measure the native checker and reject drops over two percentage p
 	go run ./cmd/draftbench prepare -out .gen/draftbench/cases.jsonl
 	go run ./cmd/draftbench run -registry live -cases .gen/draftbench/cases.jsonl -out .gen/draftbench/external.json
 	go run ./cmd/draftbench compare -baseline bench/check/baselines/external.json -current .gen/draftbench/external.json
+
+.PHONY: perf-record perf-table perf-check
+PERF_PACKAGES := ./claims ./validate ./internal/pdf ./bench/check
+PERF_BENCHMARKS := ^(BenchmarkParse|BenchmarkSplitSections|BenchmarkErrors|BenchmarkFaithfulnessWithClaims|BenchmarkNativeCitation|BenchmarkScoreSuite)$$
+
+perf-record: ## Record five native benchmark repeats with source and machine context
+	@mkdir -p .gen/perf
+	GOMAXPROCS=1 go test -json -run='^$$' -bench='$(PERF_BENCHMARKS)' -benchmem -benchtime=250ms -count=5 $(PERF_PACKAGES) > .gen/perf/observations.jsonl
+	go run ./tools/perftable -record .gen/perf/observations.jsonl -revision "$(shell git rev-parse HEAD)" -go-version "$(shell go env GOVERSION)" -dirty=$(if $(shell git status --porcelain),true,false)
+
+perf-table: ## Regenerate only the README table from verified native observations
+	go run ./tools/perftable
+
+perf-check: ## Reject edited observations or README performance-table drift
+	go run ./tools/perftable -check

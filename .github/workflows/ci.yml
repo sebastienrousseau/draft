@@ -77,6 +77,8 @@ jobs:
         run: test -z "$(gofmt -s -l .)"
       - name: Vet
         run: go vet ./...
+      - name: Recorded performance figures match their source
+        run: make perf-check
       - name: Test (race)
         run: go test -race ./...
       # Every statement, not a rounded total: 99.95% read as 100.0%, and

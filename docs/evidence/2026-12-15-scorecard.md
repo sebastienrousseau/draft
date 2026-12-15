@@ -1,0 +1,106 @@
+# Scorecard acceptance audit, 2026-12-15
+
+The maintainer's acceptance floor is **9/10 in each of the five engineering
+categories and each of the eight Repository Standard categories**. The current
+iteration has not met it. Scores below are a conservative reassessment of the
+PDF's 2026-12-09 baseline, not a replacement of that historical record. They
+remain provisional until this increment passes the required branch checks.
+
+## Engineering categories
+
+| Category | Assessment | Evidence and remaining gap |
+| --- | --- | --- |
+| Architecture and Features | 8 | Shared renderers, verification, review attestations and MCP shipped in 0.0.59. Batch and source-backed fact-check entry points remain open (P1.11, P1.12). |
+| Performance and Resources | 7 | Recorded five-repeat native microbenchmarks and enforced README drift now exist. Three-paper per-engine cost/RSS and long-PDF adaptive OCR measurements remain incomplete (P1.18); RAM-profile model selection awaits the maintainer (P1.50). |
+| Security and Supply Chain | 8 | Offline confinement, guarded fetching, datamarking and required workflow audits exist. Independent human review, public best-practices evidence and applicable remaining offline/CRA requirements still need closure. |
+| Verification and Reliability | 9 | Exact statement coverage, required changed-code mutation and negative controls, measured outside citation baselines, and the new article-set property fuzzer close the principal enforcement gaps. Human DraftBench gold and nightly annotated recall remain necessary for ten. Low measured native accuracy remains visible. |
+| Product, DX and Observability | 8 | MCP, HTML/TUI review and README-linked measured limitations exist. The SARIF Action, portable skills, RAM guidance and current website evidence remain incomplete. |
+
+## Repository Standard categories
+
+| Category | Assessment | Evidence and remaining gap |
+| --- | --- | --- |
+| C1 Identity and README | 9 | Existing identity/stability/toolchain checks now include dated measured results. P0.12 already removed the tone/documentation drift and enforces it in `docs-lint`; it is not a current blocker. |
+| C2 Documentation | 9 | Strict manual and public-symbol documentation checks, ADRs, link checking and a new migration guide covering the actual compatibility changes. |
+| C3 Build and Install UX | 9 | Existing required staged native install contract and generated help, manpage and completions. |
+| C4 Releases and Pre-built Binaries | 9 | Live 0.0.59 assets, signed tag, checksum signature and all archive/installer provenance verified; 0.0.58 and 0.0.59 notes pass the merged-PR/digest check. Reproducible rebuilds remain unproven and prevent a claim of ten. |
+| C5 Packaging and Distribution | 7 | Native packages and ecosystem templates exist. Actual distribution submissions and tracking are still absent; templates alone do not establish distribution. |
+| C6 Quality Gates in CI | 9 | Eighteen strict required contexts and demonstrated regression/mutation rejection; the performance drift check joins the existing required build context. Full new-head CI is still required. |
+| C7 Supply Chain and Security | 7 | Current automated Scorecard remains 8.1, below the plan's nine-point requirement. CII-Best-Practices and Code-Review are zero; owner actions and real independent review cannot be substituted by local code. |
+| C8 Community and Governance | 9 | Existing governance, DCO, contribution and agent contracts. The historical ceiling of nine until a second maintainer exists remains in force. |
+
+These scores do not average away a failed category. This iteration is not
+acceptable for merge under the all-nine rule while any row remains below nine.
+
+## Evidence collected in this increment
+
+- The application/library statement gate reports **13,422 of 13,422** covered.
+  `make check`, `make cover`, `golangci-lint run` and `make manual` passed.
+- `FuzzArticleSetContract` passed two minutes with 642 executions. It covers
+  repeated body/frontmatter edits through body and final inputs in both folder
+  layouts, stable identity, agreeing files and byte-identical no-ops. A compiled
+  negative control discarding existing metadata fails its curated-title checks.
+  Required test jobs run its seeds; the nightly target is added without
+  shortening any existing fuzz target. Its minimiser has a one-second budget
+  so filesystem minimisation does not consume the whole exploration window.
+- Native performance records retain five repeats of six benchmarks, machine,
+  toolchain, source, dirty status and raw-input digest. Raw SHA-256 is
+  `83de59ee571ab6dd7b02e8d262f6949c1eb67bd3bbf44f0962ff7f01104602f4`.
+  Source is `a2521c6`, explicitly marked modified. These exclude model/network
+  time and establish no end-to-end speedup.
+- The latest completed [Scorecard workflow][scorecard], at main `88dc0b9`,
+  reports **8.1** on 2026-12-14: Code-Review 0, CII-Best-Practices 0,
+  Branch-Protection 3 and Contributors 0. Local workflow analysis found no
+  findings with its existing 34 suppressions unchanged. The local audit used
+  offline mode; authenticated analysis remains a required CI check.
+- GitHub inspection found zero open issues, dependency PRs or security alerts;
+  main requires 18 strict checks, signed commits and resolved conversations,
+  but zero approving reviews. These are dated observations, not future claims.
+- [Release 0.0.59][release] has the correct title and 21 assets. All 19 assets
+  named in its checksum manifest match their downloaded bytes. The manifest
+  has a valid Sigstore signature for the exact release workflow identity and
+  GitHub Actions OIDC issuer. All six archives and the installer have verified
+  provenance for
+  `refs/tags/v0.0.59` and that workflow. The 0.0.58 and 0.0.59 release-note
+  checks pass against merged PRs and every asset digest. The annotated tag's SSH signature
+  verifies for the maintainer's configured identity. Both macOS archive binaries
+  pass strict code-signature verification; the installer signature and stapled
+  notarization ticket also verify. System trust access was required for these
+  checks. This is not a claim that
+  every downloaded package was installed or every archive reproduced.
+
+## Human review and decision packet
+
+No invitation, review request, badge application or publication was sent.
+
+1. **Independent review:** nominate a human reviewer and give them the current
+   [release PR][pr]. Review provider failure routing, assertion/mutation proofs,
+   benchmark gold separation and the external accuracy limitations. Record an
+   actual GitHub review. The owner must then configure required approvals in
+   [branch protection][protection]; the current zero-approval setting does not
+   enforce independent review. Do not invent a reviewer or approval.
+2. **D7 annotation:** choose the existing plan's annotation option and name the
+   second independent annotator and adjudicator. Use a fixed first source slice,
+   label independently before adjudication, and retain labels and disagreement
+   for kappa. Published outside labels do not resolve D7's human-gold decision.
+3. **P1.50 model selection:** select the model and exact digest before RAM-profile
+   measurements. Installed candidates observed were `qwen3.5:4b` and
+   `qwen3.5-code:latest`. Nothing was pulled and no model default changed.
+4. **Public best-practices badge:** the owner must register and substantiate the
+   project in the [OpenSSF portal][badge], retaining a public project URL and
+   evidence for each passing criterion. An account or a self-declared passing
+   badge cannot be supplied by repository files.
+5. **Distribution:** select the first distribution and maintainer for a real
+   submission. Prepare and test the appropriate recipe before the human sends
+   it. No upstream submission or Repology entry is claimed.
+
+All remaining implementation items and their ordering live in the
+[canonical plan](../IMPLEMENTATION-PLAN.md#mandatory-acceptance-floor-2026-12-15).
+No merge, tag, release, model installation or external submission is authorised
+by this audit.
+
+[scorecard]: https://github.com/sebastienrousseau/draft/actions/runs/49389294513
+[release]: https://github.com/sebastienrousseau/draft/releases/tag/v0.0.59
+[pr]: https://github.com/sebastienrousseau/draft/pull/206
+[protection]: https://github.com/sebastienrousseau/draft/settings/branches
+[badge]: https://www.bestpractices.dev/

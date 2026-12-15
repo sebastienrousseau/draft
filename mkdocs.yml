@@ -55,6 +55,7 @@ nav:
   - Home: index.md
   - Guide:
       - Development: DEVELOPMENT.md
+      - Migration: docs/MIGRATING.md
       - Architecture: docs/ARCHITECTURE.md
       - Comparison: docs/COMPARISON.md
       - Check report: docs/check-report.md
