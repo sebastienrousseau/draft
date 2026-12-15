@@ -1759,7 +1759,7 @@ draft --profile 16gb paper.pdf     # --doctor reports the chosen profile
   0.99 or better, recall 0.95 or better, or the shortfall published as it is.
 - **Files:** `bench/check/dataset.go` (new), `cmd/draftbench/check.go` (new),
   `.github/workflows/draftbench.yml` (new), `docs/draftbench.md`.
-- **Interface:** the canonical [case definition](../bench/check/dataset.go)
+- **Interface:** the canonical [case definition][case-definition]
   names the task and its applicable gold. External inputs are HTTPS selectors
   plus whole-resource digests; authored synthetic cases may contain text.
 
@@ -2444,3 +2444,5 @@ tools. Outside sources checked on the same day unless marked.
 | 5            | 2026-12-09 | Updated at the maintainer's request: the publishing scripts become features. P0.13 (F53, verify and leftover ledgers), P1.47 (reschedule) and P1.48 (verify and attest a folder) added; P1.11 modified for topic folders; F53 and F54 added; the scripts stay in `~/Drop/Drafts/bin/` as a backup until these ship |
 | 5            | 2026-12-09 | Updated at the maintainer's request: P0.14 (F55, a missing local model) and P1.49 (F56, write retries without the failed draft) added from the same session                                                                                                                                                        |
 | 5            | 2026-12-09 | Updated: P1.10 dropped (the signer is internal; F26 re-read); PDF added to P1.8 at the maintainer's request; P1.6 and P1.8 done (#183, #185); P1.7 dropped on its live measurement; P1.9 done (#186), its memory profiles split off as P1.50                                                                       |
+
+[case-definition]: https://github.com/sebastienrousseau/draft/blob/fd0629c62dc8e08d7bc7ec8a233960e3b51604b4/bench/check/dataset.go

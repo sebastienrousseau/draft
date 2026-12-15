@@ -33,7 +33,7 @@ verifier; it is not represented as a complete scholarly publication.
 
 ## Reviewed sources and attribution
 
-The [source catalogue](../bench/check/sources.json) records immutable revisions,
+The [source catalogue][source-catalogue] records immutable revisions,
 whole-resource SHA-256 digests, permission documents, attribution and scope.
 Both permission and data bytes are verified before adaptation. External text
 stays in a local cache; committed cases contain URLs, selectors, labels and
@@ -109,3 +109,5 @@ loss of fabrication recall and coverage must fail the regression comparison.
 
 The job is not a required pull-request context until its live-service behaviour
 is stable. No source, service or model outage is treated as a passing benchmark.
+
+[source-catalogue]: https://github.com/sebastienrousseau/draft/blob/fd0629c62dc8e08d7bc7ec8a233960e3b51604b4/bench/check/sources.json

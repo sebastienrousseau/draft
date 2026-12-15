@@ -10,15 +10,17 @@ completed all 80 selected cases. It uploaded `draftbench-results`, including
 the exact manifest and reports. The job then failed because the initial
 external baseline did not yet exist. This was not a passing regression run.
 
-The recorded [external baseline](../../bench/check/baselines/external.json)
+The recorded [external baseline][external-baseline]
 is the original `external.json` artifact, SHA-256
 `01797ff7c94b5bf6826d0a641093547eeb0d946e6319b08f298bb2546a74d41f`.
-No value was replaced with a target. Its case fingerprint is
+The [fresh Linux comparison](https://github.com/sebastienrousseau/draft/actions/runs/49520098767)
+passed both authored and external checks and uploaded the complete population
+again. No value was replaced with a target. Its case fingerprint is
 `214e933788239634ca30d866af94c3024b802d000610df87d8ab891b58aa7e61`.
 The backend is `live/v1+verbatim/v1`: the product's public bibliographic
 lookups and a deterministic lexical support baseline.
 
-The [reviewed catalogue](../../bench/check/sources.json) pins all inputs and
+The [reviewed catalogue][source-catalogue] pins all inputs and
 permissions. Four IDs per source/task/gold stratum were selected before
 prediction. Intervals below are 95% Wilson intervals, with no claim that this
 small stratified slice estimates a wider population.
@@ -46,7 +48,7 @@ adjudication coverage.
 
 ## Real support backend
 
-A separate [Codex report](2026-12-15-codex-support.json) evaluates the same
+A separate [Codex report][codex-report] evaluates the same
 eight CiteCheck 2025 support cases: four attributable and four unsupported.
 It uses the actual fenced support prompt and quote verifier, one explicitly
 selected backend, and no fallback. It produced four true positives, four true
@@ -60,7 +62,7 @@ and therefore measures the deterministic baseline separately.
 
 ## Authored contracts and failure controls
 
-The [authored baseline](../../bench/check/baselines/authored.json) was generated
+The [authored baseline][authored-baseline] was generated
 through the native runner. It contains 1,000 fabrication cases, 1,100
 reference-error cases and three support cases. The private registry is
 constructed independently of the labels. Precision and recall are 1.00 for
@@ -107,3 +109,8 @@ adapter inputs without failure. The corrected real Claude merged check passed
 at 2,339 prose words in two write calls (one of two retries used), 107.39
 seconds. The original counting defect also reproduces against introducing
 commit `21620d9a0ca2d30b91dbbeca59c2b05c58ee6718` on the retained output.
+
+[external-baseline]: https://github.com/sebastienrousseau/draft/blob/fd0629c62dc8e08d7bc7ec8a233960e3b51604b4/bench/check/baselines/external.json
+[source-catalogue]: https://github.com/sebastienrousseau/draft/blob/fd0629c62dc8e08d7bc7ec8a233960e3b51604b4/bench/check/sources.json
+[codex-report]: https://github.com/sebastienrousseau/draft/blob/fd0629c62dc8e08d7bc7ec8a233960e3b51604b4/docs/evidence/2026-12-15-codex-support.json
+[authored-baseline]: https://github.com/sebastienrousseau/draft/blob/fd0629c62dc8e08d7bc7ec8a233960e3b51604b4/bench/check/baselines/authored.json
