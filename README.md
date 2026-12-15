@@ -44,6 +44,7 @@
 - [Provenance](#provenance)
 - [Checking a manuscript](#checking-a-manuscript)
 - [Serving agents](#serving-agents)
+- [GitHub Action](docs/action.md)
 - [Performance](#performance)
 - [Configuration](#configuration)
 - [Architecture](#architecture)

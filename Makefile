@@ -149,6 +149,7 @@ docs-lint: ## Lint the documentation exactly as CI does (markdown, spelling, lin
 	python3 scripts/test_mutation_pr.py
 	python3 scripts/package-agents.py --agent claude --check
 	$(MAKE) agent-cover
+	$(MAKE) action-cover
 	@# Assembling the manual needs no dependencies and catches a root document
 	@# that was added without a page, which is otherwise only found by the
 	@# full mkdocs build in `make manual`.
@@ -159,6 +160,13 @@ agent-cover: ## Require every shared-skill packager line to run in its unit test
 	rm -rf .gen/agent-unit-coverage
 	python3 -m trace --count --missing --coverdir .gen/agent-unit-coverage --module unittest discover -s scripts -p test_package_agents.py
 	python3 -c 'from pathlib import Path; import re, sys; lines = Path(".gen/agent-unit-coverage/package-agents.cover").read_text().splitlines(); missing = [line for line in lines if line.startswith(">>>>>>")]; hits = sum(bool(re.match(r"^ *[1-9][0-9]*:", line)) for line in lines); print(f"agent packager coverage: {hits} executed lines, {len(missing)} unexecuted lines"); print("\n".join(missing)); sys.exit(bool(missing) or hits == 0)'
+
+
+.PHONY: action-cover
+action-cover: ## Require every signed-release Action helper line in its contracts
+	rm -rf .gen/action-unit-coverage
+	python3 -m trace --count --missing --coverdir .gen/action-unit-coverage --module unittest discover -s scripts -p test_action.py
+	python3 -c 'from pathlib import Path; import re, sys; lines = Path(".gen/action-unit-coverage/action.cover").read_text().splitlines(); missing = [line for line in lines if line.startswith(">>>>>>")]; hits = sum(bool(re.match(r"^ *[1-9][0-9]*:", line)) for line in lines); print(f"Action coverage: {hits} executed lines, {len(missing)} unexecuted lines"); print("\n".join(missing)); sys.exit(bool(missing) or hits == 0)'
 
 .PHONY: manual
 manual: ## Build the rendered user manual into .gen/site

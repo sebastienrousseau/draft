@@ -8,6 +8,11 @@ series until `0.0.999`.
 
 ### Added
 
+- Add a signed-release GitHub Action for changed manuscript checks and SARIF,
+  with exact tag-bound signature/provenance verification, guarded paths and
+  upload before a failing verdict. Its helper has a required exact-coverage
+  contract gate.
+
 - Four draft agent skills share one source set, with separate Claude, Codex,
   Cursor and Gemini layouts. A dependency-free packager derives version and
   source identity, inventories copied bytes, preserves existing configuration

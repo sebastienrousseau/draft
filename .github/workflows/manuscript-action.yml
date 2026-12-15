@@ -1,0 +1,46 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: MIT OR Apache-2.0
+name: manuscript Action contract
+on:
+  pull_request:
+    branches: ['**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fixture:
+    name: manuscript Action contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The signed release rejects the fabricated fixture
+        id: fixture
+        continue-on-error: true
+        uses: $/
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          version: v0.0.59
+          files: .github/fixtures/manuscript.md
+      - name: Require an uploaded native finding and the failing verdict
+        env:
+          FIXTURE_OUTCOME: ${{ steps.fixture.outcome }}
+          FIXTURE_EXIT: ${{ steps.fixture.outputs.exit-code }}
+          FIXTURE_SARIF: ${{ steps.fixture.outputs.sarif }}
+        run: |
+          test "$FIXTURE_OUTCOME" = failure
+          test "$FIXTURE_EXIT" = 1
+          python3 - <<'PY'
+          import json, os
+          report = json.load(open(os.environ['FIXTURE_SARIF']))
+          results = [result for run in report['runs'] for result in run['results']]
+          assert any(result['ruleId'] == 'REF-FABRICATED' for result in results), results
+          assert all(result['locations'][0]['physicalLocation']['artifactLocation']['uri'] == '.github/fixtures/manuscript.md' for result in results)
+          PY

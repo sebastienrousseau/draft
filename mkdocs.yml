@@ -59,6 +59,7 @@ nav:
       - Batch drafting: docs/batch.md
       - Fact-checking: docs/factcheck.md
       - Agent skills: docs/agent-skills.md
+      - GitHub Action: docs/action.md
       - Architecture: docs/ARCHITECTURE.md
       - Comparison: docs/COMPARISON.md
       - Check report: docs/check-report.md
