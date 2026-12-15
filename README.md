@@ -482,6 +482,15 @@ absent from `draft --help`, and may be removed in a future release.
 
 ---
 
+### Batch drafting
+
+`draft run batch.conf` runs explicit jobs or one merged job per topic folder,
+reserves publishing days and archives successful inputs. Failed jobs leave
+originals in place and the batch continues. Private JSON job records retain
+actual providers, warnings, timing and provenance and work with `--stats`.
+Preview with `draft run --dry-run batch.conf`. See the
+[manifest, limits and recovery contract](docs/batch.md).
+
 ## Article sets
 
 **One article. Three files. Always in sync.** Plus two a reader can check,

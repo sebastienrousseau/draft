@@ -146,12 +146,8 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs := flag.NewFlagSet("draft", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.Usage = func() { usage(stderr) }
-	fs.StringVar(&o.flags.Engine, "engine", "", "backend: auto (default), ollama, a provider name, or api:<provider>")
-	fs.StringVar(&o.flags.ExtractEngine, "extract-engine", "", "backend for claim extraction (default: --engine)")
-	fs.StringVar(&o.flags.WriteEngine, "write-engine", "", "backend for writing the article (default: --engine)")
-	fs.StringVar(&o.flags.Reader, "reader", "", "document reader: "+pdf.ReaderList())
+	addProviderFlags(fs, &o.flags)
 	fs.StringVar(&o.flags.Style, "style", "", "JSON house-style file: word band, banned vocabulary, language")
-	fs.StringVar(&o.flags.Model, "model", "", "session-provider model override (e.g. opus)")
 	fs.StringVar(&o.flags.Model, "claude-model", "", "deprecated alias for --model")
 	fs.IntVar(&o.flags.ContextLength, "num-ctx", 0, "Ollama context window (default 8192)")
 	fs.IntVar(&o.flags.PredictLength, "num-predict", 0, "Ollama max output tokens (default 6000)")
@@ -165,8 +161,6 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.BoolVar(&o.flags.StrictNumbers, "strict-numbers", false, "fail a draft that contains a number found in no verified claim")
 	fs.BoolVar(&o.flags.SecondGate, "second-gate", false, "run an opt-in semantic second pass; drop verified claims a local model finds unsupported by their quote")
 	fs.BoolVar(&o.flags.ResolveRefs, "resolve-refs", false, "check cited references with arXiv, Crossref and OpenAlex, sending their entries, so the article can cite them")
-	fs.BoolVar(&o.flags.NoFallback, "no-fallback", false, "stop at the first engine's failure instead of falling back to the next")
-	fs.BoolVar(&o.flags.Offline, "offline", false, "run with no network: Ollama on loopback only, every helper sandboxed; refuse anything that needs the network")
 	fs.BoolVar(&o.flags.AllowUncheckedRefs, "allow-unchecked-refs", false, "let the article cite references that could not be checked")
 	fs.StringVar(&o.flags.Skeleton, "skeleton", "", "article shape: article (default), landscape, related-work, brief, explainer, or a .json file")
 	fs.StringVar(&o.flags.Bib, "bib", "", "BibTeX file you vouch for, which resolves the references it describes offline")
@@ -401,6 +395,8 @@ func resolveSource(cfg config.Config, arg string) (string, error) {
 // usageExamples is the example list the help text and the generated manpage
 // both render, so a new example cannot appear in one and not the other.
 var usageExamples = [][2]string{
+	{"draft run --dry-run batch.conf", "preview a batch without moving inputs"},
+	{"draft run --engine codex batch.conf", "draft and archive a batch"},
 	{`draft "2603.23420.pdf"`, "one paper"},
 	{"draft a.pdf b.pdf c.pdf", "three drafts, queued"},
 	{"draft 2604.05018", "download an arXiv paper first"},

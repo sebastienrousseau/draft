@@ -56,7 +56,8 @@ func (r *Runner) save(ctx context.Context, outputDir, markdown string, records [
 
 	title := extractTitle(prose)
 	now := time.Now()
-	dateStr := now.Format("2006-01-02")
+	publication := r.articleDate()
+	dateStr := publication.Format("2006-01-02")
 
 	set, err := claimSet(outputDir, dateStr+"-"+slugify(title))
 	if err != nil {
@@ -64,7 +65,7 @@ func (r *Runner) save(ctx context.Context, outputDir, markdown string, records [
 	}
 	site := r.cfg.Site
 	fmYAML := frontmatter.GenerateWithOptions(prose, frontmatter.Options{
-		Date:    now,
+		Date:    publication,
 		Slug:    strings.TrimPrefix(set.stem, dateStr+"-"),
 		Site:    &site,
 		Engine:  r.writerName(),
@@ -291,7 +292,7 @@ func saveNeedsReview(outputDir, markdown string) string {
 }
 
 func (r *Runner) datedDir() string {
-	return filepath.Join(r.cfg.DraftsDir, time.Now().Format("2006-01-02"))
+	return filepath.Join(r.cfg.DraftsDir, r.articleDate().Format("2006-01-02"))
 }
 
 // baseOrEmpty is path's file name, or "" for no path.
@@ -300,4 +301,15 @@ func baseOrEmpty(path string) string {
 		return ""
 	}
 	return filepath.Base(path)
+}
+
+// articleDate separates publishing identity from when generation happened.
+func (r *Runner) articleDate() time.Time {
+	if !r.publishDate.IsZero() {
+		return r.publishDate
+	}
+	if !r.started.IsZero() {
+		return r.started
+	}
+	return time.Now()
 }

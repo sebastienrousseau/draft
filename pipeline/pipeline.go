@@ -58,8 +58,11 @@ var PhaseNames = [phaseCount]string{
 // produce one draft; when ReviewPath is set, it instead enhances that existing
 // draft with surgical edits grounded in the sources.
 type Job struct {
-	Sources    []string // absolute paths
-	ReviewPath string   // if set, enhance this existing draft instead of generating
+	// PublishDate chooses the article's day folder and frontmatter date. Zero
+	// means today; generation timestamps always retain the actual run time.
+	PublishDate time.Time
+	Sources     []string // absolute paths
+	ReviewPath  string   // if set, enhance this existing draft instead of generating
 	// Origins maps a source fetched from the network to the address it
 	// came from, so the provenance can name it.
 	Origins map[string]string
@@ -106,6 +109,7 @@ type Runner struct {
 // start of each Run call so nothing from an earlier job in a queue can leak
 // into the next.
 type runState struct {
+	publishDate time.Time
 	// derived are the numbers the accepted article computes from data
 	// values, each recomputed (see resolveDerivations).
 	derived []data.Derivation
@@ -259,10 +263,11 @@ func (r *Runner) Run(ctx context.Context, job Job) {
 	// anything can be emitted, so a consumer that stops draining cannot wedge
 	// this goroutine.
 	r.runState = runState{
-		done:    ctx.Done(),
-		started: time.Now(),
-		origins: job.Origins,
-		runLog:  newRunLog(),
+		publishDate: job.PublishDate,
+		done:        ctx.Done(),
+		started:     time.Now(),
+		origins:     job.Origins,
+		runLog:      newRunLog(),
 	}
 
 	// The cursor is deliberately NOT reset here. A Runner reused across a queue

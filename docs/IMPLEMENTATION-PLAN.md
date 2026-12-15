@@ -414,6 +414,32 @@ The [dated acceptance audit](evidence/2026-12-15-scorecard.md) records the
 provisional current assessments, collected evidence and human review packet.
 The tables below retain the historical 2026-12-09 baseline.
 
+### Active implementation sequence, 2026-12-15
+
+1. P1.11: parse the flat batch manifest strictly, bound jobs and inputs, and
+   resolve relative paths from the manifest. Verify malformed settings fail
+   before any drafting or file movement.
+2. Run jobs sequentially through one existing provider runner. Reserve the
+   next empty publishing day, continue after individual failures, and retain
+   a machine-readable per-job log and a final success/failure summary.
+3. Stage private source snapshots in a unique archive folder before drafting.
+   Draft against those paths so signed provenance survives archiving. Failed
+   jobs keep originals and remove their snapshots; successful jobs remove an
+   original only if its current digest still matches the snapshot. Verify
+   failed jobs, collisions, cancellation, edited originals and provenance.
+4. P1.12: implement source-grounded fact-check edits with unique old text,
+   verified support, number/derivation checks and a verification-bound log.
+5. P2.2/P2.12: exercise SARIF and portable agent integration through the
+   actual product entry points. Prepare and validate distribution recipes.
+6. Collect the remaining end-to-end measurements with installed engines,
+   leaving model defaults unchanged. Complete offline/CRA enforcement and
+   public verification evidence. Re-score only against observed results.
+
+Each implementation step retains exact statement coverage, complexity ceilings
+and the required CI contexts. Independent review, annotation, badge ownership
+and external distribution submission still require the named human actions
+in the acceptance audit. No merge or publication is implied by this sequence.
+
 ### Engineering Scorecard
 
 | Category                      | Score | Primary Bottleneck                                                                                                                  | Key Unlock to 10                                                                                               |
@@ -770,7 +796,7 @@ within noise.
 | P1.8 Article model, HTML, DOCX and PDF (WP-E6.1, WP-E6.2, WP-E6.4) | Modified: Typst cut; PDF added     | Done    | One model, attribution computed once, each renderer passes `--verify`                                                                                                                                    | Per-renderer verify test; Markdown output byte-identical to today                                                                                           |
 | P1.9 OS-enforced `--offline` and RAM profiles (WP-E10.1, WP-E10.2) | Modified: profiles to P1.50        | Done    | `sandbox-exec` on macOS, bubblewrap on Linux, documented as absent on Windows; `--doctor` picks a memory profile and warns before olmOCR on under 16 GiB                                                 | `TestOfflineBuildsNoHTTPClient`, `TestProfileForMemory`; P1.14 green **Done 2026-12-09 (#186).**                                                            |
 | P1.10 Signer interface (WP-E13.1)                                  | Modified: dropped 2026-12-09       | Dropped | Not built: the signer is internal, so no caller breaks and `api surface` cannot show it; one implementation needs no interface                                                                           | Re-added when a second signer is asked for, as a public extension point                                                                                     |
-| P1.11 Batch manifest (WP-E5.5)                                     | Modified: adds topic folders (F54) | Open    | `draft run batch.conf` in flat `key = value` (D14); fills the next empty day folder; archives each source after success; one merged job per topic folder; a failed job is logged and the batch continues | `TestBatchArchivesOnlyOnSuccess`, `TestTopicFolderIsOneMergedJob`, `TestBatchContinuesAfterFailedJob`                                                       |
+| P1.11 Batch manifest (WP-E5.5)                                     | Modified: adds topic folders (F54) | Partial | `draft run batch.conf` in flat `key = value` (D14); fills the next empty day folder; archives each source after success; one merged job per topic folder; a failed job is logged and the batch continues | Implemented on the active branch with parser, real-pipeline verification and failure tests. Full gates and legacy-wrapper retirement remain.                |
 | P1.12 Fact-check mode (WP-E5.6)                                    | Kept                               | Open    | `draft factcheck <final>` applies only edits whose support and numbers are in the source or a derive record                                                                                              | `TestFactcheckRejectsEditWithNumberNotInSource`; change log covered by `--verify`                                                                           |
 | P1.13 Frontmatter profiles (WP-E6.5)                               | Modified: the split is done        | Open    | Profiles `jekyll-report` (default), `hugo`, `astro`, `ghost`, `none`; `--refresh-curated` with a diff                                                                                                    | `TestJekyllProfileIsByteIdentical`, `TestHugoProfileFields`. `GenerateWithOptions` is 10 lines since #179                                                   |
 | P1.14 Offline CI job (WP-E10.4)                                    | Kept                               | Open    | A job runs the pipeline and `draft check` in a container with `--network none`                                                                                                                           | `offline` green and required                                                                                                                                |

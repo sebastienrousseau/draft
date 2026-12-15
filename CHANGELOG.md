@@ -8,6 +8,14 @@ series until `0.0.999`.
 
 ### Added
 
+- `draft run batch.conf` accepts a strict flat manifest, runs one merged job
+  per topic, continues after failed jobs and schedules empty publishing days.
+  Private snapshots keep provenance valid when successful sources are archived;
+  failed generation leaves originals in place. Bounds, cancellation, edited
+  inputs, write failures and provider warnings have regression tests (P1.11).
+  Publishing days remain stable across midnight; provenance retains the actual
+  generation time.
+
 - A migration guide covers provider selection, typed failures, writing retries
   and the limits of the new citation measurements after 0.0.59.
 

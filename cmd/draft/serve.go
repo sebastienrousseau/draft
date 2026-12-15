@@ -23,6 +23,8 @@ var serveStdin io.Reader = os.Stdin
 // when it names none and is a run over sources.
 func subcommand(argv []string) func([]string, io.Writer, io.Writer) int {
 	switch {
+	case len(argv) > 0 && argv[0] == "run":
+		return runBatch
 	case isCheck(argv):
 		return runCheck
 	case isServe(argv):
