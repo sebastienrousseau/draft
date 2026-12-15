@@ -906,6 +906,11 @@ folder is passed as `./check`.
 
 ## Serving agents
 
+The [portable agent skills](docs/agent-skills.md) provide separate drafting,
+manuscript checking, saved-set correction and human review workflows. A Claude
+plugin also declares the MCP server. These skills remain draft maturity;
+package validation does not establish better model behaviour.
+
 `draft serve` offers the checks to an agent as Model Context Protocol tools
 ([ADR 0025](docs/adr/0025-mcp-server.md)). Point the agent's MCP
 configuration at the command; it speaks MCP 2026-07-28 and, for agents

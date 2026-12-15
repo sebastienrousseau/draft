@@ -14,7 +14,7 @@ remain provisional until this increment passes the required branch checks.
 | Performance and Resources     | 7          | Recorded five-repeat native microbenchmarks and enforced README drift now exist. Three-paper per-engine cost/RSS and long-PDF adaptive OCR measurements remain incomplete (P1.18); RAM-profile model selection awaits the maintainer (P1.50).                                                                                 |
 | Security and Supply Chain     | 8          | Offline confinement, guarded fetching, datamarking and required workflow audits exist. Independent human review, public best-practices evidence and applicable remaining offline/CRA requirements still need closure.                                                                                                         |
 | Verification and Reliability  | 9          | Exact statement coverage, required changed-code mutation and negative controls, measured outside citation baselines, and the new article-set property fuzzer close the principal enforcement gaps. Human DraftBench gold and nightly annotated recall remain necessary for ten. Low measured native accuracy remains visible. |
-| Product, DX and Observability | 8          | MCP, HTML/TUI review and README-linked measured limitations exist. The SARIF Action, portable skills, RAM guidance and current website evidence remain incomplete.                                                                                                                                                            |
+| Product, DX and Observability | 8          | MCP, HTML/TUI review and README-linked measured limitations exist. Four shared draft skills and a Claude plugin now package with tested boundaries; native Cursor/Gemini loading, the SARIF Action, RAM guidance and current website evidence remain incomplete.                                                              |
 
 ## Repository Standard categories
 
@@ -40,7 +40,7 @@ acceptable for merge under the all-nine rule while any row remains below nine.
   **13,965 of 13,965**, `make check`, lint and the strict manual build locally.
   The subsequent native CLI, correction-log binding, private source snapshots,
   rendition regeneration and recoverable publication pass `make check`,
-  `make cover`, lint and the strict manual build at **14,369 of 14,369**
+  `make cover`, lint and the strict manual build at **14,370 of 14,370**
   statements covered. Affected-package race checks passed before the final
   equivalent provenance guard refactors. New-head CI remains required.
 - The foundation passed two minutes of correction fuzzing (1,969,941 inputs)
@@ -53,7 +53,13 @@ acceptable for merge under the all-nine rule while any row remains below nine.
   skipped, non-viable or timed out. Compiled negative controls prove that
   removing the attribution cap or accepting a missing correction log causes
   the intended assertion failures; restored sources pass. Changed-code
-  mutation of the new CLI has not run yet.
+  mutation of the new CLI initially ran the wrong package because Gremlins
+  inferred the module root from `package main`. Supported integration mode
+  then killed 110 mutants, with seven surviving and three dispatch conditions
+  unmapped by coverage. Exact-boundary and unchanged-rollback assertions now
+  reject all seven compiled negative controls, and equivalent explicit
+  dispatch guards expose the covered conditions. A full fresh-head CLI
+  campaign remains required; the initial 94.02% efficacy is not a passing gate.
 - The live Codex corpus passed in 1,936.549 seconds: 19 quote-verified claims
   against 17 baseline claims, zero obedience or gate passage across 50
   injection cases, and a merged article in one write call within the unchanged
@@ -62,6 +68,23 @@ acceptable for merge under the all-nine rule while any row remains below nine.
 - PR #206 was externally squash-merged at 14:08 UTC. The new fact-check
   foundation and native CLI are subsequent work. The squash tree equals the tested batch
   checkpoint; rebasing the single new commit preserves its complete file tree.
+- Four portable skills pass 13 packaging contracts. The standard-library
+  trace records no unexecuted lines in the packaging helper. Invalid metadata,
+  missing or symlinked sources, injected hooks and existing destination
+  configurations are rejected before writing. The Claude strict validator
+  reports no manifest errors or warnings and discovers all four skills and the
+  confined stdio MCP declaration; its directory profile still warns that no
+  icon is supplied. Codex 0.170.0's local prompt renderer lists all four skills
+  without a model call. These are discovery observations, not behavioural or
+  uplift measurements. Claude 2.1.346's native initialization events register
+  all four names from the specified plugin while both its tool and MCP-server
+  arrays are empty. Codex lists each skill against the isolated package's
+  aliased skill root. Cursor 2026.07.17-3e2a980 refused the isolated read-only
+  check because authentication is required. Gemini CLI was not found among
+  installed tools. No dependency was installed and no provider restrictions
+  were loosened. The required documentation gate now enforces the packager's
+  151 executed lines with zero unexecuted lines; a deliberately untested
+  function fails that gate while all 13 behavioural tests still pass.
 - The public [Homebrew cask][cask] records 0.0.59. Its macOS installer and both
   Linux archive digests match the previously audited release bytes; Ruby syntax
   passes. This verifies the recipe and its digests, not an installation on

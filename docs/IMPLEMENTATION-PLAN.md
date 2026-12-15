@@ -40,7 +40,7 @@ downloads) and a release process that names every change it ships.
 | Figure                                          | Value                                                                       | Source                                                                 |
 | ----------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | Engineering average                             | 7.4 / 10, unchanged from 7.4 on 2026-12-09 at `44be0bd` (6.8 on 2026-12-08) | section 5, scored 2026-12-09                                           |
-| Statements covered locally                      | 14,369 of 14,369 (100.0%, examples excluded)                                | `make cover`, 2026-12-15                                               |
+| Statements covered locally                      | 14,370 of 14,370 (100.0%, examples excluded)                                | `make cover`, 2026-12-15                                               |
 | Pull requests merged since plan 3's last status | 11 (#169, #172 to #181); 9 of them not yet released                         | `gh pr list --state merged --search "merged:>=2026-12-08"`, 2026-12-09 |
 
 **Engineering Scorecard**
@@ -88,7 +88,7 @@ these changes publishes a release or changes the engineering scores.
 | Open alerts          | 0 Dependabot, 0 code scanning, 0 secret scanning                                                                                                                                          | GitHub alerts API, 2026-12-15                                                                         |
 | Open issues and PRs  | 0 open issues; one draft release PR, #207                                                                                                                                                 | `gh issue list`, `gh pr list`, 2026-12-15                                                             |
 | OpenSSF Scorecard    | 8.1 (Scorecard v5.7.0, run 2026-12-09T13:06:30Z): Code-Review 0, Contributors 0, CII-Best-Practices 0, Branch-Protection 3, Signed-Releases 8, Pinned-Dependencies 9, the other twelve 10 | `curl -s https://api.securityscorecards.dev/projects/github.com/sebastienrousseau/draft`, 2026-12-09  |
-| Coverage             | 14,369 of 14,369 statements, examples excluded                                                                                                                                            | `make cover`, 2026-12-15                                                                              |
+| Coverage             | 14,370 of 14,370 statements, examples excluded                                                                                                                                            | `make cover`, 2026-12-15                                                                              |
 | Unreleased on `main` | #202, #203, #205, #206 and the canonical plan; next release not published                                                                                                                 | `git log v0.0.59..origin/main`, 2026-12-15                                                            |
 | Complexity baseline  | 2 entries, both in `pipeline/grounding.go`; no baseline increase                                                                                                                          | `make complexity`, 2026-12-15                                                                         |
 | Vulnerabilities      | None found                                                                                                                                                                                | govulncheck against the official database mirror; CI govulncheck also green, 2026-12-15               |
@@ -125,7 +125,7 @@ implements P2.1's external evaluation. Measurements and the initial native
 baselines are recorded; the nightly job enforces the fixed comparison and
 uploads results. The P1.12 native CLI, required correction-log verification,
 source snapshots, rendition regeneration, signing and recoverable publication
-now pass local checks at 14,369/14,369 statements. Full provenance mutation
+now pass local checks at 14,370/14,370 statements. Full provenance mutation
 testing kills all 194 mutants, with no uncovered or timed-out mutants. The
 new CLI still needs changed-code mutation and fresh PR checks. The
 [dated acceptance audit](evidence/2026-12-15-scorecard.md) keeps six categories
@@ -865,7 +865,7 @@ within noise.
 | P2.9 Review views (WP-E9.1, WP-E9.2, WP-E9.3)                      | Kept  | Done    | `draft review --tui`, `--html` with a decisions file, roles in `--verify --require-reviews`                                                                                     | `TestReviewModelSignOffWritesAttestation`, `TestDecisionsFileAppliesAcceptsAndFlags`, `TestVerifyFailsWithoutRequiredRole` |
 | P2.10 `draft disclose --venue` (WP-E11.2)                          | Kept  | Open    | Disclosure text from provenance; profiles cite their policy URL and date                                                                                                        | `TestDisclosureProfilesAreFresh` (180 days), `TestDiscloseNamesEveryModelUsed`                                             |
 | P2.11 Art. 50 report (WP-E11.3)                                    | Kept  | Open    | `draft --verify --report art50 DIR`: marking, oversight, reviewer, signature; no legal conclusions                                                                              | `TestArt50ReportFlagsUnmarkedArticle`; date copy cites the Official Journal                                                |
-| P2.12 Agent skills and plugin (WP-E12.2)                           | Kept  | Open    | Portable `SKILL.md` set and a Claude Code plugin with the MCP server; the owner submits listings                                                                                | Skills load in four agents, recorded once                                                                                  |
+| P2.12 Agent skills and plugin (WP-E12.2)                           | Kept  | Partial | Portable `SKILL.md` set and a Claude Code plugin with the MCP server; the owner submits listings                                                                                | Sources, four layouts and Claude/Codex discovery checked; native Cursor/Gemini loading remains required                    |
 | P2.13 Launch kit (WP-E12.5)                                        | Kept  | Open    | Drafts of a Show HN post, a DraftBench note and a blog post, for the owner to post                                                                                              | The owner has the three drafts                                                                                             |
 | P2.14 `draft check` on PaperOrchestra outputs (WP-E3.5)            | Kept  | Blocked | 10 PaperOrchestra papers and 10 human papers; aggregate rates only                                                                                                              | Aggregate table in `docs/COMPARISON.md`, or kept private under D4. Blocked on D4 and the Gemini key                        |
 | P2.15 Human side-by-side against PaperOrchestra (WP-E4.5)          | Kept  | Blocked | 5 domain readers, blind, 20 topics, per `bench/sxs/PROTOCOL.md`                                                                                                                 | Result published with its protocol, whatever it says. Blocked on D7, D4                                                    |
@@ -1839,7 +1839,7 @@ draft --profile 16gb paper.pdf     # --doctor reports the chosen profile
 
 #### P2.1. Measure Draft Check on Outside Sets (WP-E3.4)
 
-- **Status:** Done in PR #206 (unmerged). Reviewed source pins,
+- **Status:** Done in merged PR #206. Reviewed source pins,
   gold-free product predictions, task-specific scoring, bounded caches and a
   fixed two-percentage-point comparison are implemented. The authored corpus
   runs 2,103 cases; external source populations and exclusions are documented.

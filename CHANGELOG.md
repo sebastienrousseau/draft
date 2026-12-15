@@ -8,6 +8,12 @@ series until `0.0.999`.
 
 ### Added
 
+- Four draft agent skills share one source set, with separate Claude, Codex,
+  Cursor and Gemini layouts. A dependency-free packager derives version and
+  source identity, inventories copied bytes, preserves existing configuration
+  and rejects unexpected hooks or symlinked sources. Native loader validation
+  and measured skill benefit are separate gates (P2.12).
+
 - `draft factcheck` re-verifies archived source claims, checks bounded
   corrections against current quotes and data, and binds its correction log
   into `--verify`. It preserves curated frontmatter, regenerates renditions
