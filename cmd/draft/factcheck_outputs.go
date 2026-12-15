@@ -35,6 +35,7 @@ type correctionLog struct {
 }
 
 var renderCorrectionLedger = claims.RenderLedgerJSON
+var correctionTime = time.Now
 
 func (s *correctionSet) publish(ctx context.Context, cfg config.Config, work string, proposal pipeline.FactcheckResult, sources []provenance.Source) (correctionOutcome, error) {
 	files, logPath, err := s.correctedFiles(work, cfg, proposal, sources)
@@ -75,7 +76,7 @@ func (s *correctionSet) correctedFiles(work string, cfg config.Config, p pipelin
 	if err != nil {
 		return nil, "", err
 	}
-	log, _ := json.MarshalIndent(correctionLog{Schema: 1, When: time.Now().UTC().Format(time.RFC3339Nano), BeforeBody: s.body,
+	log, _ := json.MarshalIndent(correctionLog{Schema: 1, When: correctionTime().UTC().Format(time.RFC3339Nano), BeforeBody: s.body,
 		BeforeSHA256: correctionHash([]byte(s.body)), AfterSHA256: correctionHash([]byte(p.Body)), Engine: p.Engine, Model: p.Model,
 		Changes: p.Changes, PreviousManifest: s.manifest, Sources: sources}, "", "  ")
 	if len(log) > 1<<20 {

@@ -72,6 +72,15 @@ class ReportTest(unittest.TestCase):
             with patch.object(mp.subprocess, "run", side_effect=run):
                 self.assertEqual(mp.run_package("./claims", Path(directory) / "result.json"), 0)
 
+    def test_cli_campaign_runs_integration_tests_for_package_main(self):
+        with tempfile.TemporaryDirectory() as directory:
+            def run(command, **_kwargs):
+                self.assertIn("--integration", command)
+                Path(command[command.index("--output") + 1]).write_text(json.dumps(self.report("KILLED")))
+                return type("Result", (), {"returncode": 0})()
+            with patch.object(mp.subprocess, "run", side_effect=run):
+                self.assertEqual(mp.run_package("./cmd/draft", Path(directory) / "cli.json", "base"), 0)
+
     def test_git_keeps_nearby_edits_in_separate_hunks(self):
         real_run = mp.subprocess.run
         with tempfile.TemporaryDirectory() as directory:
@@ -96,7 +105,7 @@ class ReportTest(unittest.TestCase):
             report = Path(directory) / "result.json"
             calls = []
 
-            def run(command, **kwargs):
+            def run(command, **_kwargs):
                 calls.append(command)
                 Path(command[command.index("--output") + 1]).write_text(json.dumps(self.report("TIMED OUT")))
                 return type("Result", (), {"returncode": 0})()
@@ -110,7 +119,7 @@ class ReportTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             calls = []
 
-            def run(command, **kwargs):
+            def run(command, **_kwargs):
                 status = "TIMED OUT" if not calls else "KILLED"
                 calls.append(command)
                 Path(command[command.index("--output") + 1]).write_text(json.dumps(self.report(status)))
@@ -127,7 +136,7 @@ class ReportTest(unittest.TestCase):
                 calls = []
                 report = Path(directory) / "result.json"
 
-                def run(command, **kwargs):
+                def run(command, *, calls=calls, full_status=full_status, report=report, **_kwargs):
                     calls.append(command)
                     status = "SKIPPED" if "--diff" in command else full_status
                     report.write_text(json.dumps(self.report(status)))

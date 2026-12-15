@@ -22,7 +22,7 @@ func (s *correctionSet) pinSources(work string) (pipeline.Job, []provenance.Sour
 	if len(s.grounding.Sources) == 0 || len(s.grounding.Sources) > config.MaxBatchSources {
 		return job, nil, fmt.Errorf("fact-check needs 1 to %d archived sources", config.MaxBatchSources)
 	}
-	remaining := batchSnapshotLimit
+	remaining := correctionSnapshotLimit
 	for i, ref := range s.grounding.Sources {
 		original := sourceOnDisk(s.manifestPath, ref.Path)
 		contents, err := batchSource(original, remaining)
@@ -54,7 +54,7 @@ func (s *correctionSet) pinSources(work string) (pipeline.Job, []provenance.Sour
 }
 
 func (s *correctionSet) unchangedSources() error {
-	remaining := batchSnapshotLimit
+	remaining := correctionSnapshotLimit
 	for _, ref := range s.grounding.Sources {
 		path := sourceOnDisk(s.manifestPath, ref.Path)
 		contents, err := batchSource(path, remaining)

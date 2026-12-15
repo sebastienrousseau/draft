@@ -25,6 +25,37 @@ func correctionPublication(t *testing.T) (string, string, map[string][]byte, map
 	return old, added, map[string][]byte{old: []byte("corrected"), added: []byte("log")}, initial
 }
 
+func TestCorrectionSnapshotAcceptsExactBudgetAndMissingFiles(t *testing.T) {
+	old, added, _, _ := correctionPublication(t)
+	original := correctionSnapshotLimit
+	t.Cleanup(func() { correctionSnapshotLimit = original })
+	correctionSnapshotLimit = int64(len("original"))
+	files, err := captureCorrectionFiles([]string{old, added})
+	if err != nil || string(files[old].data) != "original" || files[added].exists {
+		t.Fatalf("exact snapshot budget refused: %+v, %v", files, err)
+	}
+	writeFile(t, added, "x")
+	if _, err := captureCorrectionFiles([]string{old, added}); err == nil {
+		t.Fatal("one byte over the combined snapshot budget accepted")
+	}
+}
+
+func TestCorrectionRollbackNeedsNoWriteForAnUnchangedFile(t *testing.T) {
+	old, _, files, initial := correctionPublication(t)
+	original := restoreCorrectionFile
+	t.Cleanup(func() { restoreCorrectionFile = original })
+	restoreCorrectionFile = func(string, []byte, os.FileMode) error {
+		return errors.New("restoration storage unavailable")
+	}
+	if err := rollbackCorrection(old, files[old], initial[old]); err != nil {
+		t.Fatalf("unchanged original needed a second write: %v", err)
+	}
+	got, err := os.ReadFile(old)
+	if err != nil || string(got) != "original" {
+		t.Fatalf("unchanged original lost: %q, %v", got, err)
+	}
+}
+
 func TestCorrectionPublicationRestoresOriginalsAfterPartialFailure(t *testing.T) {
 	old, added, files, initial := correctionPublication(t)
 	original := writeCorrectionSet

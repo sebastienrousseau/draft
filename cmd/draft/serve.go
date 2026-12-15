@@ -22,11 +22,12 @@ var serveStdin io.Reader = os.Stdin
 // subcommand returns the handler for the subcommand argv names, or nil
 // when it names none and is a run over sources.
 func subcommand(argv []string) func([]string, io.Writer, io.Writer) int {
+	if len(argv) > 0 && argv[0] == "factcheck" {
+		return runFactcheck
+	}
 	switch {
 	case len(argv) > 0 && argv[0] == "run":
 		return runBatch
-	case len(argv) > 0 && argv[0] == "factcheck":
-		return runFactcheck
 	case isCheck(argv):
 		return runCheck
 	case isServe(argv):

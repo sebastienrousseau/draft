@@ -43,6 +43,10 @@ series until `0.0.999`.
 
 ### Fixed
 
+- Command-package mutation now runs the owning CLI tests through Gremlins'
+  integration mode. Exact-size correction inputs, logs, source snapshots and
+  unchanged-file rollback have assertions and compiled negative controls.
+
 - Claim extraction now distinguishes a source command from a factual
   finding. A live replay of a planted parameter-count instruction keeps
   the two surrounding findings and excludes the requested assertion.
