@@ -31,9 +31,7 @@ func (c *cappedReader) Read(p []byte) (int, error) {
 	if c.left <= 0 {
 		return 0, ErrOutputTooLarge
 	}
-	if int64(len(p)) > c.left {
-		p = p[:c.left]
-	}
+	p = p[:min(int64(len(p)), c.left)]
 	n, err := c.r.Read(p)
 	c.left -= int64(n)
 	return n, err

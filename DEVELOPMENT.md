@@ -128,8 +128,8 @@ the gate arrived.
 
 ### Benchmark regressions
 
-`benchmark.yml` fails a pull request when any metric regresses more than
-**25%** against the merge base. Reproduce it:
+`benchmark.yml` fails a pull request when a package geometric mean for time,
+bytes or allocations regresses more than **20%** against the merge base. Reproduce it:
 
 ```console
 go test -run=NONE -bench=. -benchmem -count=8 ./... > head.txt
@@ -246,6 +246,16 @@ coverage is not sufficient evidence: a test that runs a line without asserting
 its behaviour still counts. `make mutation` requires **100% efficacy** on that
 package: every mutant must be killed. Treat a surviving mutant as a missing
 assertion, not a flaky tool.
+
+Pull requests also run `make mutation-pr COMPLEXITY_BASE=<base-commit>` on
+changed lines in the grounding gates, `engine` and `pipeline`. The package list
+comes from `make mutation-packages`. The runner requires 100% efficacy and
+mutation coverage, rejects an empty selected campaign, and reruns timeouts
+with a tenfold limit. A remaining timeout fails. Unchanged mutants are outside
+this PR campaign. Test-only changes retest existing mutants in the whole
+owning package. The full nightly campaign uses the same strict report checks. Package-
+relative git
+paths prevent the tool from silently skipping every changed line.
 
 ## Where the time goes
 

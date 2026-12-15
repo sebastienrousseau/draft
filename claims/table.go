@@ -35,7 +35,7 @@ func TableClaims(source string) []Record {
 			i++
 			continue
 		}
-		j := i
+		j := i + 1 // the first row was already recognised above
 		for j < len(lines) && isTableRow(lines[j]) {
 			j++
 		}

@@ -159,6 +159,13 @@ must never be what downgrades an online machine to the local model. Instead, if
 a session call fails — offline, or not logged in — the pipeline advances to the
 next engine in the chain and stays there for the rest of the run.
 
+Structured Claude errors and ACP authentication failures are classified
+without matching their human text. Authentication failures remove that
+backend from the run; rate limits and gateway/overload failures get one
+bounded retry. Unknown codes and text-only failures stay unclassified.
+[ADR 0021](../docs/adr/0021-classify-engine-failures.md) records the fields
+and their routing. A transport exit is never an authentication response.
+
 Cancellation is not a failure. A context that is cancelled or times out stops
 the run where it is rather than falling over to the next backend, which would
 retry work the user just abandoned.

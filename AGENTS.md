@@ -25,12 +25,14 @@ The repository has gates, and "it compiles" is not one of them:
 make check          # fmt, vet, test, complexity, docs-lint
 make cover          # the 100% coverage gate CI applies
 golangci-lint run   # must be zero issues
-make mutation       # 100% efficacy on claims; nightly, not on pull requests
+make mutation       # full grounding-gate campaign, also runs nightly
+make mutation-pr COMPLEXITY_BASE=origin/main # changed lines in gate packages
 make corpus-live    # live recall and injection; needs a backend, not in CI
 ```
 
-Neither runs on a pull request (`deep-quality` runs mutation nightly), so both
-are on you. A mutant gremlins reports as timed out is not a kill: rerun with
+Pull requests mutation-test changed lines in gate packages. The full campaign
+runs nightly in `deep-quality`; run it and the live corpus locally too.
+A mutant gremlins reports as timed out is not a kill: rerun with
 `--timeout-coefficient 10` to confirm none lives. `make corpus-live` costs a
 provider call per case; if you have no backend to run it against, say so rather
 than skipping it silently.

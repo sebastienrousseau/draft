@@ -39,7 +39,7 @@ var (
 	citation = regexp.MustCompile(`^(?:(?:e\.g\.|i\.e\.|see|cf\.)[,\s]+)?(\p{Lu}[^,;]*?)(?:\s+et\s+al\.?)?,?\s+((?:1[89]|20)\d{2})([a-z]?)$`)
 )
 
-// Markers finds the citation markers in a stretch of text, in order.
+// Markers finds numbered, LaTeX and author-year citation markers in text.
 func Markers(text string) []Marker {
 	var out []Marker
 	for _, m := range numberedMarker.FindAllStringSubmatch(text, -1) {
@@ -69,8 +69,8 @@ func expandLabels(s string) []string {
 			out = append(out, part)
 			continue
 		}
-		for n := lo; n <= hi; n++ {
-			out = append(out, strconv.Itoa(n))
+		for offset := range hi - lo + 1 {
+			out = append(out, strconv.Itoa(lo+offset))
 		}
 	}
 	return out
@@ -119,7 +119,7 @@ func authorYears(inner string) []AuthorYear {
 // or a corporate author whole.
 func leadAuthor(names string) string {
 	for _, sep := range []string{" and ", " & "} {
-		if i := strings.Index(names, sep); i >= 0 {
+		if i := strings.Index(names, sep); i != -1 {
 			names = names[:i]
 		}
 	}

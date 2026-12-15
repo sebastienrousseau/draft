@@ -112,6 +112,12 @@ func main() {
 3. **Unchanged input is a no-op.** Reprocessing a set that has not changed
    rewrites every file byte for byte identically.
 
+The property fuzzer `FuzzArticleSetContract` edits bodies and curated fields
+through both body and final inputs, in adjacent and day-folder layouts. It
+checks metadata precedence, stable identity, agreement across the three files
+and byte-identical regeneration. Its seeds run in the required test jobs; the
+nightly fuzz campaign explores further edits.
+
 The set is three files, written side by side:
 
 ```text

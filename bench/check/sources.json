@@ -1,0 +1,83 @@
+[
+  {
+    "name": "citeme",
+    "revision": "abd9fa77ce2e7a244c311d2fc910276c9ba37340",
+    "format": "citeme",
+    "licence": "CC-BY-4.0",
+    "attribution": "CiteMe (2026). Citation Verification Benchmark v1, version 1.0.0. https://citeme.app/datasets/citation-verification-benchmark",
+    "scope": "340 references: 160 EXISTS_CORRECT, 100 EXISTS_CORRUPTED, 80 FABRICATED. Both fabrication and reference-error tasks. Synthetic negatives are not claims about named contributors or venues.",
+    "data": {
+      "url": "https://huggingface.co/datasets/danielnichiata/citation-verification-benchmark/resolve/abd9fa77ce2e7a244c311d2fc910276c9ba37340/corpus-v1.jsonl",
+      "sha256": "a6e72780141d838e6e3b4d0efea488717c69478ce3e948c57651a27a75daefe7"
+    },
+    "permission": {
+      "url": "https://huggingface.co/datasets/danielnichiata/citation-verification-benchmark/resolve/abd9fa77ce2e7a244c311d2fc910276c9ba37340/LICENSE.md",
+      "sha256": "4560dec62f88f14162bb00aab696077f430df34ff549b7d67f7bceb6bfb77ec1"
+    }
+  },
+  {
+    "name": "citecheck-2026",
+    "revision": "9129243c7b7b14a692013fb0b44c211dd9f31f9d",
+    "format": "citecheck-2026",
+    "licence": "MIT",
+    "attribution": "First Principles Labs (2026), CiteCheck, arXiv:2605.27700.",
+    "scope": "982 references: valid 356, hallucinated_minor 300, hallucinated_major 326. Dataset MIT scope confirmed in dataset/SCHEMA.md. Reference-error gold only; major does not prove nonexistence.",
+    "data": {
+      "url": "https://raw.githubusercontent.com/FirstPrinciplesLabs/citecheck/9129243c7b7b14a692013fb0b44c211dd9f31f9d/dataset/corruption_metadata.json",
+      "sha256": "4a0684453621d818ceed317e40d7919b3228f63fd47312235addb58fe3a3b01c"
+    },
+    "permission": {
+      "url": "https://raw.githubusercontent.com/FirstPrinciplesLabs/citecheck/9129243c7b7b14a692013fb0b44c211dd9f31f9d/LICENSE",
+      "sha256": "73e74b5d4d7cf0b9208e578f2255e8d6c49470b7dfde8cc459e1e660b58b6c8e"
+    }
+  },
+  {
+    "name": "citetracer",
+    "revision": "8c47ca5fc802187165aee15bd21b7399a887fad6",
+    "format": "citetracer",
+    "licence": "MIT",
+    "attribution": "Mingzhe Li et al. (2026), CiteTracer, arXiv:2605.08583.",
+    "scope": "2450 synthetic references, 2179 eligible reference-error cases in R1-R3 and H1-H6. Excludes P1 (91) and P3 (180), whose gold is ambiguous. H labels include metadata errors and cannot establish fabrication. MIT dataset card: https://huggingface.co/datasets/Afrostnova/Hallucinated_Citation",
+    "data": {
+      "url": "https://raw.githubusercontent.com/aaFrostnova/CiteTracer/8c47ca5fc802187165aee15bd21b7399a887fad6/data/synthetic_data/v2/_all_test.json",
+      "sha256": "7be694790d87d88a70927d349c6dc0a367dcd5310e049345a8b65cca23dc78d5"
+    },
+    "permission": {
+      "url": "https://raw.githubusercontent.com/aaFrostnova/CiteTracer/8c47ca5fc802187165aee15bd21b7399a887fad6/LICENSE",
+      "sha256": "f1c31059c405e9a14ea3aa85e1faafa68c1fb236e93392ad6ea4bf071e62c2c8"
+    }
+  },
+  {
+    "name": "citecheck-support",
+    "revision": "a76b3ec0ef0dadf43576a06b75866722886e47c8",
+    "format": "citecheck-support",
+    "licence": "MIT",
+    "attribution": "Ziyao Xu et al. (2025), CiteCheck, arXiv:2504.21690.",
+    "scope": "1000 test rows under the repository MIT licence. Binary statement/quote attribution, not nonexistence or three-way support gold. Supplied quote context is not a complete publication.",
+    "data": {
+      "url": "https://raw.githubusercontent.com/xzy-xzy/CiteCheck/a76b3ec0ef0dadf43576a06b75866722886e47c8/dataset/test.jsonl",
+      "sha256": "e2246a2a4a651cde480ad93aee6032c4f4fb615fc192f6be2f2a2c864826925b"
+    },
+    "permission": {
+      "url": "https://raw.githubusercontent.com/xzy-xzy/CiteCheck/a76b3ec0ef0dadf43576a06b75866722886e47c8/LICENSE",
+      "sha256": "0818594e9835d245bce799a12b3de1b1a2628dcd64f66a4b5042bd8dc8e7b688"
+    }
+  },
+  {
+    "name": "citeaudit",
+    "revision": "99744f032ad3b42a1d09929ddcf7f3379e7320d5",
+    "format": "citeaudit",
+    "licence": "",
+    "attribution": "Shi et al. (2026), CiteAudit, arXiv:2602.23452.",
+    "scope": "Repository https://github.com/shiiiikw/CiteAudit reviewed at the pinned revision. No data downloaded or measured.",
+    "blocked": "No dataset or repository licence found. Maintainer must publish explicit reuse permission before inclusion.",
+    "data": {
+      "url": "",
+      "sha256": ""
+    },
+    "permission": {
+      "url": "",
+      "sha256": ""
+    }
+  }
+]

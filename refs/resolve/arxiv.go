@@ -78,7 +78,7 @@ func arxivWorks(body []byte) ([]Work, error) {
 			w.Year = atoiPrefix(e.Published[:4])
 		}
 		for _, au := range e.Authors {
-			if f := strings.Fields(au.Name); len(f) > 0 {
+			if f := strings.Fields(au.Name); len(f) != 0 {
 				w.Authors = append(w.Authors, f[len(f)-1])
 			}
 		}

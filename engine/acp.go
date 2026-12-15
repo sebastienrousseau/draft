@@ -152,12 +152,13 @@ func (e *acpError) Error() string {
 // acpMessage is any JSON-RPC frame on the wire. Requests have a method and an
 // id, notifications a method and no id, responses an id and a result or error.
 type acpMessage struct {
-	JSONRPC string          `json:"jsonrpc"`
-	ID      json.RawMessage `json:"id,omitempty"`
-	Method  string          `json:"method,omitempty"`
-	Params  json.RawMessage `json:"params,omitempty"`
-	Result  json.RawMessage `json:"result,omitempty"`
-	Error   *acpError       `json:"error,omitempty"`
+	JSONRPC    string          `json:"jsonrpc"`
+	ID         json.RawMessage `json:"id,omitempty"`
+	Method     string          `json:"method,omitempty"`
+	Params     json.RawMessage `json:"params,omitempty"`
+	Result     json.RawMessage `json:"result,omitempty"`
+	Error      *acpError       `json:"error,omitempty"`
+	localError error           `json:"-"`
 }
 
 // acpConn is one agent process and the JSON-RPC plumbing over its stdio.
@@ -243,7 +244,7 @@ func startACP(ctx context.Context, p Provider) (*acpConn, error) {
 // tools and never will.
 func (c *acpConn) read(r io.Reader) {
 	scanner := bufio.NewScanner(r)
-	scanner.Buffer(make([]byte, 0, 64*1024), 16*1024*1024)
+	scanner.Buffer(nil, 16*1024*1024)
 	for scanner.Scan() {
 		var msg acpMessage
 		if err := json.Unmarshal(scanner.Bytes(), &msg); err != nil {
@@ -302,7 +303,7 @@ func (c *acpConn) fail(err error) {
 	c.exitErr = err
 	for id, ch := range c.pending {
 		delete(c.pending, id)
-		ch <- acpMessage{Error: &acpError{Code: -32000, Message: err.Error()}}
+		ch <- acpMessage{localError: err}
 	}
 	c.mu.Unlock()
 	close(c.done)
@@ -398,6 +399,9 @@ func (c *acpConn) call(ctx context.Context, method string, params any, out any) 
 	}
 	select {
 	case msg := <-ch:
+		if msg.localError != nil {
+			return msg.localError
+		}
 		if msg.Error != nil {
 			return msg.Error
 		}
@@ -477,13 +481,8 @@ type limitedBuffer struct {
 func (l *limitedBuffer) Write(p []byte) (int, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if room := l.limit - l.buf.Len(); room > 0 {
-		if len(p) > room {
-			l.buf.Write(p[:room])
-		} else {
-			l.buf.Write(p)
-		}
-	}
+	room := max(0, l.limit-l.buf.Len())
+	l.buf.Write(p[:min(len(p), room)])
 	return len(p), nil
 }
 

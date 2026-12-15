@@ -19,7 +19,7 @@ const (
 // SourceOf is the source a section label names: "paper.pdf section 3" is
 // "paper.pdf". A label without a section is the source itself.
 func SourceOf(label string) string {
-	if i := strings.LastIndex(label, " section "); i >= 0 {
+	if i := strings.LastIndex(label, " section "); i != -1 {
 		return label[:i]
 	}
 	return label
@@ -67,35 +67,33 @@ func SelectMerged(records []Record, perSource, total, maxChars int) []Record {
 	return budgeted(records, lims, rest, maxChars)
 }
 
-// quotas shares total out among sources with counts claims, each at most
-// perSource: the largest cap that fits, then one more each, in source
-// order, for those that have claims to spare.
+// quotas shares slots round by round in source order, stopping at each
+// source's count or perSource cap. It avoids first lowering a common cap
+// and then compensating for that reduction in a second allocation pass.
 func quotas(counts []int, perSource, total int) []int {
-	limit := perSource
-	for limit > 0 && sumCapped(counts, limit) > total {
-		limit--
-	}
 	out := make([]int, len(counts))
-	left := total
-	for i, c := range counts {
-		out[i] = min(c, limit)
-		left -= out[i]
-	}
-	for i, c := range counts {
-		if left > 0 && out[i] < c && out[i] < perSource {
-			out[i]++
-			left--
+	left := max(0, total)
+	for left > 0 {
+		next := quotaRound(out, counts, perSource, left)
+		if next == left {
+			break
 		}
+		left = next
 	}
 	return out
 }
 
-func sumCapped(counts []int, limit int) int {
-	n := 0
-	for _, c := range counts {
-		n += min(c, limit)
+func quotaRound(out, counts []int, perSource, left int) int {
+	for i, count := range counts {
+		if out[i] < count && out[i] < perSource {
+			out[i]++
+			left--
+			if left == 0 {
+				return 0
+			}
+		}
 	}
-	return n
+	return left
 }
 
 // pickQuota chooses k of one source's records: a fifth (at least one) for
@@ -107,7 +105,7 @@ func pickQuota(records []Record, idx []int, k int) (lims, rest []int) {
 	lims = spread(limIdx, min(len(limIdx), k, max(1, k/5)))
 	rest = spread(demo, k-len(lims))
 	rest = append(rest, spread(other, k-len(lims)-len(rest))...)
-	if spare := k - len(lims) - len(rest); spare > 0 {
+	if spare := k - len(lims) - len(rest); spare != 0 {
 		lims = append(lims, spread(without(limIdx, lims), spare)...)
 	}
 	return lims, rest

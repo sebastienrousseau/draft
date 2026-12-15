@@ -130,6 +130,15 @@ A `draft.toml` in the working directory is read only once it is trusted:
 an edit lapses the trust. Until then `Load` ignores it and says so in
 `Config.Warnings`. The user config and a `DRAFT_CONFIG` file need no trust.
 
+## Explicit batch manifests
+
+`ParseBatch(io.Reader)` reads a bounded, strict flat manifest for `draft run`.
+`Batch` holds the skeleton, archive, output and topics settings; `BatchJob`
+holds a named group of sources and its merge choice. Discovered configuration
+is permissive for compatibility, while explicit batches reject unknown keys,
+duplicates and malformed jobs before execution. See the
+[batch contract](../docs/batch.md) for the format and bounds.
+
 ## License
 
 Licensed under either of [Apache License 2.0](../LICENSE-APACHE) or

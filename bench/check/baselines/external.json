@@ -1,0 +1,321 @@
+{
+  "schema": "draft.bench-check/v1",
+  "fingerprint": "214e933788239634ca30d866af94c3024b802d000610df87d8ab891b58aa7e61",
+  "backend": "live/v1+verbatim/v1",
+  "tasks": {
+    "fabrication": {
+      "finding": "REF-FABRICATED",
+      "overall": {
+        "abstentions": 5,
+        "coverage": {
+          "value": 0.5833333333333334,
+          "low": 0.31951131254954973,
+          "high": 0.8067396863412435,
+          "defined": true
+        },
+        "true_positive": 0,
+        "false_positive": 0,
+        "false_negative": 4,
+        "true_negative": 8,
+        "precision": {
+          "value": 0,
+          "low": 0,
+          "high": 0,
+          "defined": false
+        },
+        "recall": {
+          "value": 0,
+          "low": 0,
+          "high": 0.4898908364545973,
+          "defined": true
+        }
+      },
+      "sets": {
+        "citeme@abd9fa77ce2e7a244c311d2fc910276c9ba37340": {
+          "abstentions": 5,
+          "coverage": {
+            "value": 0.5833333333333334,
+            "low": 0.31951131254954973,
+            "high": 0.8067396863412435,
+            "defined": true
+          },
+          "true_positive": 0,
+          "false_positive": 0,
+          "false_negative": 4,
+          "true_negative": 8,
+          "precision": {
+            "value": 0,
+            "low": 0,
+            "high": 0,
+            "defined": false
+          },
+          "recall": {
+            "value": 0,
+            "low": 0,
+            "high": 0.4898908364545973,
+            "defined": true
+          }
+        }
+      },
+      "cases": 12,
+      "strata": {
+        "citeme@abd9fa77ce2e7a244c311d2fc910276c9ba37340": {
+          "EXISTS_CORRECT": {
+            "cases": 4,
+            "flagged": 0
+          },
+          "EXISTS_CORRUPTED": {
+            "cases": 4,
+            "flagged": 0
+          },
+          "FABRICATED": {
+            "cases": 4,
+            "flagged": 0
+          }
+        }
+      }
+    },
+    "reference_error": {
+      "finding": "REFERENCE-ERROR",
+      "overall": {
+        "abstentions": 19,
+        "coverage": {
+          "value": 0.6833333333333333,
+          "low": 0.5576623297382323,
+          "high": 0.7869413244763347,
+          "defined": true
+        },
+        "true_positive": 8,
+        "false_positive": 0,
+        "false_negative": 32,
+        "true_negative": 20,
+        "precision": {
+          "value": 1,
+          "low": 0.6755924351161198,
+          "high": 1,
+          "defined": true
+        },
+        "recall": {
+          "value": 0.2,
+          "low": 0.10499989725437701,
+          "high": 0.34757306346399497,
+          "defined": true
+        }
+      },
+      "sets": {
+        "citecheck-2026@9129243c7b7b14a692013fb0b44c211dd9f31f9d": {
+          "abstentions": 5,
+          "coverage": {
+            "value": 0.5833333333333334,
+            "low": 0.31951131254954973,
+            "high": 0.8067396863412435,
+            "defined": true
+          },
+          "true_positive": 3,
+          "false_positive": 0,
+          "false_negative": 5,
+          "true_negative": 4,
+          "precision": {
+            "value": 1,
+            "low": 0.4385029682449546,
+            "high": 1,
+            "defined": true
+          },
+          "recall": {
+            "value": 0.375,
+            "low": 0.13684428582359742,
+            "high": 0.6942576053973727,
+            "defined": true
+          }
+        },
+        "citeme@abd9fa77ce2e7a244c311d2fc910276c9ba37340": {
+          "abstentions": 5,
+          "coverage": {
+            "value": 0.5833333333333334,
+            "low": 0.31951131254954973,
+            "high": 0.8067396863412435,
+            "defined": true
+          },
+          "true_positive": 1,
+          "false_positive": 0,
+          "false_negative": 7,
+          "true_negative": 4,
+          "precision": {
+            "value": 1,
+            "low": 0.20654931437723745,
+            "high": 1,
+            "defined": true
+          },
+          "recall": {
+            "value": 0.125,
+            "low": 0.02241749145005667,
+            "high": 0.4708881822128535,
+            "defined": true
+          }
+        },
+        "citetracer@8c47ca5fc802187165aee15bd21b7399a887fad6": {
+          "abstentions": 9,
+          "coverage": {
+            "value": 0.75,
+            "low": 0.5892954623327166,
+            "high": 0.8624952233700517,
+            "defined": true
+          },
+          "true_positive": 4,
+          "false_positive": 0,
+          "false_negative": 20,
+          "true_negative": 12,
+          "precision": {
+            "value": 1,
+            "low": 0.5101091635454027,
+            "high": 1,
+            "defined": true
+          },
+          "recall": {
+            "value": 0.16666666666666666,
+            "low": 0.06678676328632949,
+            "high": 0.3585307064969906,
+            "defined": true
+          }
+        }
+      },
+      "cases": 60,
+      "strata": {
+        "citecheck-2026@9129243c7b7b14a692013fb0b44c211dd9f31f9d": {
+          "hallucinated_major": {
+            "cases": 4,
+            "flagged": 0
+          },
+          "hallucinated_minor": {
+            "cases": 4,
+            "flagged": 3
+          },
+          "valid": {
+            "cases": 4,
+            "flagged": 0
+          }
+        },
+        "citeme@abd9fa77ce2e7a244c311d2fc910276c9ba37340": {
+          "EXISTS_CORRECT": {
+            "cases": 4,
+            "flagged": 0
+          },
+          "EXISTS_CORRUPTED": {
+            "cases": 4,
+            "flagged": 1
+          },
+          "FABRICATED": {
+            "cases": 4,
+            "flagged": 0
+          }
+        },
+        "citetracer@8c47ca5fc802187165aee15bd21b7399a887fad6": {
+          "H1": {
+            "cases": 4,
+            "flagged": 0
+          },
+          "H2": {
+            "cases": 4,
+            "flagged": 0
+          },
+          "H3": {
+            "cases": 4,
+            "flagged": 0
+          },
+          "H4": {
+            "cases": 4,
+            "flagged": 0
+          },
+          "H5": {
+            "cases": 4,
+            "flagged": 4
+          },
+          "H6": {
+            "cases": 4,
+            "flagged": 0
+          },
+          "R1": {
+            "cases": 4,
+            "flagged": 0
+          },
+          "R2": {
+            "cases": 4,
+            "flagged": 0
+          },
+          "R3": {
+            "cases": 4,
+            "flagged": 0
+          }
+        }
+      }
+    },
+    "support": {
+      "finding": "CITE-UNSUPPORTED",
+      "overall": {
+        "abstentions": 0,
+        "coverage": {
+          "value": 1,
+          "low": 0.6755924351161198,
+          "high": 1,
+          "defined": true
+        },
+        "true_positive": 4,
+        "false_positive": 4,
+        "false_negative": 0,
+        "true_negative": 0,
+        "precision": {
+          "value": 0.5,
+          "low": 0.21521606221387757,
+          "high": 0.7847839377861224,
+          "defined": true
+        },
+        "recall": {
+          "value": 1,
+          "low": 0.5101091635454027,
+          "high": 1,
+          "defined": true
+        }
+      },
+      "sets": {
+        "citecheck-support@a76b3ec0ef0dadf43576a06b75866722886e47c8": {
+          "abstentions": 0,
+          "coverage": {
+            "value": 1,
+            "low": 0.6755924351161198,
+            "high": 1,
+            "defined": true
+          },
+          "true_positive": 4,
+          "false_positive": 4,
+          "false_negative": 0,
+          "true_negative": 0,
+          "precision": {
+            "value": 0.5,
+            "low": 0.21521606221387757,
+            "high": 0.7847839377861224,
+            "defined": true
+          },
+          "recall": {
+            "value": 1,
+            "low": 0.5101091635454027,
+            "high": 1,
+            "defined": true
+          }
+        }
+      },
+      "cases": 8,
+      "strata": {
+        "citecheck-support@a76b3ec0ef0dadf43576a06b75866722886e47c8": {
+          "attributable": {
+            "cases": 4,
+            "flagged": 4
+          },
+          "unsupported": {
+            "cases": 4,
+            "flagged": 4
+          }
+        }
+      }
+    }
+  }
+}

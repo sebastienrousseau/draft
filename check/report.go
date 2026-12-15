@@ -91,10 +91,9 @@ func (rep Report) WriteText(w io.Writer, level string) error {
 		s.References, s.Cited, s.Resolved, s.Unavailable, s.Unchecked, s.Supported)
 	for _, f := range rep.Findings {
 		fmt.Fprintf(&b, "\n  %s %s", strings.ToUpper(f.Severity), f.Code)
-		switch {
-		case f.Page > 0:
+		if f.Page > 0 {
 			fmt.Fprintf(&b, " (page %d, line %d)", f.Page, f.Line)
-		case f.Line > 0:
+		} else if f.Line > 0 {
 			fmt.Fprintf(&b, " (line %d)", f.Line)
 		}
 		fmt.Fprintf(&b, ": %s\n", f.Reason)

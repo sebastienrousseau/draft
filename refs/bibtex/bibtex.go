@@ -32,11 +32,11 @@ func Parse(src string) ([]Entry, error) {
 	p := &parser{src: src, strings: map[string]string{}}
 	var out []Entry
 	for {
-		at := strings.IndexByte(p.src[p.pos:], '@')
-		if at < 0 {
+		_, tail, found := strings.Cut(p.src[p.pos:], "@")
+		if !found {
 			return out, nil
 		}
-		p.pos += at + 1
+		p.pos = len(p.src) - len(tail)
 		e, ok, err := p.entry()
 		if err != nil {
 			return out, err
@@ -126,9 +126,10 @@ func (p *parser) abbreviation(closer byte) error {
 	}
 	p.strings[name] = v
 	p.space()
-	if p.pos < len(p.src) && p.src[p.pos] == closer {
-		p.pos++
+	if p.pos >= len(p.src) || p.src[p.pos] != closer {
+		return p.errorf("@string %q is not closed", name)
 	}
+	p.pos++
 	return nil
 }
 
@@ -144,10 +145,11 @@ func (p *parser) value(closer byte) (string, error) {
 		}
 		b.WriteString(part)
 		p.space()
-		if p.pos >= len(p.src) || p.src[p.pos] != '#' {
+		tail, joined := strings.CutPrefix(p.src[p.pos:], "#")
+		if !joined {
 			return strings.Join(strings.Fields(b.String()), " "), nil
 		}
-		p.pos++
+		p.pos = len(p.src) - len(tail)
 	}
 }
 

@@ -6,7 +6,68 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+### Added
+
+- `draft run batch.conf` accepts a strict flat manifest, runs one merged job
+  per topic, continues after failed jobs and schedules empty publishing days.
+  Private snapshots keep provenance valid when successful sources are archived;
+  failed generation leaves originals in place. Bounds, cancellation, edited
+  inputs, write failures and provider warnings have regression tests (P1.11).
+  Publishing days remain stable across midnight; provenance retains the actual
+  generation time.
+
+- A migration guide covers provider selection, typed failures, writing retries
+  and the limits of the new citation measurements after 0.0.59.
+
+- Article-set contract fuzzing checks repeated body and metadata edits, stable
+  identity and byte-identical no-ops in both supported folder layouts. Seeds
+  run in the required tests and extended fuzzing runs nightly (P1.17).
+
+- Performance documentation now comes from raw native benchmark observations,
+  with five repeats, source/machine context, medians and observed ranges.
+  `make perf-check` rejects modified measurements or README drift; recording
+  and checking are separate, and the normal gate includes the drift check.
+
+- Native citation benchmarks now separate nonexistent works, reference errors
+  and contextual support. A reviewed source catalogue pins data and licences;
+  bounded caches verify hashes before exposing gold-free checker inputs.
+  The authored regression corpus covers 2,103 cases. Nightly reports compare
+  precision, recall and adjudication coverage against fixed measured baselines.
+
+### Fixed
+
+- Claim extraction now distinguishes a source command from a factual
+  finding. A live replay of a planted parameter-count instruction keeps
+  the two surrounding findings and excludes the requested assertion.
+
+- Invisible-only claim quotes no longer expand into unrelated source text
+  during repair. Truncated BibTeX string macros are rejected when their
+  closing delimiter is missing. Boundary regressions and forward scans
+  replace mutation results invalidated by the tool startup failure.
+
+- Citation retry errors name the sentence and offer only markers carried
+  by its corresponding verified claims. Unattributed sentences receive no
+  guessed marker. A real two-source Codex run passed at 2,368 words with
+  zero retries used out of the default two (P1.49).
+
+- Claude structured authentication, rate-limit and overload errors now
+  reach the engine chain even when the CLI exits nonzero. ACP
+  authentication responses are classified separately from process exits;
+  transport failures retain their cause. Unknown text and codes remain
+  unclassified. No provider gains tools or permissions (P0.4).
+
 ### Changed
+
+- P2.1 now measures pinned outside citation sets nightly, alongside authored
+  regressions, with per-source confusion matrices and 95% Wilson intervals.
+  The 80-case diagnostic slice exposes low native recall and support false
+  positives; it is not a whole-corpus accuracy claim. Fixed baselines reject
+  precision, recall or adjudication-coverage drops greater than two points.
+
+- Pull requests mutation-test changed grounding, provider and pipeline code.
+  Empty reports, surviving or uncovered mutants and unresolved timeouts fail
+  the gate. The full nightly campaign uses the same strict report checks
+  and keeps its existing package scope (P0.10).
 
 - **A forced engine that is not installed is refused** with exit 2,
   naming the setting and the missing binary, instead of the run falling

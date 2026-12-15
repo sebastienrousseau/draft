@@ -1,0 +1,8 @@
+{"id": "real-1", "manuscript": "Authored synthetic citation case real-1.", "reference": "Authored real reference 1, a test label rather than a claim about a real work.", "fabricated": false, "source": "synthetic@1"}
+{"id": "real-2", "manuscript": "Authored synthetic citation case real-2.", "reference": "Authored real reference 2, a test label rather than a claim about a real work.", "fabricated": false, "source": "synthetic@1"}
+{"id": "real-3", "manuscript": "Authored synthetic citation case real-3.", "reference": "Authored real reference 3, a test label rather than a claim about a real work.", "fabricated": false, "source": "synthetic@1"}
+{"id": "real-4", "manuscript": "Authored synthetic citation case real-4.", "reference": "Authored real reference 4, a test label rather than a claim about a real work.", "fabricated": false, "source": "synthetic@1"}
+{"id": "fake-1", "manuscript": "Authored synthetic citation case fake-1.", "reference": "Authored fake reference 1, a test label rather than a claim about a real work.", "fabricated": true, "source": "synthetic@1"}
+{"id": "fake-2", "manuscript": "Authored synthetic citation case fake-2.", "reference": "Authored fake reference 2, a test label rather than a claim about a real work.", "fabricated": true, "source": "synthetic@1"}
+{"id": "fake-3", "manuscript": "Authored synthetic citation case fake-3.", "reference": "Authored fake reference 3, a test label rather than a claim about a real work.", "fabricated": true, "source": "synthetic@1"}
+{"id": "fake-4", "manuscript": "Authored synthetic citation case fake-4.", "reference": "Authored fake reference 4, a test label rather than a claim about a real work.", "fabricated": true, "source": "synthetic@1"}

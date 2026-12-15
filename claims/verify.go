@@ -180,34 +180,27 @@ func isDash(r rune) bool {
 // range "10-20" into the number 1020 and "-5" into 5, and Verify checks a
 // claim's numbers against its quote. Found by FuzzParse.
 func stripDashes(s string) string {
-	rs := []rune(s)
 	var b strings.Builder
-	for i := 0; i < len(rs); i++ {
-		if !isDash(rs[i]) {
-			b.WriteRune(rs[i])
+	var pending []rune
+	previousDigit := false
+	for _, r := range s {
+		if isDash(r) {
+			pending = append(pending, r)
 			continue
 		}
-		j := dashRunEnd(rs, i)
-		if touchesDigit(rs, i, j) {
-			b.WriteString(string(rs[i:j]))
+		if len(pending) != 0 {
+			if previousDigit || unicode.IsDigit(r) {
+				b.WriteString(string(pending))
+			}
+			pending = pending[:0]
 		}
-		i = j - 1
+		b.WriteRune(r)
+		previousDigit = unicode.IsDigit(r)
+	}
+	if previousDigit {
+		b.WriteString(string(pending))
 	}
 	return strings.Join(strings.Fields(b.String()), " ")
-}
-
-// dashRunEnd is the end of the run of dashes starting at i.
-func dashRunEnd(rs []rune, i int) int {
-	for i < len(rs) && isDash(rs[i]) {
-		i++
-	}
-	return i
-}
-
-// touchesDigit reports whether the dashes rs[i:j] have a digit on either
-// side, which makes them part of a number.
-func touchesDigit(rs []rune, i, j int) bool {
-	return (i > 0 && unicode.IsDigit(rs[i-1])) || (j < len(rs) && unicode.IsDigit(rs[j]))
 }
 
 // Normalise is the comparison form of source text and quotes. Two strings
@@ -264,11 +257,11 @@ func joinHyphenBreaks(s string) string {
 
 func isASCIIDigit(c byte) bool { return '0' <= c && c <= '9' }
 
-// needsGlyphFold reports whether s contains any non-ASCII byte that the glyph
-// replacer rewrites (ligatures, curly quotes, invisible spaces).
+// needsGlyphFold cheaply scans for a high byte before running the glyph
+// replacer (ligatures, curly quotes, invisible spaces).
 func needsGlyphFold(s string) bool {
 	for i := 0; i < len(s); i++ {
-		if s[i] >= 0x80 {
+		if s[i]&0x80 != 0 {
 			return true
 		}
 	}
@@ -314,11 +307,14 @@ func repair(rec Record, source string) Record {
 		return rec // a case fold that moves bytes cannot be sliced safely
 	}
 	needle := strings.ToLower(canonical(quote))
+	if needle == "" {
+		return rec // invisible formatting is not a source span to extend
+	}
 	start := strings.Index(low, needle)
 	if start < 0 {
 		return rec
 	}
-	if stop := sentenceStop(flat, start+len(needle)); stop >= 0 {
+	if stop := sentenceStop(flat, start+len(needle)); stop != -1 {
 		rec.SourceQuote = flat[start : stop+1]
 	}
 	return rec

@@ -97,7 +97,7 @@ func TestOllamaClassifiesItsFailures(t *testing.T) {
 		http.Error(w, "loading", http.StatusServiceUnavailable)
 	}))
 	defer srv.Close()
-	o := &Ollama{host: srv.URL, client: newOllamaClient(), extract: "m", write: "m", edit: "m"}
+	o := &Ollama{timeout: 2 * time.Second, host: srv.URL, client: newOllamaClient(), extract: "m", write: "m", edit: "m"}
 	o.ensureOnce.Do(func() {})
 	_, err := o.Generate(context.Background(), Request{Prompt: "p"})
 	if Classify(err) != Transient || err.Error() != "ollama http 503 Service Unavailable: loading" {
@@ -125,7 +125,7 @@ func TestClassifyOllamaModelNotFound(t *testing.T) {
 		http.Error(w, `{"error":"model 'gemma3:4b' not found"}`, http.StatusNotFound)
 	}))
 	defer srv.Close()
-	o := &Ollama{host: srv.URL, client: newOllamaClient(), extract: "x", write: "gemma3:4b", edit: "x"}
+	o := &Ollama{timeout: 2 * time.Second, host: srv.URL, client: newOllamaClient(), extract: "x", write: "gemma3:4b", edit: "x"}
 	o.ensureOnce.Do(func() {})
 	_, err := o.Generate(context.Background(), Request{Kind: KindWrite, Prompt: "p"})
 	if Classify(err) != ModelMissing {

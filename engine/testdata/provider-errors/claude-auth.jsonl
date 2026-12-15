@@ -1,0 +1,2 @@
+{"type": "assistant", "error": "authentication_failed"}
+{"type": "result", "subtype": "success", "is_error": true, "api_error_status": null, "result": "Not logged in · Please run /login"}

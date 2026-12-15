@@ -151,25 +151,23 @@ func (s Skeleton) TaskFor(minWords, maxWords int) string {
 	b.Grow(len(s.Task) + 8)
 	rest := s.Task
 	for {
-		i := strings.IndexByte(rest, '{')
-		if i < 0 {
-			break
+		before, after, found := strings.Cut(rest, "{")
+		if !found {
+			b.WriteString(rest)
+			return b.String()
 		}
-		b.WriteString(rest[:i])
-		switch {
-		case strings.HasPrefix(rest[i:], "{min}"):
+		b.WriteString(before)
+		if tail, ok := strings.CutPrefix(after, "min}"); ok {
 			b.WriteString(strconv.Itoa(minWords))
-			rest = rest[i+len("{min}"):]
-		case strings.HasPrefix(rest[i:], "{max}"):
+			rest = tail
+		} else if tail, ok := strings.CutPrefix(after, "max}"); ok {
 			b.WriteString(strconv.Itoa(maxWords))
-			rest = rest[i+len("{max}"):]
-		default:
+			rest = tail
+		} else {
 			b.WriteByte('{')
-			rest = rest[i+1:]
+			rest = after
 		}
 	}
-	b.WriteString(rest)
-	return b.String()
 }
 
 // Band is the skeleton's word band over the house style's: either bound the

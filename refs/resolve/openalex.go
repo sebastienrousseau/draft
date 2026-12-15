@@ -4,11 +4,12 @@
 package resolve
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"net/url"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -136,7 +137,12 @@ func invertedText(index map[string][]int) string {
 			words = append(words, at{p, w})
 		}
 	}
-	sort.Slice(words, func(i, j int) bool { return words[i].pos < words[j].pos })
+	slices.SortFunc(words, func(a, b at) int {
+		if order := cmp.Compare(a.pos, b.pos); order != 0 {
+			return order
+		}
+		return strings.Compare(a.word, b.word)
+	})
 	out := make([]string, len(words))
 	for i, w := range words {
 		out[i] = w.word

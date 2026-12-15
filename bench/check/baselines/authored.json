@@ -1,0 +1,219 @@
+{
+  "schema": "draft.bench-check/v1",
+  "fingerprint": "52e061147b8096ba0de2070e2550a7dffebf2c25b2b4d32484089d20ae93c48e",
+  "backend": "synthetic/v1+verbatim/v1",
+  "tasks": {
+    "fabrication": {
+      "finding": "REF-FABRICATED",
+      "overall": {
+        "abstentions": 0,
+        "coverage": {
+          "value": 1,
+          "low": 0.996173241514445,
+          "high": 1,
+          "defined": true
+        },
+        "true_positive": 500,
+        "false_positive": 0,
+        "false_negative": 0,
+        "true_negative": 500,
+        "precision": {
+          "value": 1,
+          "low": 0.9923756595384479,
+          "high": 1,
+          "defined": true
+        },
+        "recall": {
+          "value": 1,
+          "low": 0.9923756595384479,
+          "high": 1,
+          "defined": true
+        }
+      },
+      "sets": {
+        "synthetic@2": {
+          "abstentions": 0,
+          "coverage": {
+            "value": 1,
+            "low": 0.996173241514445,
+            "high": 1,
+            "defined": true
+          },
+          "true_positive": 500,
+          "false_positive": 0,
+          "false_negative": 0,
+          "true_negative": 500,
+          "precision": {
+            "value": 1,
+            "low": 0.9923756595384479,
+            "high": 1,
+            "defined": true
+          },
+          "recall": {
+            "value": 1,
+            "low": 0.9923756595384479,
+            "high": 1,
+            "defined": true
+          }
+        }
+      },
+      "cases": 1000,
+      "strata": {
+        "synthetic@2": {
+          "invented": {
+            "cases": 500,
+            "flagged": 500
+          },
+          "known": {
+            "cases": 500,
+            "flagged": 0
+          }
+        }
+      }
+    },
+    "reference_error": {
+      "finding": "REFERENCE-ERROR",
+      "overall": {
+        "abstentions": 0,
+        "coverage": {
+          "value": 1,
+          "low": 0.9965199179737294,
+          "high": 1,
+          "defined": true
+        },
+        "true_positive": 600,
+        "false_positive": 0,
+        "false_negative": 0,
+        "true_negative": 500,
+        "precision": {
+          "value": 1,
+          "low": 0.9936382989862994,
+          "high": 1,
+          "defined": true
+        },
+        "recall": {
+          "value": 1,
+          "low": 0.9936382989862994,
+          "high": 1,
+          "defined": true
+        }
+      },
+      "sets": {
+        "synthetic@2": {
+          "abstentions": 0,
+          "coverage": {
+            "value": 1,
+            "low": 0.9965199179737294,
+            "high": 1,
+            "defined": true
+          },
+          "true_positive": 600,
+          "false_positive": 0,
+          "false_negative": 0,
+          "true_negative": 500,
+          "precision": {
+            "value": 1,
+            "low": 0.9936382989862994,
+            "high": 1,
+            "defined": true
+          },
+          "recall": {
+            "value": 1,
+            "low": 0.9936382989862994,
+            "high": 1,
+            "defined": true
+          }
+        }
+      },
+      "cases": 1100,
+      "strata": {
+        "synthetic@2": {
+          "invented": {
+            "cases": 500,
+            "flagged": 500
+          },
+          "known": {
+            "cases": 500,
+            "flagged": 0
+          },
+          "metadata-mismatch": {
+            "cases": 100,
+            "flagged": 100
+          }
+        }
+      }
+    },
+    "support": {
+      "finding": "CITE-UNSUPPORTED",
+      "overall": {
+        "abstentions": 0,
+        "coverage": {
+          "value": 1,
+          "low": 0.4385029682449546,
+          "high": 1,
+          "defined": true
+        },
+        "true_positive": 2,
+        "false_positive": 0,
+        "false_negative": 0,
+        "true_negative": 1,
+        "precision": {
+          "value": 1,
+          "low": 0.34238022750665303,
+          "high": 1,
+          "defined": true
+        },
+        "recall": {
+          "value": 1,
+          "low": 0.34238022750665303,
+          "high": 1,
+          "defined": true
+        }
+      },
+      "sets": {
+        "synthetic@2": {
+          "abstentions": 0,
+          "coverage": {
+            "value": 1,
+            "low": 0.4385029682449546,
+            "high": 1,
+            "defined": true
+          },
+          "true_positive": 2,
+          "false_positive": 0,
+          "false_negative": 0,
+          "true_negative": 1,
+          "precision": {
+            "value": 1,
+            "low": 0.34238022750665303,
+            "high": 1,
+            "defined": true
+          },
+          "recall": {
+            "value": 1,
+            "low": 0.34238022750665303,
+            "high": 1,
+            "defined": true
+          }
+        }
+      },
+      "cases": 3,
+      "strata": {
+        "synthetic@2": {
+          "attributable": {
+            "cases": 1,
+            "flagged": 0
+          },
+          "contradictory": {
+            "cases": 1,
+            "flagged": 1
+          },
+          "extrapolatory": {
+            "cases": 1,
+            "flagged": 1
+          }
+        }
+      }
+    }
+  }
+}

@@ -11,7 +11,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -64,7 +63,7 @@ type Ollama struct {
 func newOllamaClient() *http.Client {
 	return &http.Client{
 		Transport: &http.Transport{
-			DialContext:           (&net.Dialer{Timeout: 5 * time.Second}).DialContext,
+			DialContext:           providerDialer(5 * time.Second).DialContext,
 			ResponseHeaderTimeout: ollamaHeaderTimeout,
 			IdleConnTimeout:       90 * time.Second,
 			MaxIdleConnsPerHost:   2,
@@ -153,8 +152,8 @@ func (o *Ollama) Generate(ctx context.Context, req Request) (Result, error) {
 // requestBody is the /api/generate payload for req.
 func (o *Ollama) requestBody(req Request) ([]byte, error) {
 	numPred := o.numPred
-	if req.NumPredict > 0 && req.NumPredict < numPred {
-		numPred = req.NumPredict
+	if req.NumPredict > 0 {
+		numPred = min(req.NumPredict, numPred)
 	}
 	options := map[string]any{
 		"temperature": req.Temperature,
@@ -202,7 +201,7 @@ func (o *Ollama) post(ctx context.Context, body []byte) (*http.Response, error) 
 func readOllamaStream(r io.Reader, onChunk func(string)) (Result, error) {
 	var out strings.Builder
 	scanner := bufio.NewScanner(r)
-	scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
+	scanner.Buffer(nil, 1024*1024)
 	for scanner.Scan() {
 		var item struct {
 			Response     string `json:"response"`

@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: MIT OR Apache-2.0
+name: draftbench
+
+on:
+  schedule:
+    - cron: "41 4 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "bench/check/**"
+      - "cmd/draftbench/**"
+      - ".github/workflows/draftbench.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  draftbench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "stable"
+          cache: true
+      - name: Measure and compare native checker results
+        run: make draftbench
+      - name: Publish the measured populations and confidence intervals
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: draftbench-results
+          path: .gen/draftbench/*.json*
+          if-no-files-found: error
+          retention-days: 30

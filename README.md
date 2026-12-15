@@ -482,6 +482,15 @@ absent from `draft --help`, and may be removed in a future release.
 
 ---
 
+### Batch drafting
+
+`draft run batch.conf` runs explicit jobs or one merged job per topic folder,
+reserves publishing days and archives successful inputs. Failed jobs leave
+originals in place and the batch continues. Private JSON job records retain
+actual providers, warnings, timing and provenance and work with `--stats`.
+Preview with `draft run --dry-run batch.conf`. See the
+[manifest, limits and recovery contract](docs/batch.md).
+
 ## Article sets
 
 **One article. Three files. Always in sync.** Plus two a reader can check,
@@ -874,9 +883,13 @@ nothing else from the manuscript, to arXiv, Crossref, OpenAlex and
 downloads the open-access PDFs of the works it checks. The report format
 is described in [docs/check-report.md](docs/check-report.md).
 
-Not measured yet: how often `REF-FABRICATED` is right on real papers, which
-needs the labelled set planned in DraftBench. A file named `check` in the
-sources folder is now passed as `./check`.
+The [pinned external measurements][citation-measurements] cover 80 task cases.
+Fabrication recall is 0/4 and precision is undefined because no fabrication was
+flagged. Reference-error recall is 8/40. The deterministic support baseline has
+precision 0.50 and recall 1.00; a separate eight-case Codex support sample scored
+1.00 on both, with wide intervals. These small stratified samples do not
+establish accuracy across real manuscripts. A file named `check` in the sources
+folder is passed as `./check`.
 
 ---
 
@@ -909,6 +922,33 @@ is.
 ---
 
 ## Performance
+
+The table below is generated from committed native observations by
+`make perf-table`. CI checks it with `make perf-check`; `make perf-record`
+collects five fresh repeats with `GOMAXPROCS=1`. Raw observations, their
+SHA-256 digest, source revision, machine and toolchain stay with the record.
+
+<!-- BEGIN GENERATED PERFORMANCE -->
+Measured 2026-12-15 with go1.27.5 on darwin/arm64.
+CPU: Apple A18 Pro.
+Source: `a2521c6e6f3ac34a7bfc9c9c4afaf3cd0e11f581` (working tree modified).
+
+Authored-fixture microbenchmarks, five or more repeats per row. Times exclude
+reader I/O, model calls and network requests. Ranges show the observed minimum
+and maximum; these measurements do not establish an end-to-end speedup.
+
+| Benchmark                                | Median time (range)    | Bytes/op (median) | Allocs/op (median) |
+| ---------------------------------------- | ---------------------- | ----------------- | ------------------ |
+| bench/check/BenchmarkNativeCitation      | 27.9 µs (26.4–29.4 µs) | 6.41e+03          | 119                |
+| bench/check/BenchmarkScoreSuite          | 5.63 ms (5.26–5.68 ms) | 6.9e+06           | 8.64e+03           |
+| claims/BenchmarkParse                    | 9.82 µs (9.03–10.7 µs) | 1.64e+03          | 26                 |
+| internal/pdf/BenchmarkSplitSections      | 447 µs (416–461 µs)    | 6.68e+04          | 28                 |
+| validate/BenchmarkErrors                 | 152 µs (148–169 µs)    | 4.1e+03           | 1                  |
+| validate/BenchmarkFaithfulnessWithClaims | 2.88 ms (2.81–3.31 ms) | 5.91e+05          | 6.53e+03           |
+
+<!-- END GENERATED PERFORMANCE -->
+
+### Historical end-to-end measurements
 
 **Extraction is not the bottleneck, and it is deliberately not where the time
 goes.**
@@ -1638,6 +1678,8 @@ parser and mutation-tests the grounding gate each day.
 
 ## Stability guarantees
 
+For unreleased compatibility changes, see the [migration guide](docs/MIGRATING.md).
+
 While the module is `0.0.x`, the **exported Go API** may change between
 releases without a deprecation cycle. Pin an exact version if you depend on it;
 every breaking change is listed in [CHANGELOG.md](CHANGELOG.md).
@@ -1785,3 +1827,5 @@ additional terms or conditions.
 
 [claude]: https://docs.claude.com/en/docs/claude-code
 [ollama]: https://ollama.com
+
+[citation-measurements]: https://github.com/sebastienrousseau/draft/blob/a2521c6e6f3ac34a7bfc9c9c4afaf3cd0e11f581/docs/evidence/2026-12-15-draftbench.md

@@ -21,6 +21,6 @@
 - [ ] `gofmt -s -l .` is clean
 - [ ] `go vet ./...` is clean
 - [ ] `golangci-lint run` is clean
-- [ ] `go test ./...` passes and coverage stays >= 95%
+- [ ] `go test ./...` passes and statement coverage stays at 100%
 - [ ] Public API changes are documented and reflected in `CHANGELOG.md`
 - [ ] Commits are signed (CI verifies this)

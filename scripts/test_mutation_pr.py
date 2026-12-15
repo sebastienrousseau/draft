@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: MIT OR Apache-2.0
+"""Mutation selection and timeout handling, run by make check."""
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+spec = importlib.util.spec_from_file_location("mutation_pr", Path(__file__).with_name("mutation-pr.py"))
+mp = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mp)
+
+
+class SelectionTest(unittest.TestCase):
+    def test_changed_gate_code_tests_and_fixtures_are_selected(self):
+        allowed = ["./claims", "./engine", "./refs", "./refs/resolve"]
+        paths = ["engine/class.go", "engine/session_test.go", "claims/testdata/corpus/a.json", "refs/resolve/fetch.go"]
+        self.assertEqual(mp.select_packages(paths, allowed), ["./claims", "./engine", "./refs/resolve"])
+        self.assertEqual(mp.select_packages(["README.md", "cmd/draft/main.go"], allowed), [])
+        self.assertEqual(mp.select_packages(["engine/README.md"], allowed), [])
+
+    def test_dependency_changes_select_every_gate_package(self):
+        allowed = ["./claims", "./engine"]
+        for name in ("go.mod", "go.sum"):
+            self.assertEqual(mp.select_packages([name], allowed), allowed)
+
+    def test_test_only_changes_retest_the_whole_owning_package(self):
+        self.assertIsNone(mp.campaign_base("./claims", ["claims/claims_test.go"], "base"))
+        self.assertIsNone(mp.campaign_base("./claims", ["claims/testdata/a.json"], "base"))
+        self.assertIsNone(mp.campaign_base("./claims", ["go.mod"], "base"))
+        self.assertEqual(mp.campaign_base("./claims", ["claims/claims.go", "claims/claims_test.go"], "base"), "base")
+
+
+class ReportTest(unittest.TestCase):
+    def report(self, status):
+        return {"files": [{"file_name": "x.go", "mutations": [{"status": status, "line": 4, "column": 2}]}]}
+
+    def test_timeout_is_not_a_kill_and_unknown_status_fails_closed(self):
+        for status in ("TIMED OUT", "LIVED", "NOT COVERED", "NEW STATUS"):
+            self.assertTrue(mp.report_problems(self.report(status)), status)
+        for status in ("KILLED",):
+            self.assertEqual(mp.report_problems(self.report(status)), [])
+        self.assertTrue(mp.report_problems({"files": []}))
+
+    def test_non_compiling_mutants_cannot_make_an_empty_campaign_pass(self):
+        self.assertTrue(mp.report_problems(self.report("NOT VIABLE")))
+        report = self.report("KILLED")
+        report["files"][0]["mutations"].append({"status": "NOT VIABLE", "line": 5})
+        self.assertEqual(mp.report_problems(report), [])
+
+    def test_unchanged_mutants_are_skipped_but_an_empty_campaign_cannot_pass(self):
+        report = self.report("KILLED")
+        report["files"][0]["mutations"].append({"status": "SKIPPED", "line": 5, "column": 1})
+        self.assertEqual(mp.report_problems(report), [])
+        self.assertTrue(mp.report_problems(self.report("SKIPPED")))
+
+    def test_go_test_receives_no_broken_cpu_argument(self):
+        with tempfile.TemporaryDirectory() as directory:
+            def run(command, **kwargs):
+                self.assertNotIn("--test-cpu", command)
+                self.assertEqual(kwargs["env"]["GOMAXPROCS"], "1")
+                environment = kwargs["env"]
+                git_config = {environment[f"GIT_CONFIG_KEY_{i}"]: environment[f"GIT_CONFIG_VALUE_{i}"]
+                              for i in range(int(environment["GIT_CONFIG_COUNT"]))}
+                self.assertEqual(git_config.get("diff.context"), "0")
+                self.assertEqual(git_config.get("diff.interHunkContext"), "0")
+                Path(command[command.index("--output") + 1]).write_text(json.dumps(self.report("KILLED")))
+                return type("Result", (), {"returncode": 0})()
+            with patch.object(mp.subprocess, "run", side_effect=run):
+                self.assertEqual(mp.run_package("./claims", Path(directory) / "result.json"), 0)
+
+    def test_git_keeps_nearby_edits_in_separate_hunks(self):
+        real_run = mp.subprocess.run
+        with tempfile.TemporaryDirectory() as directory:
+            before, after = Path(directory) / "before.go", Path(directory) / "after.go"
+            before.write_text("one\nsame\nthree\n")
+            after.write_text("ONE\nsame\nTHREE\n")
+
+            def run(command, **kwargs):
+                result = real_run(["git", "diff", "--no-index", "--no-color", "--no-ext-diff", str(before), str(after)],
+                                  cwd=directory, env=kwargs["env"], capture_output=True, text=True, check=False)
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(sum(line.startswith("@@") for line in result.stdout.splitlines()), 2)
+                Path(command[command.index("--output") + 1]).write_text(json.dumps(self.report("KILLED")))
+                return type("Result", (), {"returncode": 0})()
+
+            with patch.object(mp.subprocess, "run", side_effect=run):
+                self.assertEqual(mp.run_package("./claims", Path(directory) / "report.json", "base"), 0)
+
+
+    def test_timeouts_are_retried_but_cannot_pass_twice(self):
+        with tempfile.TemporaryDirectory() as directory:
+            report = Path(directory) / "result.json"
+            calls = []
+
+            def run(command, **kwargs):
+                calls.append(command)
+                Path(command[command.index("--output") + 1]).write_text(json.dumps(self.report("TIMED OUT")))
+                return type("Result", (), {"returncode": 0})()
+
+            with patch.object(mp.subprocess, "run", side_effect=run):
+                self.assertNotEqual(mp.run_package("./claims", report), 0)
+            self.assertEqual(len(calls), 2)
+            self.assertIn("10", calls[-1])
+
+    def test_a_retry_must_actually_kill_the_mutant(self):
+        with tempfile.TemporaryDirectory() as directory:
+            calls = []
+
+            def run(command, **kwargs):
+                status = "TIMED OUT" if not calls else "KILLED"
+                calls.append(command)
+                Path(command[command.index("--output") + 1]).write_text(json.dumps(self.report(status)))
+                return type("Result", (), {"returncode": 0})()
+
+            with patch.object(mp.subprocess, "run", side_effect=run):
+                self.assertEqual(mp.run_package("./claims", Path(directory) / "result.json"), 0)
+            self.assertEqual(len(calls), 2)
+
+
+    def test_empty_diff_retests_the_full_package_and_checks_its_result(self):
+        for full_status, expected in (("KILLED", 0), ("LIVED", 1), ("SKIPPED", 1)):
+            with self.subTest(full_status=full_status), tempfile.TemporaryDirectory() as directory:
+                calls = []
+                report = Path(directory) / "result.json"
+
+                def run(command, **kwargs):
+                    calls.append(command)
+                    status = "SKIPPED" if "--diff" in command else full_status
+                    report.write_text(json.dumps(self.report(status)))
+                    return type("Result", (), {"returncode": 0})()
+
+                with patch.object(mp.subprocess, "run", side_effect=run):
+                    self.assertEqual(mp.run_package("./internal/datamark", report, "base"), expected)
+                self.assertEqual(len(calls), 2)
+                self.assertIn("--diff", calls[0])
+                self.assertNotIn("--diff", calls[1])
+
+
+if __name__ == "__main__":
+    unittest.main()

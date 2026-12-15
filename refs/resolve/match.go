@@ -86,7 +86,7 @@ func firstAuthorMatches(ref refs.Reference, w Work) bool {
 		return false
 	}
 	a, b := words(ref.FirstAuthor), words(w.Authors[0])
-	return len(a) > 0 && len(b) > 0 && a[len(a)-1] == b[len(b)-1]
+	return len(a) != 0 && len(b) != 0 && a[len(a)-1] == b[len(b)-1]
 }
 
 // titleShare is the share of the title's words that are words of the
@@ -134,10 +134,7 @@ func wordSet(s string) map[string]bool {
 }
 
 func abs(n int) int {
-	if n < 0 {
-		return -n
-	}
-	return n
+	return max(n, -n)
 }
 
 // squash is a title's matching words run together, so two records of one

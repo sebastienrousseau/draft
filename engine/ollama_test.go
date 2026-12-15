@@ -175,7 +175,7 @@ func TestOllamaSelfStartsOnceAcrossConcurrentCalls(t *testing.T) {
 	defer func() { ensureRunning = orig }()
 
 	// Point at a dead address so Generate fails fast after the ensure attempt.
-	o := &Ollama{host: "http://127.0.0.1:0", client: newOllamaClient(), extract: "m", write: "m", edit: "m"}
+	o := &Ollama{timeout: 2 * time.Second, host: "http://127.0.0.1:0", client: newOllamaClient(), extract: "m", write: "m", edit: "m"}
 	var wg sync.WaitGroup
 	for i := 0; i < 8; i++ {
 		wg.Add(1)

@@ -77,10 +77,8 @@ func cell(s string) string {
 // renders as a table row rather than shifting its cells left.
 func pad(t Table) Table {
 	for i, r := range t.Rows {
-		for len(r) < len(t.Columns) {
-			r = append(r, "")
-		}
-		t.Rows[i] = r
+		missing := max(0, len(t.Columns)-len(r))
+		t.Rows[i] = append(r, make([]string, missing)...)
 	}
 	return t
 }

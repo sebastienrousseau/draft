@@ -186,6 +186,14 @@ Every send also races the run's context, so a consumer that stops draining —
 your UI quitting, or you abandoning the channel — cannot wedge the `Runner`
 goroutine. Cancel the context you passed to `Run` and it will unwind.
 
+## Publishing dates
+
+`Job.PublishDate` optionally selects the article's publishing day. The date
+controls the output folder, filename and frontmatter, while provenance records
+when generation actually happened. A zero value retains the ordinary run's
+starting day, including when it finishes after midnight. A scheduled date does
+not carry into the next job on a reused runner.
+
 ## License
 
 Licensed under either of [Apache License 2.0](../LICENSE-APACHE) or

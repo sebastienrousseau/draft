@@ -213,12 +213,8 @@ func runHeadlessJSON(ctx context.Context, cfg config.Config, runner *pipeline.Ru
 				fmt.Fprintln(stderr, "  !", string(ev))
 				rec.Warnings = append(rec.Warnings, string(ev))
 			case pipeline.DoneEvent:
-				rec.Output, rec.Engine, rec.Mode, rec.Words, rec.OK = ev.OutputPath, ev.Engine, ev.Mode, ev.Words, true
-				rec.DurationMS = ev.Duration.Milliseconds()
-				rec.PhasesMS = phaseMillis(ev.Timings)
-				rec.Manifest = manifestFor(ev)
-				rec.Provenance = provenanceFor(ev)
-				rec.Usage = usageFor(ev)
+				fillJobRecord(&rec, ev)
+				rec.OK = true
 			case pipeline.ErrEvent:
 				rec.Error = string(ev)
 			}
@@ -231,4 +227,15 @@ func runHeadlessJSON(ctx context.Context, cfg config.Config, runner *pipeline.Ru
 		}
 	}
 	return failures
+}
+
+// fillJobRecord keeps batch and queue records compatible with the same stats
+// reader without dropping reported usage or inventing a cost for local work.
+func fillJobRecord(rec *jobRecord, ev pipeline.DoneEvent) {
+	rec.Output, rec.Engine, rec.Mode, rec.Words = ev.OutputPath, ev.Engine, ev.Mode, ev.Words
+	rec.DurationMS = ev.Duration.Milliseconds()
+	rec.PhasesMS = phaseMillis(ev.Timings)
+	rec.Manifest = manifestFor(ev)
+	rec.Provenance = provenanceFor(ev)
+	rec.Usage = usageFor(ev)
 }
