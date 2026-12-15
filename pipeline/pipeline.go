@@ -110,6 +110,8 @@ type Runner struct {
 // into the next.
 type runState struct {
 	publishDate time.Time
+	// readers records successful source-text readers, not configured choices.
+	readers map[string]string
 	// derived are the numbers the accepted article computes from data
 	// values, each recomputed (see resolveDerivations).
 	derived []data.Derivation

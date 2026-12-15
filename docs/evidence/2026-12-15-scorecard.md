@@ -85,6 +85,14 @@ acceptable for merge under the all-nine rule while any row remains below nine.
   were loosened. The required documentation gate now enforces the packager's
   151 executed lines with zero unexecuted lines; a deliberately untested
   function fails that gate while all 13 behavioural tests still pass.
+- Reader provenance now follows successful source-text readers, rather than
+  configured choices. The plain-text/vision-model regression fails on its
+  introducing commit `6fe7ef0` and passes after the fix. Native, mixed, scanned,
+  fallback and cached readings have observations, and queued jobs reset them.
+  `make check`, `make cover`, lint and the strict manual pass at **14,403 of
+  14,403** statements. Race tests pass for PDF readers, pipeline, CLI and
+  provenance. OCR model names describe the requested model, not verified
+  weight digests. End-to-end performance measurements remain incomplete.
 - The public [Homebrew cask][cask] records 0.0.59. Its macOS installer and both
   Linux archive digests match the previously audited release bytes; Ruby syntax
   passes. This verifies the recipe and its digests, not an installation on

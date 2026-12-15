@@ -36,6 +36,9 @@ type OCRServer struct {
 	Model string
 	// Cache keeps each page the model read; nil reads every page afresh.
 	Cache *extractcache.Cache
+	// ReportReader names readers that supplied successful, nonempty text.
+	// The model is the requested OCR model, including for cached readings.
+	ReportReader func(reader, model string)
 }
 
 const (
@@ -115,6 +118,7 @@ func readPagesWithOCR(ctx context.Context, path string, srv OCRServer, pages []s
 	defer func() { _ = os.RemoveAll(dir) }()
 	run := ocrRun{c: ocrClient{srv: srv.withDefaults(), http: &http.Client{}}}
 	out := append([]string(nil), pages...)
+	vision := make([]bool, len(pages))
 	for _, i := range pick {
 		img, err := renderPage(ctx, path, i+1, dir)
 		if err != nil {
@@ -126,12 +130,14 @@ func readPagesWithOCR(ctx context.Context, path string, srv OCRServer, pages []s
 		}
 		if ok {
 			out[i] = text
+			vision[i] = true
 		}
 	}
 	text := NormaliseSpace(strings.Join(out, "\f"))
 	if text == "" {
 		return "", ErrNoTextLayer
 	}
+	reportOCRPages(srv, out, vision)
 	return text, nil
 }
 

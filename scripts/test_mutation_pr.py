@@ -16,9 +16,9 @@ spec.loader.exec_module(mp)
 
 class SelectionTest(unittest.TestCase):
     def test_changed_gate_code_tests_and_fixtures_are_selected(self):
-        allowed = ["./claims", "./engine", "./refs", "./refs/resolve"]
-        paths = ["engine/class.go", "engine/session_test.go", "claims/testdata/corpus/a.json", "refs/resolve/fetch.go"]
-        self.assertEqual(mp.select_packages(paths, allowed), ["./claims", "./engine", "./refs/resolve"])
+        allowed = ["./claims", "./engine", "./refs", "./refs/resolve", "./internal/pdf"]
+        paths = ["engine/class.go", "engine/session_test.go", "claims/testdata/corpus/a.json", "refs/resolve/fetch.go", "internal/pdf/reader_observation.go"]
+        self.assertEqual(mp.select_packages(paths, allowed), ["./claims", "./engine", "./refs/resolve", "./internal/pdf"])
         self.assertEqual(mp.select_packages(["README.md", "cmd/draft/main.go"], allowed), [])
         self.assertEqual(mp.select_packages(["engine/README.md"], allowed), [])
 

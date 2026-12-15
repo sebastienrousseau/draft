@@ -140,7 +140,11 @@ func ExtractReader(ctx context.Context, path, reader string, ocr OCRServer) (str
 	if !ok {
 		return "", fmt.Errorf("unsupported source type %q", filepath.Ext(path))
 	}
-	return read(ctx, path, ext)
+	text, err := read(ctx, path, ext)
+	if err == nil {
+		ocr.report(formatReader(ext), text)
+	}
+	return text, err
 }
 
 // extractDocling converts a document to Markdown with the Docling CLI and

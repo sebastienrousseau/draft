@@ -40,7 +40,7 @@ downloads) and a release process that names every change it ships.
 | Figure                                          | Value                                                                       | Source                                                                 |
 | ----------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | Engineering average                             | 7.4 / 10, unchanged from 7.4 on 2026-12-09 at `44be0bd` (6.8 on 2026-12-08) | section 5, scored 2026-12-09                                           |
-| Statements covered locally                      | 14,370 of 14,370 (100.0%, examples excluded)                                | `make cover`, 2026-12-15                                               |
+| Statements covered locally                      | 14,403 of 14,403 (100.0%, examples excluded)                                | `make cover`, 2026-12-15                                               |
 | Pull requests merged since plan 3's last status | 11 (#169, #172 to #181); 9 of them not yet released                         | `gh pr list --state merged --search "merged:>=2026-12-08"`, 2026-12-09 |
 
 **Engineering Scorecard**
@@ -88,7 +88,7 @@ these changes publishes a release or changes the engineering scores.
 | Open alerts          | 0 Dependabot, 0 code scanning, 0 secret scanning                                                                                                                                          | GitHub alerts API, 2026-12-15                                                                         |
 | Open issues and PRs  | 0 open issues; one draft release PR, #207                                                                                                                                                 | `gh issue list`, `gh pr list`, 2026-12-15                                                             |
 | OpenSSF Scorecard    | 8.1 (Scorecard v5.7.0, run 2026-12-09T13:06:30Z): Code-Review 0, Contributors 0, CII-Best-Practices 0, Branch-Protection 3, Signed-Releases 8, Pinned-Dependencies 9, the other twelve 10 | `curl -s https://api.securityscorecards.dev/projects/github.com/sebastienrousseau/draft`, 2026-12-09  |
-| Coverage             | 14,370 of 14,370 statements, examples excluded                                                                                                                                            | `make cover`, 2026-12-15                                                                              |
+| Coverage             | 14,403 of 14,403 statements, examples excluded                                                                                                                                            | `make cover`, 2026-12-15                                                                              |
 | Unreleased on `main` | #202, #203, #205, #206 and the canonical plan; next release not published                                                                                                                 | `git log v0.0.59..origin/main`, 2026-12-15                                                            |
 | Complexity baseline  | 2 entries, both in `pipeline/grounding.go`; no baseline increase                                                                                                                          | `make complexity`, 2026-12-15                                                                         |
 | Vulnerabilities      | None found                                                                                                                                                                                | govulncheck against the official database mirror; CI govulncheck also green, 2026-12-15               |
@@ -125,7 +125,7 @@ implements P2.1's external evaluation. Measurements and the initial native
 baselines are recorded; the nightly job enforces the fixed comparison and
 uploads results. The P1.12 native CLI, required correction-log verification,
 source snapshots, rendition regeneration, signing and recoverable publication
-now pass local checks at 14,370/14,370 statements. Full provenance mutation
+now pass local checks at 14,403/14,403 statements. Full provenance mutation
 testing kills all 194 mutants, with no uncovered or timed-out mutants. The
 new CLI still needs changed-code mutation and fresh PR checks. The
 [dated acceptance audit](evidence/2026-12-15-scorecard.md) keeps six categories

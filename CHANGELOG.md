@@ -49,6 +49,12 @@ series until `0.0.999`.
 
 ### Fixed
 
+- Reader provenance now records successful text-reading backends and the
+  requested OCR model only when its text contributes, including cached
+  readings. Plain text no longer claims a configured vision model; mixed
+  and fallback reads retain their actual reader names. This changes generated
+  reader metadata; see the migration guide.
+
 - Command-package mutation now runs the owning CLI tests through Gremlins'
   integration mode. Exact-size correction inputs, logs, source snapshots and
   unchanged-file rollback have assertions and compiled negative controls.

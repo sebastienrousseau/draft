@@ -82,7 +82,7 @@ mutation: ## Mutation-test the grounding gate, the reference reader, the support
 
 .PHONY: mutation-packages mutation-full-packages mutation-pr
 mutation-packages:
-	@printf '%s\n' $(MUTATION_PACKAGES) ./engine ./pipeline ./cmd/draft
+	@printf '%s\n' $(MUTATION_PACKAGES) ./engine ./pipeline ./internal/pdf ./cmd/draft
 
 mutation-full-packages:
 	@printf '%s\n' $(MUTATION_PACKAGES)
