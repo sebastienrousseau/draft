@@ -6,6 +6,14 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+### Added
+
+- Native citation benchmarks now separate nonexistent works, reference errors
+  and contextual support. A reviewed source catalogue pins data and licences;
+  bounded caches verify hashes before exposing gold-free checker inputs.
+  The authored regression corpus covers 2,103 cases. Nightly reports compare
+  precision, recall and adjudication coverage against fixed measured baselines.
+
 ### Fixed
 
 - Claim extraction now distinguishes a source command from a factual

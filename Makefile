@@ -199,3 +199,12 @@ help: ## Show this help
 	@# and GNUmakefile, and without it awk reads the filename as the target.
 	@grep -hE '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
 	  awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
+
+.PHONY: draftbench
+draftbench: ## Measure the native checker and reject drops over two percentage points
+	@mkdir -p .gen/draftbench
+	go run ./cmd/draftbench run -out .gen/draftbench/authored.json
+	go run ./cmd/draftbench compare -baseline bench/check/baselines/authored.json -current .gen/draftbench/authored.json
+	go run ./cmd/draftbench prepare -out .gen/draftbench/cases.jsonl
+	go run ./cmd/draftbench run -registry live -cases .gen/draftbench/cases.jsonl -out .gen/draftbench/external.json
+	go run ./cmd/draftbench compare -baseline bench/check/baselines/external.json -current .gen/draftbench/external.json

@@ -107,17 +107,24 @@ func FuzzLoad(f *testing.F) {
 		if err != nil {
 			return
 		}
-		predictions := map[string]bool{}
+		var predictions []Prediction
 		for _, c := range cases {
-			predictions[c.ID] = c.Fabricated
+			p := Prediction{ID: c.ID, Fabricated: c.Fabricated, Unsupported: c.Support != "attributable"}
+			if c.Expected != nil {
+				p.Incorrect = *c.Expected
+			}
+			predictions = append(predictions, p)
 		}
-		report, err := Evaluate(cases, predictions)
+		report, err := EvaluateSuite(cases, predictions)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if report.Overall.FalsePositive != 0 || report.Overall.FalseNegative != 0 {
-			t.Fatal(report)
+		for _, r := range report.Tasks {
+			if r.Overall.FalsePositive != 0 || r.Overall.FalseNegative != 0 {
+				t.Fatal(report)
+			}
 		}
+
 	})
 }
 

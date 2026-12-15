@@ -1,9 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-// Package check loads citation evaluation cases and measures fabrication
-// findings. It never resolves references or treats its own fixtures as an
-// estimate of accuracy on outside datasets.
+// Package check runs pinned citation evaluation cases through the product
+// checker. Authored fixtures measure contracts, not external accuracy.
 package check
 
 import (
@@ -21,7 +20,12 @@ import (
 // corresponding SHA-256 digests, never redistributed source text.
 // Authored synthetic@<version> cases may contain text instead.
 type Case struct {
+	Stratum          string `json:"stratum,omitempty"`
 	ID               string `json:"id"`
+	Task             string `json:"task,omitempty"`
+	Expected         *bool  `json:"expected,omitempty"`
+	Evidence         string `json:"evidence,omitempty"`
+	EvidenceSHA256   string `json:"evidence_sha256,omitempty"`
 	Manuscript       string `json:"manuscript"`
 	Reference        string `json:"reference"`
 	Fabricated       bool   `json:"fabricated"`
@@ -75,28 +79,82 @@ func decodeCase(line string) (Case, error) {
 	if err := decoder.Decode(new(any)); err != io.EOF {
 		return Case{}, fmt.Errorf("expected one JSON object per line")
 	}
-	if row.Gold == nil {
+	if task(row.Case) == Fabrication && row.Gold == nil {
 		return Case{}, fmt.Errorf("fabricated must be an explicit boolean gold label")
 	}
-	row.Fabricated = *row.Gold
+	if row.Gold != nil {
+		if task(row.Case) != Fabrication {
+			return Case{}, fmt.Errorf("fabricated gold is only valid for fabrication cases")
+		}
+		row.Fabricated = *row.Gold
+	}
 	return row.Case, validateCase(row.Case)
+}
+
+// MarshalJSON preserves explicit false gold and omits inapplicable fabrication labels.
+func (c Case) MarshalJSON() ([]byte, error) {
+	type plain Case
+	var gold *bool
+	if task(c) == Fabrication {
+		gold = &c.Fabricated
+	}
+	return json.Marshal(struct {
+		plain
+		Gold *bool `json:"fabricated,omitempty"`
+	}{plain(c), gold})
 }
 
 func validateCase(c Case) error {
 	name, version, _ := strings.Cut(c.Source, "@")
-	if c.ID == "" || c.Manuscript == "" || c.Reference == "" || name == "" || version == "" {
-		return fmt.Errorf("id, manuscript, reference and versioned source are required")
+	if c.ID == "" || name == "" || version == "" {
+		return fmt.Errorf("id and versioned source are required")
 	}
-	switch c.Support {
-	case "", "attributable", "extrapolatory", "contradictory":
-	default:
+	if !validSupport(c.Support) {
 		return fmt.Errorf("unknown support label %q", c.Support)
+	}
+	if err := validateTask(c); err != nil {
+		return err
 	}
 	if name == "synthetic" {
 		return nil
 	}
-	if !traceable(c.Manuscript, c.ManuscriptSHA256) || !traceable(c.Reference, c.ReferenceSHA256) {
-		return fmt.Errorf("outside cases require HTTPS URLs and SHA-256 digests, without source text")
+	return validateLocations(c)
+}
+
+func validSupport(label string) bool {
+	switch label {
+	case "", "attributable", "extrapolatory", "contradictory", "unsupported":
+		return true
+	default:
+		return false
+	}
+}
+
+func validateTask(c Case) error {
+	switch task(c) {
+	case Fabrication:
+		if c.Reference == "" {
+			return fmt.Errorf("fabrication cases require a reference")
+		}
+	case ReferenceError:
+		if c.Reference == "" || c.Expected == nil {
+			return fmt.Errorf("reference-error cases require a reference and explicit expected gold")
+		}
+	case ContextSupport:
+		if c.Manuscript == "" || c.Evidence == "" || c.Support == "" {
+			return fmt.Errorf("support cases require a claim, evidence and support gold")
+		}
+	default:
+		return fmt.Errorf("unknown task %q", c.Task)
+	}
+	return nil
+}
+
+func validateLocations(c Case) error {
+	for _, input := range [][2]string{{c.Manuscript, c.ManuscriptSHA256}, {c.Reference, c.ReferenceSHA256}, {c.Evidence, c.EvidenceSHA256}} {
+		if input[0] != "" && !traceable(input[0], input[1]) {
+			return fmt.Errorf("outside cases require HTTPS URLs and SHA-256 digests, without source text")
+		}
 	}
 	return nil
 }

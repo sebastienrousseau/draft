@@ -1732,15 +1732,14 @@ draft --profile 16gb paper.pdf     # --doctor reports the chosen profile
 
 #### P2.1. Measure Draft Check on Outside Sets (WP-E3.4)
 
-- **Status:** started in PR #206. `bench/check` loads bounded JSONL cases,
-  retains support labels, and scores fabrication findings using the product
-  checker's confusion counts. Reports group by versioned source and include
-  95% Wilson intervals and explicit undefined denominators. An eight-case
-  authored fixture with one error each way gives precision/recall 0.75.
-  Tests cover every statement and the loader has a native fuzz target.
-- **Remaining:** outside-set licence review and pinned URLs/digests, actual
-  checker predictions, support scoring, published per-set measurements and
-  a nightly regression gate. No outside accuracy is claimed. See
+- **Status:** native benchmark implementation in PR #206. Reviewed source pins,
+  gold-free product predictions, task-specific scoring, bounded caches and a
+  fixed two-percentage-point comparison are implemented. The authored corpus
+  runs 2,103 cases; external source populations and exclusions are documented.
+- **Remaining:** complete the external bibliographic measurement and record its
+  native baseline, run the nightly job and finish the final validation evidence.
+  A real eight-case Codex support sample completed with four true positives and
+  four true negatives. This small sample is not a general accuracy claim. See
   [measurement scope and format](draftbench.md).
 - **Problem:** F51. A verifier that flags real papers as fabricated is worse
   than none; only `TestFabricationMetricsOnTinySet` exists. Plan 3 waited on D7;

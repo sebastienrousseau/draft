@@ -21,6 +21,8 @@ type Estimate struct {
 
 // Metrics counts the confusion matrix and its precision and recall.
 type Metrics struct {
+	Abstentions   int      `json:"abstentions"`
+	Coverage      Estimate `json:"coverage"`
 	TruePositive  int      `json:"true_positive"`
 	FalsePositive int      `json:"false_positive"`
 	FalseNegative int      `json:"false_negative"`
@@ -53,6 +55,9 @@ func Evaluate(cases []Case, predictions map[string]bool) (Report, error) {
 		if !ok || seen[c.ID] {
 			return Report{}, fmt.Errorf("missing or duplicated case %q", c.ID)
 		}
+		if task(c) != Fabrication {
+			return Report{}, fmt.Errorf("fabrication scorer received task %q", c.Task)
+		}
 		if err := validateCase(c); err != nil {
 			return Report{}, err
 		}
@@ -72,7 +77,7 @@ func Evaluate(cases []Case, predictions map[string]bool) (Report, error) {
 // its confusion counts so benchmark and product scoring cannot drift.
 func measure(labels []nativecheck.Labelled, predictions map[string]bool) Metrics {
 	m := nativecheck.FabricationMetrics(labels, predictions)
-	return Metrics{TruePositive: m.TruePositives, FalsePositive: m.FalsePositives, FalseNegative: m.FalseNegatives,
+	return Metrics{Coverage: proportion(len(labels), len(labels)), TruePositive: m.TruePositives, FalsePositive: m.FalsePositives, FalseNegative: m.FalseNegatives,
 		TrueNegative: len(labels) - m.TruePositives - m.FalsePositives - m.FalseNegatives,
 		Precision:    proportion(m.TruePositives, m.TruePositives+m.FalsePositives),
 		Recall:       proportion(m.TruePositives, m.TruePositives+m.FalseNegatives)}
