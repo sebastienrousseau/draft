@@ -26,7 +26,7 @@ remain provisional until this increment passes the required branch checks.
 | C4 Releases and Pre-built Binaries | 9 | Live 0.0.59 assets, signed tag, checksum signature and all archive/installer provenance verified; 0.0.58 and 0.0.59 notes pass the merged-PR/digest check. Reproducible rebuilds remain unproven and prevent a claim of ten. |
 | C5 Packaging and Distribution | 7 | Native packages and a public Homebrew cask at 0.0.59 exist; all three cask digests match the audited release assets. Installation contracts and distribution tracking remain unproven. |
 | C6 Quality Gates in CI | 9 | Eighteen strict required contexts and demonstrated regression/mutation rejection; the performance drift check joins the existing required build context. Full new-head CI is still required. |
-| C7 Supply Chain and Security | 7 | Current automated Scorecard remains 8.1, below the plan's nine-point requirement. CII-Best-Practices and Code-Review are zero; owner actions and real independent review cannot be substituted by local code. |
+| C7 Supply Chain and Security | 7 | Latest inspected automated Scorecard is 8.5, below the plan's nine-point requirement. CII-Best-Practices and Code-Review remain zero; owner actions and real independent review cannot be substituted by local code. |
 | C8 Community and Governance | 9 | Existing governance, DCO, contribution and agent contracts. The historical ceiling of nine until a second maintainer exists remains in force. |
 
 These scores do not average away a failed category. This iteration is not
@@ -189,7 +189,10 @@ No invitation, review request, badge application or publication was sent.
    `qwen3.5-code:latest`. Nothing was pulled and no model default changed.
 4. **Public best-practices badge:** the owner must register and substantiate the
    project in the [OpenSSF portal][badge], retaining a public project URL and
-   evidence for each passing criterion. An account or a self-declared passing
+   evidence for each passing criterion. The
+   [criterion packet](2026-12-15-best-practices.md) prepares all 67 passing
+   criteria for owner review without making certifications. An account or a
+   self-declared passing
    badge cannot be supplied by repository files.
 5. **Remaining distribution:** nominate a maintainer for additional distribution
    submissions and tracking. The public Homebrew cask already exists; prepare

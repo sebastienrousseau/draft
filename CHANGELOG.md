@@ -54,6 +54,10 @@ series until `0.0.999`.
 
 ### Fixed
 
+- Replace the obsolete Go 1.24 development image with a verified, digest-pinned
+  Go 1.26 image. CI reads the declared image and checks its compiler against
+  the single minimum-version source in `go.mod`.
+
 - Explicit help requests now exit successfully for the root command and every
   subcommand. Invalid arguments still fail. Published 0.0.59 retains the old
   help status; native package contracts also build and test this repair.

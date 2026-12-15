@@ -20,6 +20,17 @@ jobs:
         with:
           go-version: '1.27.5'
           cache: true
+      - name: Development image meets the declared minimum Go version
+        run: |
+          python3 - <<'PY'
+          import json, re, subprocess
+          image = json.load(open('.devcontainer/devcontainer.json'))['image']
+          assert '@sha256:' in image
+          version = subprocess.check_output(['docker', 'run', '--rm', '--network', 'none', '--entrypoint', 'go', image, 'version'], text=True)
+          actual = tuple(map(int, re.search(r'go(\d+)\.(\d+)', version).groups()))
+          floor = tuple(map(int, re.search(r'^go (\d+)\.(\d+)', open('go.mod').read(), re.M).groups()))
+          assert actual >= floor, (version, floor)
+          PY
       - name: Build the existing container and frozen test executables
         run: |
           mkdir -p .gen/offline

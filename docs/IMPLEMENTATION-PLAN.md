@@ -363,6 +363,14 @@ and were not independently checked.
 
 ### Mandatory acceptance floor, 2026-12-15
 
+The maintainer requires closure in **0.0.60**. Performance and RAM/OCR
+validation, the Action and native integrations, distribution evidence,
+independent review and public supply-chain requirements are release blockers
+for this iteration. Earlier version allocations below do not authorise moving
+these acceptance requirements to another release. Missing owner input,
+credentials, suitable hardware or installation approval remains a named blocker.
+No category is raised until its evidence exists.
+
 The maintainer requires **at least 9/10 in every category**, in both the five
 engineering categories and the eight Repository Standard categories. An
 average above nine cannot compensate for a category at eight. This is a target,
