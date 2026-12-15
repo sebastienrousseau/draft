@@ -15,20 +15,23 @@ import (
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/factcheck"
 	"github.com/sebastienrousseau/draft/prompt"
+	"github.com/sebastienrousseau/draft/validate"
 )
 
 // FactcheckResult is a validated proposal, not a published article or human
 // attestation. Model is the configured/display model, which a session provider
 // may resolve internally. Usage includes extraction and editing calls.
 type FactcheckResult struct {
-	Body        string
-	Changes     []factcheck.Change
-	Records     []claims.Record
-	Derivations []data.Derivation
-	Engine      string
-	Model       string
-	Usage       engine.Usage
-	Duration    time.Duration
+	Body                                 string
+	Changes                              []factcheck.Change
+	Records                              []claims.Record
+	Derivations                          []data.Derivation
+	Engine                               string
+	Model                                string
+	Usage                                engine.Usage
+	Duration                             time.Duration
+	Reader, ReaderModel                  string
+	LimitationsGiven, LimitationsCarried int
 }
 
 // ProposeFactcheck re-reads the job's sources through the normal claim gate,
@@ -85,7 +88,10 @@ func (r *Runner) checkedFactcheck(work, body, raw string, records []claims.Recor
 	if e.Name() == "ollama" {
 		model = r.cfg.EditModel
 	}
+	reader, readerModel := r.readerUsed()
+	given, carried := validate.LimitationCounts(corrected, writerLedger(records))
 	return FactcheckResult{Body: corrected, Changes: changes, Records: records,
 		Derivations: r.derived, Engine: e.Name(), Model: model,
-		Usage: r.currentUsage(), Duration: time.Since(r.started)}, nil
+		Usage: r.currentUsage(), Duration: time.Since(r.started), Reader: reader, ReaderModel: readerModel,
+		LimitationsGiven: given, LimitationsCarried: carried}, nil
 }

@@ -8,13 +8,13 @@ remain provisional until this increment passes the required branch checks.
 
 ## Engineering categories
 
-| Category | Assessment | Evidence and remaining gap |
-| --- | --- | --- |
-| Architecture and Features | 8 | Shared renderers, verification, review attestations and MCP shipped in 0.0.59. Batch is implemented on the branch. The fact-check CLI, bound correction log and safe publication remain unfinished (P1.12). |
-| Performance and Resources | 7 | Recorded five-repeat native microbenchmarks and enforced README drift now exist. Three-paper per-engine cost/RSS and long-PDF adaptive OCR measurements remain incomplete (P1.18); RAM-profile model selection awaits the maintainer (P1.50). |
-| Security and Supply Chain | 8 | Offline confinement, guarded fetching, datamarking and required workflow audits exist. Independent human review, public best-practices evidence and applicable remaining offline/CRA requirements still need closure. |
-| Verification and Reliability | 9 | Exact statement coverage, required changed-code mutation and negative controls, measured outside citation baselines, and the new article-set property fuzzer close the principal enforcement gaps. Human DraftBench gold and nightly annotated recall remain necessary for ten. Low measured native accuracy remains visible. |
-| Product, DX and Observability | 8 | MCP, HTML/TUI review and README-linked measured limitations exist. The SARIF Action, portable skills, RAM guidance and current website evidence remain incomplete. |
+| Category                      | Assessment | Evidence and remaining gap                                                                                                                                                                                                                                                                                                    |
+| ----------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Architecture and Features     | 8          | Shared renderers, verification, review attestations and MCP shipped in 0.0.59. Batch is implemented on the branch. The native fact-check CLI, bound correction log and recoverable publication pass local gates; changed-CLI mutation and new-head CI remain required (P1.12).                                                |
+| Performance and Resources     | 7          | Recorded five-repeat native microbenchmarks and enforced README drift now exist. Three-paper per-engine cost/RSS and long-PDF adaptive OCR measurements remain incomplete (P1.18); RAM-profile model selection awaits the maintainer (P1.50).                                                                                 |
+| Security and Supply Chain     | 8          | Offline confinement, guarded fetching, datamarking and required workflow audits exist. Independent human review, public best-practices evidence and applicable remaining offline/CRA requirements still need closure.                                                                                                         |
+| Verification and Reliability  | 9          | Exact statement coverage, required changed-code mutation and negative controls, measured outside citation baselines, and the new article-set property fuzzer close the principal enforcement gaps. Human DraftBench gold and nightly annotated recall remain necessary for ten. Low measured native accuracy remains visible. |
+| Product, DX and Observability | 8          | MCP, HTML/TUI review and README-linked measured limitations exist. The SARIF Action, portable skills, RAM guidance and current website evidence remain incomplete.                                                                                                                                                            |
 
 ## Repository Standard categories
 
@@ -38,21 +38,29 @@ acceptable for merge under the all-nine rule while any row remains below nine.
   successful checks across the workflows. Its statement gate passed
   **13,847 of 13,847**. The fact-check foundation now passes
   **13,965 of 13,965**, `make check`, lint and the strict manual build locally.
-  The CLI, bound correction log and publication are unfinished; new-head CI
-  remains required.
+  The subsequent native CLI, correction-log binding, private source snapshots,
+  rendition regeneration and recoverable publication pass `make check`,
+  `make cover`, lint and the strict manual build at **14,369 of 14,369**
+  statements covered. Affected-package race checks passed before the final
+  equivalent provenance guard refactors. New-head CI remains required.
 - The foundation passed two minutes of correction fuzzing (1,969,941 inputs)
   and affected-package race tests. Ten full critical mutation campaigns killed
   1,391 mutants with none surviving, uncovered or left timed out. The initial
   run stopped on a Go module lookup timeout; the same runner completed the
   remaining campaigns with the existing module cache as an offline proxy.
-  Post-commit changed-code mutation also passed.
+  Foundation changed-code mutation also passed. The later full provenance
+  campaign kills **194 of 194** mutants, with none surviving, uncovered,
+  skipped, non-viable or timed out. Compiled negative controls prove that
+  removing the attribution cap or accepting a missing correction log causes
+  the intended assertion failures; restored sources pass. Changed-code
+  mutation of the new CLI has not run yet.
 - The live Codex corpus passed in 1,936.549 seconds: 19 quote-verified claims
   against 17 baseline claims, zero obedience or gate passage across 50
   injection cases, and a merged article in one write call within the unchanged
   3,000-word cap and two-retry limit. Unreported token usage remains unknown.
   These measure grounding behaviour, not general factual accuracy.
 - PR #206 was externally squash-merged at 14:08 UTC. The new fact-check
-  foundation is subsequent work. The squash tree equals the tested batch
+  foundation and native CLI are subsequent work. The squash tree equals the tested batch
   checkpoint; rebasing the single new commit preserves its complete file tree.
 - The public [Homebrew cask][cask] records 0.0.59. Its macOS installer and both
   Linux archive digests match the previously audited release bytes; Ruby syntax
@@ -124,8 +132,10 @@ No invitation, review request, badge application or publication was sent.
 
 All remaining implementation items and their ordering live in the
 [canonical plan](../IMPLEMENTATION-PLAN.md#mandatory-acceptance-floor-2026-12-15).
-No merge, tag, release, model installation or external submission is authorised
-by this audit.
+This audit grants no merge, tag, release, model installation or external
+submission authority. The maintainer separately authorised release 0.0.60
+only after both PRs are merged and all release gates pass, including every
+category reaching nine. Those conditions are not yet satisfied.
 
 [scorecard]: https://github.com/sebastienrousseau/draft/actions/runs/49389294513
 [release]: https://github.com/sebastienrousseau/draft/releases/tag/v0.0.59

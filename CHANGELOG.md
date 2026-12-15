@@ -8,11 +8,12 @@ series until `0.0.999`.
 
 ### Added
 
-- A fact-check library and proposal-only pipeline re-verify source claims,
-  validate bounded corrections and check arithmetic against current data.
-  Corrections preserve original byte offsets; unsupported, overlapping or
-  ambiguous edits reject the whole proposal. This is the P1.12 foundation:
-  the CLI, verification-bound correction log and publication are unfinished.
+- `draft factcheck` re-verifies archived source claims, checks bounded
+  corrections against current quotes and data, and binds its correction log
+  into `--verify`. It preserves curated frontmatter, regenerates renditions
+  and signs staged text before updating a signed set. Publication failures
+  restore originals or retain private recovery evidence; source and article
+  races refuse changes (P1.12).
 
 - `draft run batch.conf` accepts a strict flat manifest, runs one merged job
   per topic, continues after failed jobs and schedules empty publishing days.

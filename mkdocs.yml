@@ -57,6 +57,7 @@ nav:
       - Development: DEVELOPMENT.md
       - Migration: docs/MIGRATING.md
       - Batch drafting: docs/batch.md
+      - Fact-checking: docs/factcheck.md
       - Architecture: docs/ARCHITECTURE.md
       - Comparison: docs/COMPARISON.md
       - Check report: docs/check-report.md

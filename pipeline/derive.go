@@ -81,31 +81,7 @@ func derivedNumbers(derived []data.Derivation) []string {
 	return out
 }
 
-// acceptDerived takes the article's recomputed numbers out of each
-// sentence's ungrounded figures, and recounts the sentences left with one:
-// a derived number is grounded in the values it was computed from.
+// acceptDerived shares the attribution rule with correction publication.
 func acceptDerived(att *provenance.Attribution, derived []data.Derivation) {
-	if len(derived) == 0 {
-		return
-	}
-	ok := map[string]bool{}
-	for _, d := range derivedNumbers(derived) {
-		for n := range claims.Numbers(d) {
-			ok[n] = true
-		}
-	}
-	att.SentencesWithUngroundedNumbers = 0
-	for i := range att.Sentences {
-		s := &att.Sentences[i]
-		var kept []string
-		for _, n := range s.UngroundedNumbers {
-			if !ok[n] {
-				kept = append(kept, n)
-			}
-		}
-		s.UngroundedNumbers = kept
-		if len(kept) > 0 {
-			att.SentencesWithUngroundedNumbers++
-		}
-	}
+	provenance.AcceptDerivations(att, derived)
 }

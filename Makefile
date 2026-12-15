@@ -73,7 +73,7 @@ bench-readers: ## Score the readers on the pinned olmOCR-Bench subset (needs BEN
 	"$(or $(BENCH_PY),python3)" -m olmocr.bench.benchmark --dir "$(or $(OUT),.gen/bench-readers)"
 
 .PHONY: mutation
-MUTATION_PACKAGES := ./claims ./internal/datamark ./data ./refs ./refs/bibtex ./refs/resolve ./refs/support ./check ./skeleton ./factcheck
+MUTATION_PACKAGES := ./claims ./internal/datamark ./data ./refs ./refs/bibtex ./refs/resolve ./refs/support ./check ./skeleton ./factcheck ./provenance
 
 # A cached test result makes gremlins see a fraction of the mutants and still
 # report 100%, so the gate would pass having tested almost nothing.
@@ -82,7 +82,7 @@ mutation: ## Mutation-test the grounding gate, the reference reader, the support
 
 .PHONY: mutation-packages mutation-full-packages mutation-pr
 mutation-packages:
-	@printf '%s\n' $(MUTATION_PACKAGES) ./engine ./pipeline
+	@printf '%s\n' $(MUTATION_PACKAGES) ./engine ./pipeline ./cmd/draft
 
 mutation-full-packages:
 	@printf '%s\n' $(MUTATION_PACKAGES)

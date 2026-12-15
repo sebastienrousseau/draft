@@ -12,8 +12,9 @@ in the same session.
 downloads and published accuracy, not new formats, stand between draft and 10.**
 
 This plan originally audited `sebastienrousseau/draft` at `3da5331` on
-2026-12-09. The current execution baseline is `88dc0b9`, after v0.0.59
-(released 2026-12-12); PR #206 carries the next iteration. It compares
+2026-12-09. The current execution baseline is `ba05a83`, after v0.0.59
+(released 2026-12-12) and the external merge of PR #206. PR #207 carries
+the remaining work for 0.0.60. It compares
 the repository with the published state of the art and merges both earlier
 plans: plan 3 (epics E0 to E13, WP-H1
 to H11, decisions D1 to D14) and plan 4 (the 2026-12-08 audit). The five
@@ -23,23 +24,23 @@ The gap to 10 is measurement nobody else can reproduce (`draft check` accuracy,
 DraftBench), operational hardening (OS-enforced offline, guarded resolver
 downloads) and a release process that names every change it ships.
 
-| Field        | Value                                                                |
-| ------------ | -------------------------------------------------------------------- |
-| Status       | Accepted                                                             |
-| As of        | 2026-12-15                                                           |
-| Baseline     | `sebastienrousseau/draft` at `88dc0b9`, latest release v0.0.59       |
-| Family       | draft (lead), draftlib.github.io                                     |
-| Owner        | Sebastien Rousseau                                                   |
-| Next review  | At the 0.0.60 release                                                |
-| Plan version | 5 (history in section 14)                                            |
-| View         | <https://claude.ai/artifact/9twd6N2AURYmgKjQuBE3dK>                  |
+| Field        | Value                                                          |
+| ------------ | -------------------------------------------------------------- |
+| Status       | Accepted                                                       |
+| As of        | 2026-12-15                                                     |
+| Baseline     | `sebastienrousseau/draft` at `ba05a83`, latest release v0.0.59 |
+| Family       | draft (lead), draftlib.github.io                               |
+| Owner        | Sebastien Rousseau                                             |
+| Next review  | At the 0.0.60 release                                          |
+| Plan version | 5 (history in section 14)                                      |
+| View         | <https://claude.ai/artifact/9twd6N2AURYmgKjQuBE3dK>            |
 
 **Key Figures**
 
 | Figure                                          | Value                                                                       | Source                                                                 |
 | ----------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | Engineering average                             | 7.4 / 10, unchanged from 7.4 on 2026-12-09 at `44be0bd` (6.8 on 2026-12-08) | section 5, scored 2026-12-09                                           |
-| Statements covered locally                      | 13,158 of 13,158 (100.0%, examples excluded)                                | `make cover`, 2026-12-15                                               |
+| Statements covered locally                      | 14,369 of 14,369 (100.0%, examples excluded)                                | `make cover`, 2026-12-15                                               |
 | Pull requests merged since plan 3's last status | 11 (#169, #172 to #181); 9 of them not yet released                         | `gh pr list --state merged --search "merged:>=2026-12-08"`, 2026-12-09 |
 
 **Engineering Scorecard**
@@ -62,8 +63,10 @@ maintainer.
 ### Status on 2026-12-15
 
 The latest release is v0.0.59. The default-branch execution baseline is
-`88dc0b9`; PR #206 on `feat/v0.0.60` carries the current work and remains
-unmerged. P0.4/P0.10 and P1.49 are implemented. P2.1 now has actual native
+`ba05a83`; PR #206 was externally merged at 14:08 UTC. Draft PR #207
+on `feat/v0.0.60` carries the remaining work. Its current checks pass, but
+the local factcheck publication increment still needs new-head CI.
+P0.4/P0.10 and P1.49 are implemented. P2.1 now has actual native
 measurements, reviewed source pins, explicit task gold, recorded baselines and
 nightly regression comparison. Its first external campaign published the
 shortfalls: fabrication recall 0/4, reference-error recall 8/40, and precision
@@ -81,12 +84,12 @@ these changes publishes a release or changes the engineering scores.
 | Measure              | Value                                                                                                                                                                                     | How It Was Measured                                                                                   |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | Release              | v0.0.59, 2026-12-12T11:53:18Z, titled `draft 0.0.59`; tag signed (SSH signature on the annotated tag); 21 assets                                                                          | `gh release view v0.0.59`; `git tag -v v0.0.59`; `scripts/release-notes.py check v0.0.59`, 2026-12-12 |
-| Default branch CI    | Green at `88dc0b9`; latest default-branch and deep-quality runs checked                                                                                                                   | `gh run list`, 2026-12-15                                                                             |
+| Default branch CI    | Green at `ba05a83`; latest default-branch and deep-quality runs checked                                                                                                                   | `gh run list`, 2026-12-15                                                                             |
 | Open alerts          | 0 Dependabot, 0 code scanning, 0 secret scanning                                                                                                                                          | GitHub alerts API, 2026-12-15                                                                         |
-| Open issues and PRs  | 0 open issues; one release PR, #206                                                                                                                                                       | `gh issue list`, `gh pr list`, 2026-12-15                                                             |
+| Open issues and PRs  | 0 open issues; one draft release PR, #207                                                                                                                                                 | `gh issue list`, `gh pr list`, 2026-12-15                                                             |
 | OpenSSF Scorecard    | 8.1 (Scorecard v5.7.0, run 2026-12-09T13:06:30Z): Code-Review 0, Contributors 0, CII-Best-Practices 0, Branch-Protection 3, Signed-Releases 8, Pinned-Dependencies 9, the other twelve 10 | `curl -s https://api.securityscorecards.dev/projects/github.com/sebastienrousseau/draft`, 2026-12-09  |
-| Coverage             | 13,158 of 13,158 statements, examples excluded                                                                                                                                            | `make cover`, 2026-12-15                                                                              |
-| Unreleased on `main` | #202, #203, #205 and the canonical plan; next release not published                                                                                                                       | `git log v0.0.59..origin/main`, 2026-12-15                                                            |
+| Coverage             | 14,369 of 14,369 statements, examples excluded                                                                                                                                            | `make cover`, 2026-12-15                                                                              |
+| Unreleased on `main` | #202, #203, #205, #206 and the canonical plan; next release not published                                                                                                                 | `git log v0.0.59..origin/main`, 2026-12-15                                                            |
 | Complexity baseline  | 2 entries, both in `pipeline/grounding.go`; no baseline increase                                                                                                                          | `make complexity`, 2026-12-15                                                                         |
 | Vulnerabilities      | None found                                                                                                                                                                                | govulncheck against the official database mirror; CI govulncheck also green, 2026-12-15               |
 | Local gate           | `make check`, exact coverage, lint and race tests pass                                                                                                                                    | Repository commands and evidence logs, 2026-12-15                                                     |
@@ -117,10 +120,16 @@ these changes publishes a release or changes the engineering scores.
 | P1.21 to P1.46 (plan 3's M0 to M5 packages)                    | 24 Done, 2 Partial                  | #156 to #162, #168, #169; tags v0.0.51 to v0.0.58                                                                                            | P1.42 "cited by"; P1.43 live fetch; P1.36 to P1.38 remainders in P1.20                    |
 | P2.1 to P2.21                                                  | Open, Partial, Done, Blocked or Cut | section 7; P2.5 Done (#189); P2.9 Done (#191, #193, #194); P2.4 Partial (trust list, #190), in-band Blocked; D1, D4 and D7 block seven items | See each item                                                                             |
 
-**Current execution:** PR #206 completes P0.4/P0.10 and P1.49 and implements
-P2.1's external evaluation. Measurements and the initial native baselines are
-recorded; the nightly job enforces the fixed comparison and uploads results.
-PR acceptance checks remain required. CiteAudit stays excluded until its
+**Current execution:** merged PR #206 completes P0.4/P0.10 and P1.49 and
+implements P2.1's external evaluation. Measurements and the initial native
+baselines are recorded; the nightly job enforces the fixed comparison and
+uploads results. The P1.12 native CLI, required correction-log verification,
+source snapshots, rendition regeneration, signing and recoverable publication
+now pass local checks at 14,369/14,369 statements. Full provenance mutation
+testing kills all 194 mutants, with no uncovered or timed-out mutants. The
+new CLI still needs changed-code mutation and fresh PR checks. The
+[dated acceptance audit](evidence/2026-12-15-scorecard.md) keeps six categories
+below the mandatory nine-point floor. CiteAudit stays excluded until its
 maintainer publishes reuse
 permission. Engineering scores are unchanged.
 
@@ -801,7 +810,7 @@ within noise.
 | P1.9 OS-enforced `--offline` and RAM profiles (WP-E10.1, WP-E10.2) | Modified: profiles to P1.50        | Done    | `sandbox-exec` on macOS, bubblewrap on Linux, documented as absent on Windows; `--doctor` picks a memory profile and warns before olmOCR on under 16 GiB                                                 | `TestOfflineBuildsNoHTTPClient`, `TestProfileForMemory`; P1.14 green **Done 2026-12-09 (#186).**                                                            |
 | P1.10 Signer interface (WP-E13.1)                                  | Modified: dropped 2026-12-09       | Dropped | Not built: the signer is internal, so no caller breaks and `api surface` cannot show it; one implementation needs no interface                                                                           | Re-added when a second signer is asked for, as a public extension point                                                                                     |
 | P1.11 Batch manifest (WP-E5.5)                                     | Modified: adds topic folders (F54) | Partial | `draft run batch.conf` in flat `key = value` (D14); fills the next empty day folder; archives each source after success; one merged job per topic folder; a failed job is logged and the batch continues | Batch gates and three-OS CI pass at d5bee20, merged through #206. Legacy-wrapper retirement remains.                                                        |
-| P1.12 Fact-check mode (WP-E5.6)                                    | Kept                               | Partial | `draft factcheck <final>` applies only edits whose support and numbers are in the source or a derive record                                                                                              | Validator and proposal pipeline implemented. CLI, verification-bound log and recoverable publication remain unfinished.                                     |
+| P1.12 Fact-check mode (WP-E5.6)                                    | Kept                               | Partial | `draft factcheck <final>` applies only edits whose support and numbers are in the source or a derive record                                                                                              | Native CLI, bound log, immutable source snapshots, renditions, signing and rollback pass local gates. Changed-CLI mutation and new-head CI remain required. |
 | P1.13 Frontmatter profiles (WP-E6.5)                               | Modified: the split is done        | Open    | Profiles `jekyll-report` (default), `hugo`, `astro`, `ghost`, `none`; `--refresh-curated` with a diff                                                                                                    | `TestJekyllProfileIsByteIdentical`, `TestHugoProfileFields`. `GenerateWithOptions` is 10 lines since #179                                                   |
 | P1.14 Offline CI job (WP-E10.4)                                    | Kept                               | Open    | A job runs the pipeline and `draft check` in a container with `--network none`                                                                                                                           | `offline` green and required                                                                                                                                |
 | P1.15 Second gate on by default offline (WP-E10.3)                 | Kept                               | Blocked | Enable `--second-gate` when the local entailment model fits; measure on DraftBench                                                                                                                       | `TestSecondGateDefaultsOnWhenProfileFits`; DraftBench delta published. Blocked on P2.6 (D7)                                                                 |

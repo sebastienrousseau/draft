@@ -6,8 +6,8 @@
 <h1 align="center">draft</h1>
 
 <p align="center">
-  Research papers in. Publication-ready Markdown out.<br/>
-  Every sentence traces to a verified quote. Every citation resolves to a real work.<br/>
+  Research papers in. Reviewable Markdown out.<br/>
+  Claims checked against source quotes, with citation checks and provenance.<br/>
   Check any manuscript with <code>draft check</code>.
 </p>
 
@@ -66,19 +66,21 @@
 
 **Grounded by construction.**
 
-A small local model will invent a plausible number. A cloud API will charge you
-for the privilege and want a network. `draft` takes neither risk.
+`draft` builds a ledger of claims checked against the source before asking a
+model to write. It checks quotation and number traceability and records the
+evidence for review.
 
 Online, it writes through whichever AI coding-agent CLI you already have
 (Claude, Codex, Copilot, Cursor, Grok and more), using that tool's own logged-in
-session. No API key. No token budget. Offline, it falls back to a local Ollama
-model and stays there.
+session, subject to that provider's usage limits. Local generation uses an
+installed Ollama model. `--offline` selects local execution and confines the
+network on supported hosts; see [Security](#security) for platform limits.
 
-Either way, the model never gets to invent. Before a word is written, your
-sources are mined for claims, and a claim survives only if its quote appears
-verbatim in the source and every number in it appears in that quote. That
-verified ledger is the only factual substrate the writer is given. It arranges
-facts. It does not source them.
+Before writing, claims survive only when their quotations match the source
+under the documented normalisation rules and their numbers occur in those
+quotations. The writer receives that verified ledger. These checks establish
+traceability; they do not establish semantic entailment or truth. Review the
+article and its recorded limitations before publication.
 
 Point it at one paper or twenty. Each becomes its own draft, queued in a
 full-screen dashboard.
@@ -490,6 +492,15 @@ originals in place and the batch continues. Private JSON job records retain
 actual providers, warnings, timing and provenance and work with `--stats`.
 Preview with `draft run --dry-run batch.conf`. See the
 [manifest, limits and recovery contract](docs/batch.md).
+
+### Correcting an article set
+
+`draft factcheck path/to/final/article-final.md` re-reads the archived sources
+and applies bounded corrections supported by freshly verified quotes and
+checked calculations. It preserves curated metadata, rebuilds recorded
+renditions and binds a private correction log into `--verify`. No-op and
+rejected proposals leave the set unchanged. See
+[fact-checking and recovery](docs/factcheck.md).
 
 ## Article sets
 

@@ -397,6 +397,7 @@ func resolveSource(cfg config.Config, arg string) (string, error) {
 var usageExamples = [][2]string{
 	{"draft run --dry-run batch.conf", "preview a batch without moving inputs"},
 	{"draft run --engine codex batch.conf", "draft and archive a batch"},
+	{"draft factcheck final/article-final.md", "apply source-backed corrections to an article set"},
 	{`draft "2603.23420.pdf"`, "one paper"},
 	{"draft a.pdf b.pdf c.pdf", "three drafts, queued"},
 	{"draft 2604.05018", "download an arXiv paper first"},
