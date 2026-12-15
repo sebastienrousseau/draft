@@ -49,6 +49,10 @@ series until `0.0.999`.
 
 ### Fixed
 
+- The mutation CI job installs the existing PDF tools before command-package
+  integration tests, matching the native test jobs. Missing Poppler now reaches
+  setup rather than preventing the mutation baseline from running.
+
 - Reader provenance now records successful text-reading backends and the
   requested OCR model only when its text contributes, including cached
   readings. Plain text no longer claims a configured vision model; mixed
