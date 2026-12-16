@@ -19,6 +19,14 @@ defaults changed.
   writing cap 5,800) and a 600-second call timeout also failed. After two
   retries it remained at 4,284 words, above the unchanged 3,000-word maximum,
   taking 1,591.213 seconds. It is not a fresh end-to-end benchmark.
+- A separate 3,200-token writing-only resumed trial succeeded in 340.077
+  seconds with 2,877 words and 26 reverified claims. Saved-output verification
+  passed; three review warnings remain. It reused an existing claim ledger,
+  so it does not establish a fresh extraction-to-article run or a RAM profile.
+- A fresh end-to-end calibration at 3,200 tokens failed in 2,305.42 seconds.
+  It verified 24 claims and dropped two, but the article retained two forbidden
+  check-mark emojis after both retries. Other papers were stopped for that
+  failed configuration. The resumed writing success is not a reliable profile.
 - A 64-page adaptive OCR attempt selected 26 pages but did not complete within
   1,800 seconds. It used this installed vision candidate, not the absent
   configured olmOCR-2 model. It proves neither successful OCR nor throughput.

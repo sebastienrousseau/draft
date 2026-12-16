@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "date": "2026-12-16",
+  "model_metadata": {
+    "capabilities": [
+      "completion",
+      "vision",
+      "thinking",
+      "tools"
+    ],
+    "thinking": {
+      "values": [
+        false,
+        true
+      ],
+      "default": true
+    },
+    "details": {
+      "parent_model": "",
+      "format": "safetensors",
+      "family": "qwen3_5",
+      "families": null,
+      "parameter_size": "4.5B",
+      "quantization_level": "nvfp4",
+      "runner": "mlx"
+    }
+  },
+  "observations": [
+    {
+      "variant": "default",
+      "extra_fields": {},
+      "model": "qwen3.5:4b",
+      "model_digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+      "source_prompt_commit": "1743ce449ec594907daf6e7a5901fcbb38f3924d",
+      "paper_sha256": "8c8ca17ecf6a7a7cde309daba7badbca32012c9f67decc87d3f54d28aaa43429",
+      "page": 8,
+      "png_sha256": "efda287ad082aa4eac4d88873415677b17cddb0e26bc39f0f82ce9cc895cf48b",
+      "image_longest_side": 1288,
+      "max_tokens": 8000,
+      "temperature": 0.1,
+      "timeout_seconds": 600,
+      "started_at_utc": "2026-12-16T14:00:38.608217+00:00",
+      "scope": "Single-page direct-API diagnostic; not a native long-document completion or a repeated comparative benchmark.",
+      "loaded_models_before": [],
+      "activity": "No other local inference or Go test/mutation campaign. Lightweight documentation, recipe verification and remote CI may continue. Cold-load and image-cache effects are not controlled; no speedup or variance claim.",
+      "finish_reason": "stop",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 2753,
+        "total_tokens": 4001
+      },
+      "content_bytes": 5891,
+      "reasoning_bytes": 4161,
+      "response_sha256": "9cc08fdce8ca46158536ae4f09a25a9a33fbee8602eccc60362bf4fbee6c4ffb",
+      "http_success": true,
+      "wall_seconds": 247.1977316249977
+    },
+    {
+      "variant": "disabled",
+      "extra_fields": {
+        "reasoning_effort": "none"
+      },
+      "model": "qwen3.5:4b",
+      "model_digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+      "source_prompt_commit": "1743ce449ec594907daf6e7a5901fcbb38f3924d",
+      "paper_sha256": "8c8ca17ecf6a7a7cde309daba7badbca32012c9f67decc87d3f54d28aaa43429",
+      "page": 8,
+      "png_sha256": "efda287ad082aa4eac4d88873415677b17cddb0e26bc39f0f82ce9cc895cf48b",
+      "image_longest_side": 1288,
+      "max_tokens": 8000,
+      "temperature": 0.1,
+      "timeout_seconds": 600,
+      "started_at_utc": "2026-12-16T14:04:45.832253+00:00",
+      "scope": "Single-page direct-API diagnostic; not a native long-document completion or a repeated comparative benchmark.",
+      "loaded_models_before": [
+        {
+          "name": "qwen3.5:4b",
+          "digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+          "size": 4191262256,
+          "context_length": 8192
+        }
+      ],
+      "activity": "No other local inference or Go test/mutation campaign. Lightweight documentation, recipe verification and remote CI may continue. Cold-load and image-cache effects are not controlled; no speedup or variance claim.",
+      "finish_reason": "stop",
+      "usage": {
+        "prompt_tokens": 1250,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 1584,
+        "total_tokens": 2834
+      },
+      "content_bytes": 5756,
+      "reasoning_bytes": 0,
+      "response_sha256": "38915e25c8045f4557401b4df1ac6aabe6be6126694a293140cfe7f2d1d7285c",
+      "http_success": true,
+      "wall_seconds": 151.4506580409943
+    }
+  ],
+  "native_parser": {
+    "default": {
+      "accepted": true,
+      "cleaned_text_bytes": 5757
+    },
+    "disabled": {
+      "accepted": false,
+      "cleaned_text_bytes": 0,
+      "error": "olmocr: the answer has no front matter"
+    }
+  },
+  "decision": "No reasoning-default change is recommended: the disabled response fails the unchanged native front-matter protocol.",
+  "limits": [
+    "One observation per setting; cold load and cache effects are uncontrolled.",
+    "No comparative speedup, long-document completion, accuracy score or RAM profile is established."
+  ],
+  "artifacts": {
+    "probe.py": {
+      "path": "/tmp/draft-work/performance/ocr-thinking-20261216/probe.py",
+      "sha256": "2b44a8c8c59c96deb704f1ad0788c546b1e6394bb4e1bb4ad18850942f6554eb"
+    },
+    "measurements.json": {
+      "path": "/tmp/draft-work/performance/ocr-thinking-20261216/measurements.json",
+      "sha256": "f75ca751e86a252c6e3a8fbc162e75503d2b48119eb055e6aae99ee90c87882e"
+    },
+    "native-parser.log": {
+      "path": "/tmp/draft-work/performance/ocr-thinking-20261216/native-parser.log",
+      "sha256": "1be71d331a4ea23f30d3ba6e0f305650af9e3943aecf0350cb6ad5b2cf16f4f7"
+    },
+    "default-response.json": {
+      "path": "/tmp/draft-work/performance/ocr-thinking-20261216/default-response.json",
+      "sha256": "9cc08fdce8ca46158536ae4f09a25a9a33fbee8602eccc60362bf4fbee6c4ffb"
+    },
+    "disabled-response.json": {
+      "path": "/tmp/draft-work/performance/ocr-thinking-20261216/disabled-response.json",
+      "sha256": "38915e25c8045f4557401b4df1ac6aabe6be6126694a293140cfe7f2d1d7285c"
+    }
+  }
+}

@@ -73,7 +73,7 @@ remain for the human to confirm. No portal session is connected.
 | `tests_documented_added` | MUST | AGENTS.md requires new behaviour with its failing-first test; CONTRIBUTING.md defines verification | Evidence prepared |
 | `warnings_strict` | MUST | Lint and strict manual gate | Evidence prepared |
 | `implement_secure_design` | MUST | docs/assurance-case.md maps threat boundaries to fail-closed controls and tests | Evidence prepared; qualified independent review remains required |
-| `crypto_weaknesses` | MUST | SHA-256 integrity, modern Go TLS and exact Sigstore verification; C2PA uses its configured signing helper | Partial: complete every cryptographic path and algorithm inventory before claiming Met |
+| `crypto_weaknesses` | MUST | SHA-256 integrity, modern Go TLS and exact Sigstore verification; C2PA uses its configured signing helper | Partial: assurance-case source inventory covers hashes, signatures and network boundaries; external-tool algorithms and the independent assessment remain open |
 | `crypto_algorithm_agility` | SHOULD | Integrity formats pin SHA-256; signing-helper algorithms are a separate configuration | Unverified: no demonstrated migration across every affected format |
 | `crypto_credential_agility` | MUST | Direct API keys come from provider environment; signing certificate/key paths are configurable | Evidence prepared; replacement needs no application recompilation |
 | `crypto_used_network` | SHOULD | Loopback local services and guarded HTTPS fetches | Unmet pending protocol reconciliation: loopback Ollama/OCR HTTP is enabled by default; do not silently treat it as encrypted |

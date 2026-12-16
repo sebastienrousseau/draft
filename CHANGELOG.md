@@ -8,9 +8,16 @@ series until `0.0.999`.
 
 ### Added
 
-- Generate Homebrew and AUR recipes from tag-verified source and signed release
+- Exercise authenticated package installations on both published architectures
+  for Linux, macOS and Windows, checking executable build identity and
+  installing the 0.0.60 development candidate from source.
+
+- Generate Homebrew, AUR and Nix recipes from tag-verified source and signed release
   checksums. Reject modified source trees, unsafe archives, unbounded inputs
   and existing output; require exact helper coverage and native CI contracts.
+  Derive Nix binary-package hashes from the verified archives, pin nixpkgs and
+  retain source build/tests and remove the obsolete compiler pin and
+  flake-utils input. The source vendor hash still needs native Nix validation.
 
 - Record local writing and long-PDF OCR acceptance failures, measured memory
   scope and published website 0.0.3 verification. Distinguish practical memory
@@ -65,6 +72,13 @@ series until `0.0.999`.
   precision, recall and adjudication coverage against fixed measured baselines.
 
 ### Fixed
+
+- Retry empty OCR answers, preserve native text and ignore empty cached
+  readings so they cannot erase a page or calibrate its throughput.
+
+- Bind distribution source verification to one immutable annotated tag object,
+  so a concurrent tag-ref change cannot replace the verified source target.
+  Require each archive attestation to name that exact source commit.
 
 - Bound decoded tar metadata before parsing, count directory entries and cap
   reads even when inputs grow. Corrupt gzip and missing package metadata

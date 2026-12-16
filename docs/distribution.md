@@ -6,14 +6,19 @@ public distribution listing. New publications remain the maintainer's action.
 
 ## Authenticated recipe generation
 
-Homebrew and AUR source templates live in `pkg/brew/draft.rb.in` and
-`pkg/aur/PKGBUILD.in`. Generate them with `scripts/package-recipes.py`, supplying
+Homebrew, AUR and Nix templates live in `pkg/brew/draft.rb.in`,
+`pkg/aur/PKGBUILD.in` and `pkg/nix/binary-flake.nix.in`. Generate them with
+`scripts/package-recipes.py`, supplying
 an exact release version, its downloaded checksum/signature/archive directory,
 the immutable source archive and a new output directory. The CLI's help lists
 the required arguments.
 
-The generator verifies the annotated source tag, the exact tag-bound Sigstore
-manifest identity and all four Unix archive digests. It snapshots the manifest
+The generator resolves the annotated source tag once to an immutable object
+and uses that same object for signature verification and source selection,
+including if its ref changes concurrently. It verifies the exact tag-bound Sigstore
+manifest identity and all four Unix archive digests. Each archive must also
+have build provenance for that exact signed source commit, repository, tag
+and workflow. A real wrong-commit negative control is rejected. It snapshots the manifest
 before verification, then compares every source file and executable bit with
 the signed target. It derives the minimum Go version from that source's
 `go.mod`, and rejects unsafe paths, links, duplicate entries, archive bombs,
@@ -34,7 +39,7 @@ and is declared as a source-test dependency.
 
 - The real 0.0.59 manifest signature and four Unix archive digests verify.
   The supplied source archive matches the signed target's complete tree.
-- Eighteen generator contracts execute 201/201 lines. Removing checks or
+- Twenty-three generator contracts execute 217/217 lines. Removing checks or
   feeding a missing, duplicate or malformed digest is rejected. A verifier
   failure creates no output. Replacing the supplied manifest during verification
   does not replace the verified private snapshot. Unbounded file-read and
@@ -45,10 +50,30 @@ and is declared as a source-test dependency.
 - Homebrew's native content loader reads the formula as version 0.0.59. Its API
   refresh failed in this environment; no local installation is claimed.
 - The [native macOS job][mac-contract] installs, tests and removes the generated
-  Homebrew formula successfully at signed checkpoint `cf169b0`. Windows passes
-  on the same checkpoint. The Linux source job exposed missing Poppler; the
-  workflow now installs that declared reader before the source checks. Fresh
-  CI must verify this repair and the hardened parser.
+  Homebrew formula successfully at signed checkpoint `ebb8f58`. The [Linux
+  source checks and staged installation][linux-contract] and [Windows package
+  commands][windows-contract] pass on the same head. Linux installs the declared
+  Poppler reader before running the source tests. These contracts use the
+  authenticated published 0.0.59 inputs.
+
+## Nix recipe scope
+
+The generated Nix flake packages the authenticated prebuilt archives for four
+Unix platforms. Its SRI hashes derive from the same verified manifest; its
+existing nixpkgs input is pinned to inspected NixOS 26.11 commit
+`1a164748c5d5451df848db85587cb879247d700a`. That pin comes from the retained
+source-build flake. The source path still runs its build/tests and requires
+a real vendor hash from native Nix validation. Its version follows
+`CITATION.cff`; the obsolete Go pin and flake-utils input are removed. Output
+paths and completeness derive from the single declared template schema;
+unknown or incomplete output sets still fail before creating a destination.
+
+The package copies the published binary, documentation, completions and both
+licences. It disables stripping and fixup to preserve signed executable bytes
+and declares version, file and offline-SARIF installation checks. This is
+binary packaging, separate from source-build reproducibility. Native Nix
+syntax/build/install verification and its generated lockfile still require
+named tool approval and execution; no Nix execution is claimed here.
 
 ## Public distribution state
 
@@ -60,9 +85,9 @@ and is declared as a source-test dependency.
 | Universal macOS package    | Signature, notarisation, installation and removal pass in the package workflow           | New release's native package verification                         |
 | Windows archive            | Verified native command execution passes in the package workflow                         | New release's native command verification                         |
 | Public Homebrew cask       | Existing `sebastienrousseau/tap/draft` 0.0.59 cask and three digests were audited        | Maintainer publication for a later release                        |
-| Generated Homebrew formula | Authenticated recipe, native loader and macOS CI installation verified                   | New-head native CI installation                                   |
+| Generated Homebrew formula | Authenticated recipe, native loader and macOS CI installation verified                   | New release recipe and installation                               |
 | Generated AUR recipe       | Authenticated source, shell functions and staged installation checked locally            | Native Arch packaging and maintainer submission                   |
-| Nix recipe                 | Existing placeholder vendor hash and stale toolchain are open findings                   | Named Nix tool approval, actual build/hash and installation       |
+| Nix recipe                 | Source build retained with vendor hash pending; binary recipe generated                  | Named Nix approval, native build/install and lockfile             |
 | Repology                   | Primary API is reachable over IPv4; its five draft entries do not establish this project | Maintainer submission to a tracked channel and live listing proof |
 
 The existing public cask is at
@@ -79,4 +104,7 @@ profile fails. `.github/workflows/packages.yml` verifies published inputs and
 executes the generated recipes on the applicable native runners. Recipe files
 alone do not satisfy the packaging scorecard or prove public tracking.
 
-[mac-contract]: https://github.com/sebastienrousseau/draft/actions/runs/49789823434/job/153394231559
+[mac-contract]: https://github.com/sebastienrousseau/draft/actions/runs/49799700943/job/153428335819
+
+[linux-contract]: https://github.com/sebastienrousseau/draft/actions/runs/49799700943/job/153428336392
+[windows-contract]: https://github.com/sebastienrousseau/draft/actions/runs/49799700943/job/153428336433

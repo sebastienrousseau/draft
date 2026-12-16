@@ -39,3 +39,8 @@ entry identifies this repository and product before adding a badge.
 
 [tap]: https://github.com/sebastienrousseau/homebrew-tap
 [cask]: https://github.com/sebastienrousseau/homebrew-tap/blob/main/Casks/draft.rb
+
+Homebrew, AUR and Nix recipes are generated from authenticated release inputs
+by `scripts/package-recipes.py`; see the [verification record](../docs/distribution.md).
+The Nix recipe packages prebuilt archives, retains their bytes and pins nixpkgs.
+Its native build and installation remain unverified pending tool approval.

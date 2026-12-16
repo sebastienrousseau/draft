@@ -194,5 +194,200 @@
       "records.jsonl": "a8916c9c8d4b2a07c86816fb25d8125c1f6d572714497b68b29d49ec2ccd9f94",
       "measurement.json": "2392eb524aad79be64a6aff71d5c7705cabe1dc4d5adcfc55ad2c2a18f47710a"
     }
+  },
+  "resumed_writing_trial_3200": {
+    "source": "1743ce449ec594907daf6e7a5901fcbb38f3924d",
+    "command": [
+      "/tmp/draft-work/draft-1743ce4",
+      "--engine",
+      "ollama",
+      "--reader",
+      "pdftotext",
+      "--no-fallback",
+      "--no-cache",
+      "--resume",
+      "--num-predict",
+      "3200",
+      "--json",
+      "--out",
+      "/tmp/draft-work/performance/resume-3200-20261216/out",
+      "/tmp/draft-work/performance/papers/2510.19817v1.pdf"
+    ],
+    "scope": "Writing-only resumed trial; prior claims are reverified, not a fresh end-to-end benchmark.",
+    "model": "qwen3.5:4b",
+    "model_digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+    "num_predict": 3200,
+    "call_timeout_seconds": 600,
+    "run_timeout_seconds": 1800,
+    "started_at_utc": "2026-12-16T12:47:04.607726+00:00",
+    "rss_scope": "CLI and spawned helpers; excludes existing model server and accelerator memory.",
+    "activity": "No other inference or local Go test/mutation campaign is launched by this verification; remote CI and lightweight documentation work may continue.",
+    "wall_seconds": 340.07706275000237,
+    "exit_code": 0,
+    "timed_out": false,
+    "peak_rss_bytes": 22708224,
+    "result": {
+      "schema": 1,
+      "source": "/tmp/draft-work/performance/papers/2510.19817v1.pdf",
+      "output": "/tmp/draft-work/performance/resume-3200-20261216/out/2026-12-16/final/2026-12-16-from-pixels-to-logic-why-olmocr-bench-replaces-the-broken-metrics-of-modern-ocr-evaluation-final.md",
+      "engine": "ollama",
+      "mode": "draft",
+      "words": 2877,
+      "ok": true,
+      "warnings": [
+        "review: quotation found in no verified source quote: \"how close is this number to the reference\"",
+        "review: quotation found in no verified source quote: \"is this number present and in the correct location?\"",
+        "review: limitation not carried into the article: \"The page number is absent.\""
+      ],
+      "duration_ms": 338610,
+      "phases_ms": {
+        "Extract claims": 15,
+        "Read and section": 98,
+        "Resolve source": 0,
+        "Validate and save": 106,
+        "Write article": 338384
+      },
+      "manifest": {
+        "draft_version": "0.0.60-dev",
+        "model": "qwen3.5:4b",
+        "prompt_version": "7ac3e75e483f9e59",
+        "ledger_sha256": "bf0cc100851ca19345ceb3c1ba0e6ec5f39761d4230a32c28a1c8625fad29968",
+        "sources": [
+          {
+            "path": "/tmp/draft-work/performance/papers/2510.19817v1.pdf",
+            "sha256": "00eb8aba59ea9f346776791014c158d97a6b167148c33bdaaa5dec767beca697"
+          }
+        ]
+      },
+      "provenance": {
+        "attribution": "/tmp/draft-work/performance/resume-3200-20261216/out/2026-12-16/provenance/2026-12-16-from-pixels-to-logic-why-olmocr-bench-replaces-the-broken-metrics-of-modern-ocr-evaluation-attribution.json",
+        "manifest": "/tmp/draft-work/performance/resume-3200-20261216/out/2026-12-16/provenance/2026-12-16-from-pixels-to-logic-why-olmocr-bench-replaces-the-broken-metrics-of-modern-ocr-evaluation-c2pa.json",
+        "sentences": 124,
+        "attributed": 66
+      },
+      "usage": {
+        "input_tokens": 8313,
+        "output_tokens": 3538
+      }
+    },
+    "saved_output_verify_exit_code": 0,
+    "saved_output_verification_scope": "Article digest, source digest and provenance bindings; not independent review or endorsement of review warnings.",
+    "raw_artifacts": {
+      "records.jsonl": {
+        "path": "/tmp/draft-work/performance/resume-3200-20261216/records.jsonl",
+        "sha256": "96084bb7f928ccb68abcc9927e734c2976b7e01154356479c330722b199c71da"
+      },
+      "stderr-time.log": {
+        "path": "/tmp/draft-work/performance/resume-3200-20261216/stderr-time.log",
+        "sha256": "7570887d05c46e0bc806802823cdb960f68d9acba75acb40c5afe67b903a815c"
+      },
+      "verification.log": {
+        "path": "/tmp/draft-work/performance/resume-3200-20261216/verification.log",
+        "sha256": "c82048ee0969870e88954324c014f0b20eccd5b3c5234ddd995d2d2ce321e82f"
+      },
+      "model-identity.json": {
+        "path": "/tmp/draft-work/performance/resume-3200-20261216/model-identity.json",
+        "sha256": "69dc05203fb5996c257627860aab324247f8faae0998c612991ad20016f52e51"
+      }
+    }
+  },
+  "fresh_local_trial_3200": {
+    "paper": {
+      "id": "2510.19817v1",
+      "title": "olmOCR 2: Unit Test Rewards for Document OCR",
+      "authors": "Poznanski, Soldaini and Lo",
+      "url": "https://arxiv.org/pdf/2510.19817v1",
+      "licence": "CC-BY-4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "licence_evidence": "https://arxiv.org/abs/2510.19817v1",
+      "sha256": "00eb8aba59ea9f346776791014c158d97a6b167148c33bdaaa5dec767beca697",
+      "bytes": 1884112,
+      "pages": 11
+    },
+    "source": "1743ce449ec594907daf6e7a5901fcbb38f3924d",
+    "binary_sha256": "393d82e20d3092c567d9a03b30ded91ec1b4149f659b9015b2894548dce0a754",
+    "model": "qwen3.5:4b",
+    "model_digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+    "started_at_utc": "2026-12-16T13:00:24.848362+00:00",
+    "wall_seconds": 2305.42,
+    "timing_source": "Native /usr/bin/time real, precision 0.01 seconds; excludes the paused loop controller interval.",
+    "exit_code": 1,
+    "exit_code_source": "Native timer zombie xstat decoded with a known exit-23 self-test before reaping.",
+    "timer_xstat": "100",
+    "timed_out": false,
+    "peak_rss_bytes": 21037056,
+    "num_predict": 3200,
+    "call_timeout_seconds": 600,
+    "run_timeout_seconds": 3600,
+    "scope": "Fresh end-to-end calibration, no cache, resume or fallback.",
+    "result": {
+      "schema": 1,
+      "source": "/tmp/draft-work/performance/papers/2510.19817v1.pdf",
+      "ok": false,
+      "error": "article failed the rules after 2 retr(y/ies):\n- contains emoji\nRaw output saved: /tmp/draft-work/performance/profile-3200-20261216/2510.19817v1/out/2026-12-16/2026-12-16-failed-output.txt\nNeeds-review Markdown saved: /tmp/draft-work/performance/profile-3200-20261216/2510.19817v1/out/2026-12-16/2026-12-16-beyond-the-edit-distance-why-binary-unit-tests-reshape-ocr-evaluation-needs-review.md",
+      "warnings": [
+        "write retry 1: contains emoji",
+        "write retry 2: contains emoji"
+      ]
+    },
+    "remaining_papers_run": false,
+    "stop_reason": "The first fresh calibration failed the unchanged style gate after both retries. Preserve failure and diagnose before further runs.",
+    "command": [
+      "/tmp/draft-work/draft-1743ce4",
+      "--engine",
+      "ollama",
+      "--reader",
+      "pdftotext",
+      "--no-fallback",
+      "--no-cache",
+      "--num-predict",
+      "3200",
+      "--json",
+      "--out",
+      "/tmp/draft-work/performance/profile-3200-20261216/2510.19817v1/out",
+      "/tmp/draft-work/performance/papers/2510.19817v1.pdf"
+    ],
+    "rss_scope": "CLI and spawned helpers; excludes existing model server and accelerator memory.",
+    "rejected_symbols": {
+      "codepoint": "U+2705",
+      "occurrences": 2,
+      "scope": "Measured in final saved failed output; the existing emoji rule remains unchanged."
+    },
+    "memory_samples": {
+      "samples": 205,
+      "first_utc": "2026-12-16T13:03:51.263690+00:00",
+      "last_utc": "2026-12-16T13:38:43.119476+00:00",
+      "maximum_reported_model_allocation_bytes": 4748442695,
+      "maximum_model_process_rss_sum_bytes": 168951808,
+      "maximum_whole_host_swap_used_mib": 4158.12,
+      "minimum_whole_host_memory_free_percentage": 5,
+      "scope": "Ten-second sampled maxima; sampling started after the paper began. API allocation is not measured accelerator peak. Summed process RSS may double-count shared memory and omits accelerator allocations. Whole-host swap/free memory includes other applications."
+    },
+    "raw_artifacts": {
+      "events": {
+        "path": "/tmp/draft-work/performance/profile-3200-20261216/2510.19817v1/records.jsonl",
+        "sha256": "ee95e8273a57b6610bdfcca2135d6775f28863156836942cfbf0d2ce165836a6"
+      },
+      "timing": {
+        "path": "/tmp/draft-work/performance/profile-3200-20261216/2510.19817v1/stderr-time.log",
+        "sha256": "6b62a6eec84339ef5035553fe5da6828b8f259233f45da0f48587482e3ac6790"
+      },
+      "failed_output": {
+        "path": "/tmp/draft-work/performance/profile-3200-20261216/2510.19817v1/out/2026-12-16/2026-12-16-failed-output.txt",
+        "sha256": "cb6b08bcfa6ec62eda130a043207a54f63ab4e9403c3293f51d0c72315f8c829"
+      },
+      "memory_samples": {
+        "path": "/tmp/draft-work/performance/profile-3200-20261216/memory-samples.jsonl",
+        "sha256": "e459e307203abbe23b94b8230861c4cf6d3f7bf0fd338b1b6b1b62a7c2fc5d8c"
+      },
+      "orchestration_pause": {
+        "path": "/tmp/draft-work/performance/profile-3200-20261216/orchestration-pause.json",
+        "sha256": "273f9da700841ef93d797d03b7c81ad8f7e114402cff3f406e9e9ad334b256fc"
+      }
+    },
+    "verified_claims": 24,
+    "dropped_claims": 2,
+    "minimum_words": 2242,
+    "maximum_words": 2990
   }
 }

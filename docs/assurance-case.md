@@ -57,6 +57,35 @@ their own implementations and update obligations. Runtime checks and tests
 cover observable boundaries; a passing suite does not prove the absence of
 all vulnerabilities.
 
+## Cryptography and protocol inventory
+
+This source inventory prepares the cryptography criteria for an independent
+review. A digest establishes byte integrity, not authenticity, confidentiality
+or the truth of a source. Hash verification and signature verification remain
+separate controls.
+
+| Boundary | Current mechanism | Evidence and remaining scope |
+| --- | --- | --- |
+| Sources, claims, article bodies, corrections, renditions and trusted configuration | SHA-256 from Go's standard library | `provenance/check.go`, `provenance/corrections.go`, `provenance/rendition.go` and `config/trust.go`; a matching digest alone does not identify its author |
+| Downloaded executables and package source | SHA-256, signed annotated Git tag and exact tag-bound Sigstore verification | `scripts/action.py`, `scripts/package-recipes.py` and `.github/workflows/release.yml`; publisher keys and workflow identity remain trust roots |
+| Optional article signing | `c2patool`, default `es256`; user-configured certificate, key and algorithm | `internal/c2pa/c2pa.go` verifies the produced credential, asset binding and assertions; caller-selected algorithms and certificate trust need separate review |
+| Test signing material | Test-only ECDSA keys from cryptographic randomness | `internal/c2pa/c2patest/c2patest.go`; these are fixtures, not production trust anchors |
+
+| Network boundary | Current protocol and controls | Remaining review |
+| --- | --- | --- |
+| Untrusted source URL fetches | HTTPS only; guarded DNS/dial, private-address refusal and redirect checks | `internal/fetch/guard.go`; the TLS implementation is Go's standard transport |
+| Opt-in direct hosted APIs | HTTPS provider endpoints; cross-origin redirects refused | `engine/api.go`; no production certificate-verification bypass is configured there |
+| Local generation and OCR | Default loopback HTTP; explicit endpoint overrides can use HTTPS | `engine/ollama.go`, `config/ocr.go` and `internal/pdf/olmocr.go`; HTTP defaults do not satisfy Gold's disabled-by-default protocol rule |
+| MCP | Stdio by default; explicit `--http` enables a loopback-only HTTP listener | `cmd/draft/serve.go` and `internal/mcp/http.go`; origin, size and protocol guards do not encrypt the connection |
+| Session-provider processes and optional external readers/signers | Separate executables with their own network implementations | Isolation tests constrain process access; their TLS versions and algorithm choices are not established by this inventory |
+
+Go HTTP clients in the inspected production paths do not set
+`InsecureSkipVerify`. That observation does not certify external tools,
+user-supplied transports or the complete runtime environment. Certificate
+validity, trust-chain acceptance, asset binding and substantive human review
+remain distinct decisions. Gold protocol compliance is still open; loopback
+confinement must not be represented as encryption.
+
 ## Verification and remaining work
 
 The required local entry points are `make check`, `make cover`,

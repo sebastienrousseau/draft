@@ -18,6 +18,21 @@ after 1,591.213 seconds and two retries: 4,284 words exceeded the unchanged
 3,000-word maximum. It does not establish a successful configuration or a
 fresh end-to-end timing.
 
+A separate 3,200-token resumed writing trial succeeded in 340.077 seconds,
+with 2,877 words and 26 reverified claims. Verification confirms that its
+article and sources match their saved provenance. Three review warnings
+remain. This writing-only success does not replace the required fresh
+three-paper runs or certify a RAM profile.
+
+A fresh extraction-to-article calibration at that token setting failed in
+2,305.42 seconds. It verified 24 claims and dropped two, then failed the
+unchanged emoji rule after both writing retries. The saved output contains
+two U+2705 check-mark buttons. This failure stops the remaining papers for
+this configuration; it does not establish a usable 8 GiB profile. Native CLI
+timing excludes a paused scheduling controller, and its exit status was
+collected from the completed native timer before reaping. The sampled memory
+record distinguishes server allocation, process RSS and whole-host swap.
+
 The 64-page adaptive OCR attempt ran for 1,800.019 seconds and returned no
 completed document. The real native heuristic selected 26 pages. This replaces
 the earlier uncorroborated count of 15; the earlier missing-model failure
@@ -44,17 +59,19 @@ changed-line mutation
 campaign killed its one selected mutant, with no survivor, uncovered mutant
 or timeout. The complete PR campaign is separate from this one-mutant
 regression proof.
-`make cover` passes with **14,421 of 14,421 application statements** executed.
+`make cover` passes with **14,423 of 14,423 application statements** executed.
 
 ## Distribution and website
 
 The [distribution inventory](../distribution.md) records authenticated recipe
 generation and the exact limits of native installation evidence. Homebrew and
 AUR recipes now derive their release hashes and source identity from verified
-published inputs. Their generator executes all 201 helper lines in 18 tests.
-Native Homebrew installation passes at checkpoint `cf169b0`; Linux source
-checks exposed missing Poppler, now declared and installed before those tests.
-Fresh CI must verify the hardened parser and dependency setup.
+published inputs. Their generator executes all 217 helper lines in 23 tests.
+At signed checkpoint `ebb8f58`, native macOS Homebrew installation, tests
+and removal, Linux source checks and staged installation, and Windows package
+commands all pass in [package CI][package-ci]. These authenticate published
+0.0.59 inputs with the candidate contracts; they are not publication of
+0.0.60 or native Arch/Nix installation.
 
 The separately versioned website is published as
 [draftlib.github.io 0.0.3][site-release]. PR 8 merged at
@@ -103,6 +120,68 @@ metadata before parsing and bounds reads when files grow. Both unlimited-read
 negative controls fail. Missing source metadata and truncated gzip produce
 controlled errors; the real signed 0.0.59 inputs still authenticate and render.
 
+## Review enforcement
+
+The [live branch-protection record][review-enforcement] confirms one required
+approval, stale-review dismissal, signed commits, strict required checks and
+administrator enforcement. Force pushes and branch deletion are disabled.
+This verifies configuration; it does not supply an actual independent review
+or establish the historical review ratio. The security assurance case now
+inventories cryptographic mechanisms and network boundaries, including
+plaintext local services and external-tool verification gaps.
+
+## Immutable tag-object verification
+
+The [release-verification record][release-verification] retains the regression
+identities, result counts and raw-log digests.
+
+The recipe verifier previously checked a mutable tag name, then resolved its
+source target separately. A concurrent ref update could therefore select an
+unverified replacement. The regression fails on the originating recipe commit
+`775f440` and three times on the pre-fix current source, selecting the
+replacement commit. The repair resolves an exact annotated object first and
+uses it for both signature verification and commit selection. At the initial
+repair checkpoint the attack
+regression and 19 recipe tests passed, with 204/204 helper lines executed.
+This repair changes neither published tag nor signing trust configuration.
+
+## Generated Nix package and archive source binding
+
+The authenticated recipe generator now emits a Nix binary package as well as
+Homebrew and AUR recipes. All four Unix SRI hashes derive from verified release
+inputs; the existing nixpkgs dependency is pinned and flake-utils is removed.
+Native Nix validation remains unverified pending named tool approval. The
+source-build path and its checks remain; its vendor hash and native Nix
+validation require the named tool approval.
+
+All four archive attestations must now name the exact signed source commit.
+A real GitHub verifier negative control rejects a different expected commit,
+and the actual signed 0.0.59 inputs pass. The helper currently executes
+217/217 lines in 23 tests, including rejection of incomplete output sets.
+Native package CI is extended to six OS/architecture combinations and installs
+the 0.0.60 development candidate from source; new-head results remain separate
+from the three passing published-package jobs at `ebb8f58`.
+
+## Empty OCR readings and format diagnostics
+
+The [empty-reading proof][empty-ocr] retains regression and coverage records.
+The [format diagnostic][ocr-format] retains both real response measurements
+and their native parser verdicts.
+
+Empty OCR output, including figure labels discarded during cleaning, could
+replace native page text and seed an inaccurate throughput estimate. An empty
+legacy cache entry could also prevent a fresh model reading. Both regressions
+fail on their introducing commit `d4d490b` and on the pre-fix current source.
+The repair retries empty answers and ignores empty cached readings. Each
+compiled negative control fails independently; restored source passes.
+
+The thinking-capable model diagnostic confirms that a default single-page
+answer contains reasoning and that `reasoning_effort=none` suppresses it. The
+native parser accepts the default response and rejects the disabled response
+for missing front matter. This is not a verified OCR performance fix, a
+long-document completion or a successful RAM profile. The response protocol
+is kept strict.
+
 ## Remaining acceptance evidence
 
 - Successful local-engine runs across the three papers, successful long-PDF
@@ -132,3 +211,12 @@ inputs; none can be supplied by changing a score.
 [site-headers]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-site-hardening.json
 
 [boundaries]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-boundary-regressions.json
+
+[package-ci]: https://github.com/sebastienrousseau/draft/actions/runs/49799700943
+
+[review-enforcement]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-review-enforcement.json
+
+[release-verification]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-release-verification.json
+
+[empty-ocr]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-empty-ocr-regression.json
+[ocr-format]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-ocr-format-diagnostic.json
