@@ -235,7 +235,7 @@ var (
 // next time.
 func (c ocrClient) readCached(ctx context.Context, png []byte, limit time.Duration) (string, bool, error) {
 	key := c.pageKey(png)
-	if text, ok := c.srv.Cache.Get(key); ok {
+	if text, ok := c.srv.Cache.Get(key); ok && text != "" {
 		return text, true, nil
 	}
 	text, err := c.readPage(ctx, png, limit)
@@ -263,6 +263,10 @@ func (c ocrClient) readPage(ctx context.Context, png []byte, limit time.Duration
 	for _, temp := range olmocrTemperatures {
 		var text string
 		text, err = c.attempt(ctx, png, temp, deadline)
+		// Empty text, including discarded figure labels, is not a reading.
+		if err == nil && text == "" {
+			err = ErrNoTextLayer
+		}
 		if err == nil || errors.Is(err, ErrOCRServer) || errors.Is(err, errRotated) || errors.Is(err, ErrPageTimeout) {
 			return text, err
 		}
