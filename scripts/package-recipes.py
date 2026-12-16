@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 """Generate distribution recipes from authenticated release material."""
 import argparse
+import base64
 import gzip
 import hashlib
 import importlib.util
@@ -19,6 +20,11 @@ ROOT = Path(__file__).resolve().parents[1]
 ACTION_SPEC = importlib.util.spec_from_file_location("recipe_action", Path(__file__).with_name("action.py"))
 action = importlib.util.module_from_spec(ACTION_SPEC)
 ACTION_SPEC.loader.exec_module(action)
+
+# One output schema drives rendering and strict destination validation.
+TEMPLATES = {"brew/draft.rb": "pkg/brew/draft.rb.in",
+             "aur/PKGBUILD": "pkg/aur/PKGBUILD.in",
+             "nix/flake.nix": "pkg/nix/binary-flake.nix.in"}
 
 PLATFORMS = ("darwin_amd64", "darwin_arm64", "linux_amd64", "linux_arm64")
 MAX_ARCHIVE_BYTES = 64 << 20
@@ -84,10 +90,16 @@ def render(path, values):
 
 def recipes(root, version, manifest, source):
     values = {"VERSION": version_string(version), **source_fields(source)}
-    values.update({name.upper(): value for name, value in checksum_entries(manifest, version).items()})
-    files = {"brew/draft.rb": render(root / "pkg/brew/draft.rb.in", values),
-             "aur/PKGBUILD": render(root / "pkg/aur/PKGBUILD.in", values)}
-    inventory = {"schema": 1, "version": version, "source": source,
+    digests = checksum_entries(manifest, version)
+    values.update({name.upper(): value for name, value in digests.items()})
+    values.update({name.upper() + "_SRI": base64.b64encode(bytes.fromhex(value)).decode() for name, value in digests.items()})
+    nix = bounded_bytes(root / "pkg/nix/flake.nix", 64 * 1024).decode()
+    pins = re.findall(r'^\s*nixpkgs\.url = "github:NixOS/nixpkgs/([0-9a-f]{40})";[ \t]*$', nix, re.M)
+    if len(pins) != 1:
+        raise ValueError("nixpkgs pin must name exactly one immutable revision")
+    values["NIXPKGS_REV"] = pins[0]
+    files = {name: render(root / template, values) for name, template in TEMPLATES.items()}
+    inventory = {"schema": 1, "version": version, "source": source, "nixpkgs_commit": values["NIXPKGS_REV"],
                  "sha256": {name: hashlib.sha256(raw).hexdigest() for name, raw in files.items()}}
     files["distribution.json"] = (json.dumps(inventory, indent=2, sort_keys=True) + "\n").encode()
     return files
@@ -163,7 +175,7 @@ def source_archive(data, trusted, version, commit):
 
 
 def write_files(destination, files):
-    if set(files) != {"brew/draft.rb", "aur/PKGBUILD", "distribution.json"}:
+    if set(files) != {*TEMPLATES, "distribution.json"}:
         raise ValueError("unexpected generated recipe file")
     destination.mkdir(mode=0o700, parents=True, exist_ok=False)
     for name, raw in files.items():
@@ -191,8 +203,13 @@ def bounded_bytes(path, limit):
 
 def authenticate_release(root, directory, version):
     tag = "v" + version_string(version)
-    subprocess.run(["git", "verify-tag", tag], cwd=root, check=True)
-    commit = subprocess.check_output(["git", "rev-parse", tag + "^{}"], cwd=root, text=True).strip()
+    # Resolve once: a concurrent ref update cannot change the object whose
+    # signature and source target are checked below.
+    tag_object = subprocess.check_output(["git", "rev-parse", "--verify", "refs/tags/" + tag + "^{tag}"], cwd=root, text=True).strip()
+    if not re.fullmatch(r"[0-9a-f]{40}", tag_object):
+        raise ValueError("release tag has no exact annotated object")
+    subprocess.run(["git", "verify-tag", tag_object], cwd=root, check=True)
+    commit = subprocess.check_output(["git", "rev-parse", tag_object + "^{commit}"], cwd=root, text=True).strip()
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("signed tag has no exact commit target")
     manifest = bounded_bytes(directory / "checksums.txt", 256 * 1024)
@@ -213,6 +230,9 @@ def authenticate_release(root, directory, version):
             artifact = proof / name
             artifact.write_bytes(bounded_bytes(directory / name, 128 << 20))
             action.verify_checksum(artifact, proof / "checksums.txt")
+            subprocess.run(["gh", "attestation", "verify", str(artifact), "--repo", action.REPOSITORY,
+                            "--cert-identity", identity, "--source-ref", "refs/tags/" + tag,
+                            "--source-digest", commit], check=True)
     trusted = subprocess.check_output(["git", "archive", "--format=tar", commit], cwd=root)
     return commit, trusted, manifest.decode()
 

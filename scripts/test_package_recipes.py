@@ -1,11 +1,13 @@
 # SPDX-FileCopyrightText: 2026 Sebastien Rousseau
 # SPDX-License-Identifier: MIT OR Apache-2.0
 """Distribution recipe inputs must be exact and safe to place in build files."""
+import base64
 import gzip
 import hashlib
 import importlib.util
 import io
 import runpy
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -50,7 +52,7 @@ class Recipes(unittest.TestCase):
 
     def test_generated_native_recipes_have_no_placeholder_or_skipped_hash(self):
         files = package.recipes(ROOT, "0.0.1", self.manifest, self.source)
-        self.assertEqual(set(files), {"brew/draft.rb", "aur/PKGBUILD", "distribution.json"})
+        self.assertEqual(set(files), {"brew/draft.rb", "aur/PKGBUILD", "nix/flake.nix", "distribution.json"})
         brew = files["brew/draft.rb"].decode()
         aur = files["aur/PKGBUILD"].decode()
         self.assertIn('version "0.0.1"', brew)
@@ -61,6 +63,37 @@ class Recipes(unittest.TestCase):
         for raw in files.values():
             for bad in [b"SKIP", b"REPLACE_ME", b"@@"]:
                 self.assertNotIn(bad, raw)
+
+    def test_nix_archives_bind_each_native_platform_to_its_signed_digest(self):
+        files = package.recipes(ROOT, "0.0.1", self.manifest, self.source)
+        nix = files["nix/flake.nix"].decode()
+        for platform, release in [("x86_64-darwin", "darwin_amd64"), ("aarch64-darwin", "darwin_arm64"), ("x86_64-linux", "linux_amd64"), ("aarch64-linux", "linux_arm64")]:
+            block = nix.split('"' + platform + '" = {', 1)[1].split("};", 1)[0]
+            self.assertIn(f"draft_0.0.1_{release}.tar.gz", block)
+            encoded = block.split('hash = "sha256-', 1)[1].split('"', 1)[0]
+            self.assertEqual(base64.b64decode(encoded).hex(), package.checksum_entries(self.manifest, "0.0.1")[release])
+        self.assertRegex(nix, r"github:NixOS/nixpkgs/[0-9a-f]{40}")
+        self.assertIn("dontStrip = true;", nix)
+        self.assertIn("dontFixup = true;", nix)
+        self.assertNotIn("vendorHash", nix)
+        self.assertNotIn("flake-utils", nix)
+
+    def test_nix_binary_input_comes_from_the_source_flake_pin(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for name in package.TEMPLATES.values():
+                target = root / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / name, target)
+            source = root / "pkg/nix/flake.nix"
+            pinned = 'nixpkgs.url = "github:NixOS/nixpkgs/' + "a" * 40 + '";'
+            source.write_text(pinned)
+            nix = package.recipes(root, "0.0.1", self.manifest, self.source)["nix/flake.nix"].decode()
+            self.assertIn("github:NixOS/nixpkgs/" + "a" * 40, nix)
+            for invalid in ["", pinned.replace("a" * 40, "nixos-unstable"), pinned + "\n" + pinned]:
+                source.write_text(invalid)
+                with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "nixpkgs pin"):
+                    package.recipes(root, "0.0.1", self.manifest, self.source)
 
     def test_source_metadata_cannot_inject_a_recipe_command(self):
         for field in self.source:
@@ -98,6 +131,16 @@ class Recipes(unittest.TestCase):
             with self.assertRaises(ValueError):
                 package.write_files(Path(temporary) / "unsafe", {"../outside": b"bad"})
             self.assertFalse((Path(temporary) / "outside").exists())
+
+    def test_incomplete_recipe_sets_cannot_create_partial_output(self):
+        files = package.recipes(ROOT, "0.0.1", self.manifest, self.source)
+        with tempfile.TemporaryDirectory() as temporary:
+            for i, missing in enumerate(files):
+                destination = Path(temporary) / str(i)
+                incomplete = {name: raw for name, raw in files.items() if name != missing}
+                with self.subTest(missing=missing), self.assertRaises(ValueError):
+                    package.write_files(destination, incomplete)
+                self.assertFalse(destination.exists())
 
     def test_cli_verifies_inputs_before_generating_a_complete_package(self):
         files = {"CITATION.cff": b"version: 0.0.1\n", "go.mod": b"module example\n\ngo 1.26.0\n"}
@@ -140,14 +183,76 @@ class Recipes(unittest.TestCase):
                     self.assertIn("https://token.actions.githubusercontent.com", command)
                     self.assertEqual(Path(command[-1]).read_text(), manifest)
                     (folder / "checksums.txt").write_text("tampered")
-                else:
+                elif command[0] == "git":
                     self.assertEqual(kwargs["cwd"], ROOT)
-                    self.assertEqual(command, ["git", "verify-tag", "v0.0.1"])
+                    self.assertEqual(command, ["git", "verify-tag", "c" * 40])
+                else:
+                    self.assertEqual(command[:3], ["gh", "attestation", "verify"])
+                    self.assertEqual(command[command.index("--source-digest") + 1], "a" * 40)
+                    self.assertEqual(command[command.index("--source-ref") + 1], "refs/tags/v0.0.1")
+                    self.assertEqual(Path(command[3]).read_bytes(), Path(command[3]).name.removeprefix("draft_0.0.1_").removesuffix(".tar.gz").encode())
                 return subprocess.CompletedProcess(command, 0)
-            with patch.object(package.subprocess, "run", side_effect=verifier), patch.object(package.subprocess, "check_output", side_effect=["a" * 40, b"trusted tree"]):
+            with patch.object(package.subprocess, "run", side_effect=verifier), patch.object(package.subprocess, "check_output", side_effect=["c" * 40, "a" * 40, b"trusted tree"]):
                 self.assertEqual(package.authenticate_release(ROOT, folder, "0.0.1"), ("a" * 40, b"trusted tree", manifest))
             with patch.object(package.subprocess, "run"), patch.object(package.subprocess, "check_output", return_value="not-a-commit"), self.assertRaises(ValueError):
                 package.authenticate_release(ROOT, folder, "0.0.1")
+            with patch.object(package.subprocess, "run"), patch.object(package.subprocess, "check_output", side_effect=["c" * 40, "not-a-commit"]), self.assertRaises(ValueError):
+                package.authenticate_release(ROOT, folder, "0.0.1")
+
+    def test_an_authentic_archive_from_another_source_commit_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            manifest = ""
+            for platform in PLATFORMS:
+                name = f"draft_0.0.1_{platform}.tar.gz"
+                raw = platform.encode()
+                (folder / name).write_bytes(raw)
+                manifest += hashlib.sha256(raw).hexdigest() + "  " + name + "\n"
+            (folder / "checksums.txt").write_text(manifest)
+            (folder / "checksums.txt.sigstore.json").write_text("bundle")
+            def verify(command, **kwargs):
+                if command[0] == "gh":
+                    requested = command[command.index("--source-digest") + 1] if "--source-digest" in command else None
+                    if requested != "b" * 40:
+                        raise subprocess.CalledProcessError(1, command)
+                return subprocess.CompletedProcess(command, 0)
+            with patch.object(package.subprocess, "run", side_effect=verify), patch.object(package.subprocess, "check_output", side_effect=["c" * 40, "a" * 40, b"tree"]), self.assertRaises(subprocess.CalledProcessError):
+                package.authenticate_release(ROOT, folder, "0.0.1")
+
+    def test_a_tag_ref_change_cannot_replace_the_verified_source(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            manifest = ""
+            for platform in PLATFORMS:
+                name = f"draft_0.0.1_{platform}.tar.gz"
+                raw = platform.encode()
+                (folder / name).write_bytes(raw)
+                manifest += hashlib.sha256(raw).hexdigest() + "  " + name + "\n"
+            (folder / "checksums.txt").write_text(manifest)
+            (folder / "checksums.txt.sigstore.json").write_text("bundle")
+            original, replacement = "1" * 40, "2" * 40
+            targets = {original: "a" * 40, replacement: "b" * 40}
+            references = {"v0.0.1": original}
+            verified = []
+            def resolve(command, **kwargs):
+                name = command[-1]
+                if command[1] == "archive":
+                    return name.encode()
+                name = name.removeprefix("refs/tags/")
+                if name.endswith("^{tag}"):
+                    return references[name[:-6]]
+                target = name.split("^", 1)[0]
+                return targets[references.get(target, target)]
+            def verify(command, **kwargs):
+                if command[0] == "git":
+                    verified.append(references.get(command[-1], command[-1]))
+                    references["v0.0.1"] = replacement
+                return subprocess.CompletedProcess(command, 0)
+            with patch.object(package.subprocess, "run", side_effect=verify), patch.object(package.subprocess, "check_output", side_effect=resolve):
+                commit, trusted, _ = package.authenticate_release(ROOT, folder, "0.0.1")
+            self.assertEqual(verified, [original])
+            self.assertEqual(commit, targets[original])
+            self.assertEqual(trusted, targets[original].encode())
 
     def test_resource_budgets_reject_archive_bombs_without_large_allocations(self):
         data = archive({"file": b"ok", "other": b"more"})
