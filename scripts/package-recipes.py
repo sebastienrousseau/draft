@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 """Generate distribution recipes from authenticated release material."""
 import argparse
+import gzip
 import hashlib
 import importlib.util
 import io
@@ -24,6 +25,8 @@ MAX_ARCHIVE_BYTES = 64 << 20
 MAX_MEMBER_BYTES = 16 << 20
 MAX_TREE_BYTES = 128 << 20
 MAX_MEMBERS = 4096
+# tarfile consumes extended headers before yielding a member to validate.
+MAX_TAR_BYTES = MAX_TREE_BYTES + MAX_MEMBERS * 1024 + (1 << 20)
 
 
 def version_string(version):
@@ -100,12 +103,23 @@ def member_path(member, prefix):
     return "/".join(parts[1:] if prefix else parts)
 
 
-def archive_files(data, prefix):
+def tar_data(data):
     if len(data) > MAX_ARCHIVE_BYTES:
         raise ValueError("source archive is oversized")
+    if data.startswith(b"\x1f\x8b"):
+        with gzip.GzipFile(fileobj=io.BytesIO(data)) as source:
+            data = source.read(MAX_TAR_BYTES + 1)
+    if len(data) > MAX_TAR_BYTES:
+        raise ValueError("expanded source tar exceeds its metadata budget")
+    return data
+
+
+def archive_files(data, prefix):
     files, total = {}, 0
-    with tarfile.open(fileobj=io.BytesIO(data), mode="r:*") as source:
-        for member in source:
+    with tarfile.open(fileobj=io.BytesIO(tar_data(data)), mode="r:") as source:
+        for count, member in enumerate(source, 1):
+            if count > MAX_MEMBERS:
+                raise ValueError("source archive exceeds its entry budget")
             name = member_path(member, prefix)
             if member.isdir():
                 continue
@@ -114,7 +128,7 @@ def archive_files(data, prefix):
             if not name or name in files:
                 raise ValueError("source archive repeats a member")
             total += member.size
-            if total > MAX_TREE_BYTES or len(files) >= MAX_MEMBERS:
+            if total > MAX_TREE_BYTES:
                 raise ValueError("source archive exceeds its extraction budget")
             raw = source.extractfile(member).read()
             files[name] = (hashlib.sha256(raw).hexdigest(), bool(member.mode & 0o111))
@@ -122,16 +136,22 @@ def archive_files(data, prefix):
 
 
 def source_archive(data, trusted, version, commit):
-    with tarfile.open(fileobj=io.BytesIO(data), mode="r:*") as source:
+    with tarfile.open(fileobj=io.BytesIO(tar_data(data)), mode="r:") as source:
         first = next(iter(source), None)
         if first is None:
             raise ValueError("source archive is empty")
-        directory = PurePosixPath(first.name).parts[0]
+        parts = PurePosixPath(first.name).parts
+        if not parts:
+            raise ValueError("source archive has an empty root")
+        directory = parts[0]
     if archive_files(data, directory) != archive_files(trusted, ""):
         raise ValueError("source archive differs from the signed tag's complete file tree")
-    with tarfile.open(fileobj=io.BytesIO(trusted), mode="r:*") as source:
-        citation = source.extractfile("CITATION.cff").read().decode()
-        module = source.extractfile("go.mod").read().decode()
+    with tarfile.open(fileobj=io.BytesIO(tar_data(trusted)), mode="r:") as source:
+        try:
+            citation = source.extractfile("CITATION.cff").read().decode()
+            module = source.extractfile("go.mod").read().decode()
+        except KeyError as error:
+            raise ValueError("signed source lacks required package metadata") from error
     if re.findall(r"^version: ([0-9.]+)$", citation, re.M) != [version_string(version)]:
         raise ValueError("source citation does not match the release")
     floor = re.findall(r"^go ([0-9]+\.[0-9]+(?:\.[0-9]+)?)$", module, re.M)
@@ -159,14 +179,24 @@ def bounded_file(path, limit):
     return path
 
 
+def bounded_bytes(path, limit):
+    bounded_file(path, limit)
+    # A stat alone cannot bound a file that grows before its read.
+    with path.open("rb") as source:
+        data = source.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError("release input grew beyond its byte budget")
+    return data
+
+
 def authenticate_release(root, directory, version):
     tag = "v" + version_string(version)
     subprocess.run(["git", "verify-tag", tag], cwd=root, check=True)
     commit = subprocess.check_output(["git", "rev-parse", tag + "^{}"], cwd=root, text=True).strip()
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("signed tag has no exact commit target")
-    manifest = bounded_file(directory / "checksums.txt", 256 * 1024).read_bytes()
-    bundle = bounded_file(directory / "checksums.txt.sigstore.json", 1 << 20).read_bytes()
+    manifest = bounded_bytes(directory / "checksums.txt", 256 * 1024)
+    bundle = bounded_bytes(directory / "checksums.txt.sigstore.json", 1 << 20)
     checksum_entries(manifest.decode(), version)
     # Verify and parse the same private snapshot even if the supplied files
     # change while the external verifier is running.
@@ -179,7 +209,9 @@ def authenticate_release(root, directory, version):
                         "--certificate-identity", identity, "--certificate-oidc-issuer",
                         "https://token.actions.githubusercontent.com", str(proof / "checksums.txt")], check=True)
         for platform in PLATFORMS:
-            artifact = bounded_file(directory / f"draft_{version}_{platform}.tar.gz", 128 << 20)
+            name = f"draft_{version}_{platform}.tar.gz"
+            artifact = proof / name
+            artifact.write_bytes(bounded_bytes(directory / name, 128 << 20))
             action.verify_checksum(artifact, proof / "checksums.txt")
     trusted = subprocess.check_output(["git", "archive", "--format=tar", commit], cwd=root)
     return commit, trusted, manifest.decode()
@@ -193,11 +225,11 @@ def main(argv):
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
-        supplied = bounded_file(args.source, 64 << 20).read_bytes()
+        supplied = bounded_bytes(args.source, 64 << 20)
         commit, trusted, manifest = authenticate_release(ROOT, args.release_dir, args.version)
         source = source_archive(supplied, trusted, args.version, commit)
         write_files(args.out, recipes(ROOT, args.version, manifest, source))
-    except (OSError, ValueError, tarfile.TarError, subprocess.CalledProcessError) as error:
+    except (OSError, EOFError, ValueError, tarfile.TarError, subprocess.CalledProcessError) as error:
         print(str(error), file=sys.stderr)
         return 1
     print("Generated authenticated distribution recipes in " + str(args.out))

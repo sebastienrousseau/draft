@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Sebastien Rousseau
 # SPDX-License-Identifier: MIT OR Apache-2.0
 """Distribution recipe inputs must be exact and safe to place in build files."""
+import gzip
 import hashlib
 import importlib.util
 import io
@@ -116,6 +117,10 @@ class Recipes(unittest.TestCase):
             with patch.object(package, "authenticate_release", side_effect=failure):
                 self.assertEqual(package.main(args), 1)
             self.assertFalse(blocked.exists())
+            source.write_bytes(gzip.compress(archive(files, "safe/"))[:-8])
+            with patch.object(package, "authenticate_release", return_value=("a" * 40, archive(files), self.manifest)):
+                self.assertEqual(package.main(args), 1)
+            self.assertFalse(blocked.exists())
 
     def test_authenticator_binds_the_exact_tag_and_immutable_manifest_snapshot(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -154,6 +159,53 @@ class Recipes(unittest.TestCase):
         with self.assertRaises(ValueError):
             package.archive_files(archive({"root": b"x"}), "root")
 
+    def test_directory_entries_cannot_bypass_the_member_budget(self):
+        directory = tarfile.TarInfo("extra/")
+        directory.type = tarfile.DIRTYPE
+        data = archive({"regular": b"ok"}, special=directory)
+        with patch.object(package, "MAX_MEMBERS", 1), self.assertRaises(ValueError):
+            package.archive_files(data, "")
+
+    def test_expanded_tar_is_bounded_before_metadata_parsing(self):
+        data = archive({"regular": b"ok"})
+        for supplied in [data, gzip.compress(data)]:
+            with self.subTest(compressed=supplied != data), patch.object(package, "MAX_TAR_BYTES", 1024, create=True), patch.object(package.tarfile, "open", side_effect=AssertionError("metadata parsed before its byte limit")), self.assertRaises(ValueError):
+                package.archive_files(supplied, "")
+        self.assertEqual(package.archive_files(gzip.compress(data), ""), package.archive_files(data, ""))
+
+    def test_gzip_read_itself_is_bounded(self):
+        class BudgetReader(io.BytesIO):
+            def read(self, size=-1):
+                if size < 0 or size > 1025:
+                    raise AssertionError("requested unbounded decompression")
+                return super().read(size)
+        data = archive({"regular": b"ok"})
+        supplied = gzip.compress(data)
+        with patch.object(package, "MAX_TAR_BYTES", 1024), patch.object(package.gzip, "GzipFile", return_value=BudgetReader(data)), self.assertRaises(ValueError):
+            package.tar_data(supplied)
+
+    def test_input_growth_cannot_turn_a_bounded_read_into_an_unlimited_read(self):
+        class GrowingReader(io.BytesIO):
+            def read(self, size=-1):
+                if size < 0 or size > 3:
+                    raise AssertionError("reader requested unbounded input")
+                return super().read(size)
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "input"
+            path.write_bytes(b"ok")
+            with patch.object(Path, "open", return_value=GrowingReader(b"grew")), self.assertRaises(ValueError):
+                package.bounded_bytes(path, 2)
+
+    def test_compressed_source_digest_and_empty_root_validation(self):
+        files = {"CITATION.cff": b"version: 0.0.1\n", "go.mod": b"module example\n\ngo 1.26\n"}
+        supplied = gzip.compress(archive(files, "safe/"))
+        metadata = package.source_archive(supplied, archive(files), "0.0.1", "a" * 40)
+        self.assertEqual(metadata["sha256"], hashlib.sha256(supplied).hexdigest())
+        directory = tarfile.TarInfo(".")
+        directory.type = tarfile.DIRTYPE
+        with self.assertRaises(ValueError):
+            package.source_archive(archive({}, special=directory), archive({}), "0.0.1", "a" * 40)
+
     def test_declared_versions_and_templates_are_checked_before_writing(self):
         for version in ["latest", "0.0.1; command"]:
             with self.assertRaises(ValueError):
@@ -179,7 +231,7 @@ class Recipes(unittest.TestCase):
         good = {"CITATION.cff": b"version: 0.0.1\n", "go.mod": b"module example\n\ngo 1.26\n"}
         data = archive(good, "safe/")
         self.assertEqual(package.source_archive(data, archive(good), "0.0.1", "a" * 40)["go"], "1.26.0")
-        for changed in [dict(good, **{"CITATION.cff": b"version: 0.0.2\n"}), dict(good, **{"go.mod": b"module example\n"})]:
+        for changed in [dict(good, **{"CITATION.cff": b"version: 0.0.2\n"}), dict(good, **{"go.mod": b"module example\n"}), {"CITATION.cff": good["CITATION.cff"]}, {"go.mod": good["go.mod"]}]:
             with self.assertRaises(ValueError):
                 package.source_archive(archive(changed, "safe/"), archive(changed), "0.0.1", "a" * 40)
         with self.assertRaises(ValueError):
