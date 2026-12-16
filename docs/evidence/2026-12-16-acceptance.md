@@ -44,15 +44,17 @@ changed-line mutation
 campaign killed its one selected mutant, with no survivor, uncovered mutant
 or timeout. The complete PR campaign is separate from this one-mutant
 regression proof.
-`make cover` passes with **14,420 of 14,420 application statements** executed.
+`make cover` passes with **14,421 of 14,421 application statements** executed.
 
 ## Distribution and website
 
 The [distribution inventory](../distribution.md) records authenticated recipe
 generation and the exact limits of native installation evidence. Homebrew and
 AUR recipes now derive their release hashes and source identity from verified
-published inputs. Their generator executes all 175 helper lines in 13 tests.
-Native CI for the new recipe workflow is still required.
+published inputs. Their generator executes all 201 helper lines in 18 tests.
+Native Homebrew installation passes at checkpoint `cf169b0`; Linux source
+checks exposed missing Poppler, now declared and installed before those tests.
+Fresh CI must verify the hardened parser and dependency setup.
 
 The separately versioned website is published as
 [draftlib.github.io 0.0.3][site-release]. PR 8 merged at
@@ -79,6 +81,27 @@ locally downloaded wheel matches the official hashes. A fresh offline
 installation passes `pip check` and reports pre-commit 4.6.2; a tampered-hash
 negative control is rejected. The native Linux CI installation remains a
 new-head check. No application Go dependency changed.
+
+## Boundary regressions and verification baseline
+
+The [boundary record][boundaries] preserves the ten distinct compiled batch
+negative controls. They cover eleven observed mutation variants, including
+log/snapshot ordinals, exact source and directory budgets, the shared topic/job
+limit and a strict sorting comparator. Restored source passes; the named
+comparator keeps its mutable comparison and makes its strict-order contract
+executable, including comparing an entry with itself.
+
+The first local campaign used stale `origin/main` at `88dc0b9`, predating
+PR 206. It was stopped after exposing those missing assertions, and is not
+counted as a passing campaign. The tracking ref now matches GitHub's actual
+PR base `ba05a83`, which is already an ancestor of this branch. The proper
+required PR campaign uses that base. All discovered boundary gaps retain
+regressions and compiled negative controls.
+
+The archive helper additionally counts directory entries, bounds decoded
+metadata before parsing and bounds reads when files grow. Both unlimited-read
+negative controls fail. Missing source metadata and truncated gzip produce
+controlled errors; the real signed 0.0.59 inputs still authenticate and render.
 
 ## Remaining acceptance evidence
 
@@ -107,3 +130,5 @@ inputs; none can be supplied by changing a score.
 [tool-proof]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-development-tools.json
 
 [site-headers]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-site-hardening.json
+
+[boundaries]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-boundary-regressions.json

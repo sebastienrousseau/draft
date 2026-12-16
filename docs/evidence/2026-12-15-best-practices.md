@@ -7,7 +7,7 @@ answers through their own account. No account terms, legal certification or
 human expertise statement has been accepted on their behalf.
 
 Refreshed on 16 December against the pinned English criterion descriptions.
-The latest local native application gate covers 14,420/14,420 statements;
+The latest local native application gate covers 14,421/14,421 statements;
 helper gates also require every executable line to run. The new repair,
 packaging and development-tool increments require fresh CI before acceptance.
 
@@ -75,7 +75,7 @@ Use the full criterion text in the portal before selecting Met, Unmet or N/A.
 | `build_floss_tools` | SHOULD | Go compiler, GNU make and project source tooling | Evidence prepared; external hosted services are a separate boundary |
 | `test` | MUST | Public Go tests and helper contracts; AGENTS/DEVELOPMENT invocation | Evidence prepared |
 | `test_invocation` | SHOULD | go test ./... and make check | Evidence prepared |
-| `test_most` | SUGGESTED | 14,420/14,420 statements and strict mutation campaigns | Partial: this does not establish branch coverage |
+| `test_most` | SUGGESTED | 14,421/14,421 statements and strict mutation campaigns | Partial: this does not establish branch coverage |
 | `test_continuous_integration` | SUGGESTED | Required GitHub Actions native OS/toolchain matrix | Evidence prepared; new-head checks still required |
 | `test_policy` | MUST | AGENTS requires tests with new behaviour and failing-first bug regressions | Evidence prepared |
 | `tests_are_added` | MUST | Batch, fact-check, provider routing and OCR repairs include regression tests | Evidence prepared for recent changes; retain actual failing-first logs |

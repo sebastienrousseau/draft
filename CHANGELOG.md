@@ -66,6 +66,17 @@ series until `0.0.999`.
 
 ### Fixed
 
+- Bound decoded tar metadata before parsing, count directory entries and cap
+  reads even when inputs grow. Corrupt gzip and missing package metadata
+  produce controlled errors; verified archive inputs use private snapshots.
+
+- Assert manifest-order archive names for batch inputs with identical
+  filenames and job logs. Exact planning/source budgets and strict sorting
+  have compiled mutation controls and boundary regressions.
+
+- Declare Poppler for AUR source checks and install the existing PDF reader
+  before the Linux package workflow runs the source tests.
+
 - Hash-pin the existing pre-commit bootstrap and its dependency closure.
   Require patched filelock and Python 3.11 or newer for that optional tool;
   the Python 3.10 compatibility branch contains published vulnerabilities.
