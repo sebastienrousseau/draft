@@ -14,6 +14,14 @@ critical mutation, extended fuzz and real Codex corpus records are linked in
 the newer verification. They do not close the five categories below nine;
 scores remain unchanged.
 
+The [maintainer's 16 December deferrals](2026-12-16-maintainer-deferrals.md)
+move the remaining hardware checks to the M1 and pause human/Gold completion
+until its prerequisites exist. This changes scheduling, not these scores.
+The maintainer explicitly permits 0.0.60 to ship with those documented
+deferrals. This waives that release prerequisite for the stated gaps without
+raising their scores or claiming completion. Existing automated gates and
+branch protection remain in force.
+
 ## Engineering categories
 
 | Category                      | Assessment | Evidence and remaining gap                                                                                                                                                                                                                                                                                                                  |
@@ -37,8 +45,10 @@ scores remain unchanged.
 | C7 Supply Chain and Security       | 7          | Latest inspected automated Scorecard is 8.5, below the plan's nine-point requirement. CII-Best-Practices and Code-Review remain zero; owner actions and real independent review cannot be substituted by local code.                                                                               |
 | C8 Community and Governance        | 9          | Existing governance, DCO, contribution and agent contracts. The historical ceiling of nine until a second maintainer exists remains in force.                                                                                                                                                      |
 
-These scores do not average away a failed category. This iteration is not
-acceptable for merge under the all-nine rule while any row remains below nine.
+These scores do not average away a failed category. The maintainer's later
+0.0.60 release exception permits the documented deferrals without meeting the
+all-nine goal. Automated checks, branch protection and specific merge
+authority remain separate requirements.
 
 ## Evidence collected in this increment
 
@@ -210,8 +220,9 @@ approved website 0.0.3 is published and production verification passes.
    and test any additional recipe before the human sends it. No upstream
    submission or Repology entry is claimed.
 
-6. **Additional verification tools:** Nix and the reviewed gobco branch-coverage
-   tool await explicit named approval. The authorised installed agy validator
+6. **Additional verification tools:** the maintainer approved gobco revision
+   `7a099954a61f3955163d5cef03e884c2e72622dd` for disposable measurement;
+   Nix remains deferred and unapproved. The authorised installed agy validator
    passes its native package contract; Gemini CLI remains uninstalled and is
    not claimed verified. Cursor needs an authenticated native request. Keep
    unavailable build/loader/coverage results unverified.
@@ -228,10 +239,12 @@ approved website 0.0.3 is published and production verification passes.
 
 All remaining implementation items and their ordering live in the
 [canonical plan](../IMPLEMENTATION-PLAN.md#mandatory-acceptance-floor-2026-12-15).
-This audit grants no merge, tag, release, model installation or external
-submission authority. The maintainer separately authorised release 0.0.60
-only after both PRs are merged and all release gates pass, including every
-category reaching nine. Those conditions are not yet satisfied.
+This audit grants no merge, tag, model installation or external submission
+authority. The maintainer's later 0.0.60 exception supersedes the requirement
+that the documented deferred categories reach nine before release; it does
+not raise their scores. Both PRs still need to be merged through authorised
+channels, automated gates and branch protection remain in force, and
+publication and personal certifications remain the maintainer's actions.
 
 [scorecard]: https://github.com/sebastienrousseau/draft/actions/runs/49389294513
 [release]: https://github.com/sebastienrousseau/draft/releases/tag/v0.0.59

@@ -368,18 +368,22 @@ The [16 December verification](evidence/2026-12-16-acceptance.md) records
 100% application statement coverage after the OCR deadline repair, authenticated
 distribution recipes, and website 0.0.3 publication. Local generation and OCR
 attempts failed their unchanged acceptance gates. Five categories remain below
-nine; hardware, native authentication, genuine review and badge evidence remain
-blocking. The historical scoring tables below are not completion claims.
+nine. The [maintainer's scheduling update](evidence/2026-12-16-maintainer-deferrals.md)
+defers laptop-sensitive verification to the M1 and human/Gold work until its
+prerequisites exist. The historical scoring tables below are not completion
+claims.
 
-The maintainer requires closure in **0.0.60**. Performance and RAM/OCR
-validation, the Action and native integrations, distribution evidence,
-independent review and public supply-chain requirements are release blockers
-for this iteration. Earlier version allocations below do not authorise moving
-these acceptance requirements to another release. Missing owner input,
-credentials, suitable hardware or installation approval remains a named blocker.
-No category is raised until its evidence exists.
+Earlier instructions required closure in **0.0.60**. On 16 December the
+maintainer deferred local-engine/OCR/RAM, Cursor and remaining native/Nix
+verification to the M1, and independent review and Gold work until genuine
+people and their evidence are available. No new deadline or version is
+assigned. The maintainer explicitly permits 0.0.60 to ship with those documented
+deferrals and selected the existing connection defaults. The all-nine goal is
+therefore not a release blocker for these exceptions. Automated gates and
+branch protection remain in force; a specific PR 207 merge instruction is
+still required. No category is raised until its evidence exists.
 
-The maintainer requires **at least 9/10 in every category**, in both the five
+The recorded quality goal is **at least 9/10 in every category**, in both the five
 engineering categories and the eight Repository Standard categories. An
 average above nine cannot compensate for a category at eight. This is a target,
 not a reassignment of the historical scores: a category moves only when its

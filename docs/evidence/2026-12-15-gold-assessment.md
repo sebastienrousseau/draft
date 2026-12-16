@@ -5,6 +5,11 @@ through all 55 Silver and 23 Gold entries. The [official criteria source][criter
 is pinned to its inspected commit. These are evidence dispositions for review,
 not submitted portal answers or a claim that any badge has been awarded.
 
+The [maintainer's release exception](2026-12-16-maintainer-deferrals.md)
+permits 0.0.60 with the documented verification and human/Gold deferrals.
+Existing connection defaults are explicitly retained. That decision does not
+satisfy unmet Gold criteria or change the actual scorecard ratings.
+
 ## Verified blockers
 
 GitHub reports one human contributor (`sebastienrousseau`, 290 contributions),
@@ -19,10 +24,12 @@ two-person review ratio. The last inspected external Scorecard is 8.5.
 Latest local macOS Go statement coverage is 14,423/14,423 after the empty-OCR repair.
 Linux CI at signed checkpoint `4b1140a` covers 14,428/14,428; platform-specific
 files account for the different statement count.
-The installed native Go coverage
-tool exposes set, count and atomic statement modes; it does not supply an
-80% branch-coverage observation. Mutation efficacy does not substitute for
-branch coverage. The published Linux/amd64 executable has now been independently
+The installed native Go coverage tool exposes statement modes. The separately
+approved [gobco measurement][branch-proof] records 7,084/7,236 instrumented
+outcomes (97.90%) across 44 native macOS/arm64 packages. It does not measure
+select outcomes or every control-flow edge, and does not establish coverage
+on other platforms. Mutation efficacy does not substitute for branch coverage.
+The published Linux/amd64 executable has now been independently
 rebuilt byte-for-byte from its exact source; other artifact scopes remain unverified.
 
 Personal expertise, account/2FA configuration, legal terms and certifications
@@ -78,7 +85,7 @@ remain for the human to confirm. No portal session is connected.
 | `crypto_weaknesses` | MUST | SHA-256 integrity, modern Go TLS and exact Sigstore verification; C2PA uses its configured signing helper | Partial: assurance-case source inventory covers hashes, signatures and network boundaries; external-tool algorithms and the independent assessment remain open |
 | `crypto_algorithm_agility` | SHOULD | Integrity formats pin SHA-256; signing-helper algorithms are a separate configuration | Unverified: no demonstrated migration across every affected format |
 | `crypto_credential_agility` | MUST | Direct API keys come from provider environment; signing certificate/key paths are configurable | Evidence prepared; replacement needs no application recompilation |
-| `crypto_used_network` | SHOULD | Loopback local services and guarded HTTPS fetches | Unmet pending protocol reconciliation: loopback Ollama/OCR HTTP is enabled by default; do not silently treat it as encrypted |
+| `crypto_used_network` | SHOULD | Loopback local services and guarded HTTPS fetches | Unmet: maintainer explicitly retained loopback HTTP defaults for 0.0.60; the release exception does not make them encrypted |
 | `crypto_tls12` | SHOULD | Go TLS clients and signing verification | Evidence prepared: Go net/http supports TLS 1.2; complete the external-tool protocol inventory |
 | `crypto_certificate_verification` | MUST | Go net/http clients use certificate verification; no InsecureSkipVerify production override found | Evidence prepared for inspected Go clients; external provider TLS remains separately operated |
 | `crypto_verification_private` | MUST | Standard Go HTTPS handshake precedes HTTP requests; direct API rejects cross-origin credential redirects | Evidence prepared for inspected Go clients; external provider internals not audited |
@@ -109,8 +116,8 @@ remain for the human to confirm. No portal session is connected.
 | `test_invocation` | MUST | make check and native Go tests | Evidence prepared |
 | `test_continuous_integration` | MUST | Required GitHub Actions checks | Evidence prepared |
 | `test_statement_coverage90` | MUST | 14,423/14,423 local macOS statements | Evidence prepared |
-| `test_branch_coverage80` | MUST | Native statement coverage and mutation tests | Unverified: requires a branch-coverage measurement |
-| `crypto_used_network` | MUST | Loopback local services and guarded HTTPS fetches | Unmet pending protocol reconciliation: loopback Ollama/OCR HTTP is enabled by default; do not silently treat it as encrypted |
+| `test_branch_coverage80` | MUST | Approved gobco records 7,084/7,236 instrumented outcomes, 97.90%, on macOS/arm64 | Scoped measurement exceeds 80%; unmeasured branch kinds and other platforms remain explicit, without a Gold certification claim |
+| `crypto_used_network` | MUST | Loopback local services and guarded HTTPS fetches | Unmet: maintainer explicitly retained loopback HTTP defaults for 0.0.60; the release exception does not make them encrypted |
 | `crypto_tls12` | MUST | Go TLS clients and signing verification | Evidence prepared: Go net/http supports TLS 1.2; complete the external-tool protocol inventory |
 | `hardened_site` | MUST | Website 0.0.3 primary files return HTTP 200, exact released bytes and all four required hardening headers | Header evidence prepared, including X-Frame-Options DENY; GitHub hosting is recognised by the official criterion |
 | `security_review` | MUST | Security boundary docs and automated analysis | Unverified: qualified review and dated report required |
@@ -202,3 +209,5 @@ The qualified security review must assess relevant compiler/linker protections
 and the external PDF/model-service boundary. No released bytes were modified.
 
 [native-hardening]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-native-hardening.json
+
+[branch-proof]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-branch-coverage.json

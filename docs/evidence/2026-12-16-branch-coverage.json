@@ -1,0 +1,648 @@
+{
+  "schema": 1,
+  "date": "2026-12-16",
+  "source_commit": "5c64b3e559e175513cdc67bfd6b6661568eac5ca",
+  "platform": "darwin/arm64",
+  "go_version": "go1.27.5",
+  "tool": {
+    "name": "gobco",
+    "approved_revision": "7a099954a61f3955163d5cef03e884c2e72622dd",
+    "version": "v1.3.5-0.20260503204557-7a099954a61f",
+    "module_sum": "h1:BZL1w23EaUE5QsixYHWhMOmLx+oUXKsXG0YfcKe21sA=",
+    "origin": {
+      "VCS": "git",
+      "URL": "https://github.com/rillig/gobco",
+      "Hash": "7a099954a61f3955163d5cef03e884c2e72622dd"
+    },
+    "executable_sha256": "8fb9c1a77343d19fb608abbbe5d43280d732be1ebed5c548cfe3fe8c76e6f4d5",
+    "licence": "BSD-2-Clause",
+    "licence_sha256": "2c928f31c22c3a9f992bdd1fac0ae19053542101e52cb97877f0b0001dc41cf5",
+    "go_mod_sha256": "c68dd080d2f8485528d92324c844b0567ab50b0a550da9abd999bc064a4d0a3c",
+    "third_party_go_dependencies": 0,
+    "project_dependency_growth": 0,
+    "approval": "Maintainer explicitly approved this reviewed revision for disposable verification.",
+    "binary_vulnerability_audit": {
+      "command": "installed govulncheck -mode=binary <approved gobco binary>",
+      "result": "No vulnerabilities found.",
+      "log_sha256": "3016e51e4eac0d421674d2128bbbdefb2924b4646e0c14a1ab034977ad73fae5"
+    }
+  },
+  "command_template": [
+    "gobco",
+    "-branch",
+    "-stats",
+    "<fresh-absolute-package-statistics.json>",
+    "-test",
+    "-timeout=180s"
+  ],
+  "working_directory": "Each package directory in the frozen disposable source checkout.",
+  "scope": {
+    "package_selection": "Native go list ./... with the existing statement-gate demo and C2PA fixture-helper exclusions.",
+    "packages_measured": 44,
+    "excluded_packages": [
+      "github.com/sebastienrousseau/draft/examples/dashboard",
+      "github.com/sebastienrousseau/draft/examples/frontmatter",
+      "github.com/sebastienrousseau/draft/examples/grounding",
+      "github.com/sebastienrousseau/draft/examples/pipeline",
+      "github.com/sebastienrousseau/draft/examples/providers",
+      "github.com/sebastienrousseau/draft/examples/review",
+      "github.com/sebastienrousseau/draft/internal/c2pa/c2patest"
+    ],
+    "branch_kinds": "Gobco branch mode instruments whole controlling if expressions, conditional for expressions and tagless switch conditions.",
+    "limitations": [
+      "Does not measure select outcomes, every expression-switch case or all control-flow edges.",
+      "Only the native darwin/arm64 build configuration is measured; no Windows/Linux branch-coverage claim.",
+      "Root package has no measured branches (0/0), not 100 percent.",
+      "No per-package 80 percent floor is implied: internal/fsizetest and internal/proc each measure 3/4.",
+      "Statement coverage, mutation efficacy and this scoped branch metric remain separate.",
+      "No Gold badge certification or portal submission is made."
+    ]
+  },
+  "aggregate": {
+    "covered": 7084,
+    "outcomes": 7236,
+    "percent": 97.89939192924268
+  },
+  "packages": [
+    {
+      "package": "github.com/sebastienrousseau/draft",
+      "covered": 0,
+      "outcomes": 0,
+      "percent": null,
+      "platform_view": false,
+      "raw_log_sha256": "2ba543d693b3fe9743d5fc32453d33d82847b23dc07b9c6def4cc6aae05ab42b",
+      "raw_counter_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/bench/check",
+      "covered": 406,
+      "outcomes": 418,
+      "percent": 97.1292,
+      "platform_view": false,
+      "raw_log_sha256": "c4c4a51c9327fc03f1f1f3915a00bf30a31e2fbb8bad22a029ada7bffb21402a",
+      "raw_counter_sha256": "8751fb4a069573e30da27d48c92a95fafe123ecf589f3a42381f667c4b26661f"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/bench/perf",
+      "covered": 93,
+      "outcomes": 94,
+      "percent": 98.9362,
+      "platform_view": false,
+      "raw_log_sha256": "53cd7e959bb0cae6a9125da9bde4eff80e92e90e9fe628a2d1807bcdefc29211",
+      "raw_counter_sha256": "eff1055b931403cbf7a349e3299d8160da0a381364defa71806f2dcafa699ded"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/check",
+      "covered": 201,
+      "outcomes": 218,
+      "percent": 92.2018,
+      "platform_view": false,
+      "raw_log_sha256": "bff72db5725bc7aa46135993d1a14403c6ccb502aa36e7cd173d2d24cd29de6c",
+      "raw_counter_sha256": "7a37ecfbdd26ab841b50f4183d23a5900c4842147fc59ecf84c6030d0ac46f7d"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/claims",
+      "covered": 250,
+      "outcomes": 250,
+      "percent": 100.0,
+      "platform_view": false,
+      "raw_log_sha256": "4423568296fc11238a2a639e9df1ef0c0770a554f550c0c58ba5bb04dc7afe94",
+      "raw_counter_sha256": "6405bd4b77edeb8cc91a01b70665cedd7c8208d5eb0dcd9b3e810d2b995b3f7d"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/cmd/draft",
+      "covered": 1008,
+      "outcomes": 1016,
+      "percent": 99.2126,
+      "platform_view": false,
+      "raw_log_sha256": "338668ed584665da730f7ee6cdeb87e07ce6dc96708ea297d2873958852f0af3",
+      "raw_counter_sha256": "a13b656c7ffea9eaf2eac11516b6fc056a2057025cfd8ee9c98ee0ed3eed76b3"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/cmd/draftbench",
+      "covered": 82,
+      "outcomes": 82,
+      "percent": 100.0,
+      "platform_view": false,
+      "raw_log_sha256": "4f0de4a47ae5cbf583a27fc2782aa4863cc5ab299d1c280f2d48c55d1f9bd6e8",
+      "raw_counter_sha256": "2e5e286236260d19bc92974abe70470aab3d8cab4f8c056ebe18f45e808e124e"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/config",
+      "covered": 252,
+      "outcomes": 254,
+      "percent": 99.2126,
+      "platform_view": false,
+      "raw_log_sha256": "58a19de6a890c52a2731965e53a143f7bbf6bcd1ce78ebdb7b7cf3069dc6634d",
+      "raw_counter_sha256": "cca30eb961f897f85696eb0957d62a7ef0d7d948d9c995dc052c6330ea9098f0"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/data",
+      "covered": 74,
+      "outcomes": 74,
+      "percent": 100.0,
+      "platform_view": false,
+      "raw_log_sha256": "c1204d4e348349b0d451dab7f95b878bc3290ff575415fd1e0baac1054aa172e",
+      "raw_counter_sha256": "9b6b04d71ce302dde906aeca59d7ec2b12770861873e3c37cc8038ce0b2fc2dc"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/engine",
+      "covered": 502,
+      "outcomes": 512,
+      "percent": 98.0469,
+      "platform_view": true,
+      "raw_log_sha256": "580b22b17b9a57717459ee69ab25e88c2afcf19a6fd6ca79acba307b18bf5ab7",
+      "raw_counter_sha256": "3b46ff98a22d4c9d01ac73005c1a8a48c766f51ba84dcee3aebeaab6606cbb4e"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/factcheck",
+      "covered": 46,
+      "outcomes": 46,
+      "percent": 100.0,
+      "platform_view": false,
+      "raw_log_sha256": "14ac61a440a12ee4ecfb5feee4684e8fea7505a93182942e44a843cb7b6b8ab2",
+      "raw_counter_sha256": "b52f9a7a13cd2ae6ff984aa736ca06738a6396c15b6cc97011356b9a918320ff"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/frontmatter",
+      "covered": 137,
+      "outcomes": 140,
+      "percent": 97.8571,
+      "platform_view": false,
+      "raw_log_sha256": "77981fad8a5a5ff39aebd0f616e184b30e178c5187ad0578d53c2dd290966b73",
+      "raw_counter_sha256": "e13c90ee108cef382f0548a9a6f43496c6499cdb27c03c0fe9da612f5da69257"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/internal/atomicfile",
+      "covered": 26,
+      "outcomes": 26,
+      "percent": 100.0,
+      "platform_view": false,
+      "raw_log_sha256": "1d8d71863de40f176059a194e95462855f3cf528b6a43d7cadcf881e3375a451",
+      "raw_counter_sha256": "c2bc45dbb6ff625198ee7dfed4049b5e9e2b36901dbf62de0c50dceabe7451b4"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/internal/brand",
+      "covered": 6,
+      "outcomes": 6,
+      "percent": 100.0,
+      "platform_view": false,
+      "raw_log_sha256": "a1012a9d27d0da5f63091cb83ff7f8a095d8c05980aecca8bb34fcf4e1430e64",
+      "raw_counter_sha256": "0c800a60c1dc40760d7398ec21ce635bc990e0d26ca78a7de32934f64f8ed757"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/internal/c2pa",
+      "covered": 66,
+      "outcomes": 68,
+      "percent": 97.0588,
+      "platform_view": false,
+      "raw_log_sha256": "bf9f16f0facdddcd8265ecbdd4bca926732f3266061136b82e62bcd7ac440808",
+      "raw_counter_sha256": "cfb2367e28792eb79c741fb097fff96be2db338d342d44c21eaa6d480eea9af9"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/internal/datamark",
+      "covered": 8,
+      "outcomes": 8,
+      "percent": 100.0,
+      "platform_view": false,
+      "raw_log_sha256": "9cc7d7ae199912d9e19ebf90121e8527bbc08d154a9d91565dc893a161b7f67e",
+      "raw_counter_sha256": "32a6d1b5500f494130a530a8f7deba58655413c7b34236866a105b5bd99a3cb8"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/internal/extractcache",
+      "covered": 32,
+      "outcomes": 32,
+      "percent": 100.0,
+      "platform_view": false,
+      "raw_log_sha256": "9ab93872682b371da93f1f7377d0b93b94fa79e3df2eda785ced719221759ee7",
+      "raw_counter_sha256": "e601dde20bd16cf03209f7bedaaa1e6049155b064ffc40d6cfc1a0ec08031aa8"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/internal/fetch",
+      "covered": 82,
+      "outcomes": 82,
+      "percent": 100.0,
+      "platform_view": false,
+      "raw_log_sha256": "5332ce58c66fd84cf01b154d2f7e99b74a6d58c97db7db586ee7bedf9fcf6259",
+      "raw_counter_sha256": "3d677401fd260ecc49c17efcd95a10e0a0ecb26ad877ea038a0945d58fb1392c"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/internal/fsizetest",
+      "covered": 3,
+      "outcomes": 4,
+      "percent": 75.0,
+      "platform_view": false,
+      "raw_log_sha256": "3707f34f13d4e582e47b452b16799181e98d3fdd5b3cf7dbda093f54c9c921b3",
+      "raw_counter_sha256": "85a8bdc8d0a46de8668f103da0f29d7cdf8e87ded28a3e650d65f6549a7b690a"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/internal/gbnf",
+      "covered": 42,
+      "outcomes": 42,
+      "percent": 100.0,
+      "platform_view": false,
+      "raw_log_sha256": "fc74701b4a6e6ba0ad1c652d357b2813f106ee2bc9a3b864a37efad15a19435c",
+      "raw_counter_sha256": "e835034c9282ef864c4f3da6b7804d16383c3023005426cb8d890c35ef255e00"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/internal/jcs",
+      "covered": 38,
+      "outcomes": 38,
+      "percent": 100.0,
+      "platform_view": false,
+      "raw_log_sha256": "04e7a532fbdd9dcba9ad38f2e94920d131139f76993ccd421891796e905be5a5",
+      "raw_counter_sha256": "358cee0247132ae1063027404ffbfdac5f3ae18205b8588b9a847449f1ca5a1a"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/internal/mcp",
+      "covered": 144,
+      "outcomes": 146,
+      "percent": 98.6301,
+      "platform_view": false,
+      "raw_log_sha256": "55672ec42bc58e2c41b6d0b021be40fc829cc870764b5e33032670f76844a93e",
+      "raw_counter_sha256": "d91248cb01551ea0475e46dc93e7f9d42158c3367d8c476dcb040074b4fd2103"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/internal/mdspan",
+      "covered": 26,
+      "outcomes": 26,
+      "percent": 100.0,
+      "platform_view": false,
+      "raw_log_sha256": "bae11b814efb3a72935d076b02e6cafd10829d217b23decac0e80341f94c49da",
+      "raw_counter_sha256": "cd2a9daff136f8cec5c2f9ce84a8b2ece45c70e0fa92e8f03ae6e5e4588d8e84"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/internal/pdf",
+      "covered": 470,
+      "outcomes": 482,
+      "percent": 97.5104,
+      "platform_view": false,
+      "raw_log_sha256": "ed6edfe5bba2af9cc96f97e3d9764b3d9161529ba4a3d3812dff4d0997f628f0",
+      "raw_counter_sha256": "def89eb56fc982c6527c954bb4d430f7c0c46974e49de9c2da3d2a61c74c8567"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/internal/proc",
+      "covered": 3,
+      "outcomes": 4,
+      "percent": 75.0,
+      "platform_view": true,
+      "raw_log_sha256": "ff25f39f416e4246226ae104715685e4ac4594c45edceec032a081411068fe06",
+      "raw_counter_sha256": "a4ff38d0f025c00eea829d04941e5050e5b9ba5ffd742c73820d5df91070c869"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/internal/render",
+      "covered": 341,
+      "outcomes": 350,
+      "percent": 97.4286,
+      "platform_view": false,
+      "raw_log_sha256": "42d6a87fe09468acc7081c980d9cfcd2e25b47d83933daaa90e1acfcb1a916dc",
+      "raw_counter_sha256": "d37f93721852f24e0e93960c9a20e1b1648e045b153afb64a6b8d344054f0fd7"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/internal/runes",
+      "covered": 56,
+      "outcomes": 56,
+      "percent": 100.0,
+      "platform_view": false,
+      "raw_log_sha256": "34fa4f52f03012396f3abb67b271ea2decaa713e464eb87e35d5dd2be0cb73ca",
+      "raw_counter_sha256": "5ef6f24464cf66add40478c7e4d061da4207ef96e99538534716e7710a2e7b31"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/internal/sandbox",
+      "covered": 4,
+      "outcomes": 4,
+      "percent": 100.0,
+      "platform_view": true,
+      "raw_log_sha256": "942a658058bd1bdaf722fe40772b831e0b3755ef30728318a72e4706d297717a",
+      "raw_counter_sha256": "ae58629a602884f80e579d42975f3c22b3ada06b8453baca2506889159181c92"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/internal/sessionpool",
+      "covered": 24,
+      "outcomes": 24,
+      "percent": 100.0,
+      "platform_view": false,
+      "raw_log_sha256": "f108005a0f689d8dbf63362d1d5bfa9ce9d5f4ac0b931161884343a0578fd16e",
+      "raw_counter_sha256": "31b9885933d2eda70f43e1855dc312635b5f4d4394d363f8e852b0858501b590"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/internal/tui",
+      "covered": 266,
+      "outcomes": 284,
+      "percent": 93.662,
+      "platform_view": false,
+      "raw_log_sha256": "e7e865e179eec20793691e2580953652561d7445385020f26b1e03bc2d303734",
+      "raw_counter_sha256": "738b9578251779f45bb1c423effe3bf2104dc1b9403b96fcd52b1e4810706626"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/internal/tui/review",
+      "covered": 78,
+      "outcomes": 80,
+      "percent": 97.5,
+      "platform_view": false,
+      "raw_log_sha256": "a031463e51f96da2e6b0716c710a5fa834d294b12d6a3dfdfde62835a20aaaf3",
+      "raw_counter_sha256": "904b751d8ecd9fb6f44dc298dffd80673e8043111290e1d99eb49200c6738278"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/pipeline",
+      "covered": 904,
+      "outcomes": 922,
+      "percent": 98.0477,
+      "platform_view": false,
+      "raw_log_sha256": "c33b802a4a903730c880d3c1c4aaeccfcf23c8d45eadacdab8415a733b813746",
+      "raw_counter_sha256": "95610f1c8dca846fc28936eb5918d60076cd30f53a3156ad85139632d8c99096"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/prompt",
+      "covered": 18,
+      "outcomes": 18,
+      "percent": 100.0,
+      "platform_view": false,
+      "raw_log_sha256": "60ffe1250870a85d6e8546a9db3224c71f4ec284f98a0c422f0c84f3d953ea69",
+      "raw_counter_sha256": "3a54cb1cee1b203a3bcc9bfde8f6041291b02bce80d4f0c21e1dd9c716e6018e"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/provenance",
+      "covered": 257,
+      "outcomes": 262,
+      "percent": 98.0916,
+      "platform_view": false,
+      "raw_log_sha256": "b01419d78820e5a44062bf1837252ca1812c77ab508907ebc210260090a3104e",
+      "raw_counter_sha256": "b0451c4c226f4bb67c94070301b1f449a2bd7f566648d6bf395dce7ab787b247"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/refs",
+      "covered": 142,
+      "outcomes": 144,
+      "percent": 98.6111,
+      "platform_view": false,
+      "raw_log_sha256": "faca2f7e6f87806afb506a642bf964684e3cc1a1b81a153eebfd77f44ef75468",
+      "raw_counter_sha256": "170a4fcd5cc03c385efbe451d0ca4ca52f2e65d3492f2bb16efdab974220f668"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/refs/bibtex",
+      "covered": 78,
+      "outcomes": 78,
+      "percent": 100.0,
+      "platform_view": false,
+      "raw_log_sha256": "b326b69fbcef8270438fb935a49c52d54abf354083cc7cb287d9f71d9d4419d3",
+      "raw_counter_sha256": "34a91630daf6760d333c85e1c69bcc1c322e63c1a206b36d13df2168e0365395"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/refs/resolve",
+      "covered": 213,
+      "outcomes": 216,
+      "percent": 98.6111,
+      "platform_view": false,
+      "raw_log_sha256": "9ab0db1f1d0d5a2c1e78aafc9053a495008088060279109fd20aa275f589fd91",
+      "raw_counter_sha256": "bf00d090aa2eefdab85033f12805a44f5bd269d1ce154ebe12a7b4fa404914c5"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/refs/support",
+      "covered": 40,
+      "outcomes": 42,
+      "percent": 95.2381,
+      "platform_view": false,
+      "raw_log_sha256": "18a33f029877e5dbba12295cf881d9b18f2023d627621fe11a0dd8615b05afd3",
+      "raw_counter_sha256": "695351fe731e3cb3a1456c1d0d1096e1f89a620e43357399a5dd083f408987b4"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/rules",
+      "covered": 72,
+      "outcomes": 80,
+      "percent": 90.0,
+      "platform_view": false,
+      "raw_log_sha256": "634830d446892684be4c0f5911fd7279442543379873ea16c83b009dc9dae7f9",
+      "raw_counter_sha256": "f75683ed205e7769559e1444353ca33ce0807d3b6a0ab9d0a97b5355b91f951f"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/seo",
+      "covered": 74,
+      "outcomes": 74,
+      "percent": 100.0,
+      "platform_view": false,
+      "raw_log_sha256": "875f50baf38ca9c79e191810db62e88b92b65a27ccf2b03348b0eacaabd4217d",
+      "raw_counter_sha256": "5098ae571063960b1bb8038c9fb2154e7ce7052f4543f7d5d961bd8b41789325"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/skeleton",
+      "covered": 34,
+      "outcomes": 34,
+      "percent": 100.0,
+      "platform_view": false,
+      "raw_log_sha256": "77dbcd7b5b7089b5a938feae88239422b9e64f22b4bc414ed7ac1c1caab23828",
+      "raw_counter_sha256": "491138f9451db915905e48e0b91dd75330dd07b72c0841e97865136f07ce0bcb"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/tools/benchreaders",
+      "covered": 102,
+      "outcomes": 102,
+      "percent": 100.0,
+      "platform_view": false,
+      "raw_log_sha256": "f8f84650782ec2ca8738500dc9e7ea922fc69cde7ea1adfa8a9515cfbfa533da",
+      "raw_counter_sha256": "459e7570826df999e4230c4f44840c5a5d1efd1ca2fc2eb65cb6daa0e145a7be"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/tools/perftable",
+      "covered": 42,
+      "outcomes": 42,
+      "percent": 100.0,
+      "platform_view": false,
+      "raw_log_sha256": "69e765ac3490bd80177261f465ef812670343cd2e0888e606bbba2226c9052f1",
+      "raw_counter_sha256": "b041db9ba47feeab86588c74f72650f584d90bda72b8c9e10519bbdca2360745"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/validate",
+      "covered": 342,
+      "outcomes": 356,
+      "percent": 96.0674,
+      "platform_view": false,
+      "raw_log_sha256": "5bc5aea92bba1f98f850765e0fc1a64f070664b3f778ed6a52cb9014eb37060b",
+      "raw_counter_sha256": "166a218552ebc062f1057d41b90e32ce06ed650612a41235d18aed74c500b1e7"
+    }
+  ],
+  "initial_native_campaign_failures": [
+    {
+      "package": "github.com/sebastienrousseau/draft/engine",
+      "exit_code": 2,
+      "timed_out": false,
+      "wall_seconds": 2.316,
+      "log_sha256": "721ceac61257b47881598f26047ee59bbf1964f631d109fd0c5d1886cd550ce1",
+      "statistics_sha256": null,
+      "covered": null,
+      "outcomes": null,
+      "nothing_to_instrument": false
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/internal/proc",
+      "exit_code": 2,
+      "timed_out": false,
+      "wall_seconds": 1.057,
+      "log_sha256": "5a482fe3233ada5731e39c7e83dc690dceab536b53e4fb4254a0ad0fbb7648d0",
+      "statistics_sha256": null,
+      "covered": null,
+      "outcomes": null,
+      "nothing_to_instrument": false
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/internal/sandbox",
+      "exit_code": 2,
+      "timed_out": false,
+      "wall_seconds": 1.986,
+      "log_sha256": "a9b7b0eeefdafb8d2a250ec32b74397c6e77d100a644fcb8199cda0082194d82",
+      "statistics_sha256": null,
+      "covered": null,
+      "outcomes": null,
+      "nothing_to_instrument": false
+    }
+  ],
+  "platform_selected_retries": [
+    {
+      "package": "github.com/sebastienrousseau/draft/engine",
+      "active_source_and_test_sha256": {
+        "acp.go": "fdade277a58a00dd7305f2d4eec51abba1d9e9f5e87ac22c0d5dd31ced3ad3a8",
+        "acp_edges_test.go": "656ab1fa467d42548bcfb77f626304f8e699196a11cccc6ebb8440abf940bf2a",
+        "acp_test.go": "b51fbad988cbddf1e56ec0887f08958ec26e9a7b771e125f660a189f59372e05",
+        "acpsession.go": "c18f9a8ea25708595d9b8581e8912f6fc9ada43e0356f86eca8be2ec01f2e4c3",
+        "acpturn.go": "a3de1b24362bc1f97aa38629d0e9ad220ae7cff7d1b72924f4aa016faf8288db",
+        "agy.go": "275bb6f0f4cb3df5f9c065a774ab3ff0a2bfceac5834339d5a42b038cc2935d8",
+        "api.go": "d09d84cbc883ef140731c4026ee87c454e9a544723309bc8e1110d135f8f4888",
+        "api_test.go": "af965a833598d2ff03423c1550f4bc9feb49a70aed2191827c9e215b098bbb61",
+        "bound_unix_test.go": "8b4ab7189e1d73f2710726a1675efd0bbf0de2956174a3f77a6be1fcedfb9755",
+        "canary_live_test.go": "c60efb2bc354b704b9b9abb1ce48819d6dbd5e2b7f6addb298d2084feadab7ff",
+        "class.go": "99087821653a09c8669dff04f33ca07ebe27428924c3ef9adc31510c4bf0cc45",
+        "class_test.go": "4e29188382451c557857a31910d503f82cf61b1fd7d56b59db683c7f59da2c5d",
+        "engine.go": "f63163b68acd3215bde415b388df7cb40c630856c0d2ee5bb45c51a0c4a6cac2",
+        "env.go": "9982a2178237cbe1027eb0d53b95bcc0aeff04e44628aa799a7edec1e3fbb329",
+        "env_test.go": "9e746e6094e8af8635be041f636a424f5c1293475e16bab3359dfccf255f4ace",
+        "example_test.go": "6df13312fd0216ce8e26195101777454ac740f9358559028f1681863ed46fe75",
+        "helper_unix_test.go": "c57fdccb44149761b5abc8dbe6483f8b8abba2102aac4aa627de05f03e09cb78",
+        "installed_test.go": "ac992492f470f58c3070418714fac9786653eecfc0c4f2acc1f776775588928a",
+        "isolation_test.go": "44d2573adf7e2f183f22919109edbb0db9cf6ed71edca54b9d5cf864974f0fef",
+        "limit.go": "d7ef2b81fab036caf4791d80823bd62be49fa95a1b0ba46e297fa724c4132803",
+        "limit_test.go": "73a868ca3433911742ac549a0bab42f439c6fd2c71e33bf0913c06249be37830",
+        "mutation_edges_test.go": "ad03758a4280e4dca6a6ed4cd8daaa1306fc5170767a09dd229c3f04e32e5bce",
+        "ollama.go": "3c9829eb93d8935ccad51d93cf144632de5bc9c58790c3f2583a743d57ce2cf0",
+        "ollama_autostart_test.go": "83f4ef65447a33229479d3912b799724fdeb1a7e3dea2cec8a52af29786e7b1e",
+        "ollama_schema.go": "932dffda2acb9689e92f4db47668b5a2ae15dd4a15194b78cf909f0afab3dfde",
+        "ollama_slots.go": "9b2391f0a649727d9b141ff8305fe53dcb952a490bc7040ad7b4f389427ea974",
+        "ollama_slots_test.go": "ada9cae6c0223947fb9615cc08a5550da752a5e3470061de601a27fa09f26de9",
+        "ollama_test.go": "f61e5449f09b3777536154aa75cab1b4bfed093c1a60f91ff8abf76e193876ba",
+        "providers.go": "989078ff0f97d07b73f5ca03c8364db9cdfc74609f08a490b72d79feb994d667",
+        "providers_test.go": "c9e4d1e20d7d152f0f2ac7f25de4f55aaa6a34a6e65baa9bb6b17a81ed66ea82",
+        "routing_test.go": "7292345f40b9521ac563658f85d455a1957a4a9876f0b6f6dda1c759f9652ae8",
+        "schema_test.go": "2ef5f07715366ffff77e3d5080c00623ed200a0bd31df22686ba20a1a450ca3c",
+        "session.go": "0cd4619256a37632e43939693f64fd046af09842e0ba4691d5547c0d5957fcc4",
+        "session_failure.go": "91bb14b780923436c7ad68952fb41b8243dc3e362a215fc99b37f26262acb09f",
+        "session_failure_test.go": "2f8926e06fd27c2c967b8b27f90d8860790cb76eeaeb1419148a6ddd180c8123",
+        "session_schema_test.go": "50b097c35e2b13f1e04072869edcbd2f9f1b66aa2ece54223e8f2a37b9df452c",
+        "session_test.go": "7d45ad55494bb2d848cc21d6b78f5de5552cca144314d017ad1c53a7ab90801b",
+        "stop_unix_test.go": "0e4442fd87a41c07e19aa237998567930b06502d62344384b2e4fd342bd29de8",
+        "stream_test.go": "006a24c3d99b08cb25734cb20cb83785ecfd96a2d6c3158ffb47c76cd6523447",
+        "transport_edges_test.go": "6ccfdb6e9428fe68812e169bd4f928b4108ca3424d8133ddd08855d741146bb0",
+        "validate_test.go": "dcbd65534bff7bdabbe91823051f573673e619608e3d9d4eafa09e17eafc5330"
+      },
+      "moved_native_ignored_files": [
+        {
+          "file": "engine/helper_other_test.go",
+          "sha256": "bcece5a46209117e28cdb4cd1339ef2f3220dbf347a64415e3ba932c3e7ebf63",
+          "native_go_list_class": "IgnoredGoFiles"
+        }
+      ],
+      "active_go_list_and_bytes_unchanged": true,
+      "exit_code": 0,
+      "wall_seconds": 11.89,
+      "covered": 502,
+      "outcomes": 512,
+      "log_sha256": "580b22b17b9a57717459ee69ab25e88c2afcf19a6fd6ca79acba307b18bf5ab7",
+      "statistics_sha256": "3b46ff98a22d4c9d01ac73005c1a8a48c766f51ba84dcee3aebeaab6606cbb4e"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/internal/proc",
+      "active_source_and_test_sha256": {
+        "detach_unix_test.go": "c0197cdf760a6ab3697b894cb1dea5756d92121a0c4bb0321ebbb36fd98a0652",
+        "proc.go": "6ec34a15f9bcf0b2146a23fbe54576a92de190242cfa5786a3c6afa600e3aae1",
+        "proc_test.go": "d397c68ab37c5d5fd28f15977d943a4e6a581b49cf6431776d9e98581d3ffb54",
+        "proc_unix.go": "17ee61c5a8df65e381b40ba2e707e6f0aebe84dfe274717cbdd8454b57329786"
+      },
+      "moved_native_ignored_files": [
+        {
+          "file": "internal/proc/proc_other.go",
+          "sha256": "d48f9c3efde9672b21ede747d8c021a44c0dbd13e5467c6fb0a34510dd4513d1",
+          "native_go_list_class": "IgnoredGoFiles"
+        }
+      ],
+      "active_go_list_and_bytes_unchanged": true,
+      "exit_code": 0,
+      "wall_seconds": 1.659,
+      "covered": 3,
+      "outcomes": 4,
+      "log_sha256": "ff25f39f416e4246226ae104715685e4ac4594c45edceec032a081411068fe06",
+      "statistics_sha256": "a4ff38d0f025c00eea829d04941e5050e5b9ba5ffd742c73820d5df91070c869"
+    },
+    {
+      "package": "github.com/sebastienrousseau/draft/internal/sandbox",
+      "active_source_and_test_sha256": {
+        "command_test.go": "2002850e95075f865daa646da0c237288a0ffbcdf10303fb16808e7e2e93f6d2",
+        "sandbox.go": "b616a4b409bf88435cdded0b06ad3e11fec226805ef52d3fa46931cf6dad4007",
+        "sandbox_darwin.go": "b0cc4ebf6e690bff9e4073aadf88d8ca6da8f5be128266a8a116ea4d8bbdee44",
+        "sandbox_test.go": "b8597e34167a5be0ac96691510ac7d7c95bd0e9ab89c981520b8bf96a217ccf1"
+      },
+      "moved_native_ignored_files": [
+        {
+          "file": "internal/sandbox/sandbox_linux.go",
+          "sha256": "02e3297b8411e8d2efa65f703ec452c0d353ede8900439511e31b131f2eb3678",
+          "native_go_list_class": "IgnoredGoFiles"
+        },
+        {
+          "file": "internal/sandbox/sandbox_other.go",
+          "sha256": "a04d558e768c637b716969c1855ea5828590ca715a4938142c86d399cb59af21",
+          "native_go_list_class": "IgnoredGoFiles"
+        },
+        {
+          "file": "internal/sandbox/sandbox_other_test.go",
+          "sha256": "b13152d5cda963c1eb20e0ed340d1fe6b8caaaeeabe9172ac86fd89fe64321d2",
+          "native_go_list_class": "IgnoredGoFiles"
+        },
+        {
+          "file": "internal/sandbox/sandbox_linux_test.go",
+          "sha256": "b2226ef6739e55e0535112730085071cef67d3dc6ae57547085fde0740909402",
+          "native_go_list_class": "IgnoredGoFiles"
+        }
+      ],
+      "active_go_list_and_bytes_unchanged": true,
+      "exit_code": 0,
+      "wall_seconds": 2.979,
+      "covered": 4,
+      "outcomes": 4,
+      "log_sha256": "942a658058bd1bdaf722fe40772b831e0b3755ef30728318a72e4706d297717a",
+      "statistics_sha256": "ae58629a602884f80e579d42975f3c22b3ada06b8453baca2506889159181c92"
+    }
+  ],
+  "platform_selection_method": "In a second disposable worktree, move only filenames that native Go classifies as IgnoredGoFiles to retained sidecar storage. Assert identical active GoFiles/CgoFiles/TestGoFiles/XTestGoFiles and hashes before running the unchanged gobco binary. Original source checkout remains clean.",
+  "calibration": [
+    {
+      "case": "one-outcome",
+      "exit_code": 0,
+      "expected_and_observed": "1/2",
+      "log_sha256": "9e2bc7355748330183d20585f6a239eb60253e37d6d4b06781abb2ed0e2104fa",
+      "counts_sha256": "c3aa81807be0003cfc59ada64e9d1a5c7a593a8afef789dde28909bef927416f"
+    },
+    {
+      "case": "both-outcomes",
+      "exit_code": 0,
+      "expected_and_observed": "2/2",
+      "log_sha256": "a75d569820911864743abb7b29d25df7cb0b10ddc2b37d9fa3b1a787ab4cd89a",
+      "counts_sha256": "f283c717612d07994617a1eef1e6f4645ea26eff175ac51ac38123491e9bb14d"
+    }
+  ],
+  "original_checkout_clean_after": true,
+  "private_artifacts_sha256": {
+    "run.py": "0e02b7508d572a96fa52fa087c45293f20286913b2e6c527c1397a443d9b0b01",
+    "platform-view.py": "fa84f25d25d9f9ff5ee81c83129f8235dad8ddb3266d3dba6071364ae414f9db",
+    "results.json": "b9485fe9f89cacebf002d06756c661732d5ab7f5bb623177505d555df83a82bb",
+    "controller.log": "6b150e1975fa128fcd9c4c9274b05027a649ca7c3f2c606425b57f31007dd6dd",
+    "platform-view-controller.log": "8261f66fb4cdccb65c0d9802de4d92701070172405f9870327192278d2bbb418",
+    "calibration.json": "2fac0d7c25128ceffcc3aaf83da5a67b8cdaaca94148c405dfc368e626af6b80"
+  }
+}

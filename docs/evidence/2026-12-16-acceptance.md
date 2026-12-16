@@ -220,6 +220,17 @@ fails. Fourteen helper contracts include rejection of exhausted retries and
 acceptance only after an actual kill. The passing `4b1140a` campaign resolved
 its timeouts at coefficient ten; it did not exercise coefficient thirty live.
 
+The later [approved gobco measurement][branch-coverage] at frozen checkpoint
+`5c64b3e` records **7,084/7,236 outcomes (97.90%)** across 44 packages on
+macOS/arm64. It retains the statement gate's demo and C2PA fixture-helper
+exclusions. Three original runs failed because the parser combined conflicting
+platform files. Their retries use only Go's active-file selection, with every
+active source/test byte unchanged and inactive files preserved separately.
+Both the original failures and successful retry identities are retained.
+Calibration reports 1/2 outcomes with a missing case, then 2/2 after exercising
+it. Gobco does not measure select outcomes or every control-flow edge; this is
+scoped branch evidence, not a full portability or Gold certification claim.
+
 After the OCR run ends and its model is unloaded, the final local `make check`
 passes. `make cover` executes 14,423/14,423 application/library statements on
 macOS, retaining the existing demo and C2PA test-helper scope. Installed
@@ -253,6 +264,14 @@ is kept strict.
 
 ## Remaining acceptance evidence
 
+The [maintainer's scheduling decision](2026-12-16-maintainer-deferrals.md)
+defers local-engine/OCR/RAM, Cursor and remaining native/Nix execution to the
+M1. Independent review and Gold completion await genuine people and their
+evidence. The items below remain unmet; they are no longer instructions to
+repeat those expensive inference runs on the current laptop. The maintainer
+explicitly permits 0.0.60 to ship with these deferrals and selected the existing
+connection defaults. The quality goal and unmet results remain recorded.
+
 - Successful local-engine runs across the three papers, successful long-PDF
   OCR and actual RAM-profile measurements.
 - An authenticated native Cursor skill-discovery run. The attempted native
@@ -262,14 +281,17 @@ is kept strict.
   has been made on the maintainer's behalf.
 - An independent human review and qualified security review, with actual
   review history and genuine maintainer/contributor participation.
-- Measured branch coverage, remaining exact Passing/Silver/Gold criteria and
-  authenticated badge evidence. Statement coverage is not branch coverage.
+- Remaining exact Passing/Silver/Gold criteria and authenticated badge evidence.
+  Scoped native branch coverage is now measured separately from statement
+  coverage; its platform and branch-kind limits remain explicit.
 
 The engineering scores remain **9, 7, 8, 9, 8** and Repository Standard scores
-remain **9, 9, 9, 9, 7, 9, 7, 9**. PR 207 remains a draft and the core release
-remains blocked. Named verification-tool approvals, suitable OCR hardware or
-an endpoint, Cursor authentication and actual independent people are required
-inputs; none can be supplied by changing a score.
+remain **9, 9, 9, 9, 7, 9, 7, 9**. These deficits are documented release
+exceptions, not scores of nine. The maintainer approved the reviewed gobco
+revision for disposable branch-coverage measurement; Nix and new model
+installations remain unapproved. PR 207 has not been merged and 0.0.60 has
+not been published. Automated checks, branch protection and the requirement
+for a specific merge instruction remain in force.
 
 [local-proof]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-local-acceptance.json
 [site-release]: https://github.com/sebastienrousseau/draftlib.github.io/releases/tag/v0.0.3
@@ -295,3 +317,4 @@ inputs; none can be supplied by changing a score.
 [live-corpus]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-live-corpus.json
 [human-history]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-human-review-history.json
 [long-ocr]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-long-ocr.json
+[branch-coverage]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-branch-coverage.json

@@ -74,8 +74,10 @@ and retain the substantive review and decision.
 - Publish reviewed distribution submissions through the maintainer's own
   accounts; a generated recipe is not a public distribution listing.
 
-The named-tool and model proposals remain pending explicit approval. This
-packet grants no installation, merge, tagging or release authority. The
-private TLS-default migration is a proposal only; it has not changed the
-release branch. Native Ollama HTTP compatibility and the Gold protocol
-requirement still need the maintainer's explicit decision.
+The [maintainer's later decisions](2026-12-16-maintainer-deferrals.md) permit
+0.0.60 with documented verification deferrals, retain existing connection
+defaults and approve only the reviewed gobco revision as a new verification
+tool. Nix and new models remain unapproved. The private HTTPS migration is
+not selected for this version; plaintext loopback services remain an unmet
+Gold protocol criterion. This packet grants no merge, tagging, publication
+or personal-certification authority.

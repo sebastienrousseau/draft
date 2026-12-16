@@ -8,6 +8,14 @@ series until `0.0.999`.
 
 ### Added
 
+- Record the maintainer's M1 verification and human/Gold release exceptions
+  without changing measured results or scorecard ratings. Retain existing
+  connection defaults and the separate requirement for a PR merge instruction.
+
+- Measure native branch coverage with the approved gobco revision in disposable
+  source views, retaining platform-selection proof, calibration, actual misses
+  and the unmeasured branch kinds alongside the separate statement gate.
+
 - Exercise authenticated package installations on both published architectures
   for Linux, macOS and Windows, checking executable build identity and
   installing the 0.0.60 development candidate from source.
