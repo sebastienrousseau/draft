@@ -78,7 +78,9 @@ def run_package(package, report, base=None):
     # passes to the test binary as an unknown flag. That startup failure
     # is falsely reported as a kill. Set the runtime limit without it.
     environment["GOMAXPROCS"] = "1"
-    environment["GOFLAGS"] = (environment.get("GOFLAGS", "") + " -count=1").strip()
+    # Integration runs every package; allow two packages to make progress
+    # independently while each test runtime retains the single-CPU cap.
+    environment["GOFLAGS"] = (environment.get("GOFLAGS", "") + " -count=1 -p=2").strip()
     # Gremlins reports package-relative filenames. Its git diff must use
     # those same paths or it silently skips every changed mutant.
     # Its diff parser treats each hunk as one contiguous addition range.

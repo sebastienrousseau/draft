@@ -133,6 +133,9 @@ series until `0.0.999`.
 
 ### Changed
 
+- Run two independent Go packages per mutation worker while retaining the
+  full integration suite, uncached tests and strict mutation thresholds.
+
 - P2.1 now measures pinned outside citation sets nightly, alongside authored
   regressions, with per-source confusion matrices and 95% Wilson intervals.
   The 80-case diagnostic slice exposes low native recall and support false
