@@ -138,9 +138,12 @@ func batchDirectory(path string, limit int) ([]os.DirEntry, error) {
 	if len(entries) > limit {
 		return nil, fmt.Errorf("batch directory %s exceeds %d entries", path, limit)
 	}
-	sort.Slice(entries, func(i, j int) bool { return entries[i].Name() < entries[j].Name() })
+	sort.Slice(entries, func(i, j int) bool { return batchEntryLess(entries[i], entries[j]) })
 	return entries, nil
 }
+
+// The sort contract is strict even when the comparator sees the same entry.
+func batchEntryLess(a, b os.DirEntry) bool { return a.Name() < b.Name() }
 
 func checkedBatchJobs(jobs []plannedBatchJob, base string) ([]plannedBatchJob, error) {
 	seen := map[string]string{}
