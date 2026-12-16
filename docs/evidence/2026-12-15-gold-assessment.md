@@ -109,7 +109,7 @@ remain for the human to confirm. No portal session is connected.
 | `test_branch_coverage80` | MUST | Native statement coverage and mutation tests | Unverified: requires a branch-coverage measurement |
 | `crypto_used_network` | MUST | Loopback local services and guarded HTTPS fetches | Review default protocols against the exact Gold criterion |
 | `crypto_tls12` | MUST | Go TLS clients and signing verification | Verify every relevant client minimum before answering Met |
-| `hardened_site` | MUST | Website preview deployed; response-header inspection incomplete | Unverified |
+| `hardened_site` | MUST | Approved preview returns HTTP 200, exact built bytes and CSP/HSTS/`nosniff` headers | Preview evidence prepared; production endpoint remains unverified |
 | `security_review` | MUST | Security boundary docs and automated analysis | Unverified: qualified review and dated report required |
 | `hardening` | MUST | Review the documented implementation and operational history | Unverified: exact criterion review required |
 | `dynamic_analysis` | MUST | Race, fuzz and mutation evidence | Evidence prepared; verify criterion scope |
@@ -139,3 +139,24 @@ This verifies one executable. It does not establish reproducibility of tar/zip
 compression, the Windows builds or signed/notarised macOS artifacts.
 
 [repro-proof]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-reproducibility.json
+
+## Live preview security evidence
+
+[Website deployment run 49739645959][preview-proof] verifies the approved
+preview at signed source `b817f461e37e3ceb701ea9d261cd791c8fa3ccc1`.
+Both `/` and `/llms.txt` return HTTP 200 and match the built files exactly.
+The homepage supplies CSP, HSTS and `X-Content-Type-Options: nosniff`.
+Their SHA-256 digests are:
+
+```text
+ab76412d7e75b04c3cc8b3e93fc24a158917fd7c1097e1c6c353e59af262d314  /
+c37c4c1cb0ad835801831d7f3eb5a5ee493d7cc8c89f4dc74844c197fe107232  /llms.txt
+```
+
+This evidence covers the approved preview. It does not verify the production
+endpoint or establish that every Gold site-hardening condition is satisfied.
+The preceding request returned HTTP 403; the next run succeeded with a declared
+verification user agent. Its cause remains unconfirmed; no access control was
+changed or bypassed.
+
+[preview-proof]: https://github.com/sebastienrousseau/draftlib.github.io/actions/runs/49739645959

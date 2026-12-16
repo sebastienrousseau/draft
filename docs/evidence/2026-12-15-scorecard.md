@@ -14,7 +14,7 @@ remain provisional until this increment passes the required branch checks.
 | Performance and Resources     | 7          | Recorded five-repeat native microbenchmarks and enforced README drift now exist. Three-paper per-engine cost/RSS and long-PDF adaptive OCR measurements remain incomplete (P1.18); RAM-profile model selection awaits the maintainer (P1.50).                                                                                 |
 | Security and Supply Chain     | 8          | Offline confinement, guarded fetching, datamarking and required workflow audits exist. Independent human review, public best-practices evidence and applicable remaining offline/CRA requirements still need closure.                                                                                                         |
 | Verification and Reliability  | 9          | Exact statement coverage, required changed-code mutation and negative controls, measured outside citation baselines, and the new article-set property fuzzer close the principal enforcement gaps. Human DraftBench gold and nightly annotated recall remain necessary for ten. Low measured native accuracy remains visible. |
-| Product, DX and Observability | 8          | MCP, HTML/TUI review and README-linked measured limitations exist. Four shared draft skills and a Claude plugin now package with tested boundaries; native Cursor/Gemini loading, the SARIF Action, RAM guidance and current website evidence remain incomplete.                                                              |
+| Product, DX and Observability | 8          | MCP, HTML/TUI review and README-linked measured limitations exist. Four shared skills pass Claude, Codex and agy discovery contracts; the SARIF Action and live website preview are verified. Native Cursor loading, measured integration benefit and RAM guidance remain incomplete.                                         |
 
 ## Repository Standard categories
 
@@ -24,7 +24,7 @@ remain provisional until this increment passes the required branch checks.
 | C2 Documentation                   | 9          | Strict manual and public-symbol documentation checks, ADRs, link checking and a new migration guide covering the actual compatibility changes.                                                                                                                                                     |
 | C3 Build and Install UX            | 9          | Existing required staged native install contract and generated help, manpage and completions.                                                                                                                                                                                                      |
 | C4 Releases and Pre-built Binaries | 9          | Live 0.0.59 assets, signed tag, checksum signature and all archive/installer provenance verified; 0.0.58 and 0.0.59 notes pass the merged-PR/digest check. One published Linux/amd64 executable is now independently reproduced; other artifact scopes remain unproven and prevent a claim of ten. |
-| C5 Packaging and Distribution      | 7          | Native packages and a public Homebrew cask at 0.0.59 exist; all three cask digests match the audited release assets. Installation contracts and distribution tracking remain unproven.                                                                                                             |
+| C5 Packaging and Distribution      | 7          | Native packages and a public Homebrew cask at 0.0.59 exist; all three cask digests match the audited release assets. Published-package installation contracts pass on Linux, macOS and Windows. Additional ecosystem recipes and public distribution tracking remain unproven.                     |
 | C6 Quality Gates in CI             | 9          | Eighteen strict required contexts and demonstrated regression/mutation rejection; the performance drift check joins the existing required build context. Full new-head CI is still required.                                                                                                       |
 | C7 Supply Chain and Security       | 7          | Latest inspected automated Scorecard is 8.5, below the plan's nine-point requirement. CII-Best-Practices and Code-Review remain zero; owner actions and real independent review cannot be substituted by local code.                                                                               |
 | C8 Community and Governance        | 9          | Existing governance, DCO, contribution and agent contracts. The historical ceiling of nine until a second maintainer exists remains in force.                                                                                                                                                      |
@@ -172,14 +172,16 @@ human approval is invented.
 
 ## Human review and decision packet
 
-No invitation, review request, badge application or publication was sent.
+No invitation, review request, badge application or production publication was sent.
+The separately approved website preview is deployed and verified.
 
 1. **Independent review:** nominate a human reviewer and give them the current
    [iteration diff][pr]. Review provider failure routing, assertion/mutation proofs,
    benchmark gold separation and the external accuracy limitations. Record an
-   actual GitHub review. The owner must then configure required approvals in
-   [branch protection][protection]; the current zero-approval setting does not
-   enforce independent review. Do not invent a reviewer or approval.
+   actual GitHub review. One approving human review is now required in
+   [branch protection][protection], with stale approvals dismissed. This
+   enforcement does not substitute for an actual review or the required
+   historical review ratio. Do not invent a reviewer or approval.
 2. **D7 annotation:** choose the existing plan's annotation option and name the
    second independent annotator and adjudicator. Use a fixed first source slice,
    label independently before adjudication, and retain labels and disagreement
@@ -208,9 +210,9 @@ No invitation, review request, badge application or publication was sent.
    `hf.co/lmstudio-community/olmOCR-2-7B-1025-GGUF:Q4_K_M`. It is absent.
    Select an appropriate existing OCR endpoint or explicitly approve the named
    model installation on suitable hardware before claiming the long-PDF result.
-8. **Website publication:** the verified patch remains local in
-   `draftlib.github.io` on `feat/v0.0.3`. Pushing that branch triggers a
-   Cloudflare preview. Publishing requires the maintainer's decision; it is
+8. **Website publication:** the maintainer-approved preview is deployed and
+   verified from `draftlib.github.io` branch `feat/v0.0.3`. The separate
+   production publication still requires the maintainer's decision; it is
    separate from the conditional core 0.0.60 release authorisation.
 
 All remaining implementation items and their ordering live in the
@@ -236,12 +238,16 @@ four packaged skills and one confined MCP server, with zero errors or warnings.
 The new format translates the shared source definition to agy's native
 `mcp_config.json`; it does not drop the server to silence validation.
 
-The approved website preview deployed from signed commit `349e12b`. Its
+The approved website preview now passes live verification from signed commit
+`b817f461e37e3ceb701ea9d261cd791c8fa3ccc1`. Its
+[deployment run](https://github.com/sebastienrousseau/draftlib.github.io/actions/runs/49739645959)
+reports Cloudflare version `ab63a637-0afd-4a8a-8775-7f1175bacfcc`. The runner
+fetched `/` and `/llms.txt` with HTTP 200 and matched both committed files
+byte-for-byte. The homepage also passed CSP, HSTS and `nosniff` header checks.
+The preceding run returned HTTP 403; it did not recur, and its cause remains
+unconfirmed. No access policy was changed. The
 [review PR](https://github.com/sebastienrousseau/draftlib.github.io/pull/8)
-passes CI. The deployment reports Cloudflare version
-`6c6f81d7-6cd7-4e2a-8841-1aaecd41bd13`. Direct HTTP inspection from the local
-environment failed with a routing error and remains a separate check.
-Production publication was not authorised.
+passes CI. Production publication was not authorised.
 
 The request for a Gold assessment now includes all 145 criterion entries:
 67 Passing, 55 Silver and 23 Gold. The
