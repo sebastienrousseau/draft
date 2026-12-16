@@ -324,20 +324,17 @@ func (c ocrClient) post(parent context.Context, body []byte, deadline time.Time)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.srv.URL+"/chat/completions", bytes.NewReader(body))
 	if err != nil {
-		return nil, fmt.Errorf("%w at %s: %w", ErrOCRServer, c.srv.URL, err)
+		return nil, c.requestError(parent, err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := c.http.Do(req)
-	if errors.Is(err, context.DeadlineExceeded) && parent.Err() == nil {
-		return nil, ErrPageTimeout
-	}
 	if err != nil {
-		return nil, fmt.Errorf("%w at %s: %w", ErrOCRServer, c.srv.URL, err)
+		return nil, c.requestError(parent, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, olmocrMaxResponse))
 	if err != nil {
-		return nil, fmt.Errorf("%w at %s: %w", ErrOCRServer, c.srv.URL, err)
+		return nil, c.requestError(parent, err)
 	}
 	if resp.StatusCode != http.StatusOK && bytes.Contains(raw, ollamaRepeatAbort) {
 		return nil, errModelLooped
@@ -346,6 +343,15 @@ func (c ocrClient) post(parent context.Context, body []byte, deadline time.Time)
 		return nil, fmt.Errorf("%w at %s: %s: %s", ErrOCRServer, c.srv.URL, resp.Status, firstLine(string(raw)))
 	}
 	return raw, nil
+}
+
+// requestError keeps a page deadline independent of how far the HTTP
+// response progressed. Parent cancellation still stops the complete run.
+func (c ocrClient) requestError(parent context.Context, err error) error {
+	if errors.Is(err, context.DeadlineExceeded) && parent.Err() == nil {
+		return ErrPageTimeout
+	}
+	return fmt.Errorf("%w at %s: %w", ErrOCRServer, c.srv.URL, err)
 }
 
 func firstLine(s string) string {
