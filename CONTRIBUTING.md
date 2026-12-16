@@ -60,7 +60,7 @@ make mutation   # mutation-test the grounding gate
 
 ## Adding a provider
 
-Session providers live in `internal/engine/providers.go`. A new entry needs its
+Session providers live in `engine/providers.go`. A new entry needs its
 headless invocation (derived from the CLI's `--help`) and should be marked
 `Experimental: true` until its article output is verified end to end — auto mode
 only uses non-experimental providers.

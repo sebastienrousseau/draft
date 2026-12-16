@@ -150,10 +150,17 @@ docs-lint: ## Lint the documentation exactly as CI does (markdown, spelling, lin
 	python3 scripts/package-agents.py --agent claude --check
 	$(MAKE) agent-cover
 	$(MAKE) action-cover
+	$(MAKE) recipe-cover
 	@# Assembling the manual needs no dependencies and catches a root document
 	@# that was added without a page, which is otherwise only found by the
 	@# full mkdocs build in `make manual`.
 	python3 scripts/build-manual.py
+
+.PHONY: recipe-cover
+recipe-cover: ## Verify every distribution-recipe helper line in its contracts
+	rm -rf .gen/recipe-unit-coverage
+	python3 -m trace --count --missing --coverdir .gen/recipe-unit-coverage --module unittest discover -s scripts -p test_package_recipes.py
+	python3 -c 'from pathlib import Path; import re, sys; lines = Path(".gen/recipe-unit-coverage/package-recipes.cover").read_text().splitlines(); missing = [line for line in lines if line.startswith(">>>>>>")]; hits = sum(bool(re.match(r"^ *[1-9][0-9]*:", line)) for line in lines); print(f"recipe helper coverage: {hits} executed lines, {len(missing)} unexecuted lines"); print("\n".join(missing)); sys.exit(bool(missing) or hits == 0)'
 
 .PHONY: agent-cover
 agent-cover: ## Require every shared-skill packager line to run in its unit tests

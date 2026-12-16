@@ -22,6 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Install the signature and provenance verified archive
@@ -60,6 +61,77 @@ jobs:
         with:
           go-version: stable
           cache: true
+      - name: Generate recipes from the authenticated archives and source tag
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, sys
+          from pathlib import Path
+          sys.path.insert(0, 'scripts')
+          import action
+          tag = action.release_tag(os.environ['INPUT_VERSION'])
+          folder = Path(os.environ['RUNNER_TEMP']) / 'draft-archive-contract'
+          for system in ['darwin', 'linux']:
+              for arch in ['amd64', 'arm64']:
+                  name = f'draft_{tag[1:]}_{system}_{arch}.tar.gz'
+                  if not (folder / name).exists():
+                      subprocess.run(['gh', 'release', 'download', tag, '--repo', action.REPOSITORY, '--dir', str(folder), '--pattern', name], check=True)
+          commit = subprocess.check_output(['git', 'rev-parse', tag + '^{}'], text=True).strip()
+          source = Path(os.environ['RUNNER_TEMP']) / 'draft-recipe-source.tar.gz'
+          with source.open('wb') as output:
+              subprocess.run(['gh', 'api', f'repos/{action.REPOSITORY}/tarball/{commit}'], stdout=output, check=True)
+          # Publisher identity comes from GitHub's public signing-key API;
+          # verification does not depend on a developer's local trust file.
+          keys = json.loads(subprocess.check_output(['gh', 'api', 'users/sebastienrousseau/ssh_signing_keys?per_page=100'], text=True))
+          assert 0 < len(keys) < 100
+          signers = Path(os.environ['RUNNER_TEMP']) / 'draft-publisher-signers'
+          with signers.open('x') as output:
+              for key in keys:
+                  value = key['key']
+                  assert '\n' not in value and '\r' not in value
+                  subprocess.run(['ssh-keygen', '-l', '-f', '-'], input=value + '\n', text=True, check=True, stdout=subprocess.DEVNULL)
+                  output.write('sebastienrousseau@users.noreply.github.com ' + value + '\n')
+          env = dict(os.environ, GIT_CONFIG_COUNT='1', GIT_CONFIG_KEY_0='gpg.ssh.allowedSignersFile', GIT_CONFIG_VALUE_0=str(signers))
+          subprocess.run([sys.executable, '-I', 'scripts/package-recipes.py', '--version', tag[1:], '--release-dir', str(folder), '--source', str(source), '--out', str(Path(os.environ['RUNNER_TEMP']) / 'draft-recipes')], env=env, check=True)
+          PY
+      - name: Exercise the AUR source build, tests and staged install
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/draft-aur-source"
+          mkdir "$work"
+          tar -xzf "$RUNNER_TEMP/draft-recipe-source.tar.gz" -C "$work"
+          cd "$work"
+          source "$RUNNER_TEMP/draft-recipes/aur/PKGBUILD"
+          export pkgdir="$work/stage"
+          mkdir "$pkgdir"
+          ( build )
+          ( check )
+          ( package )
+          test "$("$pkgdir/usr/bin/draft" --version)" = "draft $pkgver"
+          test -s "$pkgdir/usr/share/man/man1/draft.1"
+          test -s "$pkgdir/usr/share/licenses/draft/LICENSE-MIT"
+          test -s "$pkgdir/usr/share/licenses/draft/LICENSE-APACHE"
+          test -s "$pkgdir/usr/share/zsh/site-functions/_draft"
+      - name: Install and test the generated Homebrew formula
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_ANALYTICS: '1'
+        run: |
+          set -euo pipefail
+          tap="$(brew --repository)/Library/Taps/sebastienrousseau/homebrew-draft-contract"
+          test ! -e "$tap"
+          mkdir -p "$tap/Formula"
+          git init --quiet "$tap"
+          cp "$RUNNER_TEMP/draft-recipes/brew/draft.rb" "$tap/Formula/draft.rb"
+          brew install --formula sebastienrousseau/draft-contract/draft
+          brew test sebastienrousseau/draft-contract/draft
+          brew uninstall --formula sebastienrousseau/draft-contract/draft
+          rm "$tap/Formula/draft.rb"
       - name: Build the help-status repair for this native OS
         shell: bash
         run: go build -o "$RUNNER_TEMP/draft-help-candidate.exe" ./cmd/draft

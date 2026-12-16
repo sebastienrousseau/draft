@@ -56,6 +56,7 @@ make docs-lint  # markdown, spelling, intra-repo links, no em dashes
 make check      # fmt, vet, test, complexity, docs-lint
 make requirements # re-pin the docs tools' hashed Python requirements (uv)
 make workflows # audit the GitHub Actions workflows with zizmor
+make recipe-cover # exact distribution-generator unit coverage
 make help       # every target
 
 # The Unix install contract (GNU make reads GNUmakefile first, and it

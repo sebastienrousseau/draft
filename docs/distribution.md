@@ -1,0 +1,69 @@
+# Distribution verification and tracking
+
+This record covers the published 0.0.59 package inputs and the 0.0.60 recipe
+work. It distinguishes a generated recipe, an executed package contract and a
+public distribution listing. New publications remain the maintainer's action.
+
+## Authenticated recipe generation
+
+Homebrew and AUR source templates live in `pkg/brew/draft.rb.in` and
+`pkg/aur/PKGBUILD.in`. Generate them with `scripts/package-recipes.py`, supplying
+an exact release version, its downloaded checksum/signature/archive directory,
+the immutable source archive and a new output directory. The CLI's help lists
+the required arguments.
+
+The generator verifies the annotated source tag, the exact tag-bound Sigstore
+manifest identity and all four Unix archive digests. It snapshots the manifest
+before verification, then compares every source file and executable bit with
+the signed target. It derives the minimum Go version from that source's
+`go.mod`, and rejects unsafe paths, links, duplicate entries, archive bombs,
+unknown template fields and existing destinations. No input archive is executed
+or extracted by the generator.
+
+The source recipe uses a commit-addressed GitHub archive with its actual
+SHA-256. Its staged install passes `VERSION` through GNU make so rebuilding
+does not discard the package version. The static Linux binary does not require
+a libc package dependency. Poppler remains optional for PDF input.
+
+## Evidence as of 2026-12-16
+
+- The real 0.0.59 manifest signature and four Unix archive digests verify.
+  The supplied source archive matches the signed target's complete tree.
+- Thirteen generator contracts execute 175/175 lines. Removing checks or
+  feeding a missing, duplicate or malformed digest is rejected. A verifier
+  failure creates no output. Replacing the supplied manifest during verification
+  does not replace the verified private snapshot.
+- The generated PKGBUILD's build, check and staged package functions pass on
+  macOS, including the packaged version, manpage, completions and both licences.
+  This is a function-level contract, not an Arch Linux `makepkg` installation.
+- Homebrew's native content loader reads the formula as version 0.0.59. Its API
+  refresh failed in this environment; no local installation is claimed.
+- The package workflow now requires Linux source/function execution and a native
+  Homebrew install/test/uninstall contract on macOS. New-head CI evidence must
+  be retained before calling those contracts verified.
+
+## Public distribution state
+
+| Channel                    | Verified state                                                                    | Remaining evidence                                                |
+| -------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| GitHub release archives    | Signed manifest and build provenance verified for 0.0.59                          | Verify 0.0.60 only after an authorised release                    |
+| Debian package             | Real Linux install, binary comparison and removal pass in the package workflow    | New release's native package verification                         |
+| RPM and APK packages       | Published 0.0.59 assets were checksum-audited                                     | Native installer verification remains unproven                    |
+| Universal macOS package    | Signature, notarisation, installation and removal pass in the package workflow    | New release's native package verification                         |
+| Windows archive            | Verified native command execution passes in the package workflow                  | New release's native command verification                         |
+| Public Homebrew cask       | Existing `sebastienrousseau/tap/draft` 0.0.59 cask and three digests were audited | Maintainer publication for a later release                        |
+| Generated Homebrew formula | Authenticated recipe and native loader checked locally                            | New-head native CI installation                                   |
+| Generated AUR recipe       | Authenticated source, shell functions and staged installation checked locally     | Native Arch packaging and maintainer submission                   |
+| Nix recipe                 | Existing placeholder vendor hash and stale toolchain are open findings            | Named Nix tool approval, actual build/hash and installation       |
+| Repology                   | Primary API requests were unavailable; no matching listing verified               | Maintainer submission to a tracked channel and live listing proof |
+
+The existing public cask is at
+[homebrew-tap](https://github.com/sebastienrousseau/homebrew-tap/blob/main/Casks/draft.rb).
+No AUR, Nixpkgs, Homebrew/core or Repology submission has been made by this work.
+
+## Enforcement
+
+`make check` includes `make recipe-cover`; an unexecuted helper line or empty
+profile fails. `.github/workflows/packages.yml` verifies published inputs and
+executes the generated recipes on the applicable native runners. Recipe files
+alone do not satisfy the packaging scorecard or prove public tracking.
