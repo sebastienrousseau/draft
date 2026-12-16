@@ -26,7 +26,6 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       INPUT_VERSION: v0.0.59
       COSIGN_VERSION: v3.1.5
-      PYTHONDONTWRITEBYTECODE: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,12 +61,12 @@ jobs:
       - name: Install the signature and provenance verified archive
         id: archive
         shell: bash
-        run: python3 -I scripts/action.py install "$RUNNER_TEMP/draft-archive-contract"
+        run: python3 -I -B scripts/action.py install "$RUNNER_TEMP/draft-archive-contract"
       - name: Verify the native package
         if: runner.os != 'Windows'
         id: native
         shell: bash
-        run: python3 -I scripts/action.py native "$RUNNER_TEMP/draft-native-contract"
+        run: python3 -I -B scripts/action.py native "$RUNNER_TEMP/draft-native-contract"
       - name: Install the Debian package and match its attested binary
         if: runner.os == 'Linux'
         shell: bash
@@ -95,7 +94,7 @@ jobs:
         if: runner.os != 'Windows'
         shell: bash
         run: |
-          python3 - <<'PY'
+          python3 -B - <<'PY'
           import json, os, subprocess, sys
           from pathlib import Path
           sys.path.insert(0, 'scripts')
@@ -123,7 +122,7 @@ jobs:
                   subprocess.run(['ssh-keygen', '-l', '-f', '-'], input=value + '\n', text=True, check=True, stdout=subprocess.DEVNULL)
                   output.write('sebastienrousseau@users.noreply.github.com ' + value + '\n')
           env = dict(os.environ, GIT_CONFIG_COUNT='1', GIT_CONFIG_KEY_0='gpg.ssh.allowedSignersFile', GIT_CONFIG_VALUE_0=str(signers))
-          subprocess.run([sys.executable, '-I', 'scripts/package-recipes.py', '--version', tag[1:], '--release-dir', str(folder), '--source', str(source), '--out', str(Path(os.environ['RUNNER_TEMP']) / 'draft-recipes')], env=env, check=True)
+          subprocess.run([sys.executable, '-I', '-B', 'scripts/package-recipes.py', '--version', tag[1:], '--release-dir', str(folder), '--source', str(source), '--out', str(Path(os.environ['RUNNER_TEMP']) / 'draft-recipes')], env=env, check=True)
           PY
       - name: Install the declared PDF reader for source-package checks
         if: runner.os == 'Linux'
@@ -185,7 +184,7 @@ jobs:
           EXPECTED_OS: ${{ runner.os }}
           ARCHIVE_BINARY: ${{ steps.archive.outputs.binary }}
         run: |
-          python3 - <<'PYCODE'
+          python3 -B - <<'PYCODE'
           import os, subprocess
           arch = os.environ['EXPECTED_ARCH']
           assert subprocess.check_output(['go', 'env', 'GOHOSTARCH'], text=True).strip() == arch
@@ -207,7 +206,7 @@ jobs:
           ARCHIVE_BINARY: ${{ steps.archive.outputs.binary }}
           DRAFT_NO_CONFIG: '1'
         run: |
-          python3 - <<'PY'
+          python3 -B - <<'PY'
           import os, subprocess
           binary = os.environ['ARCHIVE_BINARY']
           candidate = os.path.join(os.environ['RUNNER_TEMP'], 'draft-go-contract', 'draft.exe' if os.name == 'nt' else 'draft')
