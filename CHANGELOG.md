@@ -8,6 +8,14 @@ series until `0.0.999`.
 
 ### Added
 
+- Generate Homebrew and AUR recipes from tag-verified source and signed release
+  checksums. Reject modified source trees, unsafe archives, unbounded inputs
+  and existing output; require exact helper coverage and native CI contracts.
+
+- Record local writing and long-PDF OCR acceptance failures, measured memory
+  scope and published website 0.0.3 verification. Distinguish practical memory
+  guidance from the still-unverified RAM profiles.
+
 - Add a native agy package layout for the four shared skills and confined MCP
   server. Derive its manifest and `mcp_config.json` from the same source as
   the existing integrations; the installed agy validator discovers both.
@@ -57,6 +65,18 @@ series until `0.0.999`.
   precision, recall and adjudication coverage against fixed measured baselines.
 
 ### Fixed
+
+- Hash-pin the existing pre-commit bootstrap and its dependency closure.
+  Require patched filelock and Python 3.11 or newer for that optional tool;
+  the Python 3.10 compatibility branch contains published vulnerabilities.
+
+- Honour environment-provided Go linker flags instead of replacing them with
+  stripped-release flags. The native install job checks the requested version
+  override and retained symbols before exercising the regular installation.
+
+- Preserve the recoverable OCR page-timeout classification when response
+  headers arrive before a stalled body. Parent cancellation still stops the
+  run; later slow pages retain the existing fallback policy.
 
 - Replace the obsolete Go 1.24 development image with a verified, digest-pinned
   Go 1.26 image. CI reads the declared image and checks its compiler against

@@ -44,21 +44,24 @@ a libc package dependency. Poppler remains optional for PDF input.
 
 ## Public distribution state
 
-| Channel                    | Verified state                                                                    | Remaining evidence                                                |
-| -------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| GitHub release archives    | Signed manifest and build provenance verified for 0.0.59                          | Verify 0.0.60 only after an authorised release                    |
-| Debian package             | Real Linux install, binary comparison and removal pass in the package workflow    | New release's native package verification                         |
-| RPM and APK packages       | Published 0.0.59 assets were checksum-audited                                     | Native installer verification remains unproven                    |
-| Universal macOS package    | Signature, notarisation, installation and removal pass in the package workflow    | New release's native package verification                         |
-| Windows archive            | Verified native command execution passes in the package workflow                  | New release's native command verification                         |
-| Public Homebrew cask       | Existing `sebastienrousseau/tap/draft` 0.0.59 cask and three digests were audited | Maintainer publication for a later release                        |
-| Generated Homebrew formula | Authenticated recipe and native loader checked locally                            | New-head native CI installation                                   |
-| Generated AUR recipe       | Authenticated source, shell functions and staged installation checked locally     | Native Arch packaging and maintainer submission                   |
-| Nix recipe                 | Existing placeholder vendor hash and stale toolchain are open findings            | Named Nix tool approval, actual build/hash and installation       |
-| Repology                   | Primary API requests were unavailable; no matching listing verified               | Maintainer submission to a tracked channel and live listing proof |
+| Channel                    | Verified state                                                                           | Remaining evidence                                                |
+| -------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| GitHub release archives    | Signed manifest and build provenance verified for 0.0.59                                 | Verify 0.0.60 only after an authorised release                    |
+| Debian package             | Real Linux install, binary comparison and removal pass in the package workflow           | New release's native package verification                         |
+| RPM and APK packages       | Published 0.0.59 assets were checksum-audited                                            | Native installer verification remains unproven                    |
+| Universal macOS package    | Signature, notarisation, installation and removal pass in the package workflow           | New release's native package verification                         |
+| Windows archive            | Verified native command execution passes in the package workflow                         | New release's native command verification                         |
+| Public Homebrew cask       | Existing `sebastienrousseau/tap/draft` 0.0.59 cask and three digests were audited        | Maintainer publication for a later release                        |
+| Generated Homebrew formula | Authenticated recipe and native loader checked locally                                   | New-head native CI installation                                   |
+| Generated AUR recipe       | Authenticated source, shell functions and staged installation checked locally            | Native Arch packaging and maintainer submission                   |
+| Nix recipe                 | Existing placeholder vendor hash and stale toolchain are open findings                   | Named Nix tool approval, actual build/hash and installation       |
+| Repology                   | Primary API is reachable over IPv4; its five draft entries do not establish this project | Maintainer submission to a tracked channel and live listing proof |
 
 The existing public cask is at
 [homebrew-tap](https://github.com/sebastienrousseau/homebrew-tap/blob/main/Casks/draft.rb).
+The Repology `draft` response lists AUR 0.17.6, Chocolatey 0.16.0,
+Homebrew 0.17.18/HEAD and Scoop 0.17.18. It contains no verified binding to
+this project or its 0.0.x releases. A matching name alone is not identity proof.
 No AUR, Nixpkgs, Homebrew/core or Repology submission has been made by this work.
 
 ## Enforcement

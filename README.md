@@ -120,7 +120,7 @@ Or build it yourself:
 git clone https://github.com/sebastienrousseau/draft
 cd draft
 make build          # ./bin/draft
-make install        # install into GOPATH/bin
+make install-go     # install into GOPATH/bin
 ```
 
 Signed binaries for macOS, Linux and Windows are attached to every
@@ -128,8 +128,9 @@ Signed binaries for macOS, Linux and Windows are attached to every
 CycloneDX SBOM. Verify one:
 
 ```sh
+TAG="$(gh release view --repo sebastienrousseau/draft --json tagName --jq .tagName)"
 cosign verify-blob --bundle checksums.txt.sigstore.json \
-  --certificate-identity-regexp 'https://github.com/sebastienrousseau/draft/.*' \
+  --certificate-identity "https://github.com/sebastienrousseau/draft/.github/workflows/release.yml@refs/tags/${TAG}" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   checksums.txt
 ```
@@ -964,6 +965,10 @@ and maximum; these measurements do not establish an end-to-end speedup.
 | validate/BenchmarkFaithfulnessWithClaims | 2.88 ms (2.81–3.31 ms) | 5.91e+05          | 6.53e+03           |
 
 <!-- END GENERATED PERFORMANCE -->
+
+Measured local failures and the limits of RAM advice are documented in
+[Local inference and memory](docs/memory.md). CLI RSS does not include an
+already-running model server or accelerator memory.
 
 ### Historical end-to-end measurements
 

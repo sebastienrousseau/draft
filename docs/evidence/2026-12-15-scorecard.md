@@ -6,15 +6,19 @@ iteration has not met it. Scores below are a conservative reassessment of the
 PDF's 2026-12-09 baseline, not a replacement of that historical record. They
 remain provisional until this increment passes the required branch checks.
 
+The [16 December verification](2026-12-16-acceptance.md) supersedes the
+preview-only website status below, records the latest local acceptance failures
+and documents the new distribution contracts. Scores remain unchanged.
+
 ## Engineering categories
 
-| Category                      | Assessment | Evidence and remaining gap                                                                                                                                                                                                                                                                                                    |
-| ----------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Architecture and Features     | 9          | Shared renderers, review attestations, MCP, batch and recoverable fact-check entry points are implemented. Application checkpoint `ea51eba` passes all 25 CI checks including mutation; exact application coverage is 14,419/14,419. The recorded architecture criteria for nine are demonstrated.                            |
-| Performance and Resources     | 7          | Recorded five-repeat native microbenchmarks and enforced README drift now exist. Three-paper per-engine cost/RSS and long-PDF adaptive OCR measurements remain incomplete (P1.18); RAM-profile model selection awaits the maintainer (P1.50).                                                                                 |
-| Security and Supply Chain     | 8          | Offline confinement, guarded fetching, datamarking and required workflow audits exist. Independent human review, public best-practices evidence and applicable remaining offline/CRA requirements still need closure.                                                                                                         |
-| Verification and Reliability  | 9          | Exact statement coverage, required changed-code mutation and negative controls, measured outside citation baselines, and the new article-set property fuzzer close the principal enforcement gaps. Human DraftBench gold and nightly annotated recall remain necessary for ten. Low measured native accuracy remains visible. |
-| Product, DX and Observability | 8          | MCP, HTML/TUI review and README-linked measured limitations exist. Four shared skills pass Claude, Codex and agy discovery contracts; the SARIF Action and live website preview are verified. Native Cursor loading, measured integration benefit and RAM guidance remain incomplete.                                         |
+| Category                      | Assessment | Evidence and remaining gap                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Architecture and Features     | 9          | Shared renderers, review attestations, MCP, batch and recoverable fact-check entry points are implemented. Application checkpoint `ea51eba` passes all 25 CI checks including mutation; exact application coverage is 14,419/14,419. The recorded architecture criteria for nine are demonstrated.                                          |
+| Performance and Resources     | 7          | Recorded five-repeat native microbenchmarks and enforced README drift now exist. Three-paper per-engine cost/RSS and long-PDF adaptive OCR measurements remain incomplete (P1.18); RAM-profile model selection awaits the maintainer (P1.50).                                                                                               |
+| Security and Supply Chain     | 8          | Offline confinement, guarded fetching, datamarking and required workflow audits exist. Independent human review, public best-practices evidence and applicable remaining offline/CRA requirements still need closure.                                                                                                                       |
+| Verification and Reliability  | 9          | Exact statement coverage, required changed-code mutation and negative controls, measured outside citation baselines, and the new article-set property fuzzer close the principal enforcement gaps. Human DraftBench gold and nightly annotated recall remain necessary for ten. Low measured native accuracy remains visible.               |
+| Product, DX and Observability | 8          | MCP, HTML/TUI review and README-linked measured limitations exist. Four shared skills pass Claude, Codex and agy discovery contracts; the SARIF Action and published website 0.0.3 are verified. Native Cursor loading, measured integration benefit and verified RAM profiles remain incomplete; scoped memory guidance is now documented. |
 
 ## Repository Standard categories
 
@@ -161,7 +165,7 @@ acceptable for merge under the all-nine rule while any row remains below nine.
   111 manual-review cases. Lighthouse passes at 97/98/99/99 performance on its
   four pages, with accessibility, best practices and SEO at 100. Earlier
   homepage observations were 83 and 98, so no comparative speedup is claimed.
-  The website patch is local and unpublished. Its generator still reports a
+  Website 0.0.3 is now published and audited. Its generator still reports a
   generic contact-form requirement on the GitHub-links contact page.
 
 These additions do not claim that the all-nine threshold is met. Cursor
@@ -172,8 +176,8 @@ human approval is invented.
 
 ## Human review and decision packet
 
-No invitation, review request, badge application or production publication was sent.
-The separately approved website preview is deployed and verified.
+No invitation, review request or badge application was sent. The separately
+approved website 0.0.3 is published and production verification passes.
 
 1. **Independent review:** nominate a human reviewer and give them the current
    [iteration diff][pr]. Review provider failure routing, assertion/mutation proofs,
@@ -202,18 +206,21 @@ The separately approved website preview is deployed and verified.
    and test any additional recipe before the human sends it. No upstream
    submission or Repology entry is claimed.
 
-6. **Additional verification tools:** Gemini CLI (`@google/gemini-cli`) and
-   Nix are not installed. Named dependency approval is required before either
-   installation. Cursor needs an authenticated session. Keep their native
-   loader/build checks unverified until the tools and access exist.
+6. **Additional verification tools:** Nix and the reviewed gobco branch-coverage
+   tool await explicit named approval. The authorised installed agy validator
+   passes its native package contract; Gemini CLI remains uninstalled and is
+   not claimed verified. Cursor needs an authenticated native request. Keep
+   unavailable build/loader/coverage results unverified.
 7. **OCR execution:** the configured model is
    `hf.co/lmstudio-community/olmOCR-2-7B-1025-GGUF:Q4_K_M`. It is absent.
    Select an appropriate existing OCR endpoint or explicitly approve the named
    model installation on suitable hardware before claiming the long-PDF result.
-8. **Website publication:** the maintainer-approved preview is deployed and
-   verified from `draftlib.github.io` branch `feat/v0.0.3`. The separate
-   production publication still requires the maintainer's decision; it is
-   separate from the conditional core 0.0.60 release authorisation.
+8. **Website publication, complete:** PR 8 merged and website 0.0.3 is
+   published with the maintainer's explicit authority. The signed tag, live
+   release and downloaded artifacts passed audit. Production HTTP 200,
+   exact-file and security-header checks pass in
+   [run 49760004067](https://github.com/sebastienrousseau/draftlib.github.io/actions/runs/49760004067).
+   The core release still has its own acceptance and merge gates.
 
 All remaining implementation items and their ordering live in the
 [canonical plan](../IMPLEMENTATION-PLAN.md#mandatory-acceptance-floor-2026-12-15).
@@ -247,7 +254,8 @@ byte-for-byte. The homepage also passed CSP, HSTS and `nosniff` header checks.
 The preceding run returned HTTP 403; it did not recur, and its cause remains
 unconfirmed. No access policy was changed. The
 [review PR](https://github.com/sebastienrousseau/draftlib.github.io/pull/8)
-passes CI. Production publication was not authorised.
+was subsequently merged and website 0.0.3 published under explicit authority.
+The [16 December record](2026-12-16-acceptance.md) includes production proof.
 
 The request for a Gold assessment now includes all 145 criterion entries:
 67 Passing, 55 Silver and 23 Gold. The

@@ -1,0 +1,198 @@
+{
+  "schema": 1,
+  "date": "2026-12-16",
+  "identity": {
+    "source": "4b91370934a80b41027326f1084832b2c3a8301d",
+    "binary_sha256": "49c2427620f8ae10a12b34c6a6927878f77ad6d0ed46273c9dfb25d45176eb60",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "ram_bytes": 8589934592,
+    "local_model": "qwen3.5:4b",
+    "model_digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+    "num_predict": 1024,
+    "call_timeout_seconds": 180,
+    "run_timeout_seconds": 1800,
+    "repeats": 1,
+    "cost": "Not measured; no price is reported by the local backend",
+    "rss_scope": "CLI and spawned helpers, excluding the existing model server and accelerator memory",
+    "activity": "No other local model inference; repository and remote verification work may run concurrently."
+  },
+  "local_trial": {
+    "paper": {
+      "id": "2510.19817v1",
+      "title": "olmOCR 2: Unit Test Rewards for Document OCR",
+      "authors": "Poznanski, Soldaini and Lo",
+      "url": "https://arxiv.org/pdf/2510.19817v1",
+      "licence": "CC-BY-4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "licence_evidence": "https://arxiv.org/abs/2510.19817v1",
+      "sha256": "00eb8aba59ea9f346776791014c158d97a6b167148c33bdaaa5dec767beca697",
+      "bytes": 1884112,
+      "pages": 11
+    },
+    "command": [
+      "/tmp/draft-work/draft-4b91370",
+      "--engine",
+      "ollama",
+      "--reader",
+      "pdftotext",
+      "--no-fallback",
+      "--no-cache",
+      "--num-predict",
+      "1024",
+      "--json",
+      "--out",
+      "/tmp/draft-work/performance/profile-20261216/2510.19817v1/out",
+      "/tmp/draft-work/performance/papers/2510.19817v1.pdf"
+    ],
+    "started_at_utc": "2026-12-16T10:04:28.937966+00:00",
+    "wall_seconds": 1197.748,
+    "exit_code": 1,
+    "timed_out": false,
+    "peak_rss_bytes": 20381696
+  },
+  "local_trial_result": {
+    "success": false,
+    "verified_claims": 26,
+    "dropped_claims": 5,
+    "final_words": 1045,
+    "minimum_words": 2250,
+    "remaining_papers_run": false,
+    "reason": "Writing remained below the unchanged minimum after two retries; explicit output cap was 1024 tokens."
+  },
+  "long_pdf_ocr": {
+    "cache": false,
+    "error": "olmocr server at http://127.0.0.1:11434/v1: Post \"http://127.0.0.1:11434/v1/chat/completions\": context deadline exceeded; is it running, and has it the model? (ollama pull qwen3.5:4b), or use --reader pdftotext",
+    "model": "qwen3.5:4b",
+    "model_digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+    "ok": false,
+    "pages": 64,
+    "paper_sha256": "8c8ca17ecf6a7a7cde309daba7badbca32012c9f67decc87d3f54d28aaa43429",
+    "reader_counts": {},
+    "reader_counts_scope": "complete document only",
+    "run_limit_seconds": 1800,
+    "selected_pages": [
+      8,
+      32,
+      33,
+      35,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64
+    ],
+    "server_state": "warm after prior text-generation trial",
+    "source_commit": "4b91370934a80b41027326f1084832b2c3a8301d",
+    "text_bytes": 0,
+    "wall_seconds": 1800.019012042
+  },
+  "ocr_process": {
+    "peak_rss_bytes": 25608192,
+    "peak_memory_footprint_bytes": 23085704,
+    "rss_scope": "CLI and spawned helpers, excluding the existing model server and accelerator memory",
+    "model_is_configured_default": false,
+    "result_scope": "No completed document, successful OCR page count, or adaptive throughput established."
+  },
+  "host_observations": {
+    "ram_bytes": 8589934592,
+    "swap_used_mib": 2882.69,
+    "swap_scope": "One host observation during the local trial; not a measured peak or model-only attribution.",
+    "ollama_reported_resident_bytes": 4198455337,
+    "resident_scope": "One API observation; not a peak or separate operating-system RSS measurement.",
+    "context_tokens": 8192,
+    "server_version": "0.40.17",
+    "backend": "MLX"
+  },
+  "raw_artifacts": {
+    "local_trial_stderr": {
+      "path": "/tmp/draft-work/performance/profile-20261216/2510.19817v1/stderr-time.log",
+      "sha256": "479f1baf8e5b5bc24a62b5c1f3fd8f83d04da15996d8f64a36ab3d142a2a255e"
+    },
+    "local_trial_events": {
+      "path": "/tmp/draft-work/performance/profile-20261216/2510.19817v1/records.jsonl",
+      "sha256": "03a3ec841e9d783a0387016dcdda39b2645f043a6c7399dff9fee5d3322be95d"
+    },
+    "ocr_stderr": {
+      "path": "/tmp/draft-work/performance/ocr-20261216.log",
+      "sha256": "453056ec55f512f661a4b420b9c89456e2154e7707db63acbe95e79f9588a950"
+    },
+    "ocr_result": {
+      "path": "/tmp/draft-work/performance/ocr-20261216.json",
+      "sha256": "7ac95d23949e6bf75507625eec7ff1d09458fb788d560e872d98857913544585"
+    }
+  },
+  "limitations": [
+    "One attempt per configuration, no variance or speedup claim.",
+    "No new model installed and no application default, word floor or retry limit changed.",
+    "Repository verification ran concurrently; these are acceptance attempts rather than isolated comparative benchmarks.",
+    "The frozen 4b91370 binary predates the response-body deadline fix.",
+    "No successful 16 or 32 GiB hardware profile established."
+  ],
+  "resumed_writing_trial": {
+    "source": "4b91370934a80b41027326f1084832b2c3a8301d",
+    "command": [
+      "/tmp/draft-work/draft-4b91370",
+      "--engine",
+      "ollama",
+      "--reader",
+      "pdftotext",
+      "--no-fallback",
+      "--no-cache",
+      "--resume",
+      "--json",
+      "--out",
+      "/tmp/draft-work/performance/resume-20261216/out",
+      "/tmp/draft-work/performance/papers/2510.19817v1.pdf"
+    ],
+    "scope": "Writing-only resumed trial; prior claims are reverified, not a fresh end-to-end benchmark.",
+    "model": "qwen3.5:4b",
+    "model_digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+    "num_predict": 6000,
+    "call_timeout_seconds": 600,
+    "run_timeout_seconds": 1800,
+    "started_at_utc": "2026-12-16T11:09:08.551749+00:00",
+    "rss_scope": "CLI and spawned helpers; excludes existing model server and accelerator memory.",
+    "activity": "No concurrent local inference; repository verification may run concurrently.",
+    "wall_seconds": 1591.21302229102,
+    "exit_code": 1,
+    "timed_out": false,
+    "peak_rss_bytes": 23101440,
+    "result": {
+      "schema": 1,
+      "source": "/tmp/draft-work/performance/papers/2510.19817v1.pdf",
+      "ok": false,
+      "error": "article failed the rules after 2 retr(y/ies):\n- article is 4284 words; maximum is 3000: cut at least 1284 words\nRaw output saved: /tmp/draft-work/performance/resume-20261216/out/2026-12-16/2026-12-16-failed-output.txt\nNeeds-review Markdown saved: /tmp/draft-work/performance/resume-20261216/out/2026-12-16/2026-12-16-the-silent-failure-of-edit-distance-why-olmocr-bench-reveals-the-flaws-in-modern-ocr-evalu-needs-review.md",
+      "warnings": [
+        "write retry 1: article is 4284 words; maximum is 3000: cut at least 1284 words",
+        "write retry 2: article is 4284 words; maximum is 3000: cut at least 1284 words"
+      ]
+    },
+    "reported_words": 4284,
+    "allowed_words": [
+      2250,
+      3000
+    ],
+    "raw_artifact_sha256": {
+      "stderr-time.log": "204fe79a462ff9bb794a3fec41dc096adabde58d5c83541c3f323964ff584fb1",
+      "records.jsonl": "a8916c9c8d4b2a07c86816fb25d8125c1f6d572714497b68b29d49ec2ccd9f94",
+      "measurement.json": "2392eb524aad79be64a6aff71d5c7705cabe1dc4d5adcfc55ad2c2a18f47710a"
+    }
+  }
+}

@@ -359,7 +359,8 @@
     "reader_observations": {},
     "requested_ocr_model": "hf.co/lmstudio-community/olmOCR-2-7B-1025-GGUF:Q4_K_M",
     "scope": "single uncached auto-reader attempt, no model installed or downloaded",
-    "selected_by_native_heuristic": 15,
-    "source": "c7965b12709388ebf73681ab15c10b34feb82f33"
+    "source": "c7965b12709388ebf73681ab15c10b34feb82f33",
+    "original_reported_selection_count": 15,
+    "selection_count_status": "Withdrawn: not reproduced with the native heuristic. See 2026-12-16-local-acceptance.json for the native attempt."
   }
 }

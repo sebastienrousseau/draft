@@ -32,11 +32,13 @@ Each command was `draft --engine ENGINE --reader pdftotext --no-fallback
 and `DRAFT_CALL_TIMEOUT=180`; the campaign imposed a 1,200-second run budget.
 These limits are part of this protocol, not the default application settings.
 
-The 64-page adaptive-reader attempt selected 15 pages with the native
-heuristic. It failed in 1.728 seconds because the configured olmOCR-2 model
-was not installed. It returned no text and observed no successful reader.
-This establishes routing and the actionable missing-model diagnostic, not
-adaptive OCR throughput, fallback performance or success on the long PDF.
+The earlier 64-page attempt failed in 1.728 seconds because the configured
+olmOCR-2 model was not installed. It returned no text and observed no
+successful reader. Its reported selection count of 15 was not reproduced
+with the actual native heuristic and is withdrawn. The
+[16 December native attempt](2026-12-16-acceptance.md) selected 26 pages but
+also failed to complete. Neither attempt establishes adaptive OCR throughput,
+fallback performance or success on the long PDF.
 
 RAM-profile recommendations remain unverified. Measurements on this machine
 do not establish behaviour on separate 8, 16 and 32 GiB hosts.
