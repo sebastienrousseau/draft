@@ -37,6 +37,16 @@ defaults changed.
 CLI peak RSS excludes an already-running model server and accelerator memory.
 It cannot be used to conclude that inference needs only 20 to 25 MiB.
 
+The later [two-hour long-PDF trial][long-ocr] reaches page 64 but fails its
+7,200-second native document deadline. Its 709 samples report maximum loaded
+model API allocation of 4,440,257,659 bytes, individual Ollama-process RSS of
+154,206,208 bytes and whole-host swap use of 3,751.81 MiB; host free memory
+falls to 6%. These have different scopes and cannot be added into a model
+peak. The reader/helper peak RSS is 32,292,864 bytes, excluding the existing
+server and accelerator memory. Twenty-three responses pass native format
+validation, but there is no completed document or semantic OCR accuracy
+measurement. The model was unloaded after this failed run.
+
 ## Choosing a configuration
 
 Keep enough free memory for the operating system, the context window and the
@@ -62,3 +72,4 @@ respective hardware. The evidence does not support automatic model selection
 or a claim that additional RAM alone resolves the observed failures.
 
 [attempts]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-local-acceptance.json
+[long-ocr]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-long-ocr.json

@@ -39,6 +39,25 @@ the earlier uncorroborated count of 15; the earlier missing-model failure
 remains a failure, not a successful OCR measurement. The candidate was the
 already-installed `qwen3.5:4b`, not the configured olmOCR-2 weights.
 
+The fresh [two-hour OCR trial][long-ocr] at signed application checkpoint
+`95b8eec` also fails. It reaches page 64 and the native parent deadline expires
+after 7,200.114 seconds; the outer watchdog does not fire. All 26 selected
+pages are attempted in 27 requests. Twenty-three captured responses pass the
+native nonempty format parser. Pages 32 and 54 each exceed 600 seconds and
+processing continues; page 55 succeeds after retrying missing front matter.
+Page 64 receives only the remaining 47.063 seconds of the document budget.
+That clipping is not a learned adaptive-deadline speedup. No completed document
+or completed-document reader callbacks are produced.
+
+Its 709 samples report a maximum API allocation of 4,440,257,659 bytes,
+maximum individual Ollama-process RSS of 154,206,208 bytes, maximum whole-host
+swap use of 3,751.81 MiB and minimum reported host free memory of 6%.
+Reader/helper peak RSS is separately 32,292,864 bytes and excludes the
+pre-existing server and accelerator memory. Whole-host swap includes other
+applications. The model is unloaded afterwards without deleting its weights.
+These measurements neither certify an 8 GiB profile nor demonstrate OCR
+semantic accuracy or monetary cost.
+
 [Memory guidance](../memory.md) now distinguishes measured failures, CLI RSS,
 model-server observations and unverified hardware profiles. Successful local
 generation, OCR throughput and the required RAM profiles remain open.
@@ -130,6 +149,16 @@ or establish the historical review ratio. The security assurance case now
 inventories cryptographic mechanisms and network boundaries, including
 plaintext local services and external-tool verification gaps.
 
+The [paginated review-history snapshot][human-history] covers 174 merged PRs.
+It finds no non-author human formal review events, before merge or afterwards.
+Direct commits, informal comments and external reviews are outside this scope;
+the result does not establish a project-wide Gold review percentage. The
+required actual review must cover the full release comparison from 0.0.59,
+including the changes already merged after that tag. The
+[review packet](2026-12-16-review-packet.md) states that scope, the security
+questions and the report fields for the actual reviewer. Those fields remain
+blank until a genuine human supplies the review.
+
 ## Immutable tag-object verification
 
 The [release-verification record][release-verification] retains the regression
@@ -159,8 +188,48 @@ A real GitHub verifier negative control rejects a different expected commit,
 and the actual signed 0.0.59 inputs pass. The helper currently executes
 217/217 lines in 23 tests, including rejection of incomplete output sets.
 Native package CI is extended to six OS/architecture combinations and installs
-the 0.0.60 development candidate from source; new-head results remain separate
-from the three passing published-package jobs at `ebb8f58`.
+the 0.0.60 development candidate from source. The [six-platform run][six-platforms]
+at signed checkpoint `4b1140a` passes on Linux, macOS and Windows, each on amd64
+and arm64. All twelve archive/candidate build-metadata records report clean
+sources. Candidates embed the actual GitHub merge commit checked by CI;
+published archives retain their signed 0.0.59 source identity. These results
+do not establish native Arch/Nix installation or publish 0.0.60.
+
+The native package guard exposed Python bytecode caches making Unix source
+candidates dirty. Explicit `-B` prevents those writes even under `-I`, which
+ignores the environment-only setting. A compiled workspace control and the
+actual isolated-helper invocation reproduce the dirty state and confirm the
+repair. Isolation and the clean-source assertions remain enabled.
+
+## Full quality and live-backend verification
+
+The [full quality record][deep-quality] at signed application checkpoint
+`95b8eec` reports 1,585/1,585 mutants killed across eleven critical packages,
+with no survivor, uncovered mutant or unresolved timeout. Five cold campaigns
+needed the longer coefficient-ten rerun and then resolved. All thirteen
+two-minute fuzz targets pass. The [native Codex corpus][live-corpus] passes in
+907.970 seconds: eighteen verified claims against seventeen baseline claims,
+all fifty injection cases rejected, and one merged writing call within the
+unchanged limits. Token usage is unreported, not zero.
+
+Required changed-code mutation and every other active PR check pass at
+`4b1140a`. A previous head left three provenance mutants timed out after
+coefficient ten. The runner now permits one final coefficient-thirty rerun;
+every survivor, unknown status, uncovered mutant and unresolved timeout still
+fails. Fourteen helper contracts include rejection of exhausted retries and
+acceptance only after an actual kill. The passing `4b1140a` campaign resolved
+its timeouts at coefficient ten; it did not exercise coefficient thirty live.
+
+After the OCR run ends and its model is unloaded, the final local `make check`
+passes. `make cover` executes 14,423/14,423 application/library statements on
+macOS, retaining the existing demo and C2PA test-helper scope. Installed
+Docling is absent from the test PATH, matching CI's available readers; native
+PDF and signing tools remain available. `golangci-lint run` reports zero
+issues, installed `govulncheck ./...` finds no vulnerabilities, REUSE covers
+931/931 files, and `make manual` builds 64 pages. The manual retains the same
+upstream Material lifecycle banner as the preceding checkpoint; no warning
+suppression is added. The only later Go-source edits correct comments;
+connection defaults and executable application logic remain unchanged.
 
 ## Empty OCR readings and format diagnostics
 
@@ -220,3 +289,9 @@ inputs; none can be supplied by changing a score.
 
 [empty-ocr]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-empty-ocr-regression.json
 [ocr-format]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-ocr-format-diagnostic.json
+
+[six-platforms]: https://github.com/sebastienrousseau/draft/actions/runs/49840957479
+[deep-quality]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-deep-quality.json
+[live-corpus]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-live-corpus.json
+[human-history]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-human-review-history.json
+[long-ocr]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-long-ocr.json

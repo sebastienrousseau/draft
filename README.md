@@ -1245,53 +1245,55 @@ generated ones. `draft --doctor` shows the identity in use.
 </details>
 
 <details>
-<summary><strong>Tuning the offline path</strong>: 8 GB laptops welcome</summary>
+<summary><strong>Local inference</strong>: measure the model and memory</summary>
 
-The offline path is tuned for a memory-constrained machine, and gets most of
-its speed from four things:
+Local inference depends on the model, context, hardware and the server's
+actual capacity. The [memory guidance](docs/memory.md) records dated failures
+and the limits of the measurements. There is no certified RAM-tier selector.
 
 - **One shared model.** Extraction and writing both use `gemma3:4b`, so the
-  server never swaps a second 4B model in and out mid-run. gemma also follows
-  the brief closely: it keeps to the word budget and does not leak planning
-  text into the article, so drafts usually pass the house rules first time.
+  server need not load a second model between those stages. This reduces the
+  number of weight sets; it does not establish that a model fits the machine
+  or meets the writing rules.
 - **Length scaled to the evidence.** The target word count derives from the
   number of verified claims, and the output-token limit is sized to match. A
-  thin ledger produces a short, fully grounded piece instead of a padded one.
+  small ledger keeps the requested length close to its evidence band. The
+  writer can still fail those limits.
 - **Deterministic style repair.** Banned cliché words are swapped for neutral
   equivalents in place, so one stray "furthermore" no longer costs a full
   regeneration.
-- **Parallel extraction, when the server has the slots.** One request does not
-  saturate a small GPU, so two concurrent extractions run at roughly 1.8× the
-  throughput of one, provided the server has two slots. draft cannot see the
+- **Parallel extraction, when the server has the slots.** draft cannot see the
   server's setting, so it sends one request at a time unless
   `OLLAMA_NUM_PARALLEL` is set in *draft's* environment too. Sending more than
   the server runs is not harmless queueing: Ollama sends no headers until it
   starts a request, so a queued one waited out the header timeout and failed
   while a long section ran ahead of it.
 
-The biggest single win is how the Ollama **server** is launched. The default
-configuration is slow on 8 GB. Give it a quantised KV cache, flash attention
-and two parallel slots, and a cold run drops from minutes to under two:
+Begin with one model and one request at a time. Confirm which server settings
+your installed backend supports before enabling them; see the
+[Ollama server settings](https://docs.ollama.com/faq#how-does-ollama-handle-concurrent-requests).
+This example shows an
+explicit local HTTP service and one parallel slot; it is not a verified
+hardware profile or a performance guarantee:
 
 ```sh
 # Quit the Ollama desktop app first, then:
-OLLAMA_FLASH_ATTENTION=1 \
-OLLAMA_KV_CACHE_TYPE=q8_0 \
-OLLAMA_NUM_PARALLEL=2 \
+OLLAMA_HOST=http://127.0.0.1:11434 \
+OLLAMA_NUM_PARALLEL=1 \
 OLLAMA_MAX_LOADED_MODELS=1 \
 OLLAMA_KEEP_ALIVE=10m \
   ollama serve
 
-# and in the shell you run draft from, so it uses both slots:
-export OLLAMA_NUM_PARALLEL=2
+# and in the shell you run draft from:
+export OLLAMA_HOST=http://127.0.0.1:11434
+export OLLAMA_NUM_PARALLEL=1
 ```
 
-On a base 8 GB Apple-silicon machine a two-section source drafts in roughly two
-minutes end to end. A full paper is dominated by extraction: on a measured
-12-section paper, two parallel slots cut it from ~825 s to ~645 s: about a
-quarter faster, less than the raw 1.8× per-request gain, because the first
-section runs alone and uneven sections bound each pair by their slower half.
-`DRAFT_NUM_CTX=2048` trades a little context headroom for a smaller footprint.
+Measure a complete run with the unchanged word limits before increasing
+parallelism or choosing a smaller context. Record the server's allocation,
+host swap and memory pressure separately from CLI RSS. The successful
+writing-only trial in the evidence reused a ledger; it does not establish a
+reliable fresh local-writing profile.
 
 </details>
 

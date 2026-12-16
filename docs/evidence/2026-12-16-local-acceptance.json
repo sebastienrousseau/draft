@@ -389,5 +389,13 @@
     "dropped_claims": 2,
     "minimum_words": 2242,
     "maximum_words": 2990
+  },
+  "long_ocr_7200_trial": {
+    "record": "2026-12-16-long-ocr.json",
+    "source_commit": "95b8eecfc00148605905534278f9a08bef40374a",
+    "success": false,
+    "reason": "Native parent deadline expired on page 64; all 26 selected pages were attempted, with 23 native-format-accepted response captures. No completed document.",
+    "wall_seconds": 7200.1138005,
+    "inputs_unchanged": true
   }
 }

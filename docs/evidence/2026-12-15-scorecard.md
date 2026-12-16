@@ -8,7 +8,11 @@ remain provisional until this increment passes the required branch checks.
 
 The [16 December verification](2026-12-16-acceptance.md) supersedes the
 preview-only website status below, records the latest local acceptance failures
-and documents the new distribution contracts. Scores remain unchanged.
+and documents the new distribution contracts. At signed checkpoint `4b1140a`,
+all 28 active PR checks and six native OS/architecture jobs pass. The full
+critical mutation, extended fuzz and real Codex corpus records are linked in
+the newer verification. They do not close the five categories below nine;
+scores remain unchanged.
 
 ## Engineering categories
 

@@ -1058,8 +1058,10 @@ Client: &http.Client{Transport: fetch.GuardedTransport()}
   Empty campaigns, survivors, uncovered mutants and unresolved timeouts fail.
   A diff with no mutable operators retests the whole package. Zero-context
   Git hunks keep separate edits visible to the pinned tool.
-  Timeouts are rerun with timeout coefficient 10. The full nightly campaign uses
-  the same report checks without reducing its package scope.
+  Timeouts are rerun with timeout coefficient 10, then at most once with 30
+  if they remain unresolved. Each rerun must actually kill its mutants; a
+  timeout never counts as a kill. The full nightly campaign uses the same
+  report checks without reducing its package scope.
 - **Files:** `.github/workflows/ci.yml`, `scripts/mutation-pr.py`,
   `Makefile`, branch protection, `DEVELOPMENT.md`, `AGENTS.md`.
 - **Interface:** no product flags.

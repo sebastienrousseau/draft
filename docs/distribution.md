@@ -55,6 +55,12 @@ and is declared as a source-test dependency.
   commands][windows-contract] pass on the same head. Linux installs the declared
   Poppler reader before running the source tests. These contracts use the
   authenticated published 0.0.59 inputs.
+- The later [six-platform run][six-platforms] at signed checkpoint `4b1140a`
+  passes Linux, macOS and Windows on both amd64 and arm64. It additionally
+  installs the 0.0.60 development candidate from source. All twelve embedded
+  archive/candidate metadata records report clean sources; candidates name
+  the actual CI merge commit. These results do not publish a release or
+  establish native Arch/Nix installation.
 
 ## Nix recipe scope
 
@@ -108,3 +114,5 @@ alone do not satisfy the packaging scorecard or prove public tracking.
 
 [linux-contract]: https://github.com/sebastienrousseau/draft/actions/runs/49799700943/job/153428336392
 [windows-contract]: https://github.com/sebastienrousseau/draft/actions/runs/49799700943/job/153428336433
+
+[six-platforms]: https://github.com/sebastienrousseau/draft/actions/runs/49840957479
