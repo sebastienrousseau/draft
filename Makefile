@@ -191,8 +191,10 @@ requirements: ## Re-pin the docs tools' Python requirements, with hashes (needs 
 	@# contributors run, each resolving its own markers. 3.9 pinned urllib3,
 	@# requests and pymdown-extensions below their security fixes, which
 	@# need 3.10.
-	cd $(REQS) && for r in codespell manual zizmor; do \
-	  uv pip compile --quiet --universal --python-version 3.10 --generate-hashes \
+	@# The pre-commit closure needs 3.11 for the patched filelock line.
+	cd $(REQS) && for r in codespell manual zizmor pre-commit; do \
+	  minimum=3.10; if [ "$$r" = pre-commit ]; then minimum=3.11; fi; \
+	  uv pip compile --quiet --universal --python-version $$minimum --generate-hashes \
 	    --custom-compile-command 'make requirements' $$r.in -o $$r.txt; \
 	done
 

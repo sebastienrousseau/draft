@@ -15,7 +15,9 @@ echo "==> Lint and docs tooling"
 # The same hash-pinned files CI and the Makefile install from.
 python3 -m pip install --quiet --disable-pip-version-check --require-hashes \
   -r .github/requirements/codespell.txt -r .github/requirements/manual.txt
-python3 -m pip install --quiet --disable-pip-version-check pre-commit==4.6.2
+python3 -c 'import sys; assert sys.version_info >= (3, 11), "pre-commit requires Python 3.11+ with patched filelock"'
+python3 -m pip install --quiet --disable-pip-version-check --require-hashes \
+  -r .github/requirements/pre-commit.txt
 
 # Pinned together with the Go toolchain; see the comment in ci.yml.
 echo "==> golangci-lint"

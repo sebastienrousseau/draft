@@ -23,10 +23,15 @@ with one command, and where CI pins a version this file names the same pin.
 | Go               | 1.26 minimum, latest stable to develop | 1.26 is the declared floor in `go.mod` and is built and tested by the `msrv` CI job. See the [minimum-Go policy](README.md#minimum-go-policy).                                                                                  |
 | `golangci-lint`  | v2.13.2                                | Pinned **together with** Go 1.26 in `ci.yml`. The linter embeds `go/types` from the toolchain it was built against, so a pinned linter against a floating toolchain breaks on every Go release. Bump the pair, never one alone. |
 | Node (via `npx`) | any current                            | Only for `markdownlint-cli2`; fetched on demand.                                                                                                                                                                                |
-| Python 3         | 3.9+                                   | `codespell`, `scripts/check-links.py` and `scripts/check-dashes.py`.                                                                                                                                                            |
+| Python 3         | 3.10+                                  | `codespell`, `scripts/check-links.py` and `scripts/check-dashes.py`.                                                                                                                                                            |
 
 No build step needs cgo: `CGO_ENABLED=0` is set for releases, which is what
 makes the Linux binary static and portable.
+
+The hashed documentation requirements need Python 3.10 or newer. The optional
+pre-commit bootstrap needs Python 3.11 or newer because the patched filelock
+line has dropped Python 3.10. The devcontainer uses Python 3.12 and installs
+that tool through its own hashed requirements file.
 
 ## Runtime dependencies
 
