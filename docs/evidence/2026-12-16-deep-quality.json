@@ -1,0 +1,108 @@
+{
+  "source_commit": "95b8eecfc00148605905534278f9a08bef40374a",
+  "workflow_run": 49827864273,
+  "url": "https://github.com/sebastienrousseau/draft/actions/runs/49827864273",
+  "full_mutation": {
+    "final_campaigns": {
+      "./claims": {
+        "killed": 233,
+        "lived": 0,
+        "uncovered": 0,
+        "timed_out": 0,
+        "not_viable": 0,
+        "skipped": 0
+      },
+      "./internal/datamark": {
+        "killed": 3,
+        "lived": 0,
+        "uncovered": 0,
+        "timed_out": 0,
+        "not_viable": 0,
+        "skipped": 0
+      },
+      "./data": {
+        "killed": 48,
+        "lived": 0,
+        "uncovered": 0,
+        "timed_out": 0,
+        "not_viable": 0,
+        "skipped": 0
+      },
+      "./refs": {
+        "killed": 510,
+        "lived": 0,
+        "uncovered": 0,
+        "timed_out": 0,
+        "not_viable": 0,
+        "skipped": 0
+      },
+      "./refs/bibtex": {
+        "killed": 95,
+        "lived": 0,
+        "uncovered": 0,
+        "timed_out": 0,
+        "not_viable": 0,
+        "skipped": 0
+      },
+      "./refs/resolve": {
+        "killed": 187,
+        "lived": 0,
+        "uncovered": 0,
+        "timed_out": 0,
+        "not_viable": 0,
+        "skipped": 0
+      },
+      "./refs/support": {
+        "killed": 61,
+        "lived": 0,
+        "uncovered": 0,
+        "timed_out": 0,
+        "not_viable": 0,
+        "skipped": 0
+      },
+      "./check": {
+        "killed": 175,
+        "lived": 0,
+        "uncovered": 0,
+        "timed_out": 0,
+        "not_viable": 0,
+        "skipped": 0
+      },
+      "./skeleton": {
+        "killed": 28,
+        "lived": 0,
+        "uncovered": 0,
+        "timed_out": 0,
+        "not_viable": 0,
+        "skipped": 0
+      },
+      "./factcheck": {
+        "killed": 51,
+        "lived": 0,
+        "uncovered": 0,
+        "timed_out": 0,
+        "not_viable": 0,
+        "skipped": 0
+      },
+      "./provenance": {
+        "killed": 194,
+        "lived": 0,
+        "uncovered": 0,
+        "timed_out": 0,
+        "not_viable": 0,
+        "skipped": 0
+      }
+    },
+    "killed": 1585,
+    "lived": 0,
+    "uncovered": 0,
+    "unresolved_timeouts": 0,
+    "cold_campaigns_rerun_with_coefficient_10": 5
+  },
+  "extended_fuzz": {
+    "targets": 13,
+    "seconds_per_target": 120,
+    "passing_native_test_summaries": 13
+  },
+  "raw_log_sha256": "aab0b817f67716c8b8c43ded13ac5089b59c7d0a133354a561996b32ad8910e1"
+}

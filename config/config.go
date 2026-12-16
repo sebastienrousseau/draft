@@ -25,20 +25,19 @@ import (
 // (claude, codex, agy, copilot, cursor-agent, amp, crush, goose, grok, ...).
 const (
 	// EngineAuto picks the first installed session provider and falls back to
-	// Ollama if a call fails (offline). This is the default.
+	// the configured Ollama service if a call fails. This is the default.
 	EngineAuto = "auto"
-	// EngineOllama forces the local Ollama backend and never touches a session
-	// CLI or the network.
+	// EngineOllama selects the configured Ollama service without a session CLI.
+	// An explicit OLLAMA_HOST may select a remote service.
 	EngineOllama = "ollama"
 )
 
 // Defaults captured as constants so they are documented in one place.
 //
 // All three Ollama stages default to gemma3:4b. On a memory-constrained machine
-// a single shared model means the server never swaps a second 4B model in and
-// out between extraction and writing. gemma also follows the writing brief far
-// more closely than qwen3:4b, which tended to overshoot the word budget and leak
-// its own planning text into the article.
+// a single shared model avoids loading another weight set between extraction
+// and writing. This choice does not certify a hardware profile or guarantee
+// that the model follows the writing rules.
 const (
 	// DefaultReader is the fast plain-text reader; see internal/pdf.Readers.
 	DefaultReader = "pdftotext"

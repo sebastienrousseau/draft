@@ -57,6 +57,10 @@ nav:
       - Development: DEVELOPMENT.md
       - Migration: docs/MIGRATING.md
       - Batch drafting: docs/batch.md
+      - Fact-checking: docs/factcheck.md
+      - Agent skills: docs/agent-skills.md
+      - GitHub Action: docs/action.md
+      - Local inference memory: docs/memory.md
       - Architecture: docs/ARCHITECTURE.md
       - Comparison: docs/COMPARISON.md
       - Check report: docs/check-report.md
@@ -88,7 +92,9 @@ nav:
       - Template: docs/adr/template.md
   - Distribution:
       - Packaging: docs/packaging.md
+      - Distribution verification: docs/distribution.md
       - Release security: docs/RELEASE_SECURITY.md
+      - Security assurance case: docs/assurance-case.md
       - Changelog: CHANGELOG.md
   - Project:
       - Contributing: CONTRIBUTING.md

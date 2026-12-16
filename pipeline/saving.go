@@ -17,7 +17,6 @@ import (
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/frontmatter"
 	"github.com/sebastienrousseau/draft/internal/atomicfile"
-	"github.com/sebastienrousseau/draft/internal/pdf"
 	"github.com/sebastienrousseau/draft/prompt"
 	"github.com/sebastienrousseau/draft/provenance"
 	"github.com/sebastienrousseau/draft/validate"
@@ -162,23 +161,6 @@ func (s outputSet) write(body, fmYAML string) error {
 		}
 	}
 	return err
-}
-
-// readerUsed names the reader the sources went through and, for a reader
-// that sends pages to a vision model, that model: the text claims were
-// grounded in is that model's reading, so the manifest says whose.
-func (r *Runner) readerUsed() (reader, model string) {
-	reader = r.cfg.Reader
-	switch reader {
-	case "":
-		reader = pdf.ReaderPDFToText
-	case pdf.ReaderOlmOCR, pdf.ReaderAuto:
-		model = r.cfg.OCR.Model
-		if model == "" {
-			model = pdf.DefaultOCRModel
-		}
-	}
-	return reader, model
 }
 
 // saveProvenance writes the attribution and the C2PA manifest definition for

@@ -67,16 +67,19 @@ func ReadDecisions(b []byte, body string) (accepted []int, flagged []Decision, e
 // checkDecision checks one decision against the text's sentences, and marks
 // its sentence seen.
 func checkDecision(dec Decision, sentences []Sentence, seen map[int]bool) error {
-	switch {
-	case dec.Index < 0 || dec.Index >= len(sentences):
+	if dec.Index < 0 || dec.Index >= len(sentences) {
 		return fmt.Errorf("the text has no sentence %d", dec.Index)
-	case seen[dec.Index]:
+	}
+	if seen[dec.Index] {
 		return fmt.Errorf("the decisions file decides sentence %d twice", dec.Index)
-	case dec.Text != sentences[dec.Index].Text:
+	}
+	if dec.Text != sentences[dec.Index].Text {
 		return fmt.Errorf("sentence %d reads %q in the decisions file, not %q", dec.Index, dec.Text, sentences[dec.Index].Text)
-	case dec.Verdict != "accept" && dec.Verdict != "flag":
+	}
+	if dec.Verdict != "accept" && dec.Verdict != "flag" {
 		return fmt.Errorf("sentence %d has verdict %q; want accept or flag", dec.Index, dec.Verdict)
-	case len(dec.Note) > maxNote:
+	}
+	if len(dec.Note) > maxNote {
 		return fmt.Errorf("the note on sentence %d is over %d bytes", dec.Index, maxNote)
 	}
 	seen[dec.Index] = true

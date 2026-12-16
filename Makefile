@@ -1,9 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
 BINARY := draft
 BIN_DIR := bin
 PKG := ./...
 # Local builds carry the same version a release would, derived from git.
 VERSION := $(shell git describe --tags --always --dirty 2>/dev/null | sed 's/^v//')
-LDFLAGS := -s -w -X main.version=$(VERSION)
+# Distribution builds may request debug symbols or their own linker flags.
+LDFLAGS ?= -s -w -X main.version=$(VERSION)
 # Hash-pinned Python requirements for the docs tools; CI installs the same.
 REQS := .github/requirements
 
@@ -47,6 +51,7 @@ fuzz: ## Run each fuzz target briefly (FUZZTIME=30s make fuzz)
 	@go test ./frontmatter/ -run FuzzExtractMetadata -fuzz FuzzExtractMetadata -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./seo/ -run FuzzParseCheck -fuzz FuzzParseCheck -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./pipeline/ -run FuzzParseSurgicalEdits -fuzz FuzzParseSurgicalEdits -fuzztime $(or $(FUZZTIME),20s)
+	@go test ./factcheck/ -run FuzzCorrections -fuzz FuzzCorrections -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./validate/ -run FuzzUnsafeMarkup -fuzz FuzzUnsafeMarkup -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./internal/runes/ -run FuzzStripInvisible -fuzz FuzzStripInvisible -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./bench/check/ -run FuzzLoad -fuzz FuzzLoad -fuzztime $(or $(FUZZTIME),20s)
@@ -72,7 +77,7 @@ bench-readers: ## Score the readers on the pinned olmOCR-Bench subset (needs BEN
 	"$(or $(BENCH_PY),python3)" -m olmocr.bench.benchmark --dir "$(or $(OUT),.gen/bench-readers)"
 
 .PHONY: mutation
-MUTATION_PACKAGES := ./claims ./internal/datamark ./data ./refs ./refs/bibtex ./refs/resolve ./refs/support ./check ./skeleton
+MUTATION_PACKAGES := ./claims ./internal/datamark ./data ./refs ./refs/bibtex ./refs/resolve ./refs/support ./check ./skeleton ./factcheck ./provenance
 
 # A cached test result makes gremlins see a fraction of the mutants and still
 # report 100%, so the gate would pass having tested almost nothing.
@@ -81,7 +86,7 @@ mutation: ## Mutation-test the grounding gate, the reference reader, the support
 
 .PHONY: mutation-packages mutation-full-packages mutation-pr
 mutation-packages:
-	@printf '%s\n' $(MUTATION_PACKAGES) ./engine ./pipeline
+	@printf '%s\n' $(MUTATION_PACKAGES) ./engine ./pipeline ./internal/pdf ./cmd/draft
 
 mutation-full-packages:
 	@printf '%s\n' $(MUTATION_PACKAGES)
@@ -146,10 +151,33 @@ docs-lint: ## Lint the documentation exactly as CI does (markdown, spelling, lin
 	python3 scripts/test_bench_gate.py
 	python3 scripts/test_cover_gate.py
 	python3 scripts/test_mutation_pr.py
+	python3 scripts/package-agents.py --agent claude --check
+	$(MAKE) agent-cover
+	$(MAKE) action-cover
+	$(MAKE) recipe-cover
 	@# Assembling the manual needs no dependencies and catches a root document
 	@# that was added without a page, which is otherwise only found by the
 	@# full mkdocs build in `make manual`.
 	python3 scripts/build-manual.py
+
+.PHONY: recipe-cover
+recipe-cover: ## Verify every distribution-recipe helper line in its contracts
+	rm -rf .gen/recipe-unit-coverage
+	python3 -m trace --count --missing --coverdir .gen/recipe-unit-coverage --module unittest discover -s scripts -p test_package_recipes.py
+	python3 -c 'from pathlib import Path; import re, sys; lines = Path(".gen/recipe-unit-coverage/package-recipes.cover").read_text().splitlines(); missing = [line for line in lines if line.startswith(">>>>>>")]; hits = sum(bool(re.match(r"^ *[1-9][0-9]*:", line)) for line in lines); print(f"recipe helper coverage: {hits} executed lines, {len(missing)} unexecuted lines"); print("\n".join(missing)); sys.exit(bool(missing) or hits == 0)'
+
+.PHONY: agent-cover
+agent-cover: ## Require every shared-skill packager line to run in its unit tests
+	rm -rf .gen/agent-unit-coverage
+	python3 -m trace --count --missing --coverdir .gen/agent-unit-coverage --module unittest discover -s scripts -p test_package_agents.py
+	python3 -c 'from pathlib import Path; import re, sys; lines = Path(".gen/agent-unit-coverage/package-agents.cover").read_text().splitlines(); missing = [line for line in lines if line.startswith(">>>>>>")]; hits = sum(bool(re.match(r"^ *[1-9][0-9]*:", line)) for line in lines); print(f"agent packager coverage: {hits} executed lines, {len(missing)} unexecuted lines"); print("\n".join(missing)); sys.exit(bool(missing) or hits == 0)'
+
+
+.PHONY: action-cover
+action-cover: ## Require every signed-release Action helper line in its contracts
+	rm -rf .gen/action-unit-coverage
+	python3 -m trace --count --missing --coverdir .gen/action-unit-coverage --module unittest discover -s scripts -p test_action.py
+	python3 -c 'from pathlib import Path; import re, sys; lines = Path(".gen/action-unit-coverage/action.cover").read_text().splitlines(); missing = [line for line in lines if line.startswith(">>>>>>")]; hits = sum(bool(re.match(r"^ *[1-9][0-9]*:", line)) for line in lines); print(f"Action coverage: {hits} executed lines, {len(missing)} unexecuted lines"); print("\n".join(missing)); sys.exit(bool(missing) or hits == 0)'
 
 .PHONY: manual
 manual: ## Build the rendered user manual into .gen/site
@@ -163,8 +191,10 @@ requirements: ## Re-pin the docs tools' Python requirements, with hashes (needs 
 	@# contributors run, each resolving its own markers. 3.9 pinned urllib3,
 	@# requests and pymdown-extensions below their security fixes, which
 	@# need 3.10.
-	cd $(REQS) && for r in codespell manual zizmor; do \
-	  uv pip compile --quiet --universal --python-version 3.10 --generate-hashes \
+	@# The pre-commit closure needs 3.11 for the patched filelock line.
+	cd $(REQS) && for r in codespell manual zizmor pre-commit; do \
+	  minimum=3.10; if [ "$$r" = pre-commit ]; then minimum=3.11; fi; \
+	  uv pip compile --quiet --universal --python-version $$minimum --generate-hashes \
 	    --custom-compile-command 'make requirements' $$r.in -o $$r.txt; \
 	done
 

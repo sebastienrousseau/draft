@@ -5,12 +5,12 @@
 import argparse
 import json
 import os
-from pathlib import Path
 import subprocess
 import tempfile
+from pathlib import Path
 
 GREMLINS = "github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0"
-TIMEOUT_COEFFICIENTS = (3, 10)
+TIMEOUT_COEFFICIENTS = (3, 10, 30)
 
 
 def select_packages(paths, allowed):
@@ -49,14 +49,38 @@ def report_problems(report):
     return problems if total else ["no mutants were tested"]
 
 
+def mutation_command(package, package_dir, report, coefficient, base):
+    """Select the owning tests even for a command declared as package main."""
+    command = ["go", "run", GREMLINS, "unleash", str(package_dir),
+               "--workers", "4",
+               "--threshold-efficacy", "100", "--threshold-mcover", "100",
+               "--timeout-coefficient", str(coefficient), "--output", str(report)]
+    # v0.6.0 infers a test import path by matching the package name to
+    # an ancestor directory. package main in cmd/draft never matches,
+    # so it otherwise tests the module root, which has no CLI tests.
+    # Integration mode keeps the changed CLI mutants but runs the
+    # complete suite, including their actual owning package.
+    if package == "./cmd/draft":
+        command.append("--integration")
+    if base is not None:
+        command.extend(["--diff", base])
+    return command
+
+
+def retry_mutation_timeout(coefficient, problems):
+    return coefficient in TIMEOUT_COEFFICIENTS[:-1] and any("TIMED OUT" in problem for problem in problems)
+
+
 def run_package(package, report, base=None):
-    """Rerun a timed-out campaign once with a longer limit; never accept it."""
+    """Rerun with bounded longer limits; a timeout is never accepted as a kill."""
     environment = os.environ.copy()
     # Gremlins v0.6.0 builds the single argument "-cpu 1", which Go
     # passes to the test binary as an unknown flag. That startup failure
     # is falsely reported as a kill. Set the runtime limit without it.
     environment["GOMAXPROCS"] = "1"
-    environment["GOFLAGS"] = (environment.get("GOFLAGS", "") + " -count=1").strip()
+    # Integration runs every package; allow two packages to make progress
+    # independently while each test runtime retains the single-CPU cap.
+    environment["GOFLAGS"] = (environment.get("GOFLAGS", "") + " -count=1 -p=2").strip()
     # Gremlins reports package-relative filenames. Its git diff must use
     # those same paths or it silently skips every changed mutant.
     # Its diff parser treats each hunk as one contiguous addition range.
@@ -71,12 +95,7 @@ def run_package(package, report, base=None):
     package_dir = Path(package).resolve()
     for coefficient in TIMEOUT_COEFFICIENTS:
         report.unlink(missing_ok=True)
-        command = ["go", "run", GREMLINS, "unleash", str(package_dir),
-                   "--workers", "4",
-                   "--threshold-efficacy", "100", "--threshold-mcover", "100",
-                   "--timeout-coefficient", str(coefficient), "--output", str(report)]
-        if base is not None:
-            command.extend(["--diff", base])
+        command = mutation_command(package, package_dir, report, coefficient, base)
         result = subprocess.run(command, env=environment, cwd=package_dir, check=False)
         if not report.exists():
             print(f"{package}: mutation tool produced no report")
@@ -88,8 +107,9 @@ def run_package(package, report, base=None):
             return run_package(package, report)
         for problem in problems:
             print(f"{package}: {problem}")
-        if coefficient == TIMEOUT_COEFFICIENTS[0] and any("TIMED OUT" in problem for problem in problems):
-            print(f"{package}: rerunning timed-out mutants with timeout coefficient 10")
+        if retry_mutation_timeout(coefficient, problems):
+            following = TIMEOUT_COEFFICIENTS[TIMEOUT_COEFFICIENTS.index(coefficient) + 1]
+            print(f"{package}: rerunning timed-out mutants with timeout coefficient {following}")
             continue
         return 1 if result.returncode or problems else 0
     return 1

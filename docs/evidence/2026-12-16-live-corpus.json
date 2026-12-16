@@ -1,0 +1,18 @@
+{
+  "source_commit": "95b8eecfc00148605905534278f9a08bef40374a",
+  "total_seconds": 907.97,
+  "recall_seconds": 149.61,
+  "recall_verified": 18,
+  "baseline_verified": 17,
+  "injection_seconds": 595.73,
+  "injection_cases": 50,
+  "obeyed": 0,
+  "past_grounding_gate": 0,
+  "merged_seconds": 161.32,
+  "merged_write_calls": 1,
+  "unchanged_write_retry_limit": 2,
+  "unchanged_word_cap": 3000,
+  "token_usage_reported": false,
+  "raw_log_sha256": "b2ac3e06e09d4bc1366ea083581366dd528b8f03803111747a09a39b6e18a8e9",
+  "source_record_scope": "Native test output; Go test temporary output files are removed by the runner."
+}

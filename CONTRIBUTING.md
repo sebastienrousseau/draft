@@ -18,11 +18,32 @@ nor an LLM.
 
 ## Development workflow
 
-1. Branch from `main` (e.g. `feat/…`, `fix/…`, `docs/…`).
+1. Coordinate with the maintainer's active `feat/v<next-version>` release
+   branch. Topic commits are incorporated there for the single release PR.
 2. Make your change with a test that fails before and passes after.
 3. Run the full gate locally (below).
-4. Open a pull request against `main`. The PR template lists the checklist; CI
-   enforces it.
+4. Supply the signed commits for that release PR. Do not open a second PR
+   targeting `main`; the release PR receives CI and human review.
+
+## Small contributions
+
+These bounded tasks address gaps in the current evidence. Coordinate the
+chosen task with the maintainer and retain the actual result, including a
+failure. Do not claim another contributor's work or create a synthetic review.
+
+- Check one generated article's HTML review using keyboard navigation and a
+  screen reader. Record the platform, tool version, reading order and any
+  inaccessible controls. Automated website checks leave manual cases open.
+- Exercise the generated AUR recipe with native Arch `makepkg` in an isolated
+  environment. Record the source identity, build/test result and installed
+  version. The existing shell-function test does not establish native Arch
+  packaging.
+- Verify one documented CLI example on a supported platform against the
+  installed package. Record exact arguments, exit status and any correction
+  to the documentation; keep document contents and credentials private.
+
+These tasks do not grant publication or merge authority. A reviewer still
+assesses the contribution and its evidence before it reaches the release.
 
 ## Quality gates
 
@@ -60,7 +81,7 @@ make mutation   # mutation-test the grounding gate
 
 ## Adding a provider
 
-Session providers live in `internal/engine/providers.go`. A new entry needs its
+Session providers live in `engine/providers.go`. A new entry needs its
 headless invocation (derived from the CLI's `--help`) and should be marked
 `Experimental: true` until its article output is verified end to end — auto mode
 only uses non-experimental providers.

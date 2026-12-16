@@ -67,6 +67,20 @@ jobs:
       - name: Test the coverage gate
         run: python3 scripts/test_cover_gate.py
 
+      - name: Signed-release Action contracts and exact coverage
+        run: make action-cover
+
+      - name: Distribution recipe contracts and exact coverage
+        run: make recipe-cover
+
+      - name: Verify the hash-locked development tool bootstrap
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/draft-precommit"
+          "$RUNNER_TEMP/draft-precommit/bin/python" -m pip install --require-hashes -r .github/requirements/pre-commit.txt
+          "$RUNNER_TEMP/draft-precommit/bin/python" -m pip check
+          test "$("$RUNNER_TEMP/draft-precommit/bin/pre-commit" --version)" = 'pre-commit 4.6.2'
+
   # The manual is built on every pull request so it cannot rot between
   # releases, and published only from main. Its pages are the repository's own
   # Markdown, assembled by scripts/build-manual.py, so a chapter can never

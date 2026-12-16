@@ -1,0 +1,17 @@
+{
+  "release": "v0.0.59",
+  "source_commit": "8e4cee5fa2b45f38826d3173073be30aa0bc7c11",
+  "toolchain": "go version go1.27.5 darwin/arm64",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "target": "linux/amd64",
+  "CGO_ENABLED": "0",
+  "flags": [
+    "-trimpath",
+    "-ldflags",
+    "-s -w -X main.version=0.0.59"
+  ],
+  "published_sha256": "830021e4b29233bc260b8463834ca0fea69b9de61efa3d867bb8fd4cfeacad41",
+  "rebuilt_sha256": "830021e4b29233bc260b8463834ca0fea69b9de61efa3d867bb8fd4cfeacad41",
+  "same_bytes": true,
+  "scope": "One published Linux/amd64 executable, not archive compression, signed macOS packages or every platform."
+}

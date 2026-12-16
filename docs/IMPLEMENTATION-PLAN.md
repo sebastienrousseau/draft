@@ -12,8 +12,9 @@ in the same session.
 downloads and published accuracy, not new formats, stand between draft and 10.**
 
 This plan originally audited `sebastienrousseau/draft` at `3da5331` on
-2026-12-09. The current execution baseline is `88dc0b9`, after v0.0.59
-(released 2026-12-12); PR #206 carries the next iteration. It compares
+2026-12-09. The current execution baseline is `ba05a83`, after v0.0.59
+(released 2026-12-12) and the external merge of PR #206. PR #207 carries
+the remaining work for 0.0.60. It compares
 the repository with the published state of the art and merges both earlier
 plans: plan 3 (epics E0 to E13, WP-H1
 to H11, decisions D1 to D14) and plan 4 (the 2026-12-08 audit). The five
@@ -23,23 +24,23 @@ The gap to 10 is measurement nobody else can reproduce (`draft check` accuracy,
 DraftBench), operational hardening (OS-enforced offline, guarded resolver
 downloads) and a release process that names every change it ships.
 
-| Field        | Value                                                                |
-| ------------ | -------------------------------------------------------------------- |
-| Status       | Accepted                                                             |
-| As of        | 2026-12-15                                                           |
-| Baseline     | `sebastienrousseau/draft` at `88dc0b9`, latest release v0.0.59       |
-| Family       | draft (lead), draftlib.github.io                                     |
-| Owner        | Sebastien Rousseau                                                   |
-| Next review  | At the 0.0.60 release                                                |
-| Plan version | 5 (history in section 14)                                            |
-| View         | <https://claude.ai/artifact/9twd6N2AURYmgKjQuBE3dK>                  |
+| Field        | Value                                                          |
+| ------------ | -------------------------------------------------------------- |
+| Status       | Accepted                                                       |
+| As of        | 2026-12-15                                                     |
+| Baseline     | `sebastienrousseau/draft` at `ba05a83`, latest release v0.0.59 |
+| Family       | draft (lead), draftlib.github.io                               |
+| Owner        | Sebastien Rousseau                                             |
+| Next review  | At the 0.0.60 release                                          |
+| Plan version | 5 (history in section 14)                                      |
+| View         | <https://claude.ai/artifact/9twd6N2AURYmgKjQuBE3dK>            |
 
 **Key Figures**
 
 | Figure                                          | Value                                                                       | Source                                                                 |
 | ----------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | Engineering average                             | 7.4 / 10, unchanged from 7.4 on 2026-12-09 at `44be0bd` (6.8 on 2026-12-08) | section 5, scored 2026-12-09                                           |
-| Statements covered locally                      | 13,158 of 13,158 (100.0%, examples excluded)                                | `make cover`, 2026-12-15                                               |
+| Statements covered locally                      | 14,403 of 14,403 (100.0%, examples excluded)                                | `make cover`, 2026-12-15                                               |
 | Pull requests merged since plan 3's last status | 11 (#169, #172 to #181); 9 of them not yet released                         | `gh pr list --state merged --search "merged:>=2026-12-08"`, 2026-12-09 |
 
 **Engineering Scorecard**
@@ -62,8 +63,10 @@ maintainer.
 ### Status on 2026-12-15
 
 The latest release is v0.0.59. The default-branch execution baseline is
-`88dc0b9`; PR #206 on `feat/v0.0.60` carries the current work and remains
-unmerged. P0.4/P0.10 and P1.49 are implemented. P2.1 now has actual native
+`ba05a83`; PR #206 was externally merged at 14:08 UTC. Draft PR #207
+on `feat/v0.0.60` carries the remaining work. Its current checks pass, but
+the local factcheck publication increment still needs new-head CI.
+P0.4/P0.10 and P1.49 are implemented. P2.1 now has actual native
 measurements, reviewed source pins, explicit task gold, recorded baselines and
 nightly regression comparison. Its first external campaign published the
 shortfalls: fabrication recall 0/4, reference-error recall 8/40, and precision
@@ -81,12 +84,12 @@ these changes publishes a release or changes the engineering scores.
 | Measure              | Value                                                                                                                                                                                     | How It Was Measured                                                                                   |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | Release              | v0.0.59, 2026-12-12T11:53:18Z, titled `draft 0.0.59`; tag signed (SSH signature on the annotated tag); 21 assets                                                                          | `gh release view v0.0.59`; `git tag -v v0.0.59`; `scripts/release-notes.py check v0.0.59`, 2026-12-12 |
-| Default branch CI    | Green at `88dc0b9`; latest default-branch and deep-quality runs checked                                                                                                                   | `gh run list`, 2026-12-15                                                                             |
+| Default branch CI    | Green at `ba05a83`; latest default-branch and deep-quality runs checked                                                                                                                   | `gh run list`, 2026-12-15                                                                             |
 | Open alerts          | 0 Dependabot, 0 code scanning, 0 secret scanning                                                                                                                                          | GitHub alerts API, 2026-12-15                                                                         |
-| Open issues and PRs  | 0 open issues; one release PR, #206                                                                                                                                                       | `gh issue list`, `gh pr list`, 2026-12-15                                                             |
+| Open issues and PRs  | 0 open issues; one draft release PR, #207                                                                                                                                                 | `gh issue list`, `gh pr list`, 2026-12-15                                                             |
 | OpenSSF Scorecard    | 8.1 (Scorecard v5.7.0, run 2026-12-09T13:06:30Z): Code-Review 0, Contributors 0, CII-Best-Practices 0, Branch-Protection 3, Signed-Releases 8, Pinned-Dependencies 9, the other twelve 10 | `curl -s https://api.securityscorecards.dev/projects/github.com/sebastienrousseau/draft`, 2026-12-09  |
-| Coverage             | 13,158 of 13,158 statements, examples excluded                                                                                                                                            | `make cover`, 2026-12-15                                                                              |
-| Unreleased on `main` | #202, #203, #205 and the canonical plan; next release not published                                                                                                                       | `git log v0.0.59..origin/main`, 2026-12-15                                                            |
+| Coverage             | 14,403 of 14,403 statements, examples excluded                                                                                                                                            | `make cover`, 2026-12-15                                                                              |
+| Unreleased on `main` | #202, #203, #205, #206 and the canonical plan; next release not published                                                                                                                 | `git log v0.0.59..origin/main`, 2026-12-15                                                            |
 | Complexity baseline  | 2 entries, both in `pipeline/grounding.go`; no baseline increase                                                                                                                          | `make complexity`, 2026-12-15                                                                         |
 | Vulnerabilities      | None found                                                                                                                                                                                | govulncheck against the official database mirror; CI govulncheck also green, 2026-12-15               |
 | Local gate           | `make check`, exact coverage, lint and race tests pass                                                                                                                                    | Repository commands and evidence logs, 2026-12-15                                                     |
@@ -117,12 +120,21 @@ these changes publishes a release or changes the engineering scores.
 | P1.21 to P1.46 (plan 3's M0 to M5 packages)                    | 24 Done, 2 Partial                  | #156 to #162, #168, #169; tags v0.0.51 to v0.0.58                                                                                            | P1.42 "cited by"; P1.43 live fetch; P1.36 to P1.38 remainders in P1.20                    |
 | P2.1 to P2.21                                                  | Open, Partial, Done, Blocked or Cut | section 7; P2.5 Done (#189); P2.9 Done (#191, #193, #194); P2.4 Partial (trust list, #190), in-band Blocked; D1, D4 and D7 block seven items | See each item                                                                             |
 
-**Current execution:** PR #206 completes P0.4/P0.10 and P1.49 and implements
-P2.1's external evaluation. Measurements and the initial native baselines are
-recorded; the nightly job enforces the fixed comparison and uploads results.
-PR acceptance checks remain required. CiteAudit stays excluded until its
+**Current execution:** merged PR #206 completes P0.4/P0.10 and P1.49 and
+implements P2.1's external evaluation. Measurements and the initial native
+baselines are recorded; the nightly job enforces the fixed comparison and
+uploads results. The P1.12 native CLI, required correction-log verification,
+source snapshots, rendition regeneration, signing and recoverable publication
+now pass local checks at 14,403/14,403 statements. Full provenance mutation
+testing kills all 194 mutants, with no uncovered or timed-out mutants. The
+CLI checkpoint passed 455 changed-code mutants, 1,585 full critical-package
+mutants and live corpus checks. The subsequent Action/package contracts and
+help-status repair require their own fresh checks. The
+[dated acceptance audit](evidence/2026-12-15-scorecard.md) keeps five categories
+below the mandatory nine-point floor. CiteAudit stays excluded until its
 maintainer publishes reuse
-permission. Engineering scores are unchanged.
+permission. Architecture is reassessed at nine against the completed entry points and
+verified application gates. The remaining engineering gaps stay explicit.
 
 ### Earlier Status
 
@@ -352,7 +364,26 @@ and were not independently checked.
 
 ### Mandatory acceptance floor, 2026-12-15
 
-The maintainer requires **at least 9/10 in every category**, in both the five
+The [16 December verification](evidence/2026-12-16-acceptance.md) records
+100% application statement coverage after the OCR deadline repair, authenticated
+distribution recipes, and website 0.0.3 publication. Local generation and OCR
+attempts failed their unchanged acceptance gates. Five categories remain below
+nine. The [maintainer's scheduling update](evidence/2026-12-16-maintainer-deferrals.md)
+defers laptop-sensitive verification to the M1 and human/Gold work until its
+prerequisites exist. The historical scoring tables below are not completion
+claims.
+
+Earlier instructions required closure in **0.0.60**. On 16 December the
+maintainer deferred local-engine/OCR/RAM, Cursor and remaining native/Nix
+verification to the M1, and independent review and Gold work until genuine
+people and their evidence are available. No new deadline or version is
+assigned. The maintainer explicitly permits 0.0.60 to ship with those documented
+deferrals and selected the existing connection defaults. The all-nine goal is
+therefore not a release blocker for these exceptions. Automated gates and
+branch protection remain in force; a specific PR 207 merge instruction is
+still required. No category is raised until its evidence exists.
+
+The recorded quality goal is **at least 9/10 in every category**, in both the five
 engineering categories and the eight Repository Standard categories. An
 average above nine cannot compensate for a category at eight. This is a target,
 not a reassignment of the historical scores: a category moves only when its
@@ -427,8 +458,12 @@ The tables below retain the historical 2026-12-09 baseline.
    jobs keep originals and remove their snapshots; successful jobs remove an
    original only if its current digest still matches the snapshot. Verify
    failed jobs, collisions, cancellation, edited originals and provenance.
-4. P1.12: implement source-grounded fact-check edits with unique old text,
-   verified support, number/derivation checks and a verification-bound log.
+4. P1.12: implement an all-or-nothing correction validator over fresh verified
+   quotes. Require unique, nonoverlapping old text, source support and checked
+   numbers/derivations. Reuse the existing reader, grounding and renderer paths.
+   Bind a private correction log to the updated manifest; changed or missing
+   logs must fail `--verify`. Stage outputs and retain recoverable originals
+   on publishing failure. Machine corrections never attest human review.
 5. P2.2/P2.12: exercise SARIF and portable agent integration through the
    actual product entry points. Prepare and validate distribution recipes.
 6. Collect the remaining end-to-end measurements with installed engines,
@@ -794,10 +829,10 @@ within noise.
 | P1.6 Datamarking (WP-H10)                                          | Kept                               | Done    | Spotlighting's datamarking inside `prompt.Untrusted`; a 50-case injection corpus in CI on recorded answers                                                                                               | `make corpus-live` recall within noise before and after; corpus green in CI. **Done 2026-12-09** in #183                                                    |
 | P1.7 Batched extraction (WP-H7)                                    | Modified: dropped 2026-12-09       | Dropped | k sections a call, each fenced, behind `DRAFT_EXTRACT_BATCH`                                                                                                                                             | Recall within noise and wall time down at least 2 times on the corpus; otherwise dropped and recorded. **Dropped 2026-12-09:** recall fell outside noise    |
 | P1.8 Article model, HTML, DOCX and PDF (WP-E6.1, WP-E6.2, WP-E6.4) | Modified: Typst cut; PDF added     | Done    | One model, attribution computed once, each renderer passes `--verify`                                                                                                                                    | Per-renderer verify test; Markdown output byte-identical to today                                                                                           |
-| P1.9 OS-enforced `--offline` and RAM profiles (WP-E10.1, WP-E10.2) | Modified: profiles to P1.50        | Done    | `sandbox-exec` on macOS, bubblewrap on Linux, documented as absent on Windows; `--doctor` picks a memory profile and warns before olmOCR on under 16 GiB                                                 | `TestOfflineBuildsNoHTTPClient`, `TestProfileForMemory`; P1.14 green **Done 2026-12-09 (#186).**                                                            |
+| P1.9 OS-enforced `--offline` and RAM profiles (WP-E10.1, WP-E10.2) | Modified: profiles to P1.50        | Done    | `sandbox-exec` on macOS, bubblewrap on Linux, documented as absent on Windows; memory-profile selection and OCR RAM warnings remain P1.50, not implemented here                                          | `TestOfflineBuildsNoHTTPClient`; P1.14 green **Done 2026-12-09 (#186).** No `TestProfileForMemory` exists.                                                  |
 | P1.10 Signer interface (WP-E13.1)                                  | Modified: dropped 2026-12-09       | Dropped | Not built: the signer is internal, so no caller breaks and `api surface` cannot show it; one implementation needs no interface                                                                           | Re-added when a second signer is asked for, as a public extension point                                                                                     |
-| P1.11 Batch manifest (WP-E5.5)                                     | Modified: adds topic folders (F54) | Partial | `draft run batch.conf` in flat `key = value` (D14); fills the next empty day folder; archives each source after success; one merged job per topic folder; a failed job is logged and the batch continues | Implemented on the active branch with parser, real-pipeline verification and failure tests. Full gates and legacy-wrapper retirement remain.                |
-| P1.12 Fact-check mode (WP-E5.6)                                    | Kept                               | Open    | `draft factcheck <final>` applies only edits whose support and numbers are in the source or a derive record                                                                                              | `TestFactcheckRejectsEditWithNumberNotInSource`; change log covered by `--verify`                                                                           |
+| P1.11 Batch manifest (WP-E5.5)                                     | Modified: adds topic folders (F54) | Partial | `draft run batch.conf` in flat `key = value` (D14); fills the next empty day folder; archives each source after success; one merged job per topic folder; a failed job is logged and the batch continues | Batch gates and three-OS CI pass at d5bee20, merged through #206. Legacy-wrapper retirement remains.                                                        |
+| P1.12 Fact-check mode (WP-E5.6)                                    | Kept                               | Partial | `draft factcheck <final>` applies only edits whose support and numbers are in the source or a derive record                                                                                              | Native CLI, bound log, immutable source snapshots, renditions, signing and rollback pass local gates. Changed-CLI mutation and new-head CI remain required. |
 | P1.13 Frontmatter profiles (WP-E6.5)                               | Modified: the split is done        | Open    | Profiles `jekyll-report` (default), `hugo`, `astro`, `ghost`, `none`; `--refresh-curated` with a diff                                                                                                    | `TestJekyllProfileIsByteIdentical`, `TestHugoProfileFields`. `GenerateWithOptions` is 10 lines since #179                                                   |
 | P1.14 Offline CI job (WP-E10.4)                                    | Kept                               | Open    | A job runs the pipeline and `draft check` in a container with `--network none`                                                                                                                           | `offline` green and required                                                                                                                                |
 | P1.15 Second gate on by default offline (WP-E10.3)                 | Kept                               | Blocked | Enable `--second-gate` when the local entailment model fits; measure on DraftBench                                                                                                                       | `TestSecondGateDefaultsOnWhenProfileFits`; DraftBench delta published. Blocked on P2.6 (D7)                                                                 |
@@ -841,7 +876,7 @@ within noise.
 
 | Item                                                               | Mark  | State   | Change                                                                                                                                                                          | Done When                                                                                                                  |
 | ------------------------------------------------------------------ | ----- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| P2.1 Measure `draft check` on outside sets (WP-E3.4)               | Kept  | Done    | Native 80-case external results, reviewed pins, recorded baselines and 2,103 authored checks; shortfalls published                                                              | Review/merge PR #206; make the nightly context required once stable                                                        |
+| P2.1 Measure `draft check` on outside sets (WP-E3.4)               | Kept  | Done    | Native 80-case external results, reviewed pins, recorded baselines and 2,103 authored checks; shortfalls published                                                              | PR #206 merged; make the nightly context required once stable                                                              |
 | P2.2 GitHub Action with SARIF (WP-E12.3)                           | Kept  | Open    | Composite action running `draft check --sarif` on changed manuscripts, installing the signed release                                                                            | A sample repository shows findings in code scanning                                                                        |
 | P2.3 Local entailment check                                        | Kept  | Open    | Optional second gate (MiniCheck class) on whether a claim follows from its verified quote; warns, never adds a claim                                                            | Ships only at precision 0.95 or better on outside sets or DraftBench; otherwise recorded as tried                          |
 | P2.4 In-band C2PA for text and a trust list (WP-E11.1)             | Kept  | Partial | Opt-in manifest per C2PA 2.3 §9.2.4 and Appendix A.7, beside the sidecar; "self-signed" said plainly                                                                            | Round trip through `c2patool`; `--verify` reads both                                                                       |
@@ -852,7 +887,7 @@ within noise.
 | P2.9 Review views (WP-E9.1, WP-E9.2, WP-E9.3)                      | Kept  | Done    | `draft review --tui`, `--html` with a decisions file, roles in `--verify --require-reviews`                                                                                     | `TestReviewModelSignOffWritesAttestation`, `TestDecisionsFileAppliesAcceptsAndFlags`, `TestVerifyFailsWithoutRequiredRole` |
 | P2.10 `draft disclose --venue` (WP-E11.2)                          | Kept  | Open    | Disclosure text from provenance; profiles cite their policy URL and date                                                                                                        | `TestDisclosureProfilesAreFresh` (180 days), `TestDiscloseNamesEveryModelUsed`                                             |
 | P2.11 Art. 50 report (WP-E11.3)                                    | Kept  | Open    | `draft --verify --report art50 DIR`: marking, oversight, reviewer, signature; no legal conclusions                                                                              | `TestArt50ReportFlagsUnmarkedArticle`; date copy cites the Official Journal                                                |
-| P2.12 Agent skills and plugin (WP-E12.2)                           | Kept  | Open    | Portable `SKILL.md` set and a Claude Code plugin with the MCP server; the owner submits listings                                                                                | Skills load in four agents, recorded once                                                                                  |
+| P2.12 Agent skills and plugin (WP-E12.2)                           | Kept  | Partial | Portable `SKILL.md` set and a Claude Code plugin with the MCP server; the owner submits listings                                                                                | Sources, four layouts and Claude/Codex discovery checked; native Cursor/Gemini loading remains required                    |
 | P2.13 Launch kit (WP-E12.5)                                        | Kept  | Open    | Drafts of a Show HN post, a DraftBench note and a blog post, for the owner to post                                                                                              | The owner has the three drafts                                                                                             |
 | P2.14 `draft check` on PaperOrchestra outputs (WP-E3.5)            | Kept  | Blocked | 10 PaperOrchestra papers and 10 human papers; aggregate rates only                                                                                                              | Aggregate table in `docs/COMPARISON.md`, or kept private under D4. Blocked on D4 and the Gemini key                        |
 | P2.15 Human side-by-side against PaperOrchestra (WP-E4.5)          | Kept  | Blocked | 5 domain readers, blind, 20 topics, per `bench/sxs/PROTOCOL.md`                                                                                                                 | Result published with its protocol, whatever it says. Blocked on D7, D4                                                    |
@@ -1027,8 +1062,10 @@ Client: &http.Client{Transport: fetch.GuardedTransport()}
   Empty campaigns, survivors, uncovered mutants and unresolved timeouts fail.
   A diff with no mutable operators retests the whole package. Zero-context
   Git hunks keep separate edits visible to the pinned tool.
-  Timeouts are rerun with timeout coefficient 10. The full nightly campaign uses
-  the same report checks without reducing its package scope.
+  Timeouts are rerun with timeout coefficient 10, then at most once with 30
+  if they remain unresolved. Each rerun must actually kill its mutants; a
+  timeout never counts as a kill. The full nightly campaign uses the same
+  report checks without reducing its package scope.
 - **Files:** `.github/workflows/ci.yml`, `scripts/mutation-pr.py`,
   `Makefile`, branch protection, `DEVELOPMENT.md`, `AGENTS.md`.
 - **Interface:** no product flags.
@@ -1826,7 +1863,7 @@ draft --profile 16gb paper.pdf     # --doctor reports the chosen profile
 
 #### P2.1. Measure Draft Check on Outside Sets (WP-E3.4)
 
-- **Status:** Done in PR #206 (unmerged). Reviewed source pins,
+- **Status:** Done in merged PR #206. Reviewed source pins,
   gold-free product predictions, task-specific scoring, bounded caches and a
   fixed two-percentage-point comparison are implemented. The authored corpus
   runs 2,103 cases; external source populations and exclusions are documented.

@@ -6,12 +6,13 @@ upstream published. Every release carries the material to do this.
 ## An archive
 
 ```console
-VERSION=0.0.32
+TAG="$(git describe --tags --abbrev=0)"
+VERSION="${TAG#v}"
 
 # 1. The checksum file is signed with keyless Sigstore.
 cosign verify-blob \
   --bundle checksums.txt.sigstore.json \
-  --certificate-identity-regexp 'https://github.com/sebastienrousseau/draft/.*' \
+  --certificate-identity "https://github.com/sebastienrousseau/draft/.github/workflows/release.yml@refs/tags/${TAG}" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   checksums.txt
 
@@ -45,17 +46,17 @@ spctl --assess --type execute --verbose draft
 ```console
 git clone https://github.com/sebastienrousseau/draft
 cd draft && git checkout v${VERSION}
-git verify-commit HEAD    # commits are signed
+git verify-tag "$TAG"    # authenticate the release tag and target
 go test ./...
 ```
 
 ## What is not claimed
 
-**Reproducible builds.** Two builds of the same tag have not been verified to
-produce identical binaries here. This is not a claim that it is impossible —
-`CGO_ENABLED=0` with `-trimpath` gets most of the way — only that it has not
-been demonstrated, and an unverified claim is worse than none. If you verify it
-in your build environment, please open an issue saying so.
+**Reproducible builds.** One published 0.0.59 Linux/amd64 executable was
+independently rebuilt byte-for-byte from its exact source and toolchain. The
+[proof record](../docs/evidence/2026-12-16-reproducibility.json) gives the scope
+and SHA-256. Other binaries, archive compression and signed platform packages
+remain unverified.
 
 **Any support window.** The supported version is the latest release. See
 [SUPPORT.md](../SUPPORT.md).

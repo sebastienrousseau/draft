@@ -19,7 +19,7 @@ import (
 func readerFor(reader, ext string, ocr OCRServer) func(context.Context, string) (string, error) {
 	switch {
 	case reader == ReaderDocling && (ext == ".pdf" || ext == ".docx"):
-		return extractDocling
+		return observedReader(ReaderDocling, ocr, extractDocling)
 	case reader == ReaderOlmOCR && ext == ".pdf":
 		return func(ctx context.Context, path string) (string, error) { return extractOlmOCR(ctx, path, ocr) }
 	case reader == ReaderAuto && ext == ".pdf":
@@ -43,7 +43,9 @@ func extractAuto(ctx context.Context, path string, srv OCRServer) (string, error
 	}
 	if len(pick) == 0 {
 		// Every page has text: a page without any is always picked.
-		return NormaliseSpace(strings.Join(pages, "\f")), nil
+		text := NormaliseSpace(strings.Join(pages, "\f"))
+		srv.report(ReaderPDFToText, text)
+		return text, nil
 	}
 	return readPagesWithOCR(ctx, path, srv, pages, pick)
 }

@@ -89,6 +89,8 @@ type CheckReport struct {
 	DerivationProblems      []string
 	// Rendition is set when a rendition was checked (CheckRendition).
 	Rendition *RenditionCheck
+	// CorrectionLog records the required correction log's digest check.
+	CorrectionLog *SourceCheck
 }
 
 // OK reports whether the article still matches everything the manifest binds:
@@ -148,6 +150,7 @@ func CheckArticle(body string, manifest []byte, ledger []byte, resolveSource fun
 		r.LedgerMatches = hex.EncodeToString(lsum[:]) == g.LedgerSHA256
 	}
 	r.checkDerivations(g.Derivations, ledger)
+	r.checkCorrectionLog(resolveSource)
 
 	for _, s := range g.Sources {
 		check := SourceCheck{Path: s.Path}

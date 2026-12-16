@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "date": "2026-12-16",
+  "scope": "Recipe authentication and generated package inputs; native Nix execution is unverified and no published tag changed.",
+  "origin_commit": "775f44060c0e4618db7b20b213f171277deb1be2",
+  "regression": "A concurrent mutable tag-ref change selected a replacement commit after signature verification.",
+  "repair": "Resolve one exact annotated tag object and use its immutable identity for signature verification and commit selection.",
+  "pre_fix_observations": {
+    "current_source_failures": 3,
+    "origin_source_failures": 1,
+    "failure_kind": "Assertion selected the replacement commit; not a harness import or compile failure."
+  },
+  "contracts": {
+    "tests": 23,
+    "passed": 23,
+    "executed_helper_lines": 217,
+    "unexecuted_helper_lines": 0
+  },
+  "live_recipe_generation": {
+    "version": "0.0.59",
+    "source_commit": "8e4cee5fa2b45f38826d3173073be30aa0bc7c11",
+    "signature_verification": true,
+    "sigstore_manifest_verified": true,
+    "four_unix_archive_digests_verified": true,
+    "complete_source_tree_verified": true
+  },
+  "source_sha256": {
+    "scripts/package-recipes.py": "aa2726640d3ec6f0b39067fc67e869b40df303637da8e4ca204b6dca4f2f6fe1",
+    "scripts/test_package_recipes.py": "779c1fa809f9a54c68ba672685a865bc007dff2b5993db57890d9eaa6d0b4c69",
+    "pkg/nix/flake.nix": "67bbab6a8f36a0b667a07b3d3d7320901b340bb678cf9a1257140ddb371504a0",
+    "pkg/nix/binary-flake.nix.in": "671322cadf8a01ad6eb64cfbd56acb5924ad5dcc9d6e2d9209609fc2634ce6f1"
+  },
+  "artifacts": {
+    "recipe-tag-race-red.log": {
+      "path": "/tmp/draft-work/recipe-tag-race-red.log",
+      "sha256": "66ef0257d089316196f9b4d5556e264efce18770d9ba31e6ee050e5bf136244e"
+    },
+    "recipe-tag-race-origin.log": {
+      "path": "/tmp/draft-work/recipe-tag-race-origin.log",
+      "sha256": "48b9bef22568c62d637f67e277b9303836c19cff3898f347112dbe83395628ff"
+    },
+    "recipe-tag-race-green.log": {
+      "path": "/tmp/draft-work/recipe-tag-race-green.log",
+      "sha256": "cbc84c49038d86f3ccfdbb6e92e3ab1781f17a63a6aea59b23a4baa75e1b430d"
+    },
+    "recipe-tag-object-live.log": {
+      "path": "/tmp/draft-work/recipe-tag-object-live.log",
+      "sha256": "1047c6775e43a718d45d4b65528e63df3de3bc331bc5e58abf329bd14399e88f"
+    },
+    "nix-provenance-green.log": {
+      "path": "/tmp/draft-work/nix-provenance-green.log",
+      "sha256": "1980242d2a781e0abb7adf84b3e23903d1e25a7a3568c958d7872b6559122d99"
+    },
+    "nix-provenance-live.log": {
+      "path": "/tmp/draft-work/nix-provenance-live.log",
+      "sha256": "707888262b5d88fc0b258fd81821e660cdd918e8f102f3debfadf5658900a0d4"
+    },
+    "source-commit-provenance-red.log": {
+      "path": "/tmp/draft-work/source-commit-provenance-red.log",
+      "sha256": "5f70ca96c1ed53c516f97d266e4904aef0a74e57e3b4f41b448ddb3ff730c967"
+    },
+    "source-commit-provenance-negative.log": {
+      "path": "/tmp/draft-work/source-commit-provenance-negative.log",
+      "sha256": "30af093b6edc28e54b0313716c3d9f6ef1248718bceabacb75e2198959c98faf"
+    },
+    "final-source-and-binary": {
+      "path": "/tmp/draft-work/recipes-final-source-and-binary.log",
+      "sha256": "026262b268fbb21b4a97c7c661d1258fe2c5fc5479ef76b3d4d931271f0b8617"
+    }
+  },
+  "limits": [
+    "This is not independent human review.",
+    "These inputs are the existing published 0.0.59 release; no 0.0.60 package is published by this work."
+  ],
+  "tag_object_checkpoint": {
+    "contracts": {
+      "tests": 19,
+      "passed": 19,
+      "executed_helper_lines": 204,
+      "unexecuted_helper_lines": 0
+    },
+    "source_sha256": {
+      "scripts/package-recipes.py": "17977ce0aa396c25af7d58e6f3089e9de619731c1374bc3829b66539d753cac4",
+      "scripts/test_package_recipes.py": "3d00e45868bf42d901a462f0145967ac1dbe6bbf872c72a79e12488eb9c6cce4"
+    }
+  },
+  "archive_provenance": {
+    "expected_source_commit": "8e4cee5fa2b45f38826d3173073be30aa0bc7c11",
+    "constraints": [
+      "repository",
+      "exact workflow identity",
+      "exact tag ref",
+      "exact signed source commit"
+    ],
+    "verified_unix_archives": 4,
+    "wrong_source_commit_negative_control_rejected": true
+  },
+  "nix_recipe": {
+    "kind": "Packages authenticated prebuilt archives; source-build reproducibility is separate.",
+    "nixpkgs_commit": "1a164748c5d5451df848db85587cb879247d700a",
+    "nixpkgs_pin_source": "https://api.github.com/repos/NixOS/nixpkgs/commits/nixos-26.11",
+    "platforms": [
+      "x86_64-darwin",
+      "aarch64-darwin",
+      "x86_64-linux",
+      "aarch64-linux"
+    ],
+    "native_build_verified": false,
+    "tool_approval_pending": true,
+    "input_changes": "Source and generated binary packages use one primary immutable nixpkgs pin; flake-utils is removed. Source build/tests remain enabled; its vendor hash still needs native Nix validation.",
+    "platform_signatures": "No stripping or fixup is requested; actual Nix execution remains unverified.",
+    "source_vendor_hash_pending": true
+  }
+}

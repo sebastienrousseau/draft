@@ -407,7 +407,7 @@ func TestSaveWritesTheProvenancePair(t *testing.T) {
 			grounding = a["data"].(map[string]any)
 		}
 	}
-	if grounding["engine"] != "claude" || grounding["reader"] != "pdftotext" || grounding["ledger_sha256"] == "" || len(grounding["sources"].([]any)) != 1 {
+	if grounding["engine"] != "claude" || grounding["reader"] != "native" || grounding["ledger_sha256"] == "" || len(grounding["sources"].([]any)) != 1 {
 		t.Errorf("grounding assertion = %v", grounding)
 	}
 	if !hasLog(logs, "saved attribution:") || !hasLog(logs, "saved manifest:") {

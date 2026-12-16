@@ -1,42 +1,40 @@
 # SPDX-FileCopyrightText: 2026 Sebastien Rousseau
 # SPDX-License-Identifier: MIT OR Apache-2.0
 #
-# Template for a Homebrew tap. Replace version and the sha256 values with those
-# from the release's checksums.txt.
+# Source template. scripts/package-recipes.py inserts the version and digests
+# only after the release manifest has passed signature verification.
 #
-# GoReleaser can generate and publish this automatically: add a `brews:` block
-# to .goreleaser.yaml once a homebrew-tap repository exists.
+# The generated recipe is reviewed before the maintainer publishes it to a tap.
 class Draft < Formula
   desc "Turn research papers into grounded Markdown drafts"
   homepage "https://draftlib.com"
-  version "0.0.32"
+  version "@@VERSION@@"
   license any_of: ["MIT", "Apache-2.0"]
 
   on_macos do
     on_arm do
       url "https://github.com/sebastienrousseau/draft/releases/download/v#{version}/draft_#{version}_darwin_arm64.tar.gz"
-      sha256 "REPLACE_ME"
+      sha256 "@@DARWIN_ARM64@@"
     end
     on_intel do
       url "https://github.com/sebastienrousseau/draft/releases/download/v#{version}/draft_#{version}_darwin_amd64.tar.gz"
-      sha256 "REPLACE_ME"
+      sha256 "@@DARWIN_AMD64@@"
     end
   end
 
   on_linux do
     on_arm do
       url "https://github.com/sebastienrousseau/draft/releases/download/v#{version}/draft_#{version}_linux_arm64.tar.gz"
-      sha256 "REPLACE_ME"
+      sha256 "@@LINUX_ARM64@@"
     end
     on_intel do
       url "https://github.com/sebastienrousseau/draft/releases/download/v#{version}/draft_#{version}_linux_amd64.tar.gz"
-      sha256 "REPLACE_ME"
+      sha256 "@@LINUX_AMD64@@"
     end
   end
 
   # Recommended, not required: draft reports a missing tool with an actionable
   # message, and Markdown sources need nothing at all.
-  depends_on "poppler" => :recommended
 
   def install
     bin.install "draft"
@@ -44,13 +42,14 @@ class Draft < Formula
     bash_completion.install "share/bash-completion/completions/draft"
     zsh_completion.install "share/zsh/site-functions/_draft"
     fish_completion.install "share/fish/vendor_completions.d/draft.fish"
-    doc.install "README.md", "CHANGELOG.md", "LICENSE-MIT", "LICENSE-APACHE"
+    doc.install "README.md", "CHANGELOG.md"
+    (share/"licenses/draft").install "LICENSE-MIT", "LICENSE-APACHE"
   end
 
   test do
     assert_match version.to_s, shell_output("#{bin}/draft --version")
-    # --doctor exits non-zero when a requirement is missing, which is a valid
-    # outcome in a sandbox; assert it produced its report instead.
-    assert_match "BACKENDS", shell_output("#{bin}/draft --doctor", 1)
+    # --doctor depends on host tools; this offline fixture is reproducible.
+    (testpath/"minimal.md").write "A short manuscript without references.\n"
+    assert_match '"runs"', shell_output("#{bin}/draft check --offline --no-support --sarif #{testpath}/minimal.md")
   end
 end

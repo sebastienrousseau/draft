@@ -376,6 +376,10 @@ func printArticle(row func(status, label, detail string), r provenance.CheckRepo
 // failed: the digest checks still stand, and a verifier that can check the
 // signature still can.
 func signatureFor(bodyPath, manifestPath string, expected bool, opts verifyOptions) *provenance.SignatureState {
+	return signatureForContext(context.Background(), bodyPath, manifestPath, expected, opts)
+}
+
+func signatureForContext(ctx context.Context, bodyPath, manifestPath string, expected bool, opts verifyOptions) *provenance.SignatureState {
 	required := opts.requireSignature
 	sc, err := os.ReadFile(sidecarPath(manifestPath))
 	if err != nil {
@@ -389,7 +393,7 @@ func signatureFor(bodyPath, manifestPath string, expected bool, opts verifyOptio
 	if !c2paAvail() {
 		return &provenance.SignatureState{Present: true, State: "unchecked: c2patool not installed", Expected: expected, Required: required}
 	}
-	rep, err := c2paVerify(context.Background(), bodyPath, sc, opts.trustList)
+	rep, err := c2paVerify(ctx, bodyPath, sc, opts.trustList)
 	if err != nil {
 		return &provenance.SignatureState{Present: true, Checked: true, State: "error: " + err.Error(), Expected: expected, Required: required}
 	}

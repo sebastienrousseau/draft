@@ -1,38 +1,40 @@
 # SPDX-FileCopyrightText: 2026 Sebastien Rousseau
 # SPDX-License-Identifier: MIT OR Apache-2.0
 #
-# Template. Replace pkgver and the checksum, then makepkg -si.
+# Source template. Generate a checked recipe with scripts/package-recipes.py.
 # Build from source rather than the release binary, per AUR convention.
 # Maintainer: Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 pkgname=draft
-pkgver=0.0.32
+pkgver=@@VERSION@@
+_commit=@@COMMIT@@
 pkgrel=1
 pkgdesc="Turn research papers into grounded Markdown drafts"
 arch=('x86_64' 'aarch64')
 url="https://github.com/sebastienrousseau/draft"
-license=('MIT' 'Apache-2.0')
-depends=('glibc')
+license=('MIT OR Apache-2.0')
+# CGO is disabled: the binary needs no libc dependency.
 optdepends=('poppler: PDF sources'
             'ollama: offline generation')
-makedepends=('go>=1.24' 'git')
-source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')  # replace with the real checksum
+makedepends=('go>=@@GO@@')
+checkdepends=('poppler')
+source=("$pkgname-$pkgver.tar.gz::https://api.github.com/repos/sebastienrousseau/draft/tarball/$_commit")
+sha256sums=('@@SOURCE_SHA@@')
 
 build() {
-  cd "$pkgname-$pkgver"
+  cd "@@SOURCE_DIR@@"
   export CGO_ENABLED=0
   export GOFLAGS="-trimpath -mod=readonly -modcacherw"
   go build -ldflags "-s -w -X main.version=$pkgver" -o build/draft ./cmd/draft
 }
 
 check() {
-  cd "$pkgname-$pkgver"
+  cd "@@SOURCE_DIR@@"
   go test ./...
 }
 
 package() {
-  cd "$pkgname-$pkgver"
+  cd "@@SOURCE_DIR@@"
   # The upstream GNUmakefile implements the whole install contract, so this
   # stays correct when the file list changes.
-  make -f GNUmakefile install PREFIX=/usr DESTDIR="$pkgdir" BIN_DIR=build
+  make -f GNUmakefile install PREFIX=/usr DESTDIR="$pkgdir" BIN_DIR=build VERSION="$pkgver"
 }

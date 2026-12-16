@@ -1,0 +1,11 @@
+{
+  "name": "draft",
+  "description": "Research drafting, manuscript checks and source-backed article review",
+  "author": {"name": "Sebastien Rousseau"},
+  "homepage": "https://draftlib.com",
+  "repository": "https://github.com/sebastienrousseau/draft",
+  "license": "MIT OR Apache-2.0",
+  "mcpServers": {
+    "draft": {"command": "draft", "args": ["serve", "--root", "."]}
+  }
+}

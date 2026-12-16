@@ -1,0 +1,77 @@
+{
+  "date": "2026-12-16",
+  "version": "0.0.59",
+  "method": "Read authenticated published archives without executing binaries; inspect native file headers using installed Apple LLVM/otool and standard-library field decoding.",
+  "scope": "Static header observations only. Not exploit resistance, complete compiler-mitigation compliance or an audit of external PDF/model services. Missing flags are not silently treated as satisfied requirements.",
+  "binaries": [
+    {
+      "platform": "darwin",
+      "architecture": "amd64",
+      "archive_sha256": "cdb3d7c5e07707a1efe1e9a3e334d5c77052782bd59ef29bbf7d94e386a650de",
+      "executable_sha256": "e4bdb8154f1e2aeb8648739462e24420b6818f56e9519f055f2358582d6555d7",
+      "header_log_sha256": "bc11bbcd511731822097fe41e432be9c3f2a62cb83559c2ce8e877f82df40a11",
+      "pie": true,
+      "allow_stack_execution": false
+    },
+    {
+      "platform": "darwin",
+      "architecture": "arm64",
+      "archive_sha256": "69c3e751ddbd5bca1e6d30ce974ce15bdbc699e475f724bd05839632c0688acd",
+      "executable_sha256": "4510dd8d234c42098f861ce267c799484e90e3bc651c03c5fa2f514889bae314",
+      "header_log_sha256": "c2b0673ac3e7a4eae47655c90c7e9e25c3030cb8b794e6b7e3bd01f1a9c3ffbe",
+      "pie": true,
+      "allow_stack_execution": false
+    },
+    {
+      "platform": "linux",
+      "architecture": "amd64",
+      "archive_sha256": "be155d61fb9aba8863e9f470590ac7cf03f361945f92813ee901ae639102fd11",
+      "executable_sha256": "830021e4b29233bc260b8463834ca0fea69b9de61efa3d867bb8fd4cfeacad41",
+      "header_log_sha256": "f80bdff3abac25c4a7d3450b558ed036a0e7856dda01c502e8184da79893177b",
+      "elf_type": 2,
+      "position_independent_executable": false,
+      "gnu_stack_flags": [
+        6
+      ],
+      "gnu_relro_segment": false
+    },
+    {
+      "platform": "linux",
+      "architecture": "arm64",
+      "archive_sha256": "9ff7615139ded9f2a47728cacf27735810a97288a71281e906a37459a56dc65f",
+      "executable_sha256": "c71e633223f2e93a653c7bd045f758438c91ebd781fa4112234acfdd96e0e120",
+      "header_log_sha256": "821b57a419882f25fb575f7dee8436ab6746a83cd42adc6b3074e4972f420a42",
+      "elf_type": 2,
+      "position_independent_executable": false,
+      "gnu_stack_flags": [
+        6
+      ],
+      "gnu_relro_segment": false
+    },
+    {
+      "platform": "windows",
+      "architecture": "amd64",
+      "archive_sha256": "0db27e261e244a9badb3b1da43fd0d179076aed55d8a6be872f544d7c04a3e4b",
+      "executable_sha256": "3d8e90cf5a129a9d10116d355f1ba633c5c1d563f9baf4f0644926504763fb06",
+      "header_log_sha256": "a1298ccf91757486cc35ada2294697de2997a928e6ec22ea44c06f8f0fae5291",
+      "dll_characteristics_hex": "0x8160",
+      "dynamic_base": true,
+      "high_entropy_va": true,
+      "nx_compat": true,
+      "guard_cf": false
+    },
+    {
+      "platform": "windows",
+      "architecture": "arm64",
+      "archive_sha256": "82f3aae5b142abd8fe0e109343e566077119861d6de4ddf14c702ea6cf79e0ee",
+      "executable_sha256": "496181d977f02813e7ab9771a577dd3439a19e159ae10b405e37ce84c9ad1f83",
+      "header_log_sha256": "04065479a8de0fc2d2fdf75593d02014b3292b1eb4ec7b1179bb1cb29fc3f0ce",
+      "dll_characteristics_hex": "0x8160",
+      "dynamic_base": true,
+      "high_entropy_va": true,
+      "nx_compat": true,
+      "guard_cf": false
+    }
+  ],
+  "inspection_script_sha256": "04d4fe3fa80f8433cb0d9d80c82e076c6966e609a14695dcccc408ebe73407d8"
+}

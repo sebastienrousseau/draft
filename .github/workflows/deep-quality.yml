@@ -13,7 +13,7 @@ permissions:
 jobs:
   fuzz:
     runs-on: ubuntu-latest
-    # Twelve sequential two-minute targets need twenty-four minutes.
+    # Thirteen sequential two-minute targets need twenty-six minutes.
     # Keep every target and leave setup headroom.
     timeout-minutes: 30
     steps:
@@ -29,7 +29,9 @@ jobs:
 
   mutation:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # The full scope now includes provenance and correction verification;
+    # retain time for the required longer rerun of cold-start timeouts.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

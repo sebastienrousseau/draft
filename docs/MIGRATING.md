@@ -47,6 +47,25 @@ sets with `--verify`; upgrading does not attest a person's edits or silently
 convert an unsigned set into a signed one. No ledger or article-set migration
 is required by these changes.
 
+## Reader provenance
+
+New manifests record readers that actually supplied source text. Plain text,
+Markdown and other native formats report `native`; native macOS DOCX reading
+reports `textutil`. Mixed jobs list reader names in sorted, comma-separated
+order, for example `native,olmocr,pdftotext`.
+
+`reader_model` records the requested OCR model only when its reading supplies
+text, including a cached reading. An automatic PDF run that uses only the text
+layer no longer claims to have used a vision model. A page that falls back to
+its text layer reports `pdftotext`. If no reading was observed, reader fields
+are omitted rather than inferred from configuration. These values identify the
+requested model, not an independently verified model-weight digest.
+
+Consumers that assumed `reader` always equalled `--reader` must accept the
+observed names and mixed-reader lists. Existing saved manifests and signatures
+are not rewritten; native verification continues to check their original
+bytes.
+
 ## Measuring citation checks
 
 The new `draftbench` developer tool measures fabricated works, reference errors

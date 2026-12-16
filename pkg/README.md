@@ -21,13 +21,26 @@ Native packages are generated rather than templated on purpose: a `.deb` and a
 `.tar.gz` of the same version are then built from one set of binaries and
 cannot describe different software.
 
-## Not yet submitted anywhere
+## Published distribution and remaining templates
 
-`draft` is not currently in any distribution. Nothing here has been filed with
-Debian, Fedora, nixpkgs, the AUR or Homebrew core. The templates exist so that
-whoever does it first — maintainer or contributor — is not starting from
-nothing.
+The maintainer's public [Homebrew tap][tap] contains a
+[Draft cask][cask]. On 2026-12-15 it records release 0.0.59; its installer and
+both Linux archive digests match the audited release assets. That verifies
+the recipe's recorded bytes. Installation on those platforms still needs its
+own contract checks.
 
-A [Repology](https://repology.org) badge belongs in the README once at least
-two distributions track the package, and not before: a badge showing "not
-packaged anywhere" is worse than no badge.
+The formula in `brew/` is an illustrative template. It is not the published
+cask. The other templates likewise do not establish that a distribution has
+accepted or installed the package. Record the actual submission, registry
+entry and installation evidence before claiming additional distribution.
+
+[Repology](https://repology.org) tracking remains unverified. Check that any
+entry identifies this repository and product before adding a badge.
+
+[tap]: https://github.com/sebastienrousseau/homebrew-tap
+[cask]: https://github.com/sebastienrousseau/homebrew-tap/blob/main/Casks/draft.rb
+
+Homebrew, AUR and Nix recipes are generated from authenticated release inputs
+by `scripts/package-recipes.py`; see the [verification record](../docs/distribution.md).
+The Nix recipe packages prebuilt archives, retains their bytes and pins nixpkgs.
+Its native build and installation remain unverified pending tool approval.

@@ -81,6 +81,10 @@ reads those exact paths, so its source hashes and signed provenance still
 resolve after originals leave the topic. Originals remain in place throughout
 generation. The snapshots and logs are private files, not public uploads.
 
+Snapshot filenames carry the one-based manifest position, such as
+`001-paper.pdf` and `002-paper.pdf`. Equal filenames from different source
+folders stay distinct, and their archive positions preserve manifest order.
+
 After a job produces its article and provenance, every original is checked
 against its snapshot digest before any original is removed. An original
 edited during generation is preserved and reported as an error. The saved

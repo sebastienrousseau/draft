@@ -107,6 +107,7 @@ func (r *Runner) tryEngine(ctx context.Context, req engine.Request, e engine.Eng
 		r.emit(EngineEvent(e.Name()))
 	}
 	r.addUsage(res.Usage)
+	r.answeredWith = e
 	return res, nil
 }
 
@@ -172,6 +173,7 @@ func (r *Runner) tryAlternates(ctx context.Context, cs *chainState, from int, re
 		}
 		if err == nil {
 			r.addUsage(res.Usage)
+			r.answeredWith = alt
 			return res, alt, true
 		}
 		r.warn(fmt.Sprintf("%s: %v", alt.Name(), err))

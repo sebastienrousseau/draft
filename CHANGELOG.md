@@ -8,6 +8,51 @@ series until `0.0.999`.
 
 ### Added
 
+- Record the maintainer's M1 verification and human/Gold release exceptions
+  without changing measured results or scorecard ratings. Retain existing
+  connection defaults and the separate requirement for a PR merge instruction.
+
+- Measure native branch coverage with the approved gobco revision in disposable
+  source views, retaining platform-selection proof, calibration, actual misses
+  and the unmeasured branch kinds alongside the separate statement gate.
+
+- Exercise authenticated package installations on both published architectures
+  for Linux, macOS and Windows, checking executable build identity and
+  installing the 0.0.60 development candidate from source.
+
+- Generate Homebrew, AUR and Nix recipes from tag-verified source and signed release
+  checksums. Reject modified source trees, unsafe archives, unbounded inputs
+  and existing output; require exact helper coverage and native CI contracts.
+  Derive Nix binary-package hashes from the verified archives, pin nixpkgs and
+  retain source build/tests and remove the obsolete compiler pin and
+  flake-utils input. The source vendor hash still needs native Nix validation.
+
+- Record local writing and long-PDF OCR acceptance failures, measured memory
+  scope and published website 0.0.3 verification. Distinguish practical memory
+  guidance from the still-unverified RAM profiles.
+
+- Add a native agy package layout for the four shared skills and confined MCP
+  server. Derive its manifest and `mcp_config.json` from the same source as
+  the existing integrations; the installed agy validator discovers both.
+
+- Add a signed-release GitHub Action for changed manuscript checks and SARIF,
+  with exact tag-bound signature/provenance verification, guarded paths and
+  upload before a failing verdict. Its helper has a required exact-coverage
+  contract gate.
+
+- Four draft agent skills share one source set, with separate Claude, Codex,
+  Cursor and Gemini layouts. A dependency-free packager derives version and
+  source identity, inventories copied bytes, preserves existing configuration
+  and rejects unexpected hooks or symlinked sources. Native loader validation
+  and measured skill benefit are separate gates (P2.12).
+
+- `draft factcheck` re-verifies archived source claims, checks bounded
+  corrections against current quotes and data, and binds its correction log
+  into `--verify`. It preserves curated frontmatter, regenerates renditions
+  and signs staged text before updating a signed set. Publication failures
+  restore originals or retain private recovery evidence; source and article
+  races refuse changes (P1.12).
+
 - `draft run batch.conf` accepts a strict flat manifest, runs one merged job
   per topic, continues after failed jobs and schedules empty publishing days.
   Private snapshots keep provenance valid when successful sources are archived;
@@ -36,6 +81,64 @@ series until `0.0.999`.
 
 ### Fixed
 
+- Give a still-timed-out mutation campaign one final bounded longer rerun;
+  retain 100% efficacy and coverage and reject every unresolved timeout.
+
+- Keep native package candidates bound to a clean CI checkout by preventing
+  Python cache writes and checking their embedded source revision.
+
+- Retry empty OCR answers, preserve native text and ignore empty cached
+  readings so they cannot erase a page or calibrate its throughput.
+
+- Bind distribution source verification to one immutable annotated tag object,
+  so a concurrent tag-ref change cannot replace the verified source target.
+  Require each archive attestation to name that exact source commit.
+
+- Bound decoded tar metadata before parsing, count directory entries and cap
+  reads even when inputs grow. Corrupt gzip and missing package metadata
+  produce controlled errors; verified archive inputs use private snapshots.
+
+- Assert manifest-order archive names for batch inputs with identical
+  filenames and job logs. Exact planning/source budgets and strict sorting
+  have compiled mutation controls and boundary regressions.
+
+- Declare Poppler for AUR source checks and install the existing PDF reader
+  before the Linux package workflow runs the source tests.
+
+- Hash-pin the existing pre-commit bootstrap and its dependency closure.
+  Require patched filelock and Python 3.11 or newer for that optional tool;
+  the Python 3.10 compatibility branch contains published vulnerabilities.
+
+- Honour environment-provided Go linker flags instead of replacing them with
+  stripped-release flags. The native install job checks the requested version
+  override and retained symbols before exercising the regular installation.
+
+- Preserve the recoverable OCR page-timeout classification when response
+  headers arrive before a stalled body. Parent cancellation still stops the
+  run; later slow pages retain the existing fallback policy.
+
+- Replace the obsolete Go 1.24 development image with a verified, digest-pinned
+  Go 1.26 image. CI reads the declared image and checks its compiler against
+  the single minimum-version source in `go.mod`.
+
+- Explicit help requests now exit successfully for the root command and every
+  subcommand. Invalid arguments still fail. Published 0.0.59 retains the old
+  help status; native package contracts also build and test this repair.
+
+- The mutation CI job installs the existing PDF tools before command-package
+  integration tests, matching the native test jobs. Missing Poppler now reaches
+  setup rather than preventing the mutation baseline from running.
+
+- Reader provenance now records successful text-reading backends and the
+  requested OCR model only when its text contributes, including cached
+  readings. Plain text no longer claims a configured vision model; mixed
+  and fallback reads retain their actual reader names. This changes generated
+  reader metadata; see the migration guide.
+
+- Command-package mutation now runs the owning CLI tests through Gremlins'
+  integration mode. Exact-size correction inputs, logs, source snapshots and
+  unchanged-file rollback have assertions and compiled negative controls.
+
 - Claim extraction now distinguishes a source command from a factual
   finding. A live replay of a planted parameter-count instruction keeps
   the two surrounding findings and excludes the requested assertion.
@@ -58,6 +161,9 @@ series until `0.0.999`.
 
 ### Changed
 
+- Run two independent Go packages per mutation worker while retaining the
+  full integration suite, uncached tests and strict mutation thresholds.
+
 - P2.1 now measures pinned outside citation sets nightly, alongside authored
   regressions, with per-source confusion matrices and 95% Wilson intervals.
   The 80-case diagnostic slice exposes low native recall and support false
@@ -67,7 +173,7 @@ series until `0.0.999`.
 - Pull requests mutation-test changed grounding, provider and pipeline code.
   Empty reports, surviving or uncovered mutants and unresolved timeouts fail
   the gate. The full nightly campaign uses the same strict report checks
-  and keeps its existing package scope (P0.10).
+  and also includes the new correction validator (P0.10, P1.12).
 
 - **A forced engine that is not installed is refused** with exit 2,
   naming the setting and the missing binary, instead of the run falling

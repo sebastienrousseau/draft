@@ -1,0 +1,53 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: MIT OR Apache-2.0
+name: offline container contract
+on:
+  pull_request:
+    branches: ['**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    name: offline container contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: true
+      - name: Development image meets the declared minimum Go version
+        run: |
+          python3 - <<'PY'
+          import json, re, subprocess
+          image = json.load(open('.devcontainer/devcontainer.json'))['image']
+          assert '@sha256:' in image
+          version = subprocess.check_output(['docker', 'run', '--rm', '--network', 'none', '--entrypoint', 'go', image, 'version'], text=True)
+          actual = tuple(map(int, re.search(r'go(\d+)\.(\d+)', version).groups()))
+          floor = tuple(map(int, re.search(r'^go (\d+)\.(\d+)', open('go.mod').read(), re.M).groups()))
+          assert actual >= floor, (version, floor)
+          PY
+      - name: Build the existing container and frozen test executables
+        run: |
+          mkdir -p .gen/offline
+          CGO_ENABLED=0 go test -c -o .gen/offline/pipeline.test ./pipeline
+          CGO_ENABLED=0 go test -c -o .gen/offline/cli.test ./cmd/draft
+          docker build -f pkg/docker/Dockerfile -t draft:offline-contract .
+      - name: Execute pipeline and check with Docker networking disabled
+        run: |
+          set -euo pipefail
+          id=$(docker create --network none --read-only --env DRAFT_NO_CONFIG=1 --env DRAFT_CACHE_DIR=/tmp/draft-cache --tmpfs /tmp:rw,noexec,nosuid,size=512m --mount "type=bind,src=$PWD,dst=/source,readonly" --workdir /source --entrypoint /bin/sh draft:offline-contract -ec '
+            test "$(ls /sys/class/net)" = lo
+            /source/.gen/offline/pipeline.test -test.v -test.run "^TestOffline(RunIsRecordedInTheManifest|RunnerFetchesNothing)$"
+            /source/.gen/offline/cli.test -test.v -test.run "^TestCheckExitsThreeWhenResolversAreDown$"
+            /usr/bin/draft check --offline --no-support --sarif /source/.github/fixtures/manuscript.md > /tmp/offline.sarif
+            test -s /tmp/offline.sarif
+          ')
+          trap 'docker rm -f "$id" >/dev/null' EXIT
+          test "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$id")" = none
+          docker start -a "$id"
+          test "$(docker inspect -f '{{.State.ExitCode}}' "$id")" = 0

@@ -89,8 +89,8 @@ func checkWith(ctx context.Context, argv []string, stdout, stderr io.Writer) int
 func parseCheck(argv []string, stderr io.Writer) (checkOptions, int) {
 	var o checkOptions
 	fs := newCheckFlagSet(&o, stderr)
-	if err := fs.Parse(argv); err != nil {
-		return o, check.ExitUsage
+	if code, stop := parseFlags(fs, argv); stop {
+		return o, code
 	}
 	o.files = fs.Args()
 	switch {

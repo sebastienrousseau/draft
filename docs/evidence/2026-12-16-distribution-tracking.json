@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-16",
+  "url": "https://repology.org/api/v1/project/draft",
+  "transport": "HTTPS over IPv4",
+  "response_sha256": "59de9c8a5c43874b147f735ef6d09c65e5f9fd47473babc47bfda7dfd6298ff5",
+  "entries": [
+    {
+      "repo": "aur",
+      "srcname": "draft-bin",
+      "binname": "draft-bin",
+      "visiblename": "draft-bin",
+      "version": "0.17.6",
+      "origversion": "0.17.6-1",
+      "status": "outdated",
+      "summary": "Draft client",
+      "maintainers": [
+        "balkian@aur"
+      ],
+      "licenses": [
+        "MIT"
+      ]
+    },
+    {
+      "repo": "chocolatey",
+      "binname": "draft",
+      "visiblename": "Draft: A tool for developers to create cloud-native applications on Kubernetes.",
+      "version": "0.16.0",
+      "origversion": null,
+      "status": "outdated",
+      "summary": "A tool for developers to create cloud-native applications on Kubernetes."
+    },
+    {
+      "repo": "homebrew",
+      "srcname": "draft",
+      "visiblename": "draft",
+      "version": "0.17.18",
+      "origversion": null,
+      "status": "newest",
+      "summary": "Day 0 tool for getting your app on Kubernetes fast"
+    },
+    {
+      "repo": "homebrew",
+      "srcname": "draft",
+      "visiblename": "draft",
+      "version": "HEAD",
+      "origversion": null,
+      "status": "rolling",
+      "summary": "Day 0 tool for getting your app on Kubernetes fast"
+    },
+    {
+      "repo": "scoop",
+      "subrepo": "main",
+      "binname": "draft",
+      "visiblename": "draft",
+      "version": "0.17.18",
+      "origversion": null,
+      "status": "newest",
+      "licenses": [
+        "MIT"
+      ]
+    }
+  ],
+  "result": "No verified binding to sebastienrousseau/draft; a same-name entry is not identity proof. No publication was performed."
+}

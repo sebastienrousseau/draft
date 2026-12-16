@@ -204,7 +204,8 @@ func withReview(assertions []json.RawMessage, rv Review, model string) ([]json.R
 	}
 	out := withoutLabel(assertions, ReviewLabel)
 	disclosure := entry(AIDisclosureLabel, d)
-	if i := slices.IndexFunc(out, func(a json.RawMessage) bool { return labelOf(a) == AIDisclosureLabel }); i >= 0 {
+	i := slices.IndexFunc(out, func(a json.RawMessage) bool { return labelOf(a) == AIDisclosureLabel })
+	if i >= 0 {
 		out[i] = disclosure
 	} else {
 		out = append(out, disclosure)
