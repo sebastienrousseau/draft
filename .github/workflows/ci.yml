@@ -218,6 +218,19 @@ jobs:
         with:
           go-version: "stable"
           cache: true
+      - name: Honour environment linker flags and retain requested symbols
+        env:
+          LDFLAGS: '-X main.version=flags-contract'
+        run: |
+          set -euo pipefail
+          make build BIN_DIR="$RUNNER_TEMP/draft-build-flags"
+          test "$("$RUNNER_TEMP/draft-build-flags/draft" --version)" = 'draft flags-contract'
+          go tool nm "$RUNNER_TEMP/draft-build-flags/draft" > "$RUNNER_TEMP/draft-build-symbols.txt"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          assert ' main.main' in (Path(os.environ['RUNNER_TEMP']) / 'draft-build-symbols.txt').read_text()
+          PY
       - name: Stage an install
         run: make -f GNUmakefile install DESTDIR=/tmp/stage PREFIX=/usr
       - name: Verify the staged tree

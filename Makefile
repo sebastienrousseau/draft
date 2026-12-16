@@ -1,9 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
 BINARY := draft
 BIN_DIR := bin
 PKG := ./...
 # Local builds carry the same version a release would, derived from git.
 VERSION := $(shell git describe --tags --always --dirty 2>/dev/null | sed 's/^v//')
-LDFLAGS := -s -w -X main.version=$(VERSION)
+# Distribution builds may request debug symbols or their own linker flags.
+LDFLAGS ?= -s -w -X main.version=$(VERSION)
 # Hash-pinned Python requirements for the docs tools; CI installs the same.
 REQS := .github/requirements
 
