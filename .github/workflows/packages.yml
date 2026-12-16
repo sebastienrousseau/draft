@@ -26,6 +26,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       INPUT_VERSION: v0.0.59
       COSIGN_VERSION: v3.1.5
+      PYTHONDONTWRITEBYTECODE: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -173,7 +174,10 @@ jobs:
         env:
           GOBIN: ${{ runner.temp }}/draft-go-contract
           CGO_ENABLED: '0'
-        run: go install -trimpath -ldflags '-s -w -X main.version=0.0.60-dev' ./cmd/draft
+        run: |
+          git status --short
+          test -z "$(git status --porcelain)"
+          go install -trimpath -ldflags '-s -w -X main.version=0.0.60-dev' ./cmd/draft
       - name: Check host, archive and installed candidate architectures
         shell: bash
         env:
@@ -192,6 +196,9 @@ jobs:
               fields = [line.strip().split() for line in info.splitlines()]
               assert ['build', 'GOARCH=' + arch] in fields, info
               assert ['build', 'GOOS=' + system] in fields, info
+              assert ['build', 'vcs.modified=false'] in fields, info
+              if binary == candidate:
+                  assert ['build', 'vcs.revision=' + os.environ['GITHUB_SHA']] in fields, info
               print(info)
           PYCODE
       - name: Exercise installed archive commands and repaired candidate help

@@ -73,6 +73,9 @@ series until `0.0.999`.
 
 ### Fixed
 
+- Keep native package candidates bound to a clean CI checkout by preventing
+  Python cache writes and checking their embedded source revision.
+
 - Retry empty OCR answers, preserve native text and ignore empty cached
   readings so they cannot erase a page or calibrate its throughput.
 
