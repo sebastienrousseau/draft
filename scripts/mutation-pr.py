@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 
 GREMLINS = "github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0"
-TIMEOUT_COEFFICIENTS = (3, 10)
+TIMEOUT_COEFFICIENTS = (3, 10, 30)
 
 
 def select_packages(paths, allowed):
@@ -68,11 +68,11 @@ def mutation_command(package, package_dir, report, coefficient, base):
 
 
 def retry_mutation_timeout(coefficient, problems):
-    return coefficient == TIMEOUT_COEFFICIENTS[0] and any("TIMED OUT" in problem for problem in problems)
+    return coefficient in TIMEOUT_COEFFICIENTS[:-1] and any("TIMED OUT" in problem for problem in problems)
 
 
 def run_package(package, report, base=None):
-    """Rerun a timed-out campaign once with a longer limit; never accept it."""
+    """Rerun with bounded longer limits; a timeout is never accepted as a kill."""
     environment = os.environ.copy()
     # Gremlins v0.6.0 builds the single argument "-cpu 1", which Go
     # passes to the test binary as an unknown flag. That startup failure
@@ -108,7 +108,8 @@ def run_package(package, report, base=None):
         for problem in problems:
             print(f"{package}: {problem}")
         if retry_mutation_timeout(coefficient, problems):
-            print(f"{package}: rerunning timed-out mutants with timeout coefficient 10")
+            following = TIMEOUT_COEFFICIENTS[TIMEOUT_COEFFICIENTS.index(coefficient) + 1]
+            print(f"{package}: rerunning timed-out mutants with timeout coefficient {following}")
             continue
         return 1 if result.returncode or problems else 0
     return 1

@@ -33,7 +33,9 @@ make corpus-live    # live recall and injection; needs a backend, not in CI
 Pull requests mutation-test changed lines in gate packages. The full campaign
 runs nightly in `deep-quality`; run it and the live corpus locally too.
 A mutant gremlins reports as timed out is not a kill: rerun with
-`--timeout-coefficient 10` to confirm none lives. `make corpus-live` costs a
+`--timeout-coefficient 10` to confirm none lives. The wrapper makes one final
+bounded rerun at coefficient 30 if needed; an unresolved timeout still fails.
+`make corpus-live` costs a
 provider call per case; if you have no backend to run it against, say so rather
 than skipping it silently.
 

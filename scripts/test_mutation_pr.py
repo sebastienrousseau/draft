@@ -100,7 +100,7 @@ class ReportTest(unittest.TestCase):
                 self.assertEqual(mp.run_package("./claims", Path(directory) / "report.json", "base"), 0)
 
 
-    def test_timeouts_are_retried_but_cannot_pass_twice(self):
+    def test_timeout_retries_are_bounded_and_cannot_pass(self):
         with tempfile.TemporaryDirectory() as directory:
             report = Path(directory) / "result.json"
             calls = []
@@ -112,8 +112,36 @@ class ReportTest(unittest.TestCase):
 
             with patch.object(mp.subprocess, "run", side_effect=run):
                 self.assertNotEqual(mp.run_package("./claims", report), 0)
-            self.assertEqual(len(calls), 2)
-            self.assertIn("10", calls[-1])
+            self.assertEqual([c[c.index("--timeout-coefficient") + 1] for c in calls], ["3", "10", "30"])
+
+    def test_a_second_timeout_needs_an_observed_kill_at_the_longer_limit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            calls = []
+
+            def run(command, **_kwargs):
+                status = "TIMED OUT" if len(calls) < 2 else "KILLED"
+                calls.append(command)
+                Path(command[command.index("--output") + 1]).write_text(json.dumps(self.report(status)))
+                return type("Result", (), {"returncode": 0})()
+
+            with patch.object(mp.subprocess, "run", side_effect=run):
+                self.assertEqual(mp.run_package("./claims", Path(directory) / "result.json"), 0)
+            self.assertEqual(len(calls), 3)
+
+    def test_the_final_attempt_still_rejects_every_unresolved_status(self):
+        for final in ("TIMED OUT", "LIVED", "NOT COVERED", "NEW STATUS"):
+            with self.subTest(final=final), tempfile.TemporaryDirectory() as directory:
+                calls = []
+
+                def run(command, **_kwargs):
+                    status = "TIMED OUT" if len(calls) < 2 else final
+                    calls.append(command)
+                    Path(command[command.index("--output") + 1]).write_text(json.dumps(self.report(status)))
+                    return type("Result", (), {"returncode": 0})()
+
+                with patch.object(mp.subprocess, "run", side_effect=run):
+                    self.assertNotEqual(mp.run_package("./claims", Path(directory) / "result.json"), 0)
+                self.assertEqual(len(calls), 3)
 
     def test_a_retry_must_actually_kill_the_mutant(self):
         with tempfile.TemporaryDirectory() as directory:

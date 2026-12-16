@@ -73,6 +73,9 @@ series until `0.0.999`.
 
 ### Fixed
 
+- Give a still-timed-out mutation campaign one final bounded longer rerun;
+  retain 100% efficacy and coverage and reject every unresolved timeout.
+
 - Keep native package candidates bound to a clean CI checkout by preventing
   Python cache writes and checking their embedded source revision.
 
