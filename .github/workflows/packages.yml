@@ -95,6 +95,13 @@ jobs:
           env = dict(os.environ, GIT_CONFIG_COUNT='1', GIT_CONFIG_KEY_0='gpg.ssh.allowedSignersFile', GIT_CONFIG_VALUE_0=str(signers))
           subprocess.run([sys.executable, '-I', 'scripts/package-recipes.py', '--version', tag[1:], '--release-dir', str(folder), '--source', str(source), '--out', str(Path(os.environ['RUNNER_TEMP']) / 'draft-recipes')], env=env, check=True)
           PY
+      - name: Install the declared PDF reader for source-package checks
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y poppler-utils
+          pdftotext -v
       - name: Exercise the AUR source build, tests and staged install
         if: runner.os == 'Linux'
         shell: bash

@@ -16,6 +16,7 @@ license=('MIT OR Apache-2.0')
 optdepends=('poppler: PDF sources'
             'ollama: offline generation')
 makedepends=('go>=@@GO@@')
+checkdepends=('poppler')
 source=("$pkgname-$pkgver.tar.gz::https://api.github.com/repos/sebastienrousseau/draft/tarball/$_commit")
 sha256sums=('@@SOURCE_SHA@@')
 
