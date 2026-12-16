@@ -10,7 +10,7 @@ remain provisional until this increment passes the required branch checks.
 
 | Category                      | Assessment | Evidence and remaining gap                                                                                                                                                                                                                                                                                                    |
 | ----------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Architecture and Features     | 8          | Shared renderers, verification, review attestations and MCP shipped in 0.0.59. Batch is implemented on the branch. The native fact-check CLI, bound correction log and recoverable publication pass local gates; changed-CLI mutation and new-head CI remain required (P1.12).                                                |
+| Architecture and Features     | 9          | Shared renderers, review attestations, MCP, batch and recoverable fact-check entry points are implemented. Application checkpoint `ea51eba` passes all 25 CI checks including mutation; exact application coverage is 14,419/14,419. The recorded architecture criteria for nine are demonstrated.                            |
 | Performance and Resources     | 7          | Recorded five-repeat native microbenchmarks and enforced README drift now exist. Three-paper per-engine cost/RSS and long-PDF adaptive OCR measurements remain incomplete (P1.18); RAM-profile model selection awaits the maintainer (P1.50).                                                                                 |
 | Security and Supply Chain     | 8          | Offline confinement, guarded fetching, datamarking and required workflow audits exist. Independent human review, public best-practices evidence and applicable remaining offline/CRA requirements still need closure.                                                                                                         |
 | Verification and Reliability  | 9          | Exact statement coverage, required changed-code mutation and negative controls, measured outside citation baselines, and the new article-set property fuzzer close the principal enforcement gaps. Human DraftBench gold and nightly annotated recall remain necessary for ten. Low measured native accuracy remains visible. |
@@ -18,16 +18,16 @@ remain provisional until this increment passes the required branch checks.
 
 ## Repository Standard categories
 
-| Category | Assessment | Evidence and remaining gap |
-| --- | --- | --- |
-| C1 Identity and README | 9 | Existing identity/stability/toolchain checks now include dated measured results. P0.12 already removed the tone/documentation drift and enforces it in `docs-lint`; it is not a current blocker. |
-| C2 Documentation | 9 | Strict manual and public-symbol documentation checks, ADRs, link checking and a new migration guide covering the actual compatibility changes. |
-| C3 Build and Install UX | 9 | Existing required staged native install contract and generated help, manpage and completions. |
-| C4 Releases and Pre-built Binaries | 9 | Live 0.0.59 assets, signed tag, checksum signature and all archive/installer provenance verified; 0.0.58 and 0.0.59 notes pass the merged-PR/digest check. Reproducible rebuilds remain unproven and prevent a claim of ten. |
-| C5 Packaging and Distribution | 7 | Native packages and a public Homebrew cask at 0.0.59 exist; all three cask digests match the audited release assets. Installation contracts and distribution tracking remain unproven. |
-| C6 Quality Gates in CI | 9 | Eighteen strict required contexts and demonstrated regression/mutation rejection; the performance drift check joins the existing required build context. Full new-head CI is still required. |
-| C7 Supply Chain and Security | 7 | Latest inspected automated Scorecard is 8.5, below the plan's nine-point requirement. CII-Best-Practices and Code-Review remain zero; owner actions and real independent review cannot be substituted by local code. |
-| C8 Community and Governance | 9 | Existing governance, DCO, contribution and agent contracts. The historical ceiling of nine until a second maintainer exists remains in force. |
+| Category                           | Assessment | Evidence and remaining gap                                                                                                                                                                                                                                                                         |
+| ---------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C1 Identity and README             | 9          | Existing identity/stability/toolchain checks now include dated measured results. P0.12 already removed the tone/documentation drift and enforces it in `docs-lint`; it is not a current blocker.                                                                                                   |
+| C2 Documentation                   | 9          | Strict manual and public-symbol documentation checks, ADRs, link checking and a new migration guide covering the actual compatibility changes.                                                                                                                                                     |
+| C3 Build and Install UX            | 9          | Existing required staged native install contract and generated help, manpage and completions.                                                                                                                                                                                                      |
+| C4 Releases and Pre-built Binaries | 9          | Live 0.0.59 assets, signed tag, checksum signature and all archive/installer provenance verified; 0.0.58 and 0.0.59 notes pass the merged-PR/digest check. One published Linux/amd64 executable is now independently reproduced; other artifact scopes remain unproven and prevent a claim of ten. |
+| C5 Packaging and Distribution      | 7          | Native packages and a public Homebrew cask at 0.0.59 exist; all three cask digests match the audited release assets. Installation contracts and distribution tracking remain unproven.                                                                                                             |
+| C6 Quality Gates in CI             | 9          | Eighteen strict required contexts and demonstrated regression/mutation rejection; the performance drift check joins the existing required build context. Full new-head CI is still required.                                                                                                       |
+| C7 Supply Chain and Security       | 7          | Latest inspected automated Scorecard is 8.5, below the plan's nine-point requirement. CII-Best-Practices and Code-Review remain zero; owner actions and real independent review cannot be substituted by local code.                                                                               |
+| C8 Community and Governance        | 9          | Existing governance, DCO, contribution and agent contracts. The historical ceiling of nine until a second maintainer exists remains in force.                                                                                                                                                      |
 
 These scores do not average away a failed category. This iteration is not
 acceptable for merge under the all-nine rule while any row remains below nine.
@@ -191,7 +191,8 @@ No invitation, review request, badge application or publication was sent.
    project in the [OpenSSF portal][badge], retaining a public project URL and
    evidence for each passing criterion. The
    [criterion packet](2026-12-15-best-practices.md) prepares all 67 passing
-   criteria for owner review without making certifications. An account or a
+   criteria for owner review without making certifications. The linked
+   Silver/Gold packet adds all 78 higher-level criterion entries. An account or a
    self-declared passing
    badge cannot be supplied by repository files.
 5. **Remaining distribution:** nominate a maintainer for additional distribution
@@ -226,3 +227,28 @@ category reaching nine. Those conditions are not yet satisfied.
 [badge]: https://www.bestpractices.dev/
 
 [cask]: https://github.com/sebastienrousseau/homebrew-tap/blob/main/Casks/draft.rb
+
+## Maintainer-approved integration and Gold assessment
+
+The maintainer selected the installed agy integration and authorised the
+verified website preview. agy 1.5.30's strict native validator discovers all
+four packaged skills and one confined MCP server, with zero errors or warnings.
+The new format translates the shared source definition to agy's native
+`mcp_config.json`; it does not drop the server to silence validation.
+
+The approved website preview deployed from signed commit `349e12b`. Its
+[review PR](https://github.com/sebastienrousseau/draftlib.github.io/pull/8)
+passes CI. The deployment reports Cloudflare version
+`6c6f81d7-6cd7-4e2a-8841-1aaecd41bd13`. Direct HTTP inspection from the local
+environment failed with a routing error and remains a separate check.
+Production publication was not authorised.
+
+The request for a Gold assessment now includes all 145 criterion entries:
+67 Passing, 55 Silver and 23 Gold. The
+[Silver/Gold packet](2026-12-15-gold-assessment.md) records unmet and unverified
+requirements explicitly. GitHub shows one human contributor and one human
+collaborator. A second real maintainer, significant unassociated contribution,
+review history and branch-coverage evidence remain requirements. The published
+Linux/amd64 executable has an independently matching rebuild; other artifact
+scopes remain unverified. No Gold badge, authenticated submission or personal
+certification is claimed. A browser connection is required for portal work.

@@ -20,6 +20,7 @@ From a checkout, use the standard-library Python packager. It neither installs
 an agent nor changes global configuration:
 
 ```sh
+python3 scripts/package-agents.py --agent agy --out .gen/agents/agy
 python3 scripts/package-agents.py --agent claude --out .gen/agents/claude
 python3 scripts/package-agents.py --agent codex --out .gen/agents/codex
 python3 scripts/package-agents.py --agent cursor --out .gen/agents/cursor
@@ -33,12 +34,16 @@ run refuses to overwrite it. Keep any pre-existing agent configuration.
 Each package copies the same four `SKILL.md` files, project licences and setup
 notes. The layouts are `skills/` with `.claude-plugin/plugin.json` for Claude,
 `.agents/skills/` for Codex, `.cursor/skills/` for Cursor and `.gemini/skills/`
-for Gemini. Agent versions and surfaces differ; an expected directory layout
+for Gemini. agy uses `skills/`, `.antigravity-plugin/plugin.json` and the
+native `mcp_config.json` declaration. Agent versions and surfaces differ; an expected
+directory layout
 is not evidence that a particular installed agent loaded it.
 
 The Claude manifest declares `draft serve --root .` over stdio. Its root is
 the host's working directory. Review that directory before enabling the MCP
-server. Other packages do not register MCP servers. No package adds hooks or
+server. The agy package declares the same confined server through its native MCP
+configuration. The remaining packages do not register MCP servers. No package adds
+hooks or
 grants tools to a Draft provider. The installed Draft CLI and the requested
 provider remain prerequisites. Check that the installed `draft --help` lists
 `factcheck` before using the saved-set correction workflow.
@@ -76,3 +81,15 @@ Claude's strict plugin validator and Codex's prompt renderer can inspect
 discovery without invoking a model. Cursor and Gemini need their own loader
 observations; neither static package tests nor another agent's result supplies
 that evidence. No directory submission or public listing is implied.
+
+## Native agy verification
+
+The maintainer selected the installed agy 1.5.30 integration. Its strict
+native plugin validator discovers all four skills and the confined MCP server
+from the generated agy package, with zero errors and zero warnings. It notes
+that the package has no logo and will use the generic icon. The Claude
+manifest alone does not load natively in agy; its MCP field is translated
+into `mcp_config.json` from the shared source definition.
+
+This is a native loader observation. It does not establish agent task quality,
+measured skill benefit or the loader behaviour of Cursor or Gemini.

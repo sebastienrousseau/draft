@@ -8,6 +8,10 @@ series until `0.0.999`.
 
 ### Added
 
+- Add a native agy package layout for the four shared skills and confined MCP
+  server. Derive its manifest and `mcp_config.json` from the same source as
+  the existing integrations; the installed agy validator discovers both.
+
 - Add a signed-release GitHub Action for changed manuscript checks and SARIF,
   with exact tag-bound signature/provenance verification, guarded paths and
   upload before a failing verdict. Its helper has a required exact-coverage

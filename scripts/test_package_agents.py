@@ -44,6 +44,18 @@ class Packages(unittest.TestCase):
                 for path in installed:
                     self.assertEqual(path.read_bytes(), (self.root / "skills" / path.parent.name / "SKILL.md").read_bytes())
 
+    def test_agy_native_layout_preserves_skills_and_confined_mcp(self):
+        pa.package(self.root, self.out, "agy")
+        manifest = json.loads((self.out / ".antigravity-plugin/plugin.json").read_text())
+        servers = json.loads((self.out / "mcp_config.json").read_text())["mcpServers"]
+        self.assertEqual(manifest["name"], "draft")
+        self.assertNotIn("mcpServers", manifest)
+        self.assertEqual(servers, {"draft": {"command": "draft", "args": ["serve", "--root", "."]}})
+        self.assertEqual(len(list((self.out / "skills").glob("*/SKILL.md"))), 4)
+        inventory = json.loads((self.out / "draft-agent-package.json").read_text())
+        for name in ("mcp_config.json", ".antigravity-plugin/plugin.json"):
+            self.assertEqual(inventory["sha256"][name], hashlib.sha256((self.out / name).read_bytes()).hexdigest())
+
     def test_claude_manifest_uses_project_version_and_confined_mcp(self):
         pa.package(self.root, self.out, "claude")
         manifest = json.loads((self.out / ".claude-plugin/plugin.json").read_text())

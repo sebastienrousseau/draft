@@ -130,10 +130,11 @@ testing kills all 194 mutants, with no uncovered or timed-out mutants. The
 CLI checkpoint passed 455 changed-code mutants, 1,585 full critical-package
 mutants and live corpus checks. The subsequent Action/package contracts and
 help-status repair require their own fresh checks. The
-[dated acceptance audit](evidence/2026-12-15-scorecard.md) keeps six categories
+[dated acceptance audit](evidence/2026-12-15-scorecard.md) keeps five categories
 below the mandatory nine-point floor. CiteAudit stays excluded until its
 maintainer publishes reuse
-permission. Engineering scores are unchanged.
+permission. Architecture is reassessed at nine against the completed entry points and
+verified application gates. The remaining engineering gaps stay explicit.
 
 ### Earlier Status
 

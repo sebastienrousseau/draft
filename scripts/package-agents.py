@@ -9,7 +9,7 @@ import re
 import subprocess
 from pathlib import Path
 
-LAYOUTS = {"claude": "skills", "codex": ".agents/skills", "cursor": ".cursor/skills", "gemini": ".gemini/skills"}
+LAYOUTS = {"agy": "skills", "claude": "skills", "codex": ".agents/skills", "cursor": ".cursor/skills", "gemini": ".gemini/skills"}
 JOBS = ("draft-article", "draft-check", "draft-factcheck", "draft-review")
 FIELDS = {"name", "description", "license", "compatibility", "metadata"}
 
@@ -154,13 +154,28 @@ def package_files(root, agent):
     version = package_version(root, commit, dirty)
     manifest = plugin_manifest(root, version)
     files["README.md"] = read_source(root, "plugin/README.md")
-    if agent == "claude":
-        files[".claude-plugin/plugin.json"] = manifest
-        files[".claude-plugin/plugin.json.license"] = read_source(root, "plugin/manifest.json.license")
+    files.update(agent_configuration(root, agent, manifest))
     inventory = {"schema": 1, "agent": agent, "version": version, "maturity": "draft", "source_commit": commit, "source_dirty": dirty,
                  "sha256": {name: hashlib.sha256(raw).hexdigest() for name, raw in sorted(files.items())}}
     files["draft-agent-package.json"] = json_bytes(inventory)
     return files
+
+
+
+def agent_configuration(root, agent, manifest):
+    """Translate the source manifest to the host's native loader layout."""
+    license_text = read_source(root, "plugin/manifest.json.license")
+    if agent == "claude":
+        return {".claude-plugin/plugin.json": manifest,
+                ".claude-plugin/plugin.json.license": license_text}
+    if agent == "agy":
+        native = json.loads(manifest)
+        servers = native.pop("mcpServers")
+        return {".antigravity-plugin/plugin.json": json_bytes(native),
+                ".antigravity-plugin/plugin.json.license": license_text,
+                "mcp_config.json": json_bytes({"mcpServers": servers}),
+                "mcp_config.json.license": license_text}
+    return {}
 
 
 def package(root, destination, agent):
