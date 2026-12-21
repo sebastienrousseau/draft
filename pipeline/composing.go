@@ -201,7 +201,13 @@ func (r *Runner) validateWithRetry(ctx context.Context, basePrompt, markdown str
 		factErrs, warnings := validate.FaithfulnessWithOptions(prose, records, r.validateOptions())
 		limErrs, limWarnings := validate.LimitationRetention(prose, writerLedger(records))
 		warnings = append(warnings, limWarnings...)
-		errs = append(append(append(append(append([]string{}, styleErrs...), factErrs...), limErrs...), r.checkCitations(markdown)...), deriveErrs...)
+		citeErrs := r.checkCitations(markdown)
+		r.runLog.validation(attempt, ruleCounts{
+			style: len(styleErrs), facts: len(factErrs), limitations: len(limErrs),
+			citations: len(citeErrs), derivations: len(deriveErrs),
+			words: validate.WordCount(prose), minWords: style.MinWords, maxWords: style.MaxWords,
+		})
+		errs = append(append(append(append(append([]string{}, styleErrs...), factErrs...), limErrs...), citeErrs...), deriveErrs...)
 		if len(errs) == 0 {
 			for _, w := range warnings {
 				r.warn("review: " + w)

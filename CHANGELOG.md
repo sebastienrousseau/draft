@@ -8,6 +8,11 @@ series until `0.0.999`.
 
 ### Added
 
+- Log each check against the house rules in the run log: how many
+  violations each rule family (style, facts, limitations, citations,
+  derivations) found, and the word count against the band. A failed run's
+  log said only that saving failed, though the reason was in hand.
+
 - Record the maintainer's M1 verification and human/Gold release exceptions
   without changing measured results or scorecard ratings. Retain existing
   connection defaults and the separate requirement for a PR merge instruction.

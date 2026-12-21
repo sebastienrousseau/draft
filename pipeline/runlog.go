@@ -65,6 +65,36 @@ func (rl *runLog) failure(engineName string, c engine.Class) {
 	rl.l.Warn("engine.failure", slog.String("draft.engine", engineName), slog.String("error.type", errorType(c)))
 }
 
+// ruleCounts is one validation attempt: how many violations each rule
+// family found, and the article's length against its band. Counts and the
+// band, never the violations' messages, which quote the article.
+type ruleCounts struct {
+	style, facts, limitations, citations, derivations int
+	words, minWords, maxWords                         int
+}
+
+// validation records one attempt at the house rules, so a run that fails
+// them says which family failed and, for length, by how much.
+func (rl *runLog) validation(attempt int, c ruleCounts) {
+	if rl == nil {
+		return
+	}
+	level := slog.LevelInfo
+	if c.style+c.facts+c.limitations+c.citations+c.derivations > 0 {
+		level = slog.LevelWarn
+	}
+	rl.l.LogAttrs(context.Background(), level, "validate",
+		slog.Int("draft.attempt", attempt),
+		slog.Int("draft.rules.style", c.style),
+		slog.Int("draft.rules.facts", c.facts),
+		slog.Int("draft.rules.limitations", c.limitations),
+		slog.Int("draft.rules.citations", c.citations),
+		slog.Int("draft.rules.derivations", c.derivations),
+		slog.Int("draft.words", c.words),
+		slog.Int("draft.words.min", c.minWords),
+		slog.Int("draft.words.max", c.maxWords))
+}
+
 // endFacts are what a finished run reports about itself.
 type endFacts struct {
 	model, promptVersion         string

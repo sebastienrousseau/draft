@@ -523,9 +523,11 @@ and a log of the run.
 
 The run log is JSON Lines: one line per phase with its duration and engine,
 one per engine switch or failure (by class, such as `auth` or `transient`),
-and a last line with the outcome, the model, the word count and the tokens
-the backends reported. It holds no text from the sources, the claims, the
-article or a provider's error, so it can be attached to a bug report. A run
+one per check against the house rules (how many violations each rule family
+found, and the word count against the band), and a last line with the
+outcome, the model, the word count and the tokens the backends reported. It
+holds no text from the sources, the claims, the article or a provider's
+error, so it can be attached to a bug report. A run
 that fails after its day folder exists leaves its log as
 `<date>-failed-run.jsonl` in that folder, private like its raw output.
 
