@@ -8,82 +8,83 @@ in the same session.
 
 # draft - Plan
 
-**The verbatim gate has no rival; published accuracy, guarded downloads and
-an offline run that fits an 8 GB laptop in resumable, budgeted slices, not new
-formats or a database, stand between draft and 10.**
+**Online, draft is an 8; offline on an 8 GB laptop it is a 6. One claim
+pool, writing by section and a queue that upgrades offline work close most
+of that gap; published accuracy for `draft check` closes the rest.**
 
 This plan originally audited `sebastienrousseau/draft` at `3da5331` on
-2026-12-09; version 6 re-checks it at `71631cf` on `feat/v0.0.60` (PR #207)
-on 2026-12-21, against v0.0.59 and the published state of the art in local
-inference, length control and resumable pipelines. It merges plans 3 and 4
-(epics E0 to E13, WP-H1 to H11, decisions D1 to D15). The five engineering
-categories average 7.4, not re-scored since 2026-12-09. Version 6 adds the
-offline programme (P1.51 to P1.55, D16): on 2026-12-21 every offline draft
-on the maintainer's MacBook Neo (A18 Pro, 8 GB) failed one rule, length, and
-an interrupted run kept only its extraction. The gap to 10 is unchanged
-otherwise: measurement nobody else can reproduce (`draft check` accuracy,
-DraftBench), operational hardening and a release process that names every
-change it ships.
+2026-12-09. Version 7 re-scores it on 2026-12-22 at `f58a7d0`, the commit
+released as v0.0.60, and at `e23ecbd` on `feat/v0.0.61`, with the first
+measurements of draft online and offline on the same papers. It merges
+plans 3 and 4 (epics E0 to E13, WP-H1 to H11, decisions D1 to D16). The
+five engineering categories average 8.0, up from 7.4: v0.0.59 and v0.0.60
+shipped the renditions, OS-enforced offline, guarded downloads,
+datamarking, fact-check, batches, the MCP server, the review views and the
+manuscript Action. Scored separately, online averages 8.2 and offline 6.2
+(section 1). What stands between draft and 10 is offline speed and
+completeness on 8 GB, measured accuracy for `draft check`, and the
+human decisions (annotators, a second reviewer) no code can make.
 
-| Field        | Value                                                                                                  |
-| ------------ | ------------------------------------------------------------------------------------------------------ |
-| Status       | Accepted                                                                                               |
-| As of        | 2026-12-21                                                                                             |
-| Baseline     | `sebastienrousseau/draft` at `ba05a83` (`main`) and `71631cf` (`feat/v0.0.60`), latest release v0.0.59 |
-| Family       | draft (lead), draftlib.github.io                                                                       |
-| Owner        | Sebastien Rousseau                                                                                     |
-| Next review  | 2027-01-20                                                                                             |
-| Plan version | 6 (history in section 14)                                                                              |
-| View         | <https://claude.ai/artifact/9twd6N2AURYmgKjQuBE3dK>                                                    |
+| Field        | Value                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------- |
+| Status       | Accepted                                                                                |
+| As of        | 2026-12-22                                                                              |
+| Baseline     | `sebastienrousseau/draft` at `f58a7d0` (`main`, v0.0.60) and `e23ecbd` (`feat/v0.0.61`) |
+| Family       | draft (lead), draftlib.github.io                                                        |
+| Owner        | Sebastien Rousseau                                                                      |
+| Next review  | 2027-01-21                                                                              |
+| Plan version | 7 (history in section 14)                                                               |
+| View         | <https://claude.ai/artifact/9twd6N2AURYmgKjQuBE3dK>                                     |
 
 **Key Figures**
 
-| Figure                                                  | Value                                                                       | Source                                                                                        |
-| ------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Engineering average                                     | 7.4 / 10, unchanged from 7.4 on 2026-12-09 at `44be0bd` (6.8 on 2026-12-08) | section 5, scored 2026-12-09                                                                  |
-| Statements covered locally                              | 14,431 of 14,431 (100.0%, examples excluded)                                | `make cover` at `e6cc4f2`, 2026-12-21                                                         |
-| Pull requests merged since plan 3's last status         | 11 (#169, #172 to #181); 9 of them not yet released                         | `gh pr list --state merged --search "merged:>=2026-12-08"`, 2026-12-09                        |
-| Offline drafts within the word band, qwen3.5:4b on 8 GB | 2 of 4 measured with #203 (P1.49) on `feat/v0.0.60`; 0 of 7 with 0.0.59     | `draft --offline`, run logs and `validate.ErrorsWithSkeleton` on the saved drafts, 2026-12-21 |
+| Figure                                                  | Value                                                                        | Source                                                                                        |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Engineering average                                     | 8.0 / 10, up from 7.4 on 2026-12-09; online 8.2, offline 6.2                 | section 5 and section 1, scored 2026-12-22                                                    |
+| Statements covered locally                              | 14,431 of 14,431 (100.0%, examples excluded)                                 | `make cover` at `e6cc4f2`, 2026-12-21                                                         |
+| Claim extraction, online against offline                | 106 to 115 s (claude, 4 workers) against 38 to 55 min (qwen3.5:4b) per paper | two papers, cold cache, stopped after the claims phase, 2026-12-21                            |
+| Offline drafts within the word band, qwen3.5:4b on 8 GB | 2 of 4 measured with #203 (P1.49) on `feat/v0.0.60`; 0 of 7 with 0.0.59      | `draft --offline`, run logs and `validate.ErrorsWithSkeleton` on the saved drafts, 2026-12-21 |
 
 **Engineering Scorecard**
 
 | Category                      | Score   | Gap to 10 |
 | ----------------------------- | ------- | --------- |
-| Architecture and Features     | 7       | 3         |
+| Architecture and Features     | 8       | 2         |
 | Performance and Resources     | 7       | 3         |
-| Security and Supply Chain     | 8       | 2         |
+| Security and Supply Chain     | 9       | 1         |
 | Verification and Reliability  | 8       | 2         |
-| Product, DX and Observability | 7       | 3         |
-| **Average**                   | **7.4** |           |
+| Product, DX and Observability | 8       | 2         |
+| **Average**                   | **8.0** |           |
 
-Scored by Claude on 2026-12-09 from the evidence below (was 7, 7, 8, 8, 7 on
-2026-12-09 at `44be0bd`, and 7, 6, 7, 8, 6 on 2026-12-08); not re-scored by the
+Scored by Claude on 2026-12-22 from the evidence below (was 7, 7, 8, 8, 7 on
+2026-12-09, and 7, 6, 7, 8, 6 on 2026-12-08); not re-scored by the
 maintainer.
 
 ## 1. Status
 
-### Status on 2026-12-21
+### Status on 2026-12-22
 
-The latest release is still v0.0.59. Release PR #207 (`feat/v0.0.60`) is
-green on GitHub (27 checks passed, 1 skipped, at `9968eb3`) and now also
-carries P1.52 (the run log names the rules a draft failed), P0.15 (a test no
-longer writes into the user's drafts folder) and Dependabot #208 to #212. On
-2026-12-21 the maintainer drafted four papers offline with qwen3.5:4b on an
-8 GB MacBook Neo: all seven drafts failed on length alone (3,632 to 4,974
-words against 3,000) after 25 to 75 minutes each. Re-run with #203 (P1.49)
-on the branch, two of three measured papers passed; the third stayed 1,395
-words over. This version adds the offline programme: P1.51 to P1.55 and D16.
+v0.0.60 is published (2026-12-21, `draft 0.0.60`, 21 assets, notes pass
+`release-notes.py check`), released from `f58a7d0` with a signed tag. It
+ships fact-check, batches, the manuscript Action, revised write retries and
+the run log's rule counts. Getting it green took a fix to the PR mutation
+gate: a `go.mod` change made it run whole-package campaigns on four packages
+gremlins cannot fully map (`15e2757`, `697813d`). On 2026-12-21 the first
+side-by-side measurement on the maintainer's 8 GB MacBook Neo found online
+extraction about 24 times faster than offline, and online and offline runs
+finding different verified claims (F64, F65). P1.56 and P1.57 were added to
+use both. `feat/v0.0.61` carries the advisory links and this plan.
 
-| Measure             | Value                                                                                        | How It Was Measured                                                                                  |
-| ------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Release             | v0.0.59, 2026-12-12; tag signed                                                              | `gh release view v0.0.59`, 2026-12-12                                                                |
-| Default branch CI   | Green at `ba05a83`                                                                           | `gh run list --branch main`, 2026-12-21                                                              |
-| Open alerts         | 0 Dependabot, 0 code scanning, 0 secret scanning                                             | GitHub alerts API, 2026-12-21                                                                        |
-| Open issues and PRs | 0 open issues; one PR, #207 (release); #208 to #212 folded and closed                        | `gh issue list`, `gh pr list`, 2026-12-21                                                            |
-| OpenSSF Scorecard   | 8.5 (Scorecard v5.7.0, run 2026-12-21T08:31:59Z)                                             | `curl -s https://api.securityscorecards.dev/projects/github.com/sebastienrousseau/draft`, 2026-12-21 |
-| Coverage            | 14,431 of 14,431 statements, examples excluded                                               | `make cover` at `e6cc4f2`, 2026-12-21                                                                |
-| Complexity          | No function or file worse than the baseline                                                  | `make check` at `0750646`, 2026-12-21                                                                |
-| Vulnerabilities     | Not re-run locally (vuln.go.dev unreachable from the sandbox); CI `govulncheck` runs on #207 | `govulncheck ./...`, 2026-12-21                                                                      |
+| Measure             | Value                                                                                                         | How It Was Measured                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Release             | v0.0.60, 2026-12-21, `draft 0.0.60`; tag signed; notes pass the check                                         | `gh release view v0.0.60`; `release-notes.py check v0.0.60`, 2026-12-22                              |
+| Default branch CI   | Green at `f58a7d0` (`docs`, `scorecard`, dependency graph)                                                    | `gh run list --branch main`, 2026-12-22                                                              |
+| Open alerts         | 0 Dependabot, 0 code scanning, 0 secret scanning; 4 published advisories, all fixed by 0.0.46                 | GitHub alerts and advisories APIs, 2026-12-22                                                        |
+| Open issues and PRs | 0 and 0 (#207 merged)                                                                                         | `gh issue list`, `gh pr list`, 2026-12-22                                                            |
+| OpenSSF Scorecard   | 8.2 (2026-12-21): Code-Review 0, Contributors 0, CII-Best-Practices 0, Branch-Protection 3, Signed-Releases 8 | `curl -s https://api.securityscorecards.dev/projects/github.com/sebastienrousseau/draft`, 2026-12-21 |
+| Coverage            | 14,431 of 14,431 statements, examples excluded                                                                | `make cover` at `e6cc4f2`, 2026-12-21                                                                |
+| Complexity          | No function or file worse than the baseline                                                                   | `make check` at `0750646`, 2026-12-21                                                                |
+| Vulnerabilities     | None: CI `govulncheck` green on #207's last head                                                              | `ci` run on `697813d`, 2026-12-21                                                                    |
 
 | Item                                                             | State                               | Evidence                                                                                                                                     | What Is Left                                                           |
 | ---------------------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -107,7 +108,7 @@ words over. This version adds the offline programme: P1.51 to P1.55 and D16.
 | P1.4 Charm v2 migration                                          | Done                                | #175                                                                                                                                         | Nothing                                                                |
 | P1.5 Per-run structured log (WP-H5)                              | Done                                | #177                                                                                                                                         | Nothing                                                                |
 | P1.6 Datamarking (WP-H10)                                        | Done                                | #183 (`3cbf7c0`), with `make corpus-live` before and after                                                                                   | Nothing                                                                |
-| P1.7 to P1.20                                                    | Open, Partial or Blocked            | section 7; P1.8 and P1.9 Done, P1.7 and P1.10 Dropped 2026-12-09                                                                             | See each item                                                          |
+| P1.7 to P1.20                                                    | Open, Partial or Blocked            | section 7; P1.8, P1.9 and P1.12 Done; P1.11 Partial (the owner retires two scripts); P1.7 and P1.10 Dropped                                  | See each item                                                          |
 | P1.21 to P1.46 (plan 3's M0 to M5 packages) (24 Done, 2 Partial) | Partial                             | #156 to #162, #168, #169; tags v0.0.51 to v0.0.58                                                                                            | P1.42 "cited by"; P1.43 live fetch; P1.36 to P1.38 remainders in P1.20 |
 | P2.1 to P2.21                                                    | Open, Partial, Done, Blocked or Cut | section 7; P2.5 Done (#189); P2.9 Done (#191, #193, #194); P2.4 Partial (trust list, #190), in-band Blocked; D1, D4 and D7 block seven items | See each item                                                          |
 | P0.15 Keep tests out of the user's folders                       | Done                                | `71631cf` on `feat/v0.0.60`, 2026-12-21                                                                                                      | Nothing                                                                |
@@ -119,13 +120,38 @@ words over. This version adds the offline programme: P1.51 to P1.55 and D16.
 | P1.56 A claim pool across engines and runs                       | Next                                | F64: online and offline extractions overlap far less than either is complete                                                                 | The whole item                                                         |
 | P1.57 Offline defaults from the measurements                     | Next                                | F66, F67                                                                                                                                     | The whole item                                                         |
 
-**Next:** 0.0.60 is tagged (`v0.0.60` on `f58a7d0`), its release waiting
-for the owner's approval. For 0.0.61: finish P1.55's overnight cells, then
-P1.57 (measured offline defaults), P1.56 (one claim pool per source, so
-offline and online extractions add up) and P1.51 (write by section).
+**Next:** for 0.0.61, finish P1.55's overnight cells, then P1.57 (measured
+offline defaults), P1.56 (one claim pool per source, so offline and online
+extractions add up) and P1.51 (write by section). For 0.0.62, P1.53 and
+P1.54 (the journal and the queue that upgrades offline work online).
+
+### Offline and Online, Today Against 10
+
+draft runs two ways on the maintainer's machine, and they score apart.
+Online means a session engine (claude) for extraction and writing; offline
+means `--offline` with qwen3.5:4b on Ollama, 8 GB, nothing leaving the
+machine. Scored by Claude on 2026-12-22 from the measurements in section
+11; security is the same both ways.
+
+| Category                      | Online  | Offline | What Brings Both to 10                                                                                                                                         |
+| ----------------------------- | ------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Architecture and Features     | 8       | 7       | A claim pool so every run adds to one set of verified claims (P1.56); writing by section (P1.51); a journal so no finished step repeats (P1.53)                |
+| Performance and Resources     | 8       | 4       | Offline: measured defaults (P1.57), a queue with budgets and battery and heat checks (P1.54); online: a generated performance table with writing time (P1.18)  |
+| Security and Supply Chain     | 9       | 9       | The CRA paid-launch checklist (P0.3); OpenSSF Best Practices (P2.8); Code-Review needs a second reviewer (D17)                                                 |
+| Verification and Reliability  | 8       | 6       | Published `draft check` accuracy (P2.1); `make corpus-live` run on Ollama as well as online, nightly (P2.6); the article-set contract test (P1.17)             |
+| Product, DX and Observability | 8       | 5       | Offline drafts that land in the word band (P1.51); `--doctor` memory guidance (P1.57, P1.50); draftlib.com current (P2.21); a published accuracy figure (P2.1) |
+| **Average**                   | **8.2** | **6.2** |                                                                                                                                                                |
+
+Offline scores below online for reasons the measurements show: 38 to 55
+minutes of extraction a paper against 2 minutes, 5 to 8% of memory free
+during a run, 2 of 4 drafts within the word band, and the first draft of a
+paper written from one run's claims while the union of runs holds up to 22%
+more (F57, F63 to F67).
 
 ### Earlier Status
 
+- 2026-12-21: release PR #207 green; every offline draft that morning failed
+  on length; plan 6 added the offline programme (P1.51 to P1.55, D16).
 - 2026-12-15: PR #206 merged externally; P0.4, P0.10 and P1.49 done; P2.1's
   first external campaign published (fabrication recall 0/4, reference-error
   recall 8/40); five categories below the nine-point acceptance floor.
@@ -157,9 +183,10 @@ offline and online extractions add up) and P1.51 (write by section).
 
 ### Open
 
-| ID | Question                                                                                      | Options                                                                                                                                         | Recommendation                                                          | Blocks                   |
-| -- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------ |
-| D7 | Who annotates DraftBench gold (two independent annotators per source, a third to adjudicate)? | A: paid domain annotators; B: the owner plus one recruited reviewer on a 40-source first slice; C: drop human gold, ship synthetic-only metrics | B: a 40-source slice unblocks P2.6, P2.7's measurement, P2.15 and P1.15 | P2.6, P2.7, P2.15, P1.15 |
+| ID  | Question                                                                                                                                                                                                                                                                                                          | Options                                                                                                                                         | Recommendation                                                          | Blocks                   |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------ |
+| D7  | Who annotates DraftBench gold (two independent annotators per source, a third to adjudicate)?                                                                                                                                                                                                                     | A: paid domain annotators; B: the owner plus one recruited reviewer on a 40-source first slice; C: drop human gold, ship synthetic-only metrics | B: a 40-source slice unblocks P2.6, P2.7's measurement, P2.15 and P1.15 | P2.6, P2.7, P2.15, P1.15 |
+| D17 | Should `main` require a second reviewer? Options: A, invite a reviewer with write access and require one approval (lifts Scorecard Code-Review and Branch-Protection); B, stay solo with approvals off and record the ceiling. Recommendation: B until a contributor exists; Code-Review stays a recorded ceiling | Sebastien Rousseau                                                                                                                              | Security and Supply Chain score; Scorecard                              |                          |
 
 ### Made
 
@@ -507,15 +534,15 @@ in the acceptance audit. No merge or publication is implied by this sequence.
 
 ### Engineering Scorecard
 
-| Category                      | Score | Primary Bottleneck                                                                                                                  | Key Unlock to 10                                                                                               |
-| ----------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Architecture and Features     | 7/10  | Markdown is the only output; no article model; synthesis behind PaperOrchestra                                                      | Article model with HTML, DOCX and PDF renderers carrying claim IDs (P1.8)                                      |
-| Performance and Resources     | 7/10  | One section per extraction call; no script produces the README performance table; the olmOCR page limit is unmeasured on a long PDF | Generated performance table and measured costs (P1.18); batched extraction behind a recall test (P1.7)         |
-| Security and Supply Chain     | 8/10  | No OS sandbox; cited-work downloads skip the fetch guard (F41); injection defence is a fence only; no Best Practices badge          | OS-enforced `--offline` (P1.9), guarded downloads (P0.9), datamarking (P1.6), the badge (P2.8)                 |
-| Verification and Reliability  | 8/10  | No outside measurement of `draft check`; live recall manual; DraftBench blocked on annotators; mutation nightly only                | Score `draft check` on published sets in a nightly job (P2.1); mutation on pull requests (P0.10)               |
-| Product, DX and Observability | 7/10  | No Action or MCP entry point; 3 stars and no published accuracy figure; the site shows 0.0.35 output                                | The Action with SARIF (P2.2), an MCP server on the 2026-07-28 specification (P2.5), the site refreshed (P2.21) |
+| Category                      | Score | Primary Bottleneck                                                                                        | Key Unlock to 10                                                                       |
+| ----------------------------- | ----- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Architecture and Features     | 8/10  | Each run uses one engine's claims; offline writing is one call per article                                | Claim pool (P1.56); writing by section (P1.51)                                         |
+| Performance and Resources     | 7/10  | Offline extraction 38 to 55 min a paper on 8 GB; no generated performance table                           | Measured offline defaults and a budgeted queue (P1.57, P1.54); generated table (P1.18) |
+| Security and Supply Chain     | 9/10  | No paid-launch CRA checklist; Best Practices 0; Code-Review 0 with one maintainer                         | P0.3; P2.8; a second reviewer (D17)                                                    |
+| Verification and Reliability  | 8/10  | `draft check` recall low and not yet nightly (fabrication 0/4, reference errors 8/40); live recall manual | Nightly published accuracy (P2.1); DraftBench on Ollama (P2.6, D7)                     |
+| Product, DX and Observability | 8/10  | Offline drafts often fail the word band; no published accuracy figure; the site shows 0.0.35 output       | P1.51; P2.1; P2.21                                                                     |
 
-#### Architecture and Features: 7 to 10
+#### Architecture and Features: 8 to 10
 
 **Strong.** A five-phase pipeline with clear seams: readers in `internal/pdf`
 (pdftotext, Docling, olmOCR, `auto`, HTML, EPUB, TeX), the gate in `claims`,
@@ -528,17 +555,14 @@ type, not on error text. The TUI is on Charm v2 (#175).
 
 **Blockers.**
 
-- Output is Markdown only; HTML, DOCX and LaTeX have no shared model (F18,
-  P1.8). Every renderer added before the model would duplicate attribution.
-- Synthesis: `--merge` and per-source ledgers (ADR 0016), discovery through
-  references only, no "cited by" (F46), no side-by-side result (P2.15, blocked
-  on D7 and D4).
+- A draft uses one run's claims: online and offline extractions of one paper
+  overlap far less than either is complete (F64, P1.56).
+- Offline writing asks for the whole article in one call (F57, P1.51), and
+  only extraction survives an interruption (F59, P1.53).
+- Synthesis: no "cited by" discovery (F46); no side-by-side result (P2.15,
+  blocked on D7 and D4).
 - Figures: none (F19); captions wait on P2.18, which waits on D1.
-- `c2pa.Signer` is a struct in an internal package (`internal/c2pa/c2pa.go:47`,
-  F26). No code outside the module can name it, and only the local `c2patool`
-  signer exists, so it is not a gap until a second signer is asked for.
-- No batch manifest or fact-check mode yet (P1.11, P1.12, set for 0.0.60 by
-  D14).
+- Frontmatter profiles are open (P1.13).
 
 **Plan blind spots.** Plan 3 scheduled LaTeX (WP-E6.3) and figures (E7) while D1
 was open; both now wait on D1 (P2.16 to P2.18). Plan 4 marked WP-H4 done
@@ -568,18 +592,14 @@ blocks on an Ollama probe (#178). The `regression` benchmark gate is required
 
 **Blockers.**
 
-- A page the model cannot read still costs one timeout before falling back, now
-  four times the running median, at least 60 s (#174); the benchmark used
-  one-page documents, so the saving is unmeasured on a long PDF (F50).
-- Extraction is one section per call (F31), parallel only across remote engines
-  (`pipeline/grounding.go`).
-- No script produces the README performance table, and run costs are one paper
-  with two engines (F5, F37).
-- `gemma3:4b` on 8 GB cannot write the 2,250-word floor (F23); qwen3.5:4b
-  overshoots the 3,000-word cap on every whole-article write (F57).
-- Offline, only extraction survives an interruption (F59), a run has no time
-  or energy budget (F60), and the Ollama settings are fixed rather than
-  sized to the machine (F61).
+- Offline extraction takes 38 to 55 minutes a 10,000-word paper on 8 GB and
+  leaves 5 to 8% of memory free (F63, F67); online takes 2 minutes (F65).
+- The offline defaults are not the measured best (F66, F67, P1.57), and a
+  run has no time, battery or heat budget (F60, P1.54).
+- No script produces the README performance table, and online writing time
+  is unmeasured (F5, F37, P1.18).
+- A page the model cannot read still costs one timeout; unmeasured on a long
+  PDF (F50).
 
 **Plan blind spots.** Plan 3 counted the regression gate as unproven until a
 reintroduction pull request; that proof is still missing (P0.10).
@@ -595,7 +615,7 @@ after an interruption without repeating a finished step (P1.53). (7) The
 `regression` gate shown to block a reintroduced slowdown (P0.10). **Gate:**
 `regression` (required), `docs-lint` (required).
 
-#### Security and Supply Chain: 8 to 10
+#### Security and Supply Chain: 9 to 10
 
 **Strong.** No tools granted to providers, pinned by
 `TestNoProviderGrantsTools`; providers run in an empty directory with a scrubbed
@@ -611,18 +631,12 @@ of each kind, govulncheck clean, Scorecard 8.1.
 
 **Blockers.**
 
-- No OS-level network denial or filesystem sandbox for providers or readers
-  (F22, P1.9).
-- Cited-work and discovery downloads (`pipeline/support.go:226` through
-  `resolve.Fetcher`) accept `http` and any address, so an OpenAlex or Semantic
-  Scholar record can point draft at a private address (F41, P0.9).
-- Injection defence is a fence only (F34, P1.6).
-- Scorecard 8.1 scores Code-Review 0, Branch-Protection 3 and CII-Best-Practices
-  0; the badge is absent (F35, P2.8).
-- `workflow audit` runs on every pull request but is not a required check (F44,
-  P0.10).
 - The CRA's manufacturer duties would apply to a paid edition from its first
   sale; the paid-launch checklist is not written (F32, P0.3).
+- OpenSSF Best Practices is 0 and the badge absent (F35, P2.8).
+- Scorecard 8.2: Code-Review 0 and Branch-Protection 3 need a second
+  reviewer, an owner decision (D17); required approvals were turned off on
+  2026-12-22 because no one could approve the maintainer's pull requests.
 
 **Plan blind spots.** Plan 3's WP-E5.1 listed the resolver downloads as a
 remainder; plan 4 dropped it. It is the one network path without the guard
@@ -648,16 +662,14 @@ complexity baseline that only shrinks (2 entries).
 
 **Blockers.**
 
-- `draft check`'s precision and recall are unmeasured (F51); labelled outside
-  sets now exist (D15, P2.1).
-- `make corpus-live` is manual, so recall can fall without a red check (F48,
-  AGENTS rule 6).
+- `draft check`'s recall on outside sets is low and not published nightly:
+  fabrication 0 of 4, reference errors 8 of 40 on 2026-12-15 (F51, P2.1).
+- `make corpus-live` is manual and has never been run on Ollama, so offline
+  recall can fall without a red check (F48, P2.6).
 - DraftBench has no gold (F7, F8): D7 is open.
-- Mutation testing runs nightly, not on pull requests; the `engine` mutation run
-  was not repeated after #176 (F44).
-- New tests reach Windows only in CI: #169's first push failed one Windows-only
-  case (F49).
-- The article-set guarantees are tested piecemeal (F33, P1.17).
+- Offline extraction recall is measured on two papers only (P1.55).
+- New tests reach Windows only in CI (F49); the article-set guarantees are
+  tested piecemeal (F33, P1.17).
 
 **Plan blind spots.** Plan 3 made C2 citation integrity wait on DraftBench; plan
 4's use of outside sets needs an owner decision on licences (D15).
@@ -670,7 +682,7 @@ pull-request check (P0.10). (4) The article-set contract property test (P1.17).
 (5) Exact coverage (met, #180). **Gate:** `build` (coverage), the `test` jobs
 (required); `draftbench` nightly (planned).
 
-#### Product, DX and Observability: 7 to 10
+#### Product, DX and Observability: 8 to 10
 
 **Strong.** Generated manpage, completions and manual (40 pages); README flags
 held to the code by a drift test; the hero states only what ships
@@ -682,15 +694,13 @@ the run with a sign-in warning (#176).
 
 **Blockers.**
 
-- No entry point where reviewers work: no GitHub Action (P2.2), no MCP server
-  (P2.5), no agent skills (P2.12) (F25).
-- Adoption: 3 stars, 0 forks; no published accuracy number backs the README hero
-  (F51).
-- No memory guidance from `--doctor` before a 40-minute olmOCR run on an 8 GiB
-  laptop (F23, P1.9).
-- Review means reading a change log in a terminal (F21, P2.9).
-- draftlib.com shows draft 0.0.35 and 0.0.36 output and lists two readers (F45,
-  P2.21).
+- Offline drafts fail the word band on 2 of 4 papers even with revising
+  retries (F57, P1.51), after up to an hour of work.
+- No published accuracy number backs the README hero (F51, P2.1); 3 stars.
+- `--doctor` gives no memory guidance before a local run (F23, P1.57).
+- The manuscript Action has not shown findings inline on a test pull request
+  (P2.2), and the skills are not recorded loading in the four agents (P2.12).
+- draftlib.com shows draft 0.0.35 and 0.0.36 output (F45, P2.21).
 
 **Plan blind spots.** Neither plan covered the site, which is a family member.
 
@@ -719,6 +729,7 @@ matches the latest release, checked by a script (P2.21). Adoption is a ceiling.
 
 | Date       | Engineering | Repository | Change and Reason                                                                                                                                                                                                                                                                                      |
 | ---------- | ----------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-22 | 8.0         | 7.9        | Plan 7 at `f58a7d0` (v0.0.60): renditions, OS-enforced offline, guarded downloads, datamarking, fact-check, batches, MCP, review views and the Action shipped (8, 7, 9, 8, 8); online 8.2, offline 6.2 scored apart; repository standard not re-scored                                                 |
 | 2026-12-09 | 7.4         | 7.9        | Plan 5 at `3da5331`: #179 to #181 closed blockers (exact coverage, 16 baseline entries, token hardening) but moved no category a whole point; F41 found. Repository standard re-scored: C4 6 to 7 (notes written and checked since 0.0.56, held back by F39)                                           |
 | 2026-12-09 | 7.4         | 7.8        | Plan 4 re-scored at `44be0bd` after #169, #172 to #178 (7, 7, 8, 8, 7); repository standard carried over from 2026-11-29, not re-scored                                                                                                                                                                |
 | 2026-12-08 | 6.8         | 7.8        | Plan 4 first scored the five categories at `4161997` (7, 6, 7, 8, 6); repository standard carried over                                                                                                                                                                                                 |
@@ -882,7 +893,7 @@ within noise.
 | P1.9 OS-enforced `--offline` and RAM profiles (WP-E10.1, WP-E10.2) | Modified | Done    | `sandbox-exec` on macOS, bubblewrap on Linux, documented as absent on Windows; memory-profile selection and OCR RAM warnings remain P1.50, not implemented here (modified: profiles to P1.50)                                                 | `TestOfflineBuildsNoHTTPClient`; P1.14 green **Done 2026-12-09 (#186).** No `TestProfileForMemory` exists.                                                  |
 | P1.10 Signer interface (WP-E13.1)                                  | Modified | Dropped | Not built: the signer is internal, so no caller breaks and `api surface` cannot show it; one implementation needs no interface (modified: dropped 2026-12-09)                                                                                 | Re-added when a second signer is asked for, as a public extension point                                                                                     |
 | P1.11 Batch manifest (WP-E5.5)                                     | Modified | Partial | `draft run batch.conf` in flat `key = value` (D14); fills the next empty day folder; archives each source after success; one merged job per topic folder; a failed job is logged and the batch continues (modified: adds topic folders (F54)) | Batch gates and three-OS CI pass at d5bee20, merged through #206. Legacy-wrapper retirement remains.                                                        |
-| P1.12 Fact-check mode (WP-E5.6)                                    | Kept     | Partial | `draft factcheck <final>` applies only edits whose support and numbers are in the source or a derive record                                                                                                                                   | Native CLI, bound log, immutable source snapshots, renditions, signing and rollback pass local gates. Changed-CLI mutation and new-head CI remain required. |
+| P1.12 Fact-check mode (WP-E5.6)                                    | Kept     | Done    | `draft factcheck <final>` applies only edits whose support and numbers are in the source or a derive record                                                                                                                                   | Native CLI, bound log, immutable source snapshots, renditions, signing and rollback pass local gates. Changed-CLI mutation and new-head CI remain required. |
 | P1.13 Frontmatter profiles (WP-E6.5)                               | Modified | Open    | Profiles `jekyll-report` (default), `hugo`, `astro`, `ghost`, `none`; `--refresh-curated` with a diff (modified: the split is done)                                                                                                           | `TestJekyllProfileIsByteIdentical`, `TestHugoProfileFields`. `GenerateWithOptions` is 10 lines since #179                                                   |
 | P1.14 Offline CI job (WP-E10.4)                                    | Kept     | Open    | A job runs the pipeline and `draft check` in a container with `--network none`                                                                                                                                                                | `offline` green and required                                                                                                                                |
 | P1.15 Second gate on by default offline (WP-E10.3)                 | Kept     | Blocked | Enable `--second-gate` when the local entailment model fits; measure on DraftBench                                                                                                                                                            | `TestSecondGateDefaultsOnWhenProfileFits`; DraftBench delta published. Blocked on P2.6 (D7)                                                                 |
@@ -934,7 +945,7 @@ within noise.
 | Item                                                               | Mark  | State   | Change                                                                                                                                                                          | Done When                                                                                                                  |
 | ------------------------------------------------------------------ | ----- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | P2.1 Measure `draft check` on outside sets (WP-E3.4)               | Kept  | Done    | Native 80-case external results, reviewed pins, recorded baselines and 2,103 authored checks; shortfalls published                                                              | PR #206 merged; make the nightly context required once stable                                                              |
-| P2.2 GitHub Action with SARIF (WP-E12.3)                           | Kept  | Open    | Composite action running `draft check --sarif` on changed manuscripts, installing the signed release                                                                            | A sample repository shows findings in code scanning                                                                        |
+| P2.2 GitHub Action with SARIF (WP-E12.3)                           | Kept  | Partial | Composite action running `draft check --sarif` on changed manuscripts, installing the signed release                                                                            | A sample repository shows findings in code scanning                                                                        |
 | P2.3 Local entailment check                                        | Kept  | Open    | Optional second gate (MiniCheck class) on whether a claim follows from its verified quote; warns, never adds a claim                                                            | Ships only at precision 0.95 or better on outside sets or DraftBench; otherwise recorded as tried                          |
 | P2.4 In-band C2PA for text and a trust list (WP-E11.1)             | Kept  | Partial | Opt-in manifest per C2PA 2.3 §9.2.4 and Appendix A.7, beside the sidecar; "self-signed" said plainly                                                                            | Round trip through `c2patool`; `--verify` reads both                                                                       |
 | P2.5 MCP server (WP-E12.1)                                         | Kept  | Done    | `draft serve` on stdio, specification 2026-07-28, tools `check`, `verify`, `ledger`; HTTP loopback only                                                                         | A recorded client session or the conformance suite passes; non-loopback bind refused                                       |
@@ -2901,6 +2912,7 @@ means the primary page (an arXiv abstract, a product document) was read:
 | 5            | 2026-12-09 | Updated at the maintainer's request: the publishing scripts become features. P0.13 (F53, verify and leftover ledgers), P1.47 (reschedule) and P1.48 (verify and attest a folder) added; P1.11 modified for topic folders; F53 and F54 added; the scripts stay in `~/Drop/Drafts/bin/` as a backup until these ship                                   |
 | 5            | 2026-12-09 | Updated at the maintainer's request: P0.14 (F55, a missing local model) and P1.49 (F56, write retries without the failed draft) added from the same session                                                                                                                                                                                          |
 | 5            | 2026-12-09 | Updated: P1.10 dropped (the signer is internal; F26 re-read); PDF added to P1.8 at the maintainer's request; P1.6 and P1.8 done (#183, #185); P1.7 dropped on its live measurement; P1.9 done (#186), its memory profiles split off as P1.50                                                                                                         |
+| 7            | 2026-12-22 | Re-scored after v0.0.60 (7.4 to 8.0); online and offline scored apart (8.2 and 6.2); section 5 blockers rewritten; D17 added; P1.12 Done, P2.2 Partial                                                                                                                                                                                               |
 | 6            | 2026-12-21 | The offline programme: F57 to F63, P0.15, P1.51 to P1.55 and D16 added (D16 decided the same day: a journal, no database) from a failed offline morning and two research passes; P1.50 unblocked by P1.55; P0.15 and P1.52 done on `feat/v0.0.60`; marks and states moved to the fixed vocabulary; F49 held by P0.10; P0.3 placed in the release map |
 
 [case-definition]: https://github.com/sebastienrousseau/draft/blob/fd0629c62dc8e08d7bc7ec8a233960e3b51604b4/bench/check/dataset.go
