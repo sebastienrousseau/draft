@@ -41,7 +41,12 @@ func TestTheHeroPromisesOnlyWhatShips(t *testing.T) {
 	if strings.Contains(hero, "Every number") {
 		t.Error("the README promises every number is in the source; numbers are only held to the claims under --strict-numbers")
 	}
-	if !strings.Contains(hero, "Every citation resolves") || !strings.Contains(hero, "draft check") {
+	if !strings.Contains(hero, "source quotes") || !strings.Contains(hero, "citation checks") || !strings.Contains(hero, "draft check") {
 		t.Error("the hero no longer names what it is checked against; update this test with it")
+	}
+	for _, unsupported := range []string{"Every sentence traces", "Every citation resolves to a real work"} {
+		if strings.Contains(hero, unsupported) {
+			t.Errorf("the hero promises universal factual coverage: %q", unsupported)
+		}
 	}
 }

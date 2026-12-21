@@ -1,0 +1,163 @@
+{
+  "date": "2026-12-16",
+  "repository": "sebastienrousseau/draft",
+  "scope": "All merged PRs returned by paginated GitHub API; latest-30 subset ordered by actual mergedAt. Does not count direct commits, external reviews or infer review from comments.",
+  "merged_prs": 174,
+  "non_author_human_approval_or_change_request_before_merge": 0,
+  "non_author_human_review_event_before_merge_including_comments_and_dismissals": 0,
+  "latest_30": [
+    {
+      "number": 206,
+      "merged_at": "2026-12-15T14:08:57Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 182,
+      "merged_at": "2026-12-14T16:42:55Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 205,
+      "merged_at": "2026-12-14T10:38:01Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 203,
+      "merged_at": "2026-12-12T13:43:07Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 202,
+      "merged_at": "2026-12-12T12:41:51Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 201,
+      "merged_at": "2026-12-12T11:00:28Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 200,
+      "merged_at": "2026-12-12T09:20:21Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 199,
+      "merged_at": "2026-12-12T09:02:46Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 198,
+      "merged_at": "2026-12-12T08:51:50Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 197,
+      "merged_at": "2026-12-12T07:21:45Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 196,
+      "merged_at": "2026-12-10T23:20:49Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 195,
+      "merged_at": "2026-12-10T22:04:38Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 194,
+      "merged_at": "2026-12-10T21:52:29Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 193,
+      "merged_at": "2026-12-10T14:13:53Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 191,
+      "merged_at": "2026-12-10T13:36:01Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 192,
+      "merged_at": "2026-12-10T13:20:03Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 190,
+      "merged_at": "2026-12-10T11:57:31Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 189,
+      "merged_at": "2026-12-10T10:54:41Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 188,
+      "merged_at": "2026-12-10T08:06:14Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 187,
+      "merged_at": "2026-12-10T07:47:49Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 186,
+      "merged_at": "2026-12-09T21:55:31Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 185,
+      "merged_at": "2026-12-09T19:48:58Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 184,
+      "merged_at": "2026-12-09T15:44:03Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 183,
+      "merged_at": "2026-12-09T14:48:45Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 181,
+      "merged_at": "2026-12-09T13:06:18Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 180,
+      "merged_at": "2026-12-09T11:47:06Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 179,
+      "merged_at": "2026-12-09T07:27:26Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 178,
+      "merged_at": "2026-12-08T23:40:26Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 177,
+      "merged_at": "2026-12-08T23:10:57Z",
+      "qualifying_reviewers": []
+    },
+    {
+      "number": 176,
+      "merged_at": "2026-12-08T22:05:25Z",
+      "qualifying_reviewers": []
+    }
+  ],
+  "raw_sha256": "2e35d080b766a53d95d2bc4beabb949bfce5d72c38acab76744f1a374705c81c",
+  "limitation": "This retrospective snapshot does not certify Gold or assign a project-wide review percentage; direct commits and reviews conducted outside GitHub require separate evidence.",
+  "non_author_human_formal_review_events_any_time": 0
+}

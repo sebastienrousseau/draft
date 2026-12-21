@@ -36,6 +36,9 @@ type OCRServer struct {
 	Model string
 	// Cache keeps each page the model read; nil reads every page afresh.
 	Cache *extractcache.Cache
+	// ReportReader names readers that supplied successful, nonempty text.
+	// The model is the requested OCR model, including for cached readings.
+	ReportReader func(reader, model string)
 }
 
 const (
@@ -115,6 +118,7 @@ func readPagesWithOCR(ctx context.Context, path string, srv OCRServer, pages []s
 	defer func() { _ = os.RemoveAll(dir) }()
 	run := ocrRun{c: ocrClient{srv: srv.withDefaults(), http: &http.Client{}}}
 	out := append([]string(nil), pages...)
+	vision := make([]bool, len(pages))
 	for _, i := range pick {
 		img, err := renderPage(ctx, path, i+1, dir)
 		if err != nil {
@@ -126,12 +130,14 @@ func readPagesWithOCR(ctx context.Context, path string, srv OCRServer, pages []s
 		}
 		if ok {
 			out[i] = text
+			vision[i] = true
 		}
 	}
 	text := NormaliseSpace(strings.Join(out, "\f"))
 	if text == "" {
 		return "", ErrNoTextLayer
 	}
+	reportOCRPages(srv, out, vision)
 	return text, nil
 }
 
@@ -229,7 +235,7 @@ var (
 // next time.
 func (c ocrClient) readCached(ctx context.Context, png []byte, limit time.Duration) (string, bool, error) {
 	key := c.pageKey(png)
-	if text, ok := c.srv.Cache.Get(key); ok {
+	if text, ok := c.srv.Cache.Get(key); ok && text != "" {
 		return text, true, nil
 	}
 	text, err := c.readPage(ctx, png, limit)
@@ -257,6 +263,10 @@ func (c ocrClient) readPage(ctx context.Context, png []byte, limit time.Duration
 	for _, temp := range olmocrTemperatures {
 		var text string
 		text, err = c.attempt(ctx, png, temp, deadline)
+		// Empty text, including discarded figure labels, is not a reading.
+		if err == nil && text == "" {
+			err = ErrNoTextLayer
+		}
 		if err == nil || errors.Is(err, ErrOCRServer) || errors.Is(err, errRotated) || errors.Is(err, ErrPageTimeout) {
 			return text, err
 		}
@@ -318,20 +328,17 @@ func (c ocrClient) post(parent context.Context, body []byte, deadline time.Time)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.srv.URL+"/chat/completions", bytes.NewReader(body))
 	if err != nil {
-		return nil, fmt.Errorf("%w at %s: %w", ErrOCRServer, c.srv.URL, err)
+		return nil, c.requestError(parent, err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := c.http.Do(req)
-	if errors.Is(err, context.DeadlineExceeded) && parent.Err() == nil {
-		return nil, ErrPageTimeout
-	}
 	if err != nil {
-		return nil, fmt.Errorf("%w at %s: %w", ErrOCRServer, c.srv.URL, err)
+		return nil, c.requestError(parent, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, olmocrMaxResponse))
 	if err != nil {
-		return nil, fmt.Errorf("%w at %s: %w", ErrOCRServer, c.srv.URL, err)
+		return nil, c.requestError(parent, err)
 	}
 	if resp.StatusCode != http.StatusOK && bytes.Contains(raw, ollamaRepeatAbort) {
 		return nil, errModelLooped
@@ -340,6 +347,15 @@ func (c ocrClient) post(parent context.Context, body []byte, deadline time.Time)
 		return nil, fmt.Errorf("%w at %s: %s: %s", ErrOCRServer, c.srv.URL, resp.Status, firstLine(string(raw)))
 	}
 	return raw, nil
+}
+
+// requestError keeps a page deadline independent of how far the HTTP
+// response progressed. Parent cancellation still stops the complete run.
+func (c ocrClient) requestError(parent context.Context, err error) error {
+	if errors.Is(err, context.DeadlineExceeded) && parent.Err() == nil {
+		return ErrPageTimeout
+	}
+	return fmt.Errorf("%w at %s: %w", ErrOCRServer, c.srv.URL, err)
 }
 
 func firstLine(s string) string {

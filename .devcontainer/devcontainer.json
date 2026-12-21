@@ -1,10 +1,14 @@
 {
   "name": "draft",
-  "image": "mcr.microsoft.com/devcontainers/go:1-1.24-bookworm",
+  "image": "mcr.microsoft.com/devcontainers/go:2.3.7-1.26-bookworm@sha256:3cccda26e4461e06b7858c4e4aa1acec37d3e87f75c1bc976952cbb5cd8fbe70",
   "features": {
     "ghcr.io/devcontainers/features/github-cli:1": {},
-    "ghcr.io/devcontainers/features/node:1": { "version": "lts" },
-    "ghcr.io/devcontainers/features/python:1": { "version": "3.12" }
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "lts"
+    },
+    "ghcr.io/devcontainers/features/python:1": {
+      "version": "3.12"
+    }
   },
   "postCreateCommand": ".devcontainer/setup.sh",
   "customizations": {

@@ -123,10 +123,10 @@ func referenceIngredients(refs []CitedReference) []Ingredient {
 }
 
 func workID(r CitedReference) string {
-	switch {
-	case r.DOI != "":
+	if r.DOI != "" {
 		return "https://doi.org/" + r.DOI
-	case r.ArXiv != "":
+	}
+	if r.ArXiv != "" {
 		return "https://arxiv.org/abs/" + r.ArXiv
 	}
 	return r.URL

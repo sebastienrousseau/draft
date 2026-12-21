@@ -196,10 +196,7 @@ func rankHits(index []indexed, sTokens, sNumbers map[string]bool) []hit {
 		}
 	}
 	sort.SliceStable(hits, func(i, j int) bool { return hits[i].score > hits[j].score })
-	if len(hits) > maxClaimsPerSentence {
-		hits = hits[:maxClaimsPerSentence]
-	}
-	return hits
+	return hits[:min(len(hits), maxClaimsPerSentence)]
 }
 
 // countShared counts the members of a that b also has.
@@ -280,6 +277,8 @@ type ManifestInput struct {
 	LedgerSHA256  string
 	Ledger        string // the ledger's file name; see Grounding.Ledger
 	Sources       []Source
+	// CorrectionLog binds the required local audit log of a fact-check edit.
+	CorrectionLog *Source
 	When          time.Time
 	Attribution   *Attribution
 	// LimitationsGiven and LimitationsCarried are how many limitation
@@ -380,6 +379,9 @@ type Grounding struct {
 	// loopback only and every helper sandboxed (ADR 0023). Omitted when
 	// false, so an ordinary run's manifest is unchanged.
 	Offline bool `json:"offline,omitempty"`
+	// CorrectionLog is required evidence when present, even when source files
+	// have not travelled with the article. Its path is a local file name.
+	CorrectionLog *Source `json:"correction_log,omitempty"`
 }
 
 // digitalSourceType is the IPTC term for content produced by a trained
@@ -410,6 +412,7 @@ func NewManifest(in ManifestInput) Manifest {
 		Derivations:        in.Derivations,
 		Offline:            in.Offline,
 		Renditions:         in.Renditions,
+		CorrectionLog:      in.CorrectionLog,
 	}
 	if in.Attribution != nil {
 		for _, c := range in.Attribution.Claims {

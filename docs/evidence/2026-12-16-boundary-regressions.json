@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "date": "2026-12-16",
+  "go_source_inventory_sha256": "439329e9b7e2b0ac6bf0dcd10046f5a8015785c243cc06fb041acc64de2c48f1",
+  "go_coverage": {
+    "covered_statements": 14421,
+    "total_statements": 14421,
+    "scope": "Application/library statements; existing examples and C2PA fixture-helper exclusions unchanged.",
+    "reader_environment": "Docling excluded as documented; all other required native tools preserved."
+  },
+  "batch_negative_controls": {
+    "variants": [
+      {
+        "variant": "log ordinal",
+        "exit_code": 1,
+        "rejected": true
+      },
+      {
+        "variant": "exact snapshot source maximum",
+        "exit_code": 1,
+        "rejected": true
+      },
+      {
+        "variant": "snapshot ordinal",
+        "exit_code": 1,
+        "rejected": true
+      },
+      {
+        "variant": "shared job budget, both arithmetic mutators",
+        "exit_code": 1,
+        "rejected": true
+      },
+      {
+        "variant": "zero directory budget",
+        "exit_code": 1,
+        "rejected": true
+      },
+      {
+        "variant": "bounded directory lookahead",
+        "exit_code": 1,
+        "rejected": true
+      },
+      {
+        "variant": "exact directory budget",
+        "exit_code": 1,
+        "rejected": true
+      },
+      {
+        "variant": "strict comparator boundary",
+        "exit_code": 1,
+        "rejected": true
+      },
+      {
+        "variant": "ascending comparator direction",
+        "exit_code": 1,
+        "rejected": true
+      },
+      {
+        "variant": "exact planned source maximum",
+        "exit_code": 1,
+        "rejected": true
+      }
+    ],
+    "source_restored": true,
+    "unmutated_tests": "pass"
+  },
+  "initial_campaign": {
+    "base": "88dc0b9430d2317b8809efaff08a661c0b420784",
+    "actual_pr_base": "ba05a839c72088721ba9baa477c305ee179104c1",
+    "outcome": "Stopped stale-baseline run; not a pass. All eleven observed variants have regression assertions and ten distinct compiled controls; two mutators perform the same arithmetic change.",
+    "log_sha256": "c3b592c33bce1b84ee3ff05bed6da9c1b2deba9a298cbb2c328e9e493eae59e6"
+  },
+  "recipe_helper": {
+    "tests": 18,
+    "executed_lines": 201,
+    "missing_lines": 0,
+    "script_sha256": "295834c9d325edd0fcc64c0dec7e9d85422110993f3dbd72377745a88b2bb2b0",
+    "unbounded_read_controls": "Both rejected; original source restored.",
+    "maximum_input_bytes": 67108864,
+    "maximum_expanded_tar_bytes": 139460608,
+    "maximum_member_bytes": 16777216,
+    "maximum_payload_bytes": 134217728,
+    "maximum_entries_including_directories": 4096
+  },
+  "native_packages_checkpoint": {
+    "source": "cf169b09a75c938c18e703cf4bdb819bcb82188f",
+    "macos": "Native Homebrew install/test/uninstall success",
+    "windows": "Native archive/candidate contract success",
+    "linux": "Source checks failed because Poppler was missing. Dependency now declared and installed; new-head CI required."
+  }
+}

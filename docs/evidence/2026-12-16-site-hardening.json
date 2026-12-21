@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "date": "2026-12-16",
+  "website": "https://draftlib.com",
+  "version": "0.0.3",
+  "source_commit": "3fedd890cbcb0d2ee32fec88d2a41451f27e155d",
+  "transport": "HTTPS over IPv4",
+  "results": [
+    {
+      "path": "/",
+      "status": "HTTP/2 200 ",
+      "sha256": "ab76412d7e75b04c3cc8b3e93fc24a158917fd7c1097e1c6c353e59af262d314",
+      "headers": {
+        "content-security-policy": "default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://cloudcdn.pro; font-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'none'; frame-ancestors 'none'",
+        "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY"
+      }
+    },
+    {
+      "path": "/llms.txt",
+      "status": "HTTP/2 200 ",
+      "sha256": "c37c4c1cb0ad835801831d7f3eb5a5ee493d7cc8c89f4dc74844c197fe107232",
+      "headers": {
+        "content-security-policy": "default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://cloudcdn.pro; font-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'none'; frame-ancestors 'none'",
+        "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY"
+      }
+    }
+  ],
+  "scope": "Both primary published files match the released source and all four Gold hardening headers are verified. No edge configuration or deployment changed."
+}

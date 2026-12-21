@@ -110,6 +110,8 @@ type Runner struct {
 // into the next.
 type runState struct {
 	publishDate time.Time
+	// readers records successful source-text readers, not configured choices.
+	readers map[string]string
 	// derived are the numbers the accepted article computes from data
 	// values, each recomputed (see resolveDerivations).
 	derived []data.Derivation
@@ -119,6 +121,9 @@ type runState struct {
 	formats []render.Format
 	// engineName tracks the backend that actually produced the current output.
 	engineName string
+	// answeredWith identifies the engine that returned the latest successful
+	// response, including a one-request alternate after a refusal.
+	answeredWith engine.Engine
 	// wroteWith is the engine that wrote the current article when it was not
 	// the chain's active one: a refusal by the active writer routes that one
 	// article to the next engine without moving the cursor, and the article's
@@ -259,16 +264,7 @@ func (r *Runner) chainFor(k engine.Kind) *chainState {
 // Run executes one job, reporting progress and a terminal Done/Err event. It
 // never closes the events channel; the caller owns its lifecycle.
 func (r *Runner) Run(ctx context.Context, job Job) {
-	// Reset all per-job state and bind emit to this run's cancellation before
-	// anything can be emitted, so a consumer that stops draining cannot wedge
-	// this goroutine.
-	r.runState = runState{
-		publishDate: job.PublishDate,
-		done:        ctx.Done(),
-		started:     time.Now(),
-		origins:     job.Origins,
-		runLog:      newRunLog(),
-	}
+	r.startRun(ctx, job)
 
 	// The cursor is deliberately NOT reset here. A Runner reused across a queue
 	// keeps the backend it settled on, so a dead provider is tried once for the
@@ -282,6 +278,19 @@ func (r *Runner) Run(ctx context.Context, job Job) {
 	if err := r.run(ctx, job); err != nil {
 		r.saveFailedRunLog()
 		r.emit(ErrEvent(err.Error()))
+	}
+}
+
+func (r *Runner) startRun(ctx context.Context, job Job) {
+	// Reset all per-job state and bind emit to this run's cancellation before
+	// anything can be emitted, so a consumer that stops draining cannot wedge
+	// this goroutine.
+	r.runState = runState{
+		publishDate: job.PublishDate,
+		done:        ctx.Done(),
+		started:     time.Now(),
+		origins:     job.Origins,
+		runLog:      newRunLog(),
 	}
 }
 

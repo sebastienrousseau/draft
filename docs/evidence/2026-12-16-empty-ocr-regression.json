@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "date": "2026-12-16",
+  "origin_commit": "d4d490b2151479aabd43f1b1bffd312962608288",
+  "scope": "Empty live OCR answers and legacy empty page-cache entries.",
+  "pre_fix": {
+    "current_source_runs_failed": 3,
+    "origin_reproduces_both_failures": true
+  },
+  "repair": [
+    "Retry empty or figure-only answers before falling back to native text.",
+    "Ignore empty cache entries and allow a fresh successful reading to replace them.",
+    "Do not calibrate throughput from empty readings."
+  ],
+  "compiled_negative_controls": [
+    "Accept empty live output: regression fails.",
+    "Accept empty cached output: regression fails."
+  ],
+  "restored_source_tests_pass": true,
+  "application_statement_coverage": {
+    "executed": 14423,
+    "total": 14423,
+    "scope": "Application/library statements; existing example and C2PA fixture-helper exclusions. Docling off PATH as documented for CI-equivalent measurement."
+  },
+  "source_sha256": {
+    "internal/pdf/olmocr.go": "f1793a336c0f2c7c158c9d2ea9b705b8028f89f564bf8ce874f965c8126a74a2",
+    "internal/pdf/olmocr_empty_test.go": "499e5d50c07c3f44319060e5123b6984eb6759388f176902972dd6d7a1a01a82"
+  },
+  "artifacts": {
+    "ocr-empty-red-three.log": {
+      "path": "/tmp/draft-work/ocr-empty-red-three.log",
+      "sha256": "58cd5fcc0fca18b0aac5603c5162609b2a21ccf395879c9acf2b8a50779a9ed6"
+    },
+    "ocr-empty-origin.log": {
+      "path": "/tmp/draft-work/ocr-empty-origin.log",
+      "sha256": "6588cfc72833a133343ab098b789ab0fc26a7df34c24ee204af2f0f3545e1f2b"
+    },
+    "ocr-empty-green.log": {
+      "path": "/tmp/draft-work/ocr-empty-green.log",
+      "sha256": "f08551e3c46102838559ecc1951d5004dd1465907287b3682d85969ac3536d99"
+    },
+    "ocr-empty-negative-controls.log": {
+      "path": "/tmp/draft-work/ocr-empty-negative-controls.log",
+      "sha256": "e247c2c018ba94de8ca318d85ebed706d2f5c4260856efcd24982b0139abed37"
+    },
+    "coverage-20261216-empty-final.log": {
+      "path": "/tmp/draft-work/coverage-20261216-empty-final.log",
+      "sha256": "0b0de9debc5332bb7e680ad52dd3e85a3e65a6806e9e5b440b39855c0c7a3965"
+    },
+    "lint-20261216-empty-final.log": {
+      "path": "/tmp/draft-work/lint-20261216-empty-final.log",
+      "sha256": "e92606b0bf483111dff0a120c315ea165821348f31365020e2468a0059095c47"
+    }
+  }
+}

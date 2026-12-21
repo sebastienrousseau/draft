@@ -34,13 +34,17 @@ func isReview(argv []string) bool {
 // with --tui the same review in the terminal, signed off in place.
 func runReview(argv []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("draft review", flag.ContinueOnError)
-	fs.SetOutput(io.Discard)
+	fs.SetOutput(stderr)
+	fs.Usage = func() { fmt.Fprintln(stderr, reviewUsage) }
 	html := fs.Bool("html", false, "write a self-contained review page on stdout")
 	tui := fs.Bool("tui", false, "review in the terminal and sign off there")
 	var o options
 	fs.StringVar(&o.reviewedBy, "reviewed-by", "", "with --tui: the person taking editorial responsibility")
 	fs.StringVar(&o.role, "role", "", "with --tui: the role the reviewer answers for")
-	if err := fs.Parse(argv); err != nil || *html == *tui || fs.NArg() != 1 {
+	if code, stop := parseFlags(fs, argv); stop {
+		return code
+	}
+	if *html == *tui || fs.NArg() != 1 {
 		fmt.Fprintln(stderr, reviewUsage)
 		return 2
 	}

@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "date": "2026-12-16",
+  "tool": "pre-commit",
+  "tool_version": "4.6.2",
+  "python_minimum": "3.11",
+  "scope": "Existing optional development tool and its closure; no application Go module changes.",
+  "resolution": "uv universal resolution from Python 3.11 using official PyPI wheels downloaded by pip; every wheel matched official PyPI metadata. Artifact hashes were expanded from official release metadata.",
+  "constraint": "filelock>=4.3.0",
+  "excluded_compatibility_branch": {
+    "package": "filelock",
+    "version": "4.1.0",
+    "python": "3.10",
+    "reported_advisories": 44,
+    "metadata_url": "https://pypi.org/pypi/filelock/4.1.0/json",
+    "action": "Not shipped. The optional tool now requires Python 3.11+ and the patched filelock line."
+  },
+  "packages": [
+    {
+      "name": "cfgv",
+      "version": "3.5.0",
+      "metadata_url": "https://pypi.org/pypi/cfgv/3.5.0/json",
+      "metadata_sha256": "e3cbfa21d50efff77c60567faa0c0a9658473964ff81e3eae58812c3b4d331b5",
+      "reported_advisories": 0
+    },
+    {
+      "name": "distlib",
+      "version": "0.4.5",
+      "metadata_url": "https://pypi.org/pypi/distlib/0.4.5/json",
+      "metadata_sha256": "4c9eff5ec0a43a273d7e914d40a6074fcea5ac7b7bfd30b157fee10b2de75361",
+      "reported_advisories": 0
+    },
+    {
+      "name": "filelock",
+      "version": "4.6.1",
+      "metadata_url": "https://pypi.org/pypi/filelock/4.6.1/json",
+      "metadata_sha256": "f77d9450a757b37578172f220cb14e2ab570516c59020ca07e30bb32529cacd5",
+      "reported_advisories": 0
+    },
+    {
+      "name": "identify",
+      "version": "2.6.20",
+      "metadata_url": "https://pypi.org/pypi/identify/2.6.20/json",
+      "metadata_sha256": "455f3af243abd0abc60a44b385b66994f09424308ec4618ebfd8768e4af7c400",
+      "reported_advisories": 0
+    },
+    {
+      "name": "nodeenv",
+      "version": "1.12.0",
+      "metadata_url": "https://pypi.org/pypi/nodeenv/1.12.0/json",
+      "metadata_sha256": "8d869b95ada17e9634f7841a39237c6f83faf9968bba2efaa8f1d62efb943c2b",
+      "reported_advisories": 0
+    },
+    {
+      "name": "packaging",
+      "version": "26.4",
+      "metadata_url": "https://pypi.org/pypi/packaging/26.4/json",
+      "metadata_sha256": "43555127cd40135ada16366b068cce77e01f3837e4c26113ca553b3847fad4a1",
+      "reported_advisories": 0
+    },
+    {
+      "name": "platformdirs",
+      "version": "4.15.1",
+      "metadata_url": "https://pypi.org/pypi/platformdirs/4.15.1/json",
+      "metadata_sha256": "4a15f4e39cbb2a183477021bc2c0ec9c3cb42ceaf32c52510c4abe58cfa1e17c",
+      "reported_advisories": 0
+    },
+    {
+      "name": "pre-commit",
+      "version": "4.6.2",
+      "metadata_url": "https://pypi.org/pypi/pre-commit/4.6.2/json",
+      "metadata_sha256": "7d347df0e1294dfaae59ca52c9b2e39653bbdfe3cb6823047dc816bcd2f2ccff",
+      "reported_advisories": 0
+    },
+    {
+      "name": "python-discovery",
+      "version": "1.9.14",
+      "metadata_url": "https://pypi.org/pypi/python-discovery/1.9.14/json",
+      "metadata_sha256": "d1f8cee3f5c2980189fb061430ea199ced01928d9eae9e2912d0680f496dfcef",
+      "reported_advisories": 0
+    },
+    {
+      "name": "pyyaml",
+      "version": "6.0.5",
+      "metadata_url": "https://pypi.org/pypi/pyyaml/6.0.5/json",
+      "metadata_sha256": "11dea82ce4df2c17f2faed651462bc2a7e74a35f126c6f6144e36255acd53447",
+      "reported_advisories": 0
+    },
+    {
+      "name": "virtualenv",
+      "version": "21.18.1",
+      "metadata_url": "https://pypi.org/pypi/virtualenv/21.18.1/json",
+      "metadata_sha256": "439488a159dd10c660a7257fc11db020a78cb5e8721a9c255f1bb60e02a5e1bc",
+      "reported_advisories": 0
+    }
+  ],
+  "artifact_hash_count": 95,
+  "lock_sha256": "fa965ab87c90582ca5b24f7df9ce533508c59c4647ce857a7c3b9a3eebe4f1b1",
+  "verification": {
+    "local_install": "Fresh isolated Python 3.13 environment, offline wheels, --require-hashes and --only-binary=:all:",
+    "pip_check": "No broken requirements found.",
+    "version": "pre-commit 4.6.2",
+    "negative_control": "An all-zero pre-commit hash is rejected before installation.",
+    "linux_ci": "New-head CI required; local macOS installation is not Linux evidence."
+  }
+}

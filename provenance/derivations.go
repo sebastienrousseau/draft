@@ -39,10 +39,9 @@ func valueProblems(d data.Derivation, values map[string]string) []string {
 	var out []string
 	for _, side := range [][2]string{{d.A, d.AValue}, {d.B, d.BValue}} {
 		got, ok := values[side[0]]
-		switch {
-		case !ok:
+		if !ok {
 			out = append(out, fmt.Sprintf("%s %s %s: the ledger has no value %s", d.Op, d.A, d.B, side[0]))
-		case got != side[1]:
+		} else if got != side[1] {
 			out = append(out, fmt.Sprintf("%s %s %s: the ledger gives %s as %s, not %s", d.Op, d.A, d.B, side[0], got, side[1]))
 		}
 	}

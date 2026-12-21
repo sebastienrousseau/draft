@@ -1,0 +1,223 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: MIT OR Apache-2.0
+name: released package contracts
+on:
+  pull_request:
+    branches: ['**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    name: released package (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, arch: amd64}
+          - {os: ubuntu-24.04-arm, arch: arm64}
+          - {os: macos-latest, arch: arm64}
+          - {os: macos-26-intel, arch: amd64}
+          - {os: windows-latest, arch: amd64}
+          - {os: windows-11-arm, arch: arm64}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      INPUT_VERSION: v0.0.59
+      COSIGN_VERSION: v3.1.5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: true
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        if: runner.os != 'Windows' || runner.arch != 'ARM64'
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
+      - name: Install the verified existing x64 cosign on Windows arm64
+        if: runner.os == 'Windows' && runner.arch == 'ARM64'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $directory = Join-Path $env:RUNNER_TEMP 'draft-cosign'
+          New-Item -ItemType Directory -Path $directory | Out-Null
+          $binary = Join-Path $directory 'cosign.exe'
+          Invoke-WebRequest "https://github.com/sigstore/cosign/releases/download/$env:COSIGN_VERSION/cosign-windows-amd64.exe" -OutFile $binary -TimeoutSec 120
+          # The same bootstrap version/hash embedded in the pinned installer.
+          # Windows 11 runs this verification tool under x64 emulation; the
+          # Draft executable below must still be the native arm64 artifact.
+          $expected = 'b7716eaca8d592869feeffbcb4f826963f2feba3c5e72a03019fe024059ad1fc'
+          if ((Get-FileHash $binary -Algorithm SHA256).Hash.ToLower() -ne $expected) {
+            throw 'cosign bootstrap checksum mismatch'
+          }
+          & $binary version
+          if ($LASTEXITCODE -ne 0) { throw 'cosign could not execute' }
+          $directory | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Install the signature and provenance verified archive
+        id: archive
+        shell: bash
+        run: python3 -I -B scripts/action.py install "$RUNNER_TEMP/draft-archive-contract"
+      - name: Verify the native package
+        if: runner.os != 'Windows'
+        id: native
+        shell: bash
+        run: python3 -I -B scripts/action.py native "$RUNNER_TEMP/draft-native-contract"
+      - name: Install the Debian package and match its attested binary
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          PACKAGE: ${{ steps.native.outputs.artifact }}
+          ARCHIVE_BINARY: ${{ steps.archive.outputs.binary }}
+        run: |
+          sudo dpkg --install "$PACKAGE"
+          cmp /usr/bin/draft "$ARCHIVE_BINARY"
+          test "$(/usr/bin/draft --version)" = 'draft 0.0.59'
+          sudo dpkg --purge draft
+          test ! -e /usr/bin/draft
+      - name: Install and remove the signed macOS package
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          PACKAGE: ${{ steps.native.outputs.artifact }}
+        run: |
+          pkgutil --check-signature "$PACKAGE"
+          xcrun stapler validate "$PACKAGE"
+          sudo installer -pkg "$PACKAGE" -target /
+          test "$(/usr/local/bin/draft --version)" = 'draft 0.0.59'
+          sudo rm /usr/local/bin/draft
+      - name: Generate recipes from the authenticated archives and source tag
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          python3 -B - <<'PY'
+          import json, os, subprocess, sys
+          from pathlib import Path
+          sys.path.insert(0, 'scripts')
+          import action
+          tag = action.release_tag(os.environ['INPUT_VERSION'])
+          folder = Path(os.environ['RUNNER_TEMP']) / 'draft-archive-contract'
+          for system in ['darwin', 'linux']:
+              for arch in ['amd64', 'arm64']:
+                  name = f'draft_{tag[1:]}_{system}_{arch}.tar.gz'
+                  if not (folder / name).exists():
+                      subprocess.run(['gh', 'release', 'download', tag, '--repo', action.REPOSITORY, '--dir', str(folder), '--pattern', name], check=True)
+          commit = subprocess.check_output(['git', 'rev-parse', tag + '^{}'], text=True).strip()
+          source = Path(os.environ['RUNNER_TEMP']) / 'draft-recipe-source.tar.gz'
+          with source.open('wb') as output:
+              subprocess.run(['gh', 'api', f'repos/{action.REPOSITORY}/tarball/{commit}'], stdout=output, check=True)
+          # Publisher identity comes from GitHub's public signing-key API;
+          # verification does not depend on a developer's local trust file.
+          keys = json.loads(subprocess.check_output(['gh', 'api', 'users/sebastienrousseau/ssh_signing_keys?per_page=100'], text=True))
+          assert 0 < len(keys) < 100
+          signers = Path(os.environ['RUNNER_TEMP']) / 'draft-publisher-signers'
+          with signers.open('x') as output:
+              for key in keys:
+                  value = key['key']
+                  assert '\n' not in value and '\r' not in value
+                  subprocess.run(['ssh-keygen', '-l', '-f', '-'], input=value + '\n', text=True, check=True, stdout=subprocess.DEVNULL)
+                  output.write('sebastienrousseau@users.noreply.github.com ' + value + '\n')
+          env = dict(os.environ, GIT_CONFIG_COUNT='1', GIT_CONFIG_KEY_0='gpg.ssh.allowedSignersFile', GIT_CONFIG_VALUE_0=str(signers))
+          subprocess.run([sys.executable, '-I', '-B', 'scripts/package-recipes.py', '--version', tag[1:], '--release-dir', str(folder), '--source', str(source), '--out', str(Path(os.environ['RUNNER_TEMP']) / 'draft-recipes')], env=env, check=True)
+          PY
+      - name: Install the declared PDF reader for source-package checks
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y poppler-utils
+          pdftotext -v
+      - name: Exercise the AUR source build, tests and staged install
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/draft-aur-source"
+          mkdir "$work"
+          tar -xzf "$RUNNER_TEMP/draft-recipe-source.tar.gz" -C "$work"
+          cd "$work"
+          source "$RUNNER_TEMP/draft-recipes/aur/PKGBUILD"
+          export pkgdir="$work/stage"
+          mkdir "$pkgdir"
+          ( build )
+          ( check )
+          ( package )
+          test "$("$pkgdir/usr/bin/draft" --version)" = "draft $pkgver"
+          test -s "$pkgdir/usr/share/man/man1/draft.1"
+          test -s "$pkgdir/usr/share/licenses/draft/LICENSE-MIT"
+          test -s "$pkgdir/usr/share/licenses/draft/LICENSE-APACHE"
+          test -s "$pkgdir/usr/share/zsh/site-functions/_draft"
+      - name: Install and test the generated Homebrew formula
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_ANALYTICS: '1'
+        run: |
+          set -euo pipefail
+          tap="$(brew --repository)/Library/Taps/sebastienrousseau/homebrew-draft-contract"
+          test ! -e "$tap"
+          mkdir -p "$tap/Formula"
+          git init --quiet "$tap"
+          cp "$RUNNER_TEMP/draft-recipes/brew/draft.rb" "$tap/Formula/draft.rb"
+          brew install --formula sebastienrousseau/draft-contract/draft
+          brew test sebastienrousseau/draft-contract/draft
+          brew uninstall --formula sebastienrousseau/draft-contract/draft
+          rm "$tap/Formula/draft.rb"
+      - name: Install the candidate from source for this native OS
+        shell: bash
+        env:
+          GOBIN: ${{ runner.temp }}/draft-go-contract
+          CGO_ENABLED: '0'
+        run: |
+          git status --short
+          test -z "$(git status --porcelain)"
+          go install -trimpath -ldflags '-s -w -X main.version=0.0.60-dev' ./cmd/draft
+      - name: Check host, archive and installed candidate architectures
+        shell: bash
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+          EXPECTED_OS: ${{ runner.os }}
+          ARCHIVE_BINARY: ${{ steps.archive.outputs.binary }}
+        run: |
+          python3 -B - <<'PYCODE'
+          import os, subprocess
+          arch = os.environ['EXPECTED_ARCH']
+          assert subprocess.check_output(['go', 'env', 'GOHOSTARCH'], text=True).strip() == arch
+          system = {'Linux': 'linux', 'macOS': 'darwin', 'Windows': 'windows'}[os.environ['EXPECTED_OS']]
+          candidate = os.path.join(os.environ['RUNNER_TEMP'], 'draft-go-contract', 'draft.exe' if os.name == 'nt' else 'draft')
+          for binary in [os.environ['ARCHIVE_BINARY'], candidate]:
+              info = subprocess.check_output(['go', 'version', '-m', binary], text=True)
+              fields = [line.strip().split() for line in info.splitlines()]
+              assert ['build', 'GOARCH=' + arch] in fields, info
+              assert ['build', 'GOOS=' + system] in fields, info
+              assert ['build', 'vcs.modified=false'] in fields, info
+              if binary == candidate:
+                  assert ['build', 'vcs.revision=' + os.environ['GITHUB_SHA']] in fields, info
+              print(info)
+          PYCODE
+      - name: Exercise installed archive commands and repaired candidate help
+        shell: bash
+        env:
+          ARCHIVE_BINARY: ${{ steps.archive.outputs.binary }}
+          DRAFT_NO_CONFIG: '1'
+        run: |
+          python3 -B - <<'PY'
+          import os, subprocess
+          binary = os.environ['ARCHIVE_BINARY']
+          candidate = os.path.join(os.environ['RUNNER_TEMP'], 'draft-go-contract', 'draft.exe' if os.name == 'nt' else 'draft')
+          assert subprocess.check_output([candidate, '--version'], text=True).strip() == 'draft 0.0.60-dev'
+          assert subprocess.check_output([candidate, '--help'], stderr=subprocess.STDOUT)
+          assert subprocess.check_output([binary, '--version'], text=True).strip() == 'draft 0.0.59'
+          for args in [['--man'], ['--completion', 'bash'], ['--completion', 'zsh'], ['--completion', 'fish']]:
+              assert subprocess.check_output([binary, *args])
+              assert subprocess.check_output([candidate, *args])
+          result = subprocess.run([binary, 'check', '--offline', '--no-support', '--sarif', '.github/fixtures/manuscript.md'], capture_output=True, text=True)
+          assert result.returncode == 0, result.stderr
+          result = subprocess.run([candidate, 'check', '--offline', '--no-support', '--sarif', '.github/fixtures/manuscript.md'], capture_output=True, text=True)
+          assert result.returncode == 0, result.stderr
+          PY

@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-16",
+  "source_commit": "4b1140a87bb696ed7c49424929eb16a79da88075",
+  "workflow_url": "https://github.com/sebastienrousseau/draft/actions/runs/49840957479",
+  "jobs": [
+    {
+      "name": "released package (ubuntu-24.04-arm)",
+      "conclusion": "success",
+      "url": "https://github.com/sebastienrousseau/draft/actions/runs/49840957479/job/153574156496"
+    },
+    {
+      "name": "released package (macos-latest)",
+      "conclusion": "success",
+      "url": "https://github.com/sebastienrousseau/draft/actions/runs/49840957479/job/153574157007"
+    },
+    {
+      "name": "released package (ubuntu-latest)",
+      "conclusion": "success",
+      "url": "https://github.com/sebastienrousseau/draft/actions/runs/49840957479/job/153574157127"
+    },
+    {
+      "name": "released package (windows-11-arm)",
+      "conclusion": "success",
+      "url": "https://github.com/sebastienrousseau/draft/actions/runs/49840957479/job/153574157259"
+    },
+    {
+      "name": "released package (macos-26-intel)",
+      "conclusion": "success",
+      "url": "https://github.com/sebastienrousseau/draft/actions/runs/49840957479/job/153574157421"
+    },
+    {
+      "name": "released package (windows-latest)",
+      "conclusion": "success",
+      "url": "https://github.com/sebastienrousseau/draft/actions/runs/49840957479/job/153574157530"
+    }
+  ],
+  "clean_build_metadata_records": 12,
+  "candidate_ci_merge_commit": "a7419ff38c38b794d5fa10726577903beefa3671",
+  "published_archive_source_commit": "8e4cee5fa2b45f38826d3173073be30aa0bc7c11",
+  "raw_log_sha256": "65692e71e8be5dc3251ec04826e8d281729aa7d1371d54814830b886846fbd1d",
+  "scope": "Six native OS/architecture jobs verify authenticated 0.0.59 packages and install 0.0.60-dev source candidates. CI candidates embed their actual GitHub merge commit and clean-source metadata. This does not publish 0.0.60 or verify native Arch/Nix installation.",
+  "ci_merge_tree": "7f424c11c3b6130131dfbddaa4c719f69308e1d8",
+  "signed_head_tree": "7f424c11c3b6130131dfbddaa4c719f69308e1d8",
+  "ci_merge_tree_matches_signed_head": true
+}

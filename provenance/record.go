@@ -20,15 +20,17 @@ const RecordKind = "draft.verification-record/v1"
 // importable package so a separate verifier can depend on the schema without
 // pulling in the CLI.
 type VerificationRecord struct {
-	Kind      string          `json:"kind"`
-	Verified  bool            `json:"verified"`
-	Generator Generator       `json:"generator"`
-	Article   ArticleState    `json:"article"`
-	Grounding GroundingState  `json:"grounding"`
-	Ledger    *DigestState    `json:"ledger,omitempty"`
-	Sources   []SourceState   `json:"sources,omitempty"`
-	Signature *SignatureState `json:"signature,omitempty"`
-	Problems  []string        `json:"problems,omitempty"`
+	Kind      string         `json:"kind"`
+	Verified  bool           `json:"verified"`
+	Generator Generator      `json:"generator"`
+	Article   ArticleState   `json:"article"`
+	Grounding GroundingState `json:"grounding"`
+	Ledger    *DigestState   `json:"ledger,omitempty"`
+	Sources   []SourceState  `json:"sources,omitempty"`
+	// CorrectionLog is required evidence when a manifest records one.
+	CorrectionLog *SourceState    `json:"correction_log,omitempty"`
+	Signature     *SignatureState `json:"signature,omitempty"`
+	Problems      []string        `json:"problems,omitempty"`
 	// Disclosure and Review were added within v1: a consumer that does not
 	// know them still reads every field it did.
 	Disclosure DisclosureState `json:"disclosure"`
@@ -209,6 +211,10 @@ func NewVerificationRecord(r CheckReport, sig *SignatureState) VerificationRecor
 	}
 	for _, s := range r.Sources {
 		rec.Sources = append(rec.Sources, SourceState(s))
+	}
+	if log := r.CorrectionLog; log != nil {
+		state := SourceState(*log)
+		rec.CorrectionLog = &state
 	}
 	if r.Derivations > 0 {
 		rec.Derivations = &DerivationState{Recomputed: r.Derivations, ValuesChecked: r.DerivationValuesChecked, Problems: r.DerivationProblems}

@@ -59,3 +59,31 @@ The release workflow signs and notarizes both macOS binaries, creates a signed
 universal installer package, notarizes and staples the package, refreshes the
 Sigstore-signed checksum manifest, publishes provenance attestations, and then
 downloads every asset on a clean macOS runner for independent verification.
+
+Select an exact published tag and download its verification material. Match the
+workflow identity to that tag; a repository-wide certificate expression is too
+broad for authenticating a particular release.
+
+```sh
+TAG="$(gh release view --repo sebastienrousseau/draft --json tagName --jq .tagName)"
+gh release download "$TAG" --repo sebastienrousseau/draft \
+  --pattern checksums.txt --pattern checksums.txt.sigstore.json
+cosign verify-blob --bundle checksums.txt.sigstore.json \
+  --certificate-identity "https://github.com/sebastienrousseau/draft/.github/workflows/release.yml@refs/tags/${TAG}" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  checksums.txt
+```
+
+Verify each downloaded archive against exactly one signed manifest entry.
+Verify its build provenance with `gh attestation verify`, the same repository,
+workflow identity and source tag. The required Action and package contracts
+exercise these checks through `scripts/action.py`.
+
+For source recipes, authenticate the annotated tag and compare the complete
+archive tree with that target, including file content and executable bits.
+The recipe generator performs this comparison without extracting the supplied
+archive. CI obtains the publisher's public SSH signing keys from GitHub's
+`users/sebastienrousseau/ssh_signing_keys` endpoint into a temporary trust file;
+it does not require a developer's private local configuration or change signing
+keys. The 0.0.59 tag's verified signer fingerprint is
+`SHA256:E8VFg7zUrf3pMgAPafOXFtBpelCHBVPgSSWlShv+XRs`.

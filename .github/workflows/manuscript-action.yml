@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: MIT OR Apache-2.0
+name: manuscript Action contract
+on:
+  pull_request:
+    branches: ['**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fixture:
+    name: manuscript Action contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Verify a release for the negative fixture
+        id: negative-install
+        env:
+          INPUT_VERSION: v0.0.59
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/action.py install "$RUNNER_TEMP/draft-negative-contract"
+      - name: The fabricated reference must fail before upload
+        id: negative
+        env:
+          DRAFT_BINARY: ${{ steps.negative-install.outputs.binary }}
+          INPUT_FILES: .gen/manuscript-negative.md
+          INPUT_FAIL_ON: fabricated
+        run: |
+          mkdir -p .gen
+          cp .github/fixtures/fabricated-reference.txt .gen/manuscript-negative.md
+          python3 -I scripts/action.py check "$DRAFT_BINARY" "$RUNNER_TEMP/negative.sarif"
+      - name: Require the native rejection and fabricated-reference evidence
+        env:
+          FIXTURE_EXIT: ${{ steps.negative.outputs.exit-code }}
+          FIXTURE_SARIF: ${{ steps.negative.outputs.sarif }}
+        run: |
+          test "$FIXTURE_EXIT" = 1
+          python3 - <<'PY'
+          import json, os
+          report = json.load(open(os.environ['FIXTURE_SARIF']))
+          results = [result for run in report['runs'] for result in run['results']]
+          assert any(result['ruleId'] == 'REF-FABRICATED' for result in results), results
+          PY
+      - name: Upload the completed clean report through the composite Action
+        uses: $/
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          version: v0.0.59
+          files: .github/fixtures/manuscript.md

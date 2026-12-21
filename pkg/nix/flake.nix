@@ -10,19 +10,22 @@
   description = "Turn research papers into grounded Markdown drafts";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    flake-utils.url = "github:numtide/flake-utils";
+    nixpkgs.url = "github:NixOS/nixpkgs/1a164748c5d5451df848db85587cb879247d700a";
   };
 
-  outputs = { self, nixpkgs, flake-utils }:
-    flake-utils.lib.eachDefaultSystem (system:
+  outputs = { self, nixpkgs }:
+    let
+      systems = [ "x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin" ];
+      perSystem = system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
       in
       {
         packages.default = pkgs.buildGoModule rec {
           pname = "draft";
-          version = "0.0.32";
+          # Read the repository's version instead of keeping a second copy.
+          version = builtins.head (builtins.match ".*\nversion: ([0-9.]+)\n.*"
+            (builtins.readFile ../../CITATION.cff));
 
           src = ../..;
 
@@ -54,7 +57,11 @@
         };
 
         devShells.default = pkgs.mkShell {
-          packages = with pkgs; [ go_1_24 golangci-lint poppler_utils groff python3 nodejs ];
+          packages = with pkgs; [ go golangci-lint poppler_utils groff python3 nodejs ];
         };
-      });
+      };
+    in {
+      packages = nixpkgs.lib.genAttrs systems (system: (perSystem system).packages);
+      devShells = nixpkgs.lib.genAttrs systems (system: (perSystem system).devShells);
+    };
 }

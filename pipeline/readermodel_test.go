@@ -16,27 +16,49 @@ import (
 	"github.com/sebastienrousseau/draft/provenance"
 )
 
+func TestPlainSourceDoesNotClaimTheConfiguredOCRModel(t *testing.T) {
+	cfg := testConfig(t)
+	cfg.Reader = pdf.ReaderAuto
+	cfg.OCR = config.OCR{Model: "unused-vision-model"}
+	g := groundingOfARun(t, cfg)
+	if g.Reader != "native" || g.ReaderModel != "" {
+		t.Fatalf("plain-text run claimed a configured vision reader: %q / %q", g.Reader, g.ReaderModel)
+	}
+}
+
 // The text claims were grounded in is a vision model's reading when the
 // reader sent it pages, so the manifest names that model beside the reader.
-func TestManifestNamesTheReadersModel(t *testing.T) {
+func TestTextManifestNamesItsNativeReader(t *testing.T) {
 	for _, c := range []struct {
-		reader, model, want string
+		reader, model string
 	}{
-		{"", "", ""},
-		{pdf.ReaderDocling, "", ""},
-		{pdf.ReaderOlmOCR, "", pdf.DefaultOCRModel},
-		{pdf.ReaderAuto, "olmocr", "olmocr"},
+		{"", ""},
+		{pdf.ReaderDocling, ""},
+		{pdf.ReaderOlmOCR, ""},
+		{pdf.ReaderAuto, "olmocr"},
 	} {
 		cfg := testConfig(t)
 		cfg.Reader, cfg.OCR = c.reader, config.OCR{Model: c.model}
 		g := groundingOfARun(t, cfg)
-		wantReader := c.reader
-		if wantReader == "" {
-			wantReader = pdf.ReaderPDFToText
+		if g.Reader != "native" || g.ReaderModel != "" {
+			t.Errorf("configured reader %q: text manifest says %q with %q", c.reader, g.Reader, g.ReaderModel)
 		}
-		if g.Reader != wantReader || g.ReaderModel != c.want {
-			t.Errorf("reader %q: manifest says %q with %q, want %q with %q", c.reader, g.Reader, g.ReaderModel, wantReader, c.want)
-		}
+	}
+}
+
+func TestObservedReadersRetainTheirModelAndResetForTheNextJob(t *testing.T) {
+	r := &Runner{cfg: config.Config{Reader: pdf.ReaderAuto, OCR: config.OCR{Model: "unused-model"}}}
+	r.recordReaders(nil)
+	if reader, model := r.readerUsed(); reader != "" || model != "" {
+		t.Fatalf("unobserved reader guessed: %q / %q", reader, model)
+	}
+	r.recordReaders(map[string]string{"native": "", pdf.ReaderOlmOCR: "observed-model", pdf.ReaderPDFToText: ""})
+	if reader, model := r.readerUsed(); reader != "native,olmocr,pdftotext" || model != "observed-model" {
+		t.Fatalf("observed readers lost their identity: %q / %q", reader, model)
+	}
+	r.startRun(context.Background(), Job{})
+	if reader, model := r.readerUsed(); reader != "" || model != "" {
+		t.Fatalf("previous job's reader leaked: %q / %q", reader, model)
 	}
 }
 

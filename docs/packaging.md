@@ -48,12 +48,13 @@ it rises only for a concrete need, as a minor release, listed in the changelog.
 
 ## Dependencies and pinning
 
-Three direct dependencies, all from the Charm terminal-UI family:
+The direct and transitive dependency versions are declared in
+[go.mod](https://github.com/sebastienrousseau/draft/blob/main/go.mod).
+Query the exact direct set instead of relying on a copied
+list that can drift:
 
-```text
-github.com/charmbracelet/bubbletea
-github.com/charmbracelet/bubbles
-github.com/charmbracelet/lipgloss
+```console
+go list -m -f '{{if not .Indirect}}{{.Path}} {{.Version}}{{end}}' all
 ```
 
 `go.sum` is committed and covers the full graph. Go's default build mode is
@@ -124,23 +125,15 @@ Every release carries a checksum file signed with keyless Sigstore, a CycloneDX
 SBOM per archive, and a SLSA build-provenance attestation. macOS binaries are
 Developer ID signed and notarized.
 
-```console
-cosign verify-blob \
-  --bundle checksums.txt.sigstore.json \
-  --certificate-identity-regexp 'https://github.com/sebastienrousseau/draft/.*' \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  checksums.txt
+Use the exact tag-bound [release verification procedure](RELEASE_SECURITY.md#release-verification).
+The recipe generator also verifies the signed checksum snapshot, every Unix
+archive digest and the complete source tree against the signed tag before it
+writes a package recipe.
 
-sha256sum -c checksums.txt --ignore-missing
-gh attestation verify draft_${VERSION}_linux_amd64.tar.gz -R sebastienrousseau/draft
-```
-
-Full detail, including the release environment's protections, is in
-[`RELEASE_SECURITY.md`](RELEASE_SECURITY.md).
-
-**No reproducible-build claim is made.** Not because it is thought impossible,
-but because it has not been verified here, and an unverified claim is worse
-than none. If you verify it in your build environment, that result is welcome.
+The published 0.0.59 Linux/amd64 executable has one independently matching
+rebuild, recorded in the [reproducibility proof](https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-reproducibility.json).
+This result does not establish reproducibility of other targets, compression
+or signed/notarised platform packages.
 
 ## Version and release cadence
 
@@ -153,6 +146,12 @@ Releases are tag-triggered and automated; there is no fixed cadence.
 
 ## Packaging templates
 
-`pkg/` holds a starting point per format, generated from the same release
-build. They are offered as a convenience and are not authoritative over your
-distribution's own conventions.
+Homebrew and AUR recipe sources end in `.in`; they are not installable files.
+`scripts/package-recipes.py` generates bounded, versioned recipes from verified
+release material. It refuses placeholders, mismatched source trees, unsafe
+archive entries and existing output directories. It preserves the package
+version when the staged GNU make install rebuilds the CLI.
+
+The [distribution record](distribution.md) separates source/function tests,
+native package installations and public listings. A generated file alone is
+not a distribution submission or proof of platform compatibility.

@@ -22,6 +22,9 @@ var serveStdin io.Reader = os.Stdin
 // subcommand returns the handler for the subcommand argv names, or nil
 // when it names none and is a run over sources.
 func subcommand(argv []string) func([]string, io.Writer, io.Writer) int {
+	if len(argv) > 0 && argv[0] == "factcheck" {
+		return runFactcheck
+	}
 	switch {
 	case len(argv) > 0 && argv[0] == "run":
 		return runBatch
@@ -47,7 +50,10 @@ func runServe(argv []string, stdout, stderr io.Writer) int {
 	fs.SetOutput(stderr)
 	root := fs.String("root", ".", "folder the tools may read; a path outside it is refused")
 	addr := fs.String("http", "", "serve Streamable HTTP on this loopback address (127.0.0.1:7777) instead of stdio")
-	if err := fs.Parse(argv); err != nil || fs.NArg() > 0 {
+	if code, stop := parseFlags(fs, argv); stop {
+		return code
+	}
+	if fs.NArg() > 0 {
 		fmt.Fprintln(stderr, "usage: draft serve [--root DIR] [--http 127.0.0.1:PORT]")
 		return 2
 	}

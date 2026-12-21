@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "date": "2026-12-16",
+  "repository": "sebastienrousseau/draft",
+  "branch": "main",
+  "source": "https://api.github.com/repos/sebastienrousseau/draft/branches/main/protection",
+  "observed": {
+    "allow_deletions": {
+      "enabled": false
+    },
+    "allow_force_pushes": {
+      "enabled": false
+    },
+    "enforce_admins": {
+      "enabled": true,
+      "url": "https://api.github.com/repos/sebastienrousseau/draft/branches/main/protection/enforce_admins"
+    },
+    "required_pull_request_reviews": {
+      "dismiss_stale_reviews": true,
+      "require_code_owner_reviews": false,
+      "require_last_push_approval": false,
+      "required_approving_review_count": 1,
+      "url": "https://api.github.com/repos/sebastienrousseau/draft/branches/main/protection/required_pull_request_reviews"
+    },
+    "required_signatures": {
+      "enabled": true,
+      "url": "https://api.github.com/repos/sebastienrousseau/draft/branches/main/protection/required_signatures"
+    },
+    "required_status_checks": {
+      "checks": [
+        {
+          "app_id": 15368,
+          "context": "analyze (go)"
+        },
+        {
+          "app_id": 15368,
+          "context": "build"
+        },
+        {
+          "app_id": 15368,
+          "context": "govulncheck"
+        },
+        {
+          "app_id": 15368,
+          "context": "api surface"
+        },
+        {
+          "app_id": 15368,
+          "context": "DCO sign-off"
+        },
+        {
+          "app_id": 15368,
+          "context": "docs-lint"
+        },
+        {
+          "app_id": 15368,
+          "context": "install contract"
+        },
+        {
+          "app_id": 15368,
+          "context": "lint"
+        },
+        {
+          "app_id": 15368,
+          "context": "manual"
+        },
+        {
+          "app_id": 15368,
+          "context": "reuse"
+        },
+        {
+          "app_id": 15368,
+          "context": "test (macos-latest)"
+        },
+        {
+          "app_id": 15368,
+          "context": "test (ubuntu-latest)"
+        },
+        {
+          "app_id": 15368,
+          "context": "test (windows-latest)"
+        },
+        {
+          "app_id": 15368,
+          "context": "regression"
+        },
+        {
+          "app_id": 15368,
+          "context": "complexity"
+        },
+        {
+          "app_id": 15368,
+          "context": "msrv (go 1.26)"
+        },
+        {
+          "app_id": 15368,
+          "context": "workflow audit"
+        },
+        {
+          "app_id": 15368,
+          "context": "mutation"
+        }
+      ],
+      "contexts": [
+        "analyze (go)",
+        "build",
+        "govulncheck",
+        "api surface",
+        "DCO sign-off",
+        "docs-lint",
+        "install contract",
+        "lint",
+        "manual",
+        "reuse",
+        "test (macos-latest)",
+        "test (ubuntu-latest)",
+        "test (windows-latest)",
+        "regression",
+        "complexity",
+        "msrv (go 1.26)",
+        "workflow audit",
+        "mutation"
+      ],
+      "contexts_url": "https://api.github.com/repos/sebastienrousseau/draft/branches/main/protection/required_status_checks/contexts",
+      "strict": true,
+      "url": "https://api.github.com/repos/sebastienrousseau/draft/branches/main/protection/required_status_checks"
+    },
+    "restrictions": null
+  },
+  "raw_sha256": "1c140cbf358f0e2f850db273ddb29cafe825cbc7551370e504e574ab570fc9c5",
+  "scope": "Read-only live configuration verification; not proof of an actual independent review or historical review ratio."
+}

@@ -74,3 +74,15 @@ func LedgerValues(ledger []byte) (map[string]string, error) {
 	}
 	return values, nil
 }
+
+// DataValues indexes the values of verified data records by their stable IDs.
+// Callers must re-verify records before using this index as evidence.
+func DataValues(records []Record) map[string]string {
+	out := map[string]string{}
+	for _, rec := range records {
+		if value, ok := Value(rec); ok {
+			out[ValueID(rec)] = value
+		}
+	}
+	return out
+}

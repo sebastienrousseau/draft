@@ -1,0 +1,869 @@
+{
+  "date": "2026-12-16",
+  "protocol": {
+    "source_commit": "95b8eecfc00148605905534278f9a08bef40374a",
+    "harness_sha256": "c1f1aa031b2dd3f84e43828d3b266c54b23c28b10e7a23429f7334bcdbc45913",
+    "binary_sha256": "9d0ca5a53dc529d8b67fb89baf42f037ff30d75bbd26fda5ed5a5fef8703cedb",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "ram_bytes": 8589934592,
+    "parent_limit_seconds": 7200,
+    "outer_watchdog_seconds": 7500,
+    "page_deadlines": "Unchanged native adaptive deadlines; actual context deadlines are captured.",
+    "measurement_scope": "Single cold-model long-document attempt, application cache disabled.",
+    "activity": "No other local inference or heavy local testing during this attempt.",
+    "memory_scope": "10-second sampled server API allocation, process RSS and whole-host swap. Excludes measured accelerator peaks; summed RSS can double-count shared pages.",
+    "rss_scope": "macOS time maximum RSS for harness and spawned PDF helpers, excluding the pre-existing Ollama server/GPU.",
+    "transport_observer": "Delegates unchanged requests and body reads to the native transport. Copies request via GetBody and at most 4 MiB of response for evidence; no proxy or protocol override.",
+    "server_version": "0.40.17",
+    "cli_version": "0.40.21",
+    "model_preload_state": "No models loaded according to Ollama ps before benchmark.",
+    "host_swap_before": "total = 3072.00M  used = 1564.88M  free = 1507.12M  (encrypted)",
+    "cost": null,
+    "cost_scope": "No monetary cost is reported by this local backend.",
+    "started_at_utc": "2026-12-16T15:21:13.343619+00:00"
+  },
+  "result": {
+    "all_selected_pages_ocr": false,
+    "cache": false,
+    "document_completed": false,
+    "error": "olmocr server at http://127.0.0.1:11434/v1: Post \"http://127.0.0.1:11434/v1/chat/completions\": context deadline exceeded; is it running, and has it the model? (ollama pull qwen3.5:4b), or use --reader pdftotext",
+    "inputs_unchanged": true,
+    "model": "qwen3.5:4b",
+    "model_digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+    "ok": false,
+    "pages": 64,
+    "paper_sha256": "8c8ca17ecf6a7a7cde309daba7badbca32012c9f67decc87d3f54d28aaa43429",
+    "reader_counts": {},
+    "reader_counts_scope": "complete document only",
+    "response_capture_limit_bytes": 4194304,
+    "run_limit_seconds": 7200,
+    "selected_pages": [
+      8,
+      32,
+      33,
+      35,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64
+    ],
+    "server_state": "model unloaded before benchmark",
+    "source_commit": "95b8eecfc00148605905534278f9a08bef40374a",
+    "text_bytes": 0,
+    "thinking": "native reader default, no override",
+    "wall_seconds": 7200.1138005
+  },
+  "measurement": {
+    "exit_code": 1,
+    "outer_timeout": false,
+    "controller_wall_seconds": 7201.763256500009,
+    "peak_rss_bytes": 32292864,
+    "artifacts": {
+      "result.json": "506f7f6dc545d66bbdbb4d61dd5749493ae70279dc6d213746474338e31aadca",
+      "events-time.log": "4040062b29e9befee48a8dd714a7fc54c0e64f3429ea742155f716b9d74c0109",
+      "memory-samples.jsonl": "6dc66de81ad8d58f6b0f4b839688aca122391f7b4e355eb527bccd0fc18052b0",
+      "main.go": "c1f1aa031b2dd3f84e43828d3b266c54b23c28b10e7a23429f7334bcdbc45913",
+      "run.py": "d9f8bd64c6ca7a852025d2fdddcdb449b12334696d2485f1981dc1931348ed6f"
+    }
+  },
+  "memory": {
+    "samples": 709,
+    "sampling_errors": 0,
+    "maximum_api_loaded_allocation_bytes": 4440257659,
+    "maximum_single_ollama_process_rss_bytes": 154206208,
+    "maximum_whole_host_swap_used_mib": 3751.81,
+    "minimum_whole_host_free_percent": 6,
+    "scope": "10-second sampled server API allocation, process RSS and whole-host swap. Excludes measured accelerator peaks; summed RSS can double-count shared pages."
+  },
+  "attempts": [
+    {
+      "event": "response_closed",
+      "page": 8,
+      "attempt": 1,
+      "status": 200,
+      "remaining_seconds": 599.998177625,
+      "wall_seconds": 322.010647709,
+      "read_error": "",
+      "response_bytes": 14905,
+      "response_sha256": "89f20035e3f4a066d9b9edc9e0237e1f7693ce48dd499d6698f757a434426064",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 3994,
+        "total_tokens": 5242
+      },
+      "finish_reason": "stop",
+      "content_bytes": 5456,
+      "reasoning_bytes": 8907
+    },
+    {
+      "event": "transport_error",
+      "page": 32,
+      "attempt": 1,
+      "remaining_seconds": 599.997438,
+      "wall_seconds": 600.00893475,
+      "error": "context deadline exceeded"
+    },
+    {
+      "event": "response_closed",
+      "page": 33,
+      "attempt": 1,
+      "status": 200,
+      "remaining_seconds": 599.992467542,
+      "wall_seconds": 257.77467625,
+      "read_error": "",
+      "response_bytes": 11875,
+      "response_sha256": "157badaef19ec7ff312510e596c4224d8231ea872b7a46c4b5fe839f09cfc038",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 3097,
+        "total_tokens": 4345
+      },
+      "finish_reason": "stop",
+      "content_bytes": 3225,
+      "reasoning_bytes": 8128
+    },
+    {
+      "event": "response_closed",
+      "page": 35,
+      "attempt": 1,
+      "status": 200,
+      "remaining_seconds": 599.990919875,
+      "wall_seconds": 176.171322042,
+      "read_error": "",
+      "response_bytes": 8967,
+      "response_sha256": "66a3e66dbc51e5624163d4a121377f68a3797a7091409cc6ac1419749a346708",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 2121,
+        "total_tokens": 3369
+      },
+      "finish_reason": "stop",
+      "content_bytes": 3852,
+      "reasoning_bytes": 4317
+    },
+    {
+      "event": "response_closed",
+      "page": 43,
+      "attempt": 1,
+      "status": 200,
+      "remaining_seconds": 599.994593875,
+      "wall_seconds": 174.761214875,
+      "read_error": "",
+      "response_bytes": 7641,
+      "response_sha256": "affd5f8ed26e0d0d9650e9fed67bce94d41cf9f7b16aee73033bd23c9691b1a2",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 2090,
+        "total_tokens": 3338
+      },
+      "finish_reason": "stop",
+      "content_bytes": 725,
+      "reasoning_bytes": 6401
+    },
+    {
+      "event": "response_closed",
+      "page": 44,
+      "attempt": 1,
+      "status": 200,
+      "remaining_seconds": 599.994772,
+      "wall_seconds": 302.709259125,
+      "read_error": "",
+      "response_bytes": 13275,
+      "response_sha256": "559c00d6663f22ff04cf4cde5c256522a02552e8cbfa817c40aa74debfc5b8d0",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 3636,
+        "total_tokens": 4884
+      },
+      "finish_reason": "stop",
+      "content_bytes": 951,
+      "reasoning_bytes": 11665
+    },
+    {
+      "event": "response_closed",
+      "page": 45,
+      "attempt": 1,
+      "status": 200,
+      "remaining_seconds": 599.996109708,
+      "wall_seconds": 222.759072958,
+      "read_error": "",
+      "response_bytes": 9636,
+      "response_sha256": "a69dd0fb50e9a25d44757bfb938f1d9ea83c63942560eef1dc7cefca8e49a3e1",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 2571,
+        "total_tokens": 3819
+      },
+      "finish_reason": "stop",
+      "content_bytes": 815,
+      "reasoning_bytes": 8229
+    },
+    {
+      "event": "response_closed",
+      "page": 46,
+      "attempt": 1,
+      "status": 200,
+      "remaining_seconds": 599.99773075,
+      "wall_seconds": 307.750329625,
+      "read_error": "",
+      "response_bytes": 12274,
+      "response_sha256": "cf569a329ed78f811bf67aed02c8155fcd174416f66957cd66715a2ff22dda05",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 3569,
+        "total_tokens": 4817
+      },
+      "finish_reason": "stop",
+      "content_bytes": 2371,
+      "reasoning_bytes": 9261
+    },
+    {
+      "event": "response_closed",
+      "page": 47,
+      "attempt": 1,
+      "status": 200,
+      "remaining_seconds": 599.994661542,
+      "wall_seconds": 171.841996584,
+      "read_error": "",
+      "response_bytes": 7683,
+      "response_sha256": "d454e8ea629236710b985397265d18c211357a3f959b0190dfc22669180512dc",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 2005,
+        "total_tokens": 3253
+      },
+      "finish_reason": "stop",
+      "content_bytes": 1435,
+      "reasoning_bytes": 5749
+    },
+    {
+      "event": "response_closed",
+      "page": 48,
+      "attempt": 1,
+      "status": 200,
+      "remaining_seconds": 599.993549042,
+      "wall_seconds": 254.724819208,
+      "read_error": "",
+      "response_bytes": 10605,
+      "response_sha256": "6efcd3b1ed996fbf4c89aa041ed79edd79de62c15b343b2eadabb21f4f3f7d7e",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 3111,
+        "total_tokens": 4359
+      },
+      "finish_reason": "stop",
+      "content_bytes": 1660,
+      "reasoning_bytes": 8432
+    },
+    {
+      "event": "response_closed",
+      "page": 49,
+      "attempt": 1,
+      "status": 200,
+      "remaining_seconds": 599.995042292,
+      "wall_seconds": 256.341607792,
+      "read_error": "",
+      "response_bytes": 11962,
+      "response_sha256": "ea814ed80cc8aee92b52beee2e928e69ac3449e601231297773126978d3709c3",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 3137,
+        "total_tokens": 4385
+      },
+      "finish_reason": "stop",
+      "content_bytes": 1921,
+      "reasoning_bytes": 9418
+    },
+    {
+      "event": "response_closed",
+      "page": 50,
+      "attempt": 1,
+      "status": 200,
+      "remaining_seconds": 599.994949959,
+      "wall_seconds": 253.049533625,
+      "read_error": "",
+      "response_bytes": 10972,
+      "response_sha256": "3a6405c5048b9170a3c433f1830ffeb47a911a200aafe71c985b7fb52a00b52a",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 3078,
+        "total_tokens": 4326
+      },
+      "finish_reason": "stop",
+      "content_bytes": 969,
+      "reasoning_bytes": 9415
+    },
+    {
+      "event": "response_closed",
+      "page": 51,
+      "attempt": 1,
+      "status": 200,
+      "remaining_seconds": 599.997062875,
+      "wall_seconds": 152.557619042,
+      "read_error": "",
+      "response_bytes": 6707,
+      "response_sha256": "455f89bfc01386661a707d6e595e8a709bb2e99ca594641909348abe1e55a633",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 1807,
+        "total_tokens": 3055
+      },
+      "finish_reason": "stop",
+      "content_bytes": 889,
+      "reasoning_bytes": 5316
+    },
+    {
+      "event": "response_closed",
+      "page": 52,
+      "attempt": 1,
+      "status": 200,
+      "remaining_seconds": 599.9960935,
+      "wall_seconds": 581.700906167,
+      "read_error": "",
+      "response_bytes": 22512,
+      "response_sha256": "6b5b0f418a92e4df2f7080394de0387232fd304135b433e11b231d3ee9b6efd3",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 7029,
+        "total_tokens": 8277
+      },
+      "finish_reason": "stop",
+      "content_bytes": 1582,
+      "reasoning_bytes": 19961
+    },
+    {
+      "event": "response_closed",
+      "page": 53,
+      "attempt": 1,
+      "status": 200,
+      "remaining_seconds": 599.992196583,
+      "wall_seconds": 189.717765083,
+      "read_error": "",
+      "response_bytes": 7773,
+      "response_sha256": "9127319286a7954ff2e52315c4a81b656e5024aaf41c74aeffcc6d4351c025dc",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 2222,
+        "total_tokens": 3470
+      },
+      "finish_reason": "stop",
+      "content_bytes": 856,
+      "reasoning_bytes": 6368
+    },
+    {
+      "event": "transport_error",
+      "page": 54,
+      "attempt": 1,
+      "remaining_seconds": 599.993472625,
+      "wall_seconds": 600.0041895,
+      "error": "context deadline exceeded"
+    },
+    {
+      "event": "response_closed",
+      "page": 55,
+      "attempt": 1,
+      "status": 200,
+      "remaining_seconds": 599.985587,
+      "wall_seconds": 151.956012084,
+      "read_error": "",
+      "response_bytes": 6874,
+      "response_sha256": "947b423ce210bce8dfa8cc8983a92580b872c3044056249257f630a59929796f",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 1818,
+        "total_tokens": 3066
+      },
+      "finish_reason": "stop",
+      "content_bytes": 2835,
+      "reasoning_bytes": 3510
+    },
+    {
+      "event": "response_closed",
+      "page": 55,
+      "attempt": 2,
+      "status": 200,
+      "remaining_seconds": 448.014158958,
+      "wall_seconds": 177.468320291,
+      "read_error": "",
+      "response_bytes": 7306,
+      "response_sha256": "8a2b8f40e4a6e6aa7c717f9c7957acdcf7ddf8696268d9826e41888dcec439c3",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 2112,
+        "total_tokens": 3360
+      },
+      "finish_reason": "stop",
+      "content_bytes": 878,
+      "reasoning_bytes": 5832
+    },
+    {
+      "event": "response_closed",
+      "page": 56,
+      "attempt": 1,
+      "status": 200,
+      "remaining_seconds": 599.994815292,
+      "wall_seconds": 262.369197459,
+      "read_error": "",
+      "response_bytes": 10563,
+      "response_sha256": "6f3b8920791646a7e86a5220e5ac2cb96f6c9e629252c9ea5c4d35aca66de776",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 3217,
+        "total_tokens": 4465
+      },
+      "finish_reason": "stop",
+      "content_bytes": 1461,
+      "reasoning_bytes": 8526
+    },
+    {
+      "event": "response_closed",
+      "page": 57,
+      "attempt": 1,
+      "status": 200,
+      "remaining_seconds": 599.994416333,
+      "wall_seconds": 102.825499958,
+      "read_error": "",
+      "response_bytes": 4494,
+      "response_sha256": "2fa75c917193bdde898178ffcb90e774b3880fbf00cbe83fa3049342e7a065b8",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 1137,
+        "total_tokens": 2385
+      },
+      "finish_reason": "stop",
+      "content_bytes": 880,
+      "reasoning_bytes": 3151
+    },
+    {
+      "event": "response_closed",
+      "page": 58,
+      "attempt": 1,
+      "status": 200,
+      "remaining_seconds": 599.992652208,
+      "wall_seconds": 229.043927959,
+      "read_error": "",
+      "response_bytes": 9359,
+      "response_sha256": "706936ce01258cad47aaa2dbadfc61204ffe09e2a46d782f768bcc806e2a0f41",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 2800,
+        "total_tokens": 4048
+      },
+      "finish_reason": "stop",
+      "content_bytes": 1676,
+      "reasoning_bytes": 7109
+    },
+    {
+      "event": "response_closed",
+      "page": 59,
+      "attempt": 1,
+      "status": 200,
+      "remaining_seconds": 599.993480916,
+      "wall_seconds": 300.514934625,
+      "read_error": "",
+      "response_bytes": 13315,
+      "response_sha256": "3573ddb33a69a6439a35df392d4b048e7cbcd77d5f57664c7809bd4f22f4501b",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 3721,
+        "total_tokens": 4969
+      },
+      "finish_reason": "stop",
+      "content_bytes": 683,
+      "reasoning_bytes": 11929
+    },
+    {
+      "event": "response_closed",
+      "page": 60,
+      "attempt": 1,
+      "status": 200,
+      "remaining_seconds": 599.993139834,
+      "wall_seconds": 288.1491545,
+      "read_error": "",
+      "response_bytes": 10993,
+      "response_sha256": "827577554f24ed7be14d46e8f8c43a171af228865692e1fa57939b892b6970ab",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 3463,
+        "total_tokens": 4711
+      },
+      "finish_reason": "stop",
+      "content_bytes": 1680,
+      "reasoning_bytes": 8765
+    },
+    {
+      "event": "response_closed",
+      "page": 61,
+      "attempt": 1,
+      "status": 200,
+      "remaining_seconds": 599.995523042,
+      "wall_seconds": 168.88500575,
+      "read_error": "",
+      "response_bytes": 7089,
+      "response_sha256": "2463ca2f90f1f253ebbf383a4ccefde459c52bfdcafb8a5ff726014a6faf814d",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 1827,
+        "total_tokens": 3075
+      },
+      "finish_reason": "stop",
+      "content_bytes": 691,
+      "reasoning_bytes": 5880
+    },
+    {
+      "event": "response_closed",
+      "page": 62,
+      "attempt": 1,
+      "status": 200,
+      "remaining_seconds": 599.990142916,
+      "wall_seconds": 225.283369625,
+      "read_error": "",
+      "response_bytes": 8702,
+      "response_sha256": "4facf067184e39c5e5b007be537a6c3d7399dc1efa6fb8c21a41186c2dda6c25",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 2591,
+        "total_tokens": 3839
+      },
+      "finish_reason": "stop",
+      "content_bytes": 1516,
+      "reasoning_bytes": 6676
+    },
+    {
+      "event": "response_closed",
+      "page": 63,
+      "attempt": 1,
+      "status": 200,
+      "remaining_seconds": 460.478019459,
+      "wall_seconds": 413.102298375,
+      "read_error": "",
+      "response_bytes": 14638,
+      "response_sha256": "65d261d38b58ef079e6b8e1a819d296798ad2b3d1ad66160b96c45122b22f1c9",
+      "usage": {
+        "prompt_tokens": 1248,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens": 4465,
+        "total_tokens": 5713
+      },
+      "finish_reason": "stop",
+      "content_bytes": 1638,
+      "reasoning_bytes": 12384
+    },
+    {
+      "event": "transport_error",
+      "page": 64,
+      "attempt": 1,
+      "remaining_seconds": 47.062566042,
+      "wall_seconds": 47.078841417,
+      "error": "context deadline exceeded"
+    }
+  ],
+  "limitations": [
+    "Single attempt, no repeat variance or speedup comparison.",
+    "Whole-host swap includes other applications. API allocation is not measured accelerator peak memory.",
+    "Observer copies up to four MiB of response; harness RSS excludes pre-existing model server.",
+    "Native format acceptance does not establish semantic OCR accuracy.",
+    "Page callbacks report completed documents only; empty counts on a failed document do not mean no successful responses.",
+    "No monetary or energy cost is reported; unknown values are not zero."
+  ],
+  "artifacts_sha256": {
+    "page-51-attempt-1.response.json": "455f89bfc01386661a707d6e595e8a709bb2e99ca594641909348abe1e55a633",
+    "page-60-attempt-1.response.json": "827577554f24ed7be14d46e8f8c43a171af228865692e1fa57939b892b6970ab",
+    "page-33-attempt-1.response.json": "157badaef19ec7ff312510e596c4224d8231ea872b7a46c4b5fe839f09cfc038",
+    "page-55-attempt-2.response.json": "8a2b8f40e4a6e6aa7c717f9c7957acdcf7ddf8696268d9826e41888dcec439c3",
+    "native-parser-verdicts.json": "1e3ab31b3df82f5f7c7daf56ae38b031f7413a64dcea5ad7cc1a40f31b706e9b",
+    "page-55-attempt-1.response.json": "947b423ce210bce8dfa8cc8983a92580b872c3044056249257f630a59929796f",
+    "result.json": "506f7f6dc545d66bbdbb4d61dd5749493ae70279dc6d213746474338e31aadca",
+    "model-tags-before.json": "a9b978b443f65b53b54a404792b8e4fda4a5d7cafcb085d9d82afbe238846196",
+    "page-46-attempt-1.response.json": "cf569a329ed78f811bf67aed02c8155fcd174416f66957cd66715a2ff22dda05",
+    "page-49-attempt-1.response.json": "ea814ed80cc8aee92b52beee2e928e69ac3449e601231297773126978d3709c3",
+    "page-45-attempt-1.response.json": "a69dd0fb50e9a25d44757bfb938f1d9ea83c63942560eef1dc7cefca8e49a3e1",
+    "page-59-attempt-1.response.json": "3573ddb33a69a6439a35df392d4b048e7cbcd77d5f57664c7809bd4f22f4501b",
+    "page-56-attempt-1.response.json": "6f3b8920791646a7e86a5220e5ac2cb96f6c9e629252c9ea5c4d35aca66de776",
+    "measurement.json": "cc96d6cb51d94fd3d4e6dcdc9424e992b2e769c65e4b3795ed8737541e0d4090",
+    "page-52-attempt-1.response.json": "6b5b0f418a92e4df2f7080394de0387232fd304135b433e11b231d3ee9b6efd3",
+    "page-63-attempt-1.response.json": "65d261d38b58ef079e6b8e1a819d296798ad2b3d1ad66160b96c45122b22f1c9",
+    "page-48-attempt-1.response.json": "6efcd3b1ed996fbf4c89aa041ed79edd79de62c15b343b2eadabb21f4f3f7d7e",
+    "page-47-attempt-1.response.json": "d454e8ea629236710b985397265d18c211357a3f959b0190dfc22669180512dc",
+    "page-08-attempt-1.response.json": "89f20035e3f4a066d9b9edc9e0237e1f7693ce48dd499d6698f757a434426064",
+    "page-43-attempt-1.response.json": "affd5f8ed26e0d0d9650e9fed67bce94d41cf9f7b16aee73033bd23c9691b1a2",
+    "page-61-attempt-1.response.json": "2463ca2f90f1f253ebbf383a4ccefde459c52bfdcafb8a5ff726014a6faf814d",
+    "protocol.json": "136e6411f5a5e980b5703206d5ca89bb87c61aa9205b3e2a9507f84e002a0954",
+    "page-50-attempt-1.response.json": "3a6405c5048b9170a3c433f1830ffeb47a911a200aafe71c985b7fb52a00b52a",
+    "page-62-attempt-1.response.json": "4facf067184e39c5e5b007be537a6c3d7399dc1efa6fb8c21a41186c2dda6c25",
+    "page-53-attempt-1.response.json": "9127319286a7954ff2e52315c4a81b656e5024aaf41c74aeffcc6d4351c025dc",
+    "page-57-attempt-1.response.json": "2fa75c917193bdde898178ffcb90e774b3880fbf00cbe83fa3049342e7a065b8",
+    "unloaded-after.json": "c8cdda2058dfad73596cb9baef30bb2a825485859ad54c8d9cf5a10a457b0c8c",
+    "page-58-attempt-1.response.json": "706936ce01258cad47aaa2dbadfc61204ffe09e2a46d782f768bcc806e2a0f41",
+    "page-44-attempt-1.response.json": "559c00d6663f22ff04cf4cde5c256522a02552e8cbfa817c40aa74debfc5b8d0",
+    "page-35-attempt-1.response.json": "66a3e66dbc51e5624163d4a121377f68a3797a7091409cc6ac1419749a346708"
+  },
+  "native_parser_verdicts": [
+    {
+      "capture": "page-08-attempt-1.response.json",
+      "cleaned_text_bytes": 5325,
+      "complete_chat_json": true,
+      "finish_reason": "stop",
+      "native_format_accepted": true
+    },
+    {
+      "capture": "page-33-attempt-1.response.json",
+      "cleaned_text_bytes": 2918,
+      "complete_chat_json": true,
+      "finish_reason": "stop",
+      "native_format_accepted": true
+    },
+    {
+      "capture": "page-35-attempt-1.response.json",
+      "cleaned_text_bytes": 3258,
+      "complete_chat_json": true,
+      "finish_reason": "stop",
+      "native_format_accepted": true
+    },
+    {
+      "capture": "page-43-attempt-1.response.json",
+      "cleaned_text_bytes": 339,
+      "complete_chat_json": true,
+      "finish_reason": "stop",
+      "native_format_accepted": true
+    },
+    {
+      "capture": "page-44-attempt-1.response.json",
+      "cleaned_text_bytes": 23,
+      "complete_chat_json": true,
+      "finish_reason": "stop",
+      "native_format_accepted": true
+    },
+    {
+      "capture": "page-45-attempt-1.response.json",
+      "cleaned_text_bytes": 301,
+      "complete_chat_json": true,
+      "finish_reason": "stop",
+      "native_format_accepted": true
+    },
+    {
+      "capture": "page-46-attempt-1.response.json",
+      "cleaned_text_bytes": 1908,
+      "complete_chat_json": true,
+      "finish_reason": "stop",
+      "native_format_accepted": true
+    },
+    {
+      "capture": "page-47-attempt-1.response.json",
+      "cleaned_text_bytes": 956,
+      "complete_chat_json": true,
+      "finish_reason": "stop",
+      "native_format_accepted": true
+    },
+    {
+      "capture": "page-48-attempt-1.response.json",
+      "cleaned_text_bytes": 732,
+      "complete_chat_json": true,
+      "finish_reason": "stop",
+      "native_format_accepted": true
+    },
+    {
+      "capture": "page-49-attempt-1.response.json",
+      "cleaned_text_bytes": 1635,
+      "complete_chat_json": true,
+      "finish_reason": "stop",
+      "native_format_accepted": true
+    },
+    {
+      "capture": "page-50-attempt-1.response.json",
+      "cleaned_text_bytes": 37,
+      "complete_chat_json": true,
+      "finish_reason": "stop",
+      "native_format_accepted": true
+    },
+    {
+      "capture": "page-51-attempt-1.response.json",
+      "cleaned_text_bytes": 338,
+      "complete_chat_json": true,
+      "finish_reason": "stop",
+      "native_format_accepted": true
+    },
+    {
+      "capture": "page-52-attempt-1.response.json",
+      "cleaned_text_bytes": 724,
+      "complete_chat_json": true,
+      "finish_reason": "stop",
+      "native_format_accepted": true
+    },
+    {
+      "capture": "page-53-attempt-1.response.json",
+      "cleaned_text_bytes": 339,
+      "complete_chat_json": true,
+      "finish_reason": "stop",
+      "native_format_accepted": true
+    },
+    {
+      "capture": "page-55-attempt-1.response.json",
+      "cleaned_text_bytes": 0,
+      "complete_chat_json": true,
+      "finish_reason": "stop",
+      "native_format_accepted": false,
+      "native_format_error": "olmocr: the answer has no front matter"
+    },
+    {
+      "capture": "page-55-attempt-2.response.json",
+      "cleaned_text_bytes": 592,
+      "complete_chat_json": true,
+      "finish_reason": "stop",
+      "native_format_accepted": true
+    },
+    {
+      "capture": "page-56-attempt-1.response.json",
+      "cleaned_text_bytes": 533,
+      "complete_chat_json": true,
+      "finish_reason": "stop",
+      "native_format_accepted": true
+    },
+    {
+      "capture": "page-57-attempt-1.response.json",
+      "cleaned_text_bytes": 426,
+      "complete_chat_json": true,
+      "finish_reason": "stop",
+      "native_format_accepted": true
+    },
+    {
+      "capture": "page-58-attempt-1.response.json",
+      "cleaned_text_bytes": 743,
+      "complete_chat_json": true,
+      "finish_reason": "stop",
+      "native_format_accepted": true
+    },
+    {
+      "capture": "page-59-attempt-1.response.json",
+      "cleaned_text_bytes": 304,
+      "complete_chat_json": true,
+      "finish_reason": "stop",
+      "native_format_accepted": true
+    },
+    {
+      "capture": "page-60-attempt-1.response.json",
+      "cleaned_text_bytes": 753,
+      "complete_chat_json": true,
+      "finish_reason": "stop",
+      "native_format_accepted": true
+    },
+    {
+      "capture": "page-61-attempt-1.response.json",
+      "cleaned_text_bytes": 302,
+      "complete_chat_json": true,
+      "finish_reason": "stop",
+      "native_format_accepted": true
+    },
+    {
+      "capture": "page-62-attempt-1.response.json",
+      "cleaned_text_bytes": 647,
+      "complete_chat_json": true,
+      "finish_reason": "stop",
+      "native_format_accepted": true
+    },
+    {
+      "capture": "page-63-attempt-1.response.json",
+      "cleaned_text_bytes": 695,
+      "complete_chat_json": true,
+      "finish_reason": "stop",
+      "native_format_accepted": true
+    }
+  ],
+  "native_parser_scope": "Actual application pageText and chatResponse at source checkpoint 95b8eec; accepted means nonempty parsed content and stop finish, not semantic OCR correctness.",
+  "native_parser_accepted_captures": 23,
+  "native_parser_source_sha256": "0fb7f5f647424b3443a158ec9d35d7117fd1fdeaad4147404b24430bb9081545",
+  "document_deadline_scope": "Native 7200-second parent deadline, not the outer 7500-second watchdog. Last page budget clipped to 47.062566042 seconds by the parent, not by learned adaptive throughput.",
+  "native_page_timeouts_continued_after": [
+    32,
+    54
+  ]
+}

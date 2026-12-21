@@ -1,0 +1,87 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+# SPDX-License-Identifier: MIT OR Apache-2.0
+name: draft manuscript check
+author: Sebastien Rousseau
+description: Verify a signed draft release, check changed manuscripts and upload SARIF.
+inputs:
+  version:
+    description: Exact release version; empty resolves the latest release and records it.
+    default: ''
+  files:
+    description: Newline-separated workspace files; empty selects changed Markdown, TeX and PDF files.
+    default: ''
+  base:
+    description: Fetched base commit SHA for changed-file selection.
+    default: ${{ github.event.pull_request.base.sha }}
+  head:
+    description: Fetched head commit SHA for changed-file selection.
+    default: ${{ github.event.pull_request.head.sha }}
+  fail-on:
+    description: Finding threshold, fabricated, unsupported or any. Incomplete checks also fail.
+    default: fabricated
+  offline:
+    description: Use only local reference evidence; this does not test registration agencies.
+    default: 'false'
+  support:
+    description: Enable local-model support checks. Requires a self-hosted Ollama runner.
+    default: 'false'
+  model:
+    description: Installed Ollama model for optional support checks; no model is downloaded.
+    default: ''
+  bib:
+    description: Optional workspace BibTeX file whose records you vouch for.
+    default: ''
+outputs:
+  exit-code:
+    description: Native draft check status, zero clean, one findings, three incomplete.
+    value: ${{ steps.check.outputs.exit-code }}
+  checked-files:
+    description: Number of selected manuscripts.
+    value: ${{ steps.check.outputs.checked-files }}
+  version:
+    description: Exact authenticated release used.
+    value: ${{ steps.install.outputs.version }}
+  sarif:
+    description: SARIF file path, absent when no manuscripts changed.
+    value: ${{ steps.check.outputs.sarif }}
+runs:
+  using: composite
+  steps:
+    - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+    - name: Verify and install the release
+      id: install
+      shell: bash
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+        ACTION_ROOT: ${{ github.action_path }}
+      run: python3 -I "$ACTION_ROOT/scripts/action.py" install "$RUNNER_TEMP/draft-action-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+    - name: Check manuscripts
+      id: check
+      shell: bash
+      env:
+        ACTION_ROOT: ${{ github.action_path }}
+        DRAFT_BINARY: ${{ steps.install.outputs.binary }}
+        INPUT_FILES: ${{ inputs.files }}
+        INPUT_BASE: ${{ inputs.base }}
+        INPUT_HEAD: ${{ inputs.head }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_OFFLINE: ${{ inputs.offline }}
+        INPUT_SUPPORT: ${{ inputs.support }}
+        INPUT_MODEL: ${{ inputs.model }}
+        INPUT_BIB: ${{ inputs.bib }}
+      run: python3 -I "$ACTION_ROOT/scripts/action.py" check "$DRAFT_BINARY" "$RUNNER_TEMP/draft-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.sarif"
+    - name: Upload findings before enforcing the verdict
+      if: steps.check.outputs.sarif != ''
+      uses: github/codeql-action/upload-sarif@e58424170fb0262c8d7ed60a2e84b9bffe205c67 # codeql-bundle-v2.26.1
+      with:
+        sarif_file: ${{ steps.check.outputs.sarif }}
+        category: draft-manuscript-check
+        wait-for-processing: true
+    - name: Enforce the verdict
+      shell: bash
+      env:
+        CHECK_EXIT: ${{ steps.check.outputs.exit-code }}
+      run: test "$CHECK_EXIT" = 0
+branding:
+  icon: check-circle
+  color: orange

@@ -26,7 +26,10 @@ func runBatch(args []string, stdout, stderr io.Writer) int {
 	var flags config.Flags
 	addProviderFlags(fs, &flags)
 	dry := fs.Bool("dry-run", false, "describe the batch without fetching, drafting or moving files")
-	if err := fs.Parse(args); err != nil || fs.NArg() != 1 {
+	if code, stop := parseFlags(fs, args); stop {
+		return code
+	}
+	if fs.NArg() != 1 {
 		fmt.Fprintln(stderr, "usage: draft run [--dry-run] batch.conf")
 		return 2
 	}
