@@ -2631,36 +2631,32 @@ draft --no-pool paper.pdf         # one engine's claims only
 
 ### Release Map
 
-| Release             | Phase  | Items                                                                                   | Breaking                                      | Categories Lifted                                           | Target                        |
-| ------------------- | ------ | --------------------------------------------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------- | ----------------------------- |
-| 0.0.59              | P0     | P0.7 carrying P0.4 (part), P0.6, P1.1 to P1.5 (merged); P0.8, P0.9, P0.12, P0.13, P0.14 | Yes: Go 1.26 minimum (#175)                   | Security and Supply Chain, Verification and Reliability     | Next (2026-12)                |
-| 0.0.60              | P0, P1 | P1.11, P1.12 (D14), P1.47, P1.48, P1.49, P1.52, P0.15; P0.4, P0.10, P1.6                | No (P1.6 changes cache keys)                  | Security and Supply Chain, Product, DX and Observability    | 2027-01 (D14)                 |
-| 0.0.61              | P1     | P1.55, P1.57, P1.56, P1.51, P1.8, P1.13                                                 | Yes: P1.51 changes generated articles offline | Architecture and Features                                   | 2027-01 to 2027-02 (D14)      |
-| 0.0.62              | P1     | P1.53, P1.54, P1.50, P1.14, P1.3                                                        | Yes: local defaults by profile                | Security and Supply Chain, Performance and Resources        | 2027-02 (Inferred)            |
-| 0.0.63              | P1     | P1.16, P1.17, P1.18, P1.19, P1.20, P1.42, P1.43                                         | P1.16 changes the auto provider               | Performance and Resources, Verification and Reliability     | 2027-02 (Inferred)            |
-| 0.0.64              | P2     | P2.1, P2.2, P2.8, P2.13                                                                 | No                                            | Verification and Reliability, Product, DX and Observability | 2027-02 to 2027-03 (Inferred) |
-| 0.0.65              | P2     | P2.4, P2.5, P2.12                                                                       | No                                            | Product, DX and Observability                               | 2027-03 (Inferred)            |
-| 0.0.66              | P2     | P2.9, P2.10, P2.11, P2.3                                                                | No                                            | Architecture and Features                                   | 2027-03 (Inferred)            |
-| 0.0.67              | P2     | P2.7 (WP-E8.1), P2.21                                                                   | No (opt-in)                                   | Architecture and Features                                   | 2027-03 (Inferred)            |
-| When annotated      | P2     | P2.6, P2.7 (WP-E8.2), P2.15, P1.15                                                      | P1.15 changes offline defaults                | Verification and Reliability                                | After D7                      |
-| After D4            | P2     | P2.14                                                                                   | No                                            | Product, DX and Observability                               | After D4                      |
-| After D1            | P2     | P2.16, P2.17, P2.18                                                                     | No                                            | Architecture and Features                                   | After D1                      |
-| With a paid edition | P0     | P0.3 (the paid-launch checklist, CRA Art. 13 and 14)                                    | No                                            | Security and Supply Chain                                   | At the first sale             |
+| Release             | Phase  | Items                                                                                                                                                                                                                                                                                           | Breaking                                                                       | Categories Lifted                                        | Target                                                        |
+| ------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------- |
+| 0.0.59              | P0     | P0.7 carrying P0.4 (part), P0.6, P1.1 to P1.5 (merged); P0.8, P0.9, P0.12, P0.13, P0.14                                                                                                                                                                                                         | Yes: Go 1.26 minimum (#175)                                                    | Security and Supply Chain, Verification and Reliability  | Next (2026-12)                                                |
+| 0.0.60              | P0, P1 | P1.11, P1.12 (D14), P1.47, P1.48, P1.49, P1.52, P0.15; P0.4, P0.10, P1.6                                                                                                                                                                                                                        | No (P1.6 changes cache keys)                                                   | Security and Supply Chain, Product, DX and Observability | 2027-01 (D14)                                                 |
+| 0.0.61              | P1, P2 | In this order: P1.55, P1.57, P1.56, P1.51, P1.53, P1.54, P1.50, P1.14 (offline and online); P2.1, P1.19, P1.20, P1.17, P2.6 offline half (accuracy and verification); P1.18, P2.2, P2.12, P2.8, P1.13, P1.16, P1.42, P1.43, P2.3, P2.4 (trust list), P2.7 (WP-E8.1), P2.10, P2.11, P2.13, P2.21 | Yes: P1.51 and P1.56 change generated articles; P1.57 changes offline defaults | All five                                                 | 2027-01 to 2027-03 (owner's decision 2026-12-22: one release) |
+| When annotated      | P2     | P2.6, P2.7 (WP-E8.2), P2.15, P1.15                                                                                                                                                                                                                                                              | P1.15 changes offline defaults                                                 | Verification and Reliability                             | After D7                                                      |
+| After D4            | P2     | P2.14                                                                                                                                                                                                                                                                                           | No                                                                             | Product, DX and Observability                            | After D4                                                      |
+| After D1            | P2     | P2.16, P2.17, P2.18                                                                                                                                                                                                                                                                             | No                                                                             | Architecture and Features                                | After D1                                                      |
+| With a paid edition | P0     | P0.3 (the paid-launch checklist, CRA Art. 13 and 14)                                                                                                                                                                                                                                            | No                                                                             | Security and Supply Chain                                | At the first sale                                             |
 
 Plan 3's map (M6 renderers 0.0.61, M7 figures 0.0.62, M8 refinement 0.0.63, M9
 review 0.0.64, M10 offline 0.0.65, M11 compliance 0.0.66, M12 distribution
 0.0.67) is Modified: plan 4 pulled offline and the Action forward and put
-figures behind D1. Every release also clears the hygiene gate (alerts,
-`govulncheck`) first, ships a CHANGELOG section and standard notes, and passes
-the 18 required checks. Dependencies: P1.55 before P1.50; P1.53 before P1.54;
-P0.8 before P0.7; P1.9 before P1.14 and P1.15; P1.8 before P2.16 and P2.17; P2.5
-before P2.12; P2.1 before P2.3 and P2.13; P2.6 before P1.15 and WP-E8.2; P0.13
-before P1.48; P1.48 before P2.11.
+figures behind D1. On 2026-12-22 the owner folded everything that waits on no
+human decision into 0.0.61, which ships when its offline and online items are
+done or at the owner's call; items finished earlier stay on its branch. Every
+release also clears the hygiene gate (alerts, `govulncheck`) first, ships a
+CHANGELOG section and standard notes, and passes the 18 required checks.
+Dependencies: P1.55 before P1.50; P1.53 before P1.54; P0.8 before P0.7; P1.9
+before P1.14 and P1.15; P1.8 before P2.16 and P2.17; P2.5 before P2.12; P2.1
+before P2.3 and P2.13; P2.6 before P1.15 and WP-E8.2; P0.13 before P1.48; P1.48
+before P2.11.
 
-**This week:** (1) the maintainer merges #207 and tags 0.0.60; (2) P1.55's
-first pass: qwen3.5:2b against 4b for extraction and the `q8_0` KV cache, on
-the four 2026-12-21 papers; (3) P1.51's failing test and outline prompt, with
-`make corpus-live` before and after.
+**This week:** (1) P1.55's last overnight cells (`num_ctx` 4,096,
+gemma3:4b, two parallel requests) and its committed generator; (2) P1.57,
+the measured offline defaults; (3) P1.56, the claim pool, test first.
 
 ## 8. Risks and Trade-offs
 
