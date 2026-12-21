@@ -90,7 +90,7 @@ jobs:
           python3 -m pip install --quiet --require-hashes -r .github/requirements/manual.txt
           python3 scripts/build-manual.py
           python3 -m mkdocs build
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: github.ref == 'refs/heads/main'
         with:
           path: .gen/site
