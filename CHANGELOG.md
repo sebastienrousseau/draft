@@ -168,6 +168,12 @@ series until `0.0.999`.
 
 - A `cmd/draft` test no longer writes a failed-run log into the user's own
   drafts folder; every run of that package's tests left one there.
+- Pull-request mutation testing no longer runs whole-package campaigns on
+  `engine`, `pipeline`, `internal/pdf` and `cmd/draft` after a module or
+  test-only change. Those packages are tested on changed lines only, as
+  the nightly campaign already treats them: gremlins reports mutants in
+  their constants and case expressions as not covered whatever the tests
+  do, so the first `go.mod` change to reach CI failed the job.
 
 ### Changed
 

@@ -33,6 +33,16 @@ class SelectionTest(unittest.TestCase):
         self.assertIsNone(mp.campaign_base("./claims", ["go.mod"], "base"))
         self.assertEqual(mp.campaign_base("./claims", ["claims/claims.go", "claims/claims_test.go"], "base"), "base")
 
+    def test_changed_line_packages_are_never_campaigned_whole(self):
+        # engine, pipeline, internal/pdf and cmd/draft are outside the
+        # nightly full campaign: gremlins cannot map mutants in their
+        # constants and case expressions to coverage, so a whole-package
+        # run fails on NOT COVERED whatever the tests do.
+        full = ["./claims"]
+        for paths in (["go.mod"], ["engine/acp_test.go"], ["engine/testdata/a.json"], ["engine/acp.go"]):
+            self.assertEqual(mp.campaign_base("./engine", paths, "base", full), "base", paths)
+        self.assertIsNone(mp.campaign_base("./claims", ["go.mod"], "base", full))
+
 
 class ReportTest(unittest.TestCase):
     def report(self, status):
@@ -98,6 +108,19 @@ class ReportTest(unittest.TestCase):
 
             with patch.object(mp.subprocess, "run", side_effect=run):
                 self.assertEqual(mp.run_package("./claims", Path(directory) / "report.json", "base"), 0)
+
+    def test_a_changed_line_package_without_changed_mutants_is_skipped(self):
+        calls = []
+
+        def run(command, **_kwargs):
+            calls.append(command)
+            Path(command[command.index("--output") + 1]).write_text(json.dumps({"files": []}))
+            return type("Result", (), {"returncode": 0})()
+
+        with tempfile.TemporaryDirectory() as directory, patch.object(mp.subprocess, "run", side_effect=run):
+            self.assertEqual(mp.run_package("./engine", Path(directory) / "e.json", "base", whole=False), 0)
+        self.assertEqual(len(calls), 1)
+        self.assertIn("--diff", calls[0])
 
 
     def test_timeout_retries_are_bounded_and_cannot_pass(self):

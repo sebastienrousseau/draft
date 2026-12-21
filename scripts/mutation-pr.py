@@ -27,8 +27,16 @@ def select_packages(paths, allowed):
     return [package for package in allowed if package in selected]
 
 
-def campaign_base(package, paths, base):
-    """Test-only and module changes must retest existing production mutants."""
+def campaign_base(package, paths, base, full=None):
+    """Test-only and module changes must retest existing production mutants.
+
+    Only in the packages the nightly campaign holds whole (full). The rest
+    are mutation-tested on changed lines alone: gremlins cannot map their
+    constants and case expressions to coverage, so a whole-package run
+    reports NOT COVERED mutants no test can reach.
+    """
+    if full is not None and package not in full:
+        return base
     if {"go.mod", "go.sum"}.intersection(paths):
         return None
     production = [path for path in paths if path.endswith(".go") and not path.endswith("_test.go")]
@@ -71,7 +79,7 @@ def retry_mutation_timeout(coefficient, problems):
     return coefficient in TIMEOUT_COEFFICIENTS[:-1] and any("TIMED OUT" in problem for problem in problems)
 
 
-def run_package(package, report, base=None):
+def run_package(package, report, base=None, whole=True):
     """Rerun with bounded longer limits; a timeout is never accepted as a kill."""
     environment = os.environ.copy()
     # Gremlins v0.6.0 builds the single argument "-cpu 1", which Go
@@ -103,6 +111,9 @@ def run_package(package, report, base=None):
         data = json.loads(report.read_text(encoding="utf-8"))
         problems = report_problems(data)
         if base is not None and problems == ["no mutants were tested"]:
+            if not whole:
+                print(f"{package}: no changed-line mutants")
+                return 0
             print(f"{package}: no changed-line mutants; testing the full package")
             return run_package(package, report)
         for problem in problems:
@@ -171,10 +182,13 @@ def main():
     if not selected:
         print("mutation: no gate code, tests, fixtures or module requirements changed")
         return 0
+    full = allowed if args.full else subprocess.check_output(
+        ["make", "--no-print-directory", "mutation-full-packages"], text=True).split()
     args.out.mkdir(parents=True, exist_ok=True)
     for package in selected:
         report = args.out / (package[2:].replace("/", "-") + ".json")
-        if run_package(package, report, campaign_base(package, paths, args.base)):
+        base = campaign_base(package, paths, args.base, full)
+        if run_package(package, report, base, whole=package in full):
             return 1
     return 0
 
