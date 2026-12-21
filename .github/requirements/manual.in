@@ -10,4 +10,4 @@ mkdocs-material
 # affected version can resolve (Dependabot alerts 1 to 8).
 pymdown-extensions>=13.1.2
 requests>=2.33.0
-urllib3>=2.8.0
+urllib3>=2.8.1
