@@ -6,6 +6,13 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+### Changed
+
+- `SECURITY.md` links the four fixed vulnerabilities published as GitHub
+  security advisories (GHSA-9p2j-qgwf-4x4j, GHSA-42v5-vc9x-6j9m,
+  GHSA-775q-46fj-c77j, GHSA-29qh-hrjr-jxfv) from their rows under Fixed
+  Vulnerabilities, as its Disclosure section promises.
+
 ## [0.0.60] - 2026-12-21
 
 ### Added
