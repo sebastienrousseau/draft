@@ -113,7 +113,7 @@ words over. This version adds the offline programme: P1.51 to P1.55 and D16.
 | P0.15 Keep tests out of the user's folders                       | Done                                | `71631cf` on `feat/v0.0.60`, 2026-12-21                                                                                                      | Nothing                                                                |
 | P1.51 Sectioned writing with per-section budgets                 | Next                                | F57; 2026-12-21 measurements in section 11                                                                                                   | The whole item                                                         |
 | P1.52 The run log names the failing rules                        | Done                                | `e6cc4f2` on `feat/v0.0.60`; mutation 7 of 7 killed                                                                                          | Nothing                                                                |
-| P1.53 Resumable runs with a journal                              | Open                                | Waits on D16                                                                                                                                 | The whole item                                                         |
+| P1.53 Resumable runs with a journal                              | Open                                | D16 decided 2026-12-21: a plain journal, no new dependency                                                                                   | The whole item                                                         |
 | P1.54 Budgeted runs for travel                                   | Open                                | Depends on P1.53                                                                                                                             | The whole item                                                         |
 | P1.55 Offline profile for 8 GB, measured                         | Next                                | F61, F63                                                                                                                                     | The whole item                                                         |
 
@@ -153,10 +153,9 @@ profile) and P1.51 (write by section) for 0.0.61.
 
 ### Open
 
-| ID  | Question                                                                                      | Options                                                                                                                                                                                                                                                                               | Recommendation                                                                                                                                                                                                                         | Blocks                   |
-| --- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| D7  | Who annotates DraftBench gold (two independent annotators per source, a third to adjudicate)? | A: paid domain annotators; B: the owner plus one recruited reviewer on a 40-source first slice; C: drop human gold, ship synthetic-only metrics                                                                                                                                       | B: a 40-source slice unblocks P2.6, P2.7's measurement, P2.15 and P1.15                                                                                                                                                                | P2.6, P2.7, P2.15, P1.15 |
-| D16 | Where does a resumable run keep its state between slices?                                     | A: a JSON journal per run beside the existing content-addressed caches, standard library only; B: SQLite through a pure-Go driver (a new dependency tree, needs approval by name, section 11 of AGENTS.md); C: DBOS Transact Go on SQLite (durable workflows; a framework dependency) | A: extraction, 80 to 95% of a run, is already checkpointed per section (`internal/extractcache`); what is missing is the write stage and the run's position, a few KB a run. Revisit B only if `draft queue` needs queries across runs | P1.53, P1.54             |
+| ID | Question                                                                                      | Options                                                                                                                                         | Recommendation                                                          | Blocks                   |
+| -- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------ |
+| D7 | Who annotates DraftBench gold (two independent annotators per source, a third to adjudicate)? | A: paid domain annotators; B: the owner plus one recruited reviewer on a 40-source first slice; C: drop human gold, ship synthetic-only metrics | B: a 40-source slice unblocks P2.6, P2.7's measurement, P2.15 and P1.15 | P2.6, P2.7, P2.15, P1.15 |
 
 ### Made
 
@@ -176,6 +175,7 @@ profile) and P1.51 (write by section) for 0.0.61.
 | D4  | Run and publish `draft check` aggregates on PaperOrchestra outputs (option A)                                                                                                                                        | 2026-12-12 | P2.14 and P2.15 run once the owner has set up the Gemini key                                               |
 | D6  | `--refine` stays opt-in until P2.7's measurement shows a gain (option A)                                                                                                                                             | 2026-12-12 | P2.7 ships opt-in; the default waits on its measurement, which waits on D7                                 |
 | D15 | Measure `draft check` on CiteAudit, CiteCheck and arXiv 2605.08583 where their licences allow, storing URLs and digests only; synthetic references for any set whose licence forbids reuse (option A, C as fallback) | 2026-12-12 | P2.1 unblocked                                                                                             |
+| D16 | A resumable run keeps its state in a plain JSON journal per run beside the existing content-addressed caches, standard library only; no database and no new dependency (option A)                                    | 2026-12-21 | P1.53 builds the journal with `internal/atomicfile`; P1.54 depends on it; SQLite and DBOS are not adopted  |
 
 ## 3. Snapshot
 
@@ -2461,7 +2461,8 @@ DRAFT_WRITE_MODE=whole draft paper.pdf                # today's behaviour
   reused step is re-verified as a fresh one would be (the ledger through
   `claims.Verify`, a section through the validators), so a resumed run can
   only do less, never pass more (AGENTS: "a cached or resumed ledger is
-  re-verified, never trusted"). Storage per D16.
+  re-verified, never trusted"). Storage per D16 (decided 2026-12-21): this
+  journal, no database.
 - **Files:** `pipeline/journal.go` (new), `pipeline/pipeline.go`,
   `pipeline/grounding.go`, `pipeline/composing.go`.
 - **Interface:** the existing flag gains reach.
@@ -2480,7 +2481,8 @@ draft --offline --resume paper.pdf   # continues from the last finished step
 - **Breaking:** none (a new file under the day folder, removed on success
   like the ledger).
 - **Rollback:** delete the journal; the run starts over as today.
-- **Effort:** M · **Depends on:** D16 · **Owner:** Sebastien Rousseau
+- **Effort:** M · **Depends on:** none (D16 decided on 2026-12-21: a
+  journal, no database) · **Owner:** Sebastien Rousseau
 
 #### P1.54. Budgeted Runs for Travel
 
@@ -2571,9 +2573,9 @@ review 0.0.64, M10 offline 0.0.65, M11 compliance 0.0.66, M12 distribution
 figures behind D1. Every release also clears the hygiene gate (alerts,
 `govulncheck`) first, ships a CHANGELOG section and standard notes, and passes
 the 18 required checks. Dependencies: P1.55 before P1.50; P1.53 before P1.54;
-D16 before P1.53; P0.8 before P0.7; P1.9 before P1.14 and P1.15; P1.8 before
-P2.16 and P2.17; P2.5 before P2.12; P2.1 before P2.3 and P2.13; P2.6 before
-P1.15 and WP-E8.2; P0.13 before P1.48; P1.48 before P2.11.
+P0.8 before P0.7; P1.9 before P1.14 and P1.15; P1.8 before P2.16 and P2.17; P2.5
+before P2.12; P2.1 before P2.3 and P2.13; P2.6 before P1.15 and WP-E8.2; P0.13
+before P1.48; P1.48 before P2.11.
 
 **This week:** (1) the maintainer merges #207 and tags 0.0.60; (2) P1.55's
 first pass: qwen3.5:2b against 4b for extraction and the `q8_0` KV cache, on
@@ -2819,17 +2821,17 @@ means the primary page (an arXiv abstract, a product document) was read:
 
 ## 14. Plan History
 
-| Plan Version | Date       | Change                                                                                                                                                                                                                                                                                                             |
-| ------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 0            | 2026-09-10 | "draft Engineering Dossier" at 0.0.35: overall A-; issues #63 to #73                                                                                                                                                                                                                                               |
-| 1            | 2026-11-28 | "draft Outclass Plan" at `6ba0a65` (0.0.50): 14 epics, 59 packages, C1 to C16 average 5.9                                                                                                                                                                                                                          |
-| 2            | 2026-11-29 | Status update on plan 1 after 0.0.51 to 0.0.53                                                                                                                                                                                                                                                                     |
-| 3            | 2026-11-29 | "draft Implementation Plan" at `be7f2d8`: WP-E0.1 to WP-E13.1, WP-H1 to WP-H11, D1 to D14, F1 to F38; updated 2026-11-30, 2026-12-04 and 2026-12-08                                                                                                                                                                |
-| 4            | 2026-12-08 | "draft 10/10 Audit and Plan" at `4161997`: five categories, P0.1 to P2.8; re-scored 2026-12-09 at `44be0bd`                                                                                                                                                                                                        |
-| 5            | 2026-12-09 | Rewritten to the draft - Plan standard; facts refreshed at 3da5331. Plans 3 and 4 merged with every WP and decision ID kept; P0.7 to P0.12, P1.11 to P1.46, P2.9 to P2.21 and D15 added; F39 to F52 found or named                                                                                                 |
-| 5            | 2026-12-09 | Updated at the maintainer's request: the publishing scripts become features. P0.13 (F53, verify and leftover ledgers), P1.47 (reschedule) and P1.48 (verify and attest a folder) added; P1.11 modified for topic folders; F53 and F54 added; the scripts stay in `~/Drop/Drafts/bin/` as a backup until these ship |
-| 5            | 2026-12-09 | Updated at the maintainer's request: P0.14 (F55, a missing local model) and P1.49 (F56, write retries without the failed draft) added from the same session                                                                                                                                                        |
-| 5            | 2026-12-09 | Updated: P1.10 dropped (the signer is internal; F26 re-read); PDF added to P1.8 at the maintainer's request; P1.6 and P1.8 done (#183, #185); P1.7 dropped on its live measurement; P1.9 done (#186), its memory profiles split off as P1.50                                                                       |
-| 6            | 2026-12-21 | The offline programme: F57 to F63, P0.15, P1.51 to P1.55 and D16 added from a failed offline morning and two research passes; P1.50 unblocked by P1.55; P0.15 and P1.52 done on `feat/v0.0.60`; marks and states moved to the fixed vocabulary; F49 held by P0.10; P0.3 placed in the release map                  |
+| Plan Version | Date       | Change                                                                                                                                                                                                                                                                                                                                               |
+| ------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0            | 2026-09-10 | "draft Engineering Dossier" at 0.0.35: overall A-; issues #63 to #73                                                                                                                                                                                                                                                                                 |
+| 1            | 2026-11-28 | "draft Outclass Plan" at `6ba0a65` (0.0.50): 14 epics, 59 packages, C1 to C16 average 5.9                                                                                                                                                                                                                                                            |
+| 2            | 2026-11-29 | Status update on plan 1 after 0.0.51 to 0.0.53                                                                                                                                                                                                                                                                                                       |
+| 3            | 2026-11-29 | "draft Implementation Plan" at `be7f2d8`: WP-E0.1 to WP-E13.1, WP-H1 to WP-H11, D1 to D14, F1 to F38; updated 2026-11-30, 2026-12-04 and 2026-12-08                                                                                                                                                                                                  |
+| 4            | 2026-12-08 | "draft 10/10 Audit and Plan" at `4161997`: five categories, P0.1 to P2.8; re-scored 2026-12-09 at `44be0bd`                                                                                                                                                                                                                                          |
+| 5            | 2026-12-09 | Rewritten to the draft - Plan standard; facts refreshed at 3da5331. Plans 3 and 4 merged with every WP and decision ID kept; P0.7 to P0.12, P1.11 to P1.46, P2.9 to P2.21 and D15 added; F39 to F52 found or named                                                                                                                                   |
+| 5            | 2026-12-09 | Updated at the maintainer's request: the publishing scripts become features. P0.13 (F53, verify and leftover ledgers), P1.47 (reschedule) and P1.48 (verify and attest a folder) added; P1.11 modified for topic folders; F53 and F54 added; the scripts stay in `~/Drop/Drafts/bin/` as a backup until these ship                                   |
+| 5            | 2026-12-09 | Updated at the maintainer's request: P0.14 (F55, a missing local model) and P1.49 (F56, write retries without the failed draft) added from the same session                                                                                                                                                                                          |
+| 5            | 2026-12-09 | Updated: P1.10 dropped (the signer is internal; F26 re-read); PDF added to P1.8 at the maintainer's request; P1.6 and P1.8 done (#183, #185); P1.7 dropped on its live measurement; P1.9 done (#186), its memory profiles split off as P1.50                                                                                                         |
+| 6            | 2026-12-21 | The offline programme: F57 to F63, P0.15, P1.51 to P1.55 and D16 added (D16 decided the same day: a journal, no database) from a failed offline morning and two research passes; P1.50 unblocked by P1.55; P0.15 and P1.52 done on `feat/v0.0.60`; marks and states moved to the fixed vocabulary; F49 held by P0.10; P0.3 placed in the release map |
 
 [case-definition]: https://github.com/sebastienrousseau/draft/blob/fd0629c62dc8e08d7bc7ec8a233960e3b51604b4/bench/check/dataset.go
