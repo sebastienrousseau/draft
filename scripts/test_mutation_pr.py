@@ -43,6 +43,14 @@ class SelectionTest(unittest.TestCase):
             self.assertEqual(mp.campaign_base("./engine", paths, "base", full), "base", paths)
         self.assertIsNone(mp.campaign_base("./claims", ["go.mod"], "base", full))
 
+    def test_a_changed_line_package_runs_only_when_its_code_changed(self):
+        # gremlins v0.6.0 given --diff and no change in a package tests
+        # every mutant in it, so the skip must happen before gremlins runs.
+        self.assertFalse(mp.production_changed("./engine", ["go.mod"]))
+        self.assertFalse(mp.production_changed("./engine", ["engine/acp_test.go", "engine/testdata/a.json"]))
+        self.assertFalse(mp.production_changed("./engine", ["engine/sub/x.go"]))
+        self.assertTrue(mp.production_changed("./engine", ["engine/acp.go"]))
+
 
 class ReportTest(unittest.TestCase):
     def report(self, status):

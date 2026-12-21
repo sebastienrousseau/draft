@@ -27,6 +27,12 @@ def select_packages(paths, allowed):
     return [package for package in allowed if package in selected]
 
 
+def production_changed(package, paths):
+    """Whether a non-test Go file directly in package changed."""
+    production = [path for path in paths if path.endswith(".go") and not path.endswith("_test.go")]
+    return any(str(Path(path).parent) == package[2:] for path in production)
+
+
 def campaign_base(package, paths, base, full=None):
     """Test-only and module changes must retest existing production mutants.
 
@@ -39,8 +45,7 @@ def campaign_base(package, paths, base, full=None):
         return base
     if {"go.mod", "go.sum"}.intersection(paths):
         return None
-    production = [path for path in paths if path.endswith(".go") and not path.endswith("_test.go")]
-    return base if any(str(Path(path).parent) == package[2:] for path in production) else None
+    return base if production_changed(package, paths) else None
 
 
 def report_problems(report):
@@ -187,6 +192,12 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     for package in selected:
         report = args.out / (package[2:].replace("/", "-") + ".json")
+        # gremlins v0.6.0 tests every mutant of a package the diff does
+        # not touch, so a changed-line package with no changed code is
+        # skipped here rather than handed an empty diff.
+        if package not in full and not production_changed(package, paths):
+            print(f"{package}: no changed production code")
+            continue
         base = campaign_base(package, paths, args.base, full)
         if run_package(package, report, base, whole=package in full):
             return 1
