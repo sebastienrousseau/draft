@@ -115,10 +115,14 @@ words over. This version adds the offline programme: P1.51 to P1.55 and D16.
 | P1.52 The run log names the failing rules                        | Done                                | `e6cc4f2` on `feat/v0.0.60`; mutation 7 of 7 killed                                                                                          | Nothing                                                                |
 | P1.53 Resumable runs with a journal                              | Open                                | D16 decided 2026-12-21: a plain journal, no new dependency                                                                                   | The whole item                                                         |
 | P1.54 Budgeted runs for travel                                   | Open                                | Depends on P1.53                                                                                                                             | The whole item                                                         |
-| P1.55 Offline profile for 8 GB, measured                         | Next                                | F61, F63                                                                                                                                     | The whole item                                                         |
+| P1.55 Offline profile for 8 GB, measured                         | Partial                             | F61, F63                                                                                                                                     | The whole item                                                         |
+| P1.56 A claim pool across engines and runs                       | Next                                | F64: online and offline extractions overlap far less than either is complete                                                                 | The whole item                                                         |
+| P1.57 Offline defaults from the measurements                     | Next                                | F66, F67                                                                                                                                     | The whole item                                                         |
 
-**Next:** 0.0.60 merges with #207. Then P1.55 (measure the 8 GB offline
-profile) and P1.51 (write by section) for 0.0.61.
+**Next:** 0.0.60 is tagged (`v0.0.60` on `f58a7d0`), its release waiting
+for the owner's approval. For 0.0.61: finish P1.55's overnight cells, then
+P1.57 (measured offline defaults), P1.56 (one claim pool per source, so
+offline and online extractions add up) and P1.51 (write by section).
 
 ### Earlier Status
 
@@ -802,9 +806,14 @@ this version or name a blocker plan 4 listed without an ID.
 | F58 | Medium   | Product, DX and Observability   | A failed run's log said only that the save phase failed; the rules it broke went to the terminal and were lost                                                                                                                                                                                                                                                                                           | `pipeline/runlog.go` before `e6cc4f2`; the seven `*-failed-run*.jsonl` of 2026-12-21                                                                                                                                                                                                                                       | Verified   | P1.52                                                                                       |
 | F59 | Medium   | Performance and Resources       | Only extraction survives an interruption: section outputs are cached by content for 30 days, but writing (437 to 651 s) and rule retries (869 to 1,216 s) restart from nothing after Ctrl+C, a closed lid or a crash                                                                                                                                                                                     | `internal/extractcache/extractcache.go`; phase durations in the 2026-12-21 run logs                                                                                                                                                                                                                                        | Verified   | P1.53                                                                                       |
 | F60 | Medium   | Performance and Resources       | A run has no time, battery or thermal budget: it holds the model and the CPU until it ends, with no pause or slice; sustained inference on the A18 Pro loses throughput (arXiv 2603.23640, measured on a phone)                                                                                                                                                                                          | `pipeline/pipeline.go` `Run`; arXiv 2603.23640                                                                                                                                                                                                                                                                             | Inferred   | P1.54                                                                                       |
-| F61 | Low      | Performance and Resources       | Ollama settings are fixed, not sized to the machine: `num_ctx` 8,192 for every call, `keep_alive` 10 m, the KV cache f16 unless the server sets `OLLAMA_KV_CACHE_TYPE`, and the defaults name gemma3:4b while the maintainer runs qwen3.5:4b                                                                                                                                                             | `config/config.go:45-49`, `engine/ollama.go:158-172`                                                                                                                                                                                                                                                                       | Read       | P1.55                                                                                       |
+| F61 | Low      | Performance and Resources       | Ollama settings are fixed, not sized to the machine: `num_ctx` 8,192 for every call, `keep_alive` 10 m, while the maintainer's server already runs flash attention, the KV cache at `q8_0` and the MLX runner (not measured until 2026-12-21), and the defaults name gemma3:4b while the maintainer runs qwen3.5:4b                                                                                      | `config/config.go:45-49`, `engine/ollama.go:158-172`                                                                                                                                                                                                                                                                       | Read       | P1.55                                                                                       |
 | F62 | Low      | Verification and Reliability    | `TestRunHeadlessViaRun` ran the real configuration, so each `go test ./cmd/draft` wrote a failed-run log into the user's drafts folder: 21 on 2026-12-21                                                                                                                                                                                                                                                 | Bisected over the 269 `cmd/draft` tests, 2026-12-21                                                                                                                                                                                                                                                                        | Verified   | P0.15                                                                                       |
 | F63 | Medium   | Performance and Resources       | Cold extraction offline is serial and takes 47 to 58 minutes a paper (60 to 238 verified claims); no lighter extraction model, batch size or schema setting has been measured on 8 GB                                                                                                                                                                                                                    | 2026-12-21 run logs (claims phase 2,839 to 3,512 s); `config/config.go:112` (concurrency for session engines only)                                                                                                                                                                                                         | Verified   | P1.55                                                                                       |
+| F64 | High     | Architecture and Features       | Extraction runs are complementary, and a draft uses one: of the distinct verified quotes found by an online run and the best offline run, the online run held 336 of 348 on s41598-026-81521-x and 340 of 414 on 2605.22333v1; the offline run found 75 the online one missed. Every one passed the verbatim gate, so the union adds recall at no cost to precision, but nothing combines them           | `bench/offline` scratch runs at `d0e7218`; quotes matched after normalising case and spacing, either containing the other, 2026-12-21                                                                                                                                                                                      | Verified   | P1.56                                                                                       |
+| F65 | Medium   | Performance and Resources       | Online extraction (claude, 4 workers) took 115 s and 106 s on the two benchmark papers against 38 to 55 minutes offline, about 24 times faster, yet a source extracted offline is never revisited once the network returns                                                                                                                                                                               | the same runs, `--engine claude --no-fallback`, stopped after the claims phase, 2026-12-21                                                                                                                                                                                                                                 | Verified   | P1.54                                                                                       |
+| F66 | Medium   | Performance and Resources       | Structured output is off by default, and turning it on offline kept 131 verified claims against 72 and 306 against 218 on the two papers, in 38 and 55 minutes against 46 and 40, with peak swap 4.2 GB against 2.9 GB                                                                                                                                                                                   | `DRAFT_STRUCTURED_OUTPUT=1` against the baseline, qwen3.5:4b, cold cache, 2026-12-21                                                                                                                                                                                                                                       | Verified   | P1.57                                                                                       |
+| F67 | Low      | Performance and Resources       | A smaller extraction model does not help on 8 GB: qwen3.5:2b took 46 and 47 minutes, like qwen3.5:4b, and kept 55 and 75 verified claims against 72 and 218. The 4B runner peaks at 5.6 to 6.0 GB footprint and leaves 5 to 8% of memory free                                                                                                                                                            | `DRAFT_EXTRACT_MODEL=qwen3.5:2b`; `footprint` on the Ollama runner every 5 s; `memory_pressure -Q`, 2026-12-21                                                                                                                                                                                                             | Verified   | P1.57                                                                                       |
+| F68 | Low      | Verification and Reliability    | F62 understated the test leak: 399 failed-run logs from test runs sit in the drafts folder across 2026-12-09 to 2026-12-21, not 21                                                                                                                                                                                                                                                                       | `ls ~/Drop/Drafts/2026-1*/*failed-run*.jsonl`, every one under a minute long, 2026-12-21                                                                                                                                                                                                                                   | Verified   | P0.15                                                                                       |
 
 Dossier findings not listed are closed: A-1 (#67), A-2 (#68), P-1 (#64, see F4),
 P-2 (#65, ADR 0005), P-3 (#66, `internal/sessionpool/`), S-1 boundary (residual
@@ -915,8 +924,10 @@ within noise.
 | P1.51 Sectioned writing with per-section budgets                   | Added    | Next    | Write from an outline one section per call, each with its own budget from the band, counted as it lands; a section over budget is revised alone; the article is still validated whole                                                         | Offline with qwen3.5:4b, the four 2026-12-21 papers land in the band with no whole-article retry; `make corpus-live` recall within noise                    |
 | P1.52 The run log names the failing rules                          | Added    | Done    | One `validate` line per attempt: violations per rule family and words against the band, no article text                                                                                                                                       | `TestRunLogRecordsWhyValidationFailed`. Evidence: `e6cc4f2`, 2026-12-21                                                                                     |
 | P1.53 Resumable runs with a journal                                | Added    | Open    | A per-run journal records each completed step (read, claims, outline, each section, each retry) keyed by source digests, model and prompt version; `--resume` continues from it and re-verifies everything it reuses                          | A run killed at every step boundary resumes to a set that passes `--verify`, without repeating a finished step                                              |
-| P1.54 Budgeted runs for travel                                     | Added    | Open    | `--budget 20m` stops at the next step boundary and leaves the journal; `draft queue` works through queued sources in slices; waits on battery below a floor or under thermal pressure; unloads the model when a slice ends                    | A queued topic completes offline across several slices with the lid closed between them                                                                     |
-| P1.55 Offline profile for 8 GB, measured                           | Added    | Next    | `make bench-offline`: time, recall, peak memory and energy for qwen3.5:4b and 2b, gemma3:4b, the KV cache at `q8_0`, `num_ctx` per call, schema on and off, local batch size, and Ollama's MLX engine if it loads in 8 GB                     | A dated table in `docs/` from one command; P1.50's defaults chosen from it                                                                                  |
+| P1.54 Budgeted runs for travel                                     | Modified | Open    | `--budget 20m` stops at the next step boundary and leaves the journal; `draft queue` works through queued sources in slices; waits on battery below a floor or under thermal pressure; unloads the model when a slice ends                    | A queued topic completes offline across several slices with the lid closed between them                                                                     |
+| P1.55 Offline profile for 8 GB, measured                           | Added    | Partial | `make bench-offline`: time, recall, peak memory and energy for qwen3.5:4b and 2b, gemma3:4b, the KV cache at `q8_0`, `num_ctx` per call, schema on and off, local batch size, and Ollama's MLX engine if it loads in 8 GB                     | A dated table in `docs/` from one command; P1.50's defaults chosen from it                                                                                  |
+| P1.56 A claim pool across engines and runs                         | Added    | Next    | Every verified claim a source has yielded, from any engine or run, is kept per source and re-verified, and each run starts from the pool and adds to it                                                                                       | A second run of a source with another engine reports the pooled and new claims, and the draft cites claims from both                                        |
+| P1.57 Offline defaults from the measurements                       | Added    | Next    | `--offline` defaults to qwen3.5:4b with structured output on, from P1.55's table; `--doctor` warns when free memory is under 1.5 GB before a local run                                                                                        | The defaults match the dated table, and the live corpus shows no recall loss                                                                                |
 
 ### P2: Differentiators Backed by Research (0.0.64 to 0.0.67, and when unblocked)
 
@@ -2496,7 +2507,10 @@ draft --offline --resume paper.pdf   # continues from the last finished step
   the run checks the power source and battery level (`pmset -g batt`) and
   thermal state (`pmset -g therm`), and waits instead of starting a step
   under a floor the user sets. At the end of a slice the model is unloaded
-  (`keep_alive: 0`) so the memory comes back.
+  (`keep_alive: 0`) so the memory comes back. When the network is back
+  (F65), `draft queue run` upgrades each source finished offline: it runs
+  the online extraction, adds its claims to the source's pool (P1.56) and
+  writes the article online, keeping the offline draft beside it.
 - **Files:** `cmd/draft/queue.go` (new), `pipeline/budget.go` (new),
   `internal/power/` (new, darwin and linux, no dependency).
 - **Interface:**
@@ -2516,7 +2530,7 @@ draft queue run --budget 30m --min-battery 40
 - **Gate:** the `test` jobs (required).
 - **Breaking:** none (opt-in).
 - **Rollback:** omit the flag.
-- **Effort:** M · **Depends on:** P1.53 · **Owner:** Sebastien Rousseau
+- **Effort:** M · **Depends on:** P1.53, P1.56 · **Owner:** Sebastien Rousseau
 
 #### P1.55. Offline Profile for 8 GB, Measured
 
@@ -2550,13 +2564,67 @@ make bench-offline   # writes docs/evidence/<date>-offline.md
 - **Rollback:** none needed (measurement only).
 - **Effort:** S · **Depends on:** none · **Owner:** Sebastien Rousseau
 
+#### P1.56. A Claim Pool Across Engines and Runs
+
+- **Problem:** F64. Two extractions of one paper find different verified
+  claims, and each run's draft uses only its own. On 2605.22333v1 an online
+  run found 340 of 414 distinct verified quotes and the offline run found
+  75 the online one missed; `--resume` reuses one ledger, never a union.
+- **Change:** a pool per source, keyed like the extraction cache by the
+  source text and reader, holds every verified claim any run produced,
+  with the engine and model that found it. A run loads the pool, re-verifies
+  every claim against today's section text (a cached or resumed ledger is
+  re-verified, never trusted), extracts with its own engine, and saves the
+  union, removing duplicates whose quotes contain one another. The ledger
+  records each claim's origin.
+- **Files:** `internal/claimpool/` (new, standard library only, D16's
+  journal format), `pipeline/grounding.go`, `provenance/`.
+- **Interface:**
+
+```console
+draft --offline paper.pdf         # extracts locally, fills the pool
+draft paper.pdf                   # online: reuses the pool, adds its claims
+draft --no-pool paper.pdf         # one engine's claims only
+```
+
+- **Test first:** `TestPoolUnionIsReverified`: a pooled claim whose quote
+  no longer occurs in the section is dropped, two engines' claims are
+  merged without duplicates, and the ledger names both origins; fails today
+  (no pool).
+- **Done when:** the test passes; a second run of 2605.22333v1 online after
+  an offline run cites claims found only offline; the mutation gate on
+  `claims` stays at 100%.
+- **Gate:** the `test` jobs and mutation (required).
+- **Breaking:** yes, for generated output: articles may cite more claims.
+- **Rollback:** `--no-pool`.
+- **Effort:** M · **Depends on:** none · **Owner:** Sebastien Rousseau
+
+#### P1.57. Offline Defaults from the Measurements
+
+- **Problem:** F66, F67. The defaults name gemma3:4b and leave structured
+  output off; measured on 8 GB, qwen3.5:4b with structured output kept up
+  to 82% more verified claims, and the 2B model saved no time.
+- **Change:** `--offline` defaults to qwen3.5:4b for extraction and writing
+  and turns structured output on; the remaining P1.55 cells (`num_ctx`
+  4,096, gemma3:4b, two parallel requests) decide the rest. `--doctor`
+  warns when less than 1.5 GB is free before a local run.
+- **Files:** `config/config.go`, `cmd/draft/doctor.go`, `docs/OFFLINE.md`.
+- **Test first:** `TestOfflineDefaults`: `--offline` with no settings
+  selects the measured model and structured output; fails today.
+- **Done when:** the test passes and `make corpus-live` shows no recall loss
+  against today's defaults.
+- **Gate:** the `test` jobs (required); `make corpus-live` by hand.
+- **Breaking:** yes: a different default model for offline runs.
+- **Rollback:** `DRAFT_MODEL`, `DRAFT_STRUCTURED_OUTPUT=0`.
+- **Effort:** S · **Depends on:** P1.55 · **Owner:** Sebastien Rousseau
+
 ### Release Map
 
 | Release             | Phase  | Items                                                                                   | Breaking                                      | Categories Lifted                                           | Target                        |
 | ------------------- | ------ | --------------------------------------------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------- | ----------------------------- |
 | 0.0.59              | P0     | P0.7 carrying P0.4 (part), P0.6, P1.1 to P1.5 (merged); P0.8, P0.9, P0.12, P0.13, P0.14 | Yes: Go 1.26 minimum (#175)                   | Security and Supply Chain, Verification and Reliability     | Next (2026-12)                |
 | 0.0.60              | P0, P1 | P1.11, P1.12 (D14), P1.47, P1.48, P1.49, P1.52, P0.15; P0.4, P0.10, P1.6                | No (P1.6 changes cache keys)                  | Security and Supply Chain, Product, DX and Observability    | 2027-01 (D14)                 |
-| 0.0.61              | P1     | P1.55, P1.51, P1.8, P1.13                                                               | Yes: P1.51 changes generated articles offline | Architecture and Features                                   | 2027-01 to 2027-02 (D14)      |
+| 0.0.61              | P1     | P1.55, P1.57, P1.56, P1.51, P1.8, P1.13                                                 | Yes: P1.51 changes generated articles offline | Architecture and Features                                   | 2027-01 to 2027-02 (D14)      |
 | 0.0.62              | P1     | P1.53, P1.54, P1.50, P1.14, P1.3                                                        | Yes: local defaults by profile                | Security and Supply Chain, Performance and Resources        | 2027-02 (Inferred)            |
 | 0.0.63              | P1     | P1.16, P1.17, P1.18, P1.19, P1.20, P1.42, P1.43                                         | P1.16 changes the auto provider               | Performance and Resources, Verification and Reliability     | 2027-02 (Inferred)            |
 | 0.0.64              | P2     | P2.1, P2.2, P2.8, P2.13                                                                 | No                                            | Verification and Reliability, Product, DX and Observability | 2027-02 to 2027-03 (Inferred) |
