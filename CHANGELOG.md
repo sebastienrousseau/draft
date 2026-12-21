@@ -6,6 +6,8 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+## [0.0.60] - 2026-12-21
+
 ### Added
 
 - Log each check against the house rules in the run log: how many
@@ -164,6 +166,9 @@ series until `0.0.999`.
   transport failures retain their cause. Unknown text and codes remain
   unclassified. No provider gains tools or permissions (P0.4).
 
+- A `cmd/draft` test no longer writes a failed-run log into the user's own
+  drafts folder; every run of that package's tests left one there.
+
 ### Changed
 
 - Run two independent Go packages per mutation worker while retaining the
@@ -197,6 +202,10 @@ series until `0.0.999`.
   many words to cut or add (`article is 3337 words; maximum is 3000: cut
   at least 337 words`). The revision is checked by the same rules. Part
   of plan item P1.49.
+- Dependencies: `charm.land/bubbletea/v2` 2.3.0 to 2.4.1; the manual's
+  build moves to mkdocs-material 9.8.3, with floors that keep advised
+  versions out (pymdown-extensions 14.0, urllib3 2.8.1); the docs workflow
+  uses `actions/upload-pages-artifact` 5.0.1.
 
 ## [0.0.59] - 2026-12-12
 
