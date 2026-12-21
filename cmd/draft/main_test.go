@@ -177,10 +177,17 @@ func TestRunMissingSource(t *testing.T) {
 func TestRunHeadlessViaRun(t *testing.T) {
 	_, full := tmpSource(t, "paper.txt")
 	t.Setenv("OLLAMA_HOST", "http://127.0.0.1:0")
+	// run loads the real configuration, whose default drafts folder is the
+	// user's own: without this, every test run left a failed-run log there.
+	drafts := t.TempDir()
+	t.Setenv("DRAFT_DRAFTS_DIR", drafts)
 	var out, errb strings.Builder
 	// --print with a forced, unreachable ollama exits non-zero after failing.
 	if code := run([]string{"--print", "--engine", "ollama", full}, &out, &errb); code != 1 {
 		t.Errorf("headless failure exit = %d, want 1", code)
+	}
+	if logs, _ := filepath.Glob(filepath.Join(drafts, "*", "*-failed-run.jsonl")); len(logs) != 1 {
+		t.Errorf("failed-run logs under the test's drafts folder: %v, want one", logs)
 	}
 }
 
