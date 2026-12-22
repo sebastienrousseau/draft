@@ -65,9 +65,10 @@ func TestCorpusLiveRecall(t *testing.T) {
 	backend := chain[0]
 	t.Logf("extracting with %s (%s)", backend.Name(), engine.ResolveModel(cfg, backend))
 
-	baseline := loadLiveBaseline(t)
+	baselineFile := liveBaselineFile(backend.Name())
+	baseline := loadLiveBaseline(t, baselineFile)
 	if baseline == nil {
-		t.Log("no baseline-live.json; this run will report counts without comparing")
+		t.Logf("no %s; this run will report counts without comparing", baselineFile)
 	}
 
 	var liveTotal, baselineTotal int
@@ -105,7 +106,7 @@ func TestCorpusLiveRecall(t *testing.T) {
 
 	if baselineTotal == 0 {
 		t.Logf("live extraction produced %d verified claim(s); record them in "+
-			"baseline-live.json to make future runs comparable", liveTotal)
+			"%s to make future runs comparable", liveTotal, baselineFile)
 		return
 	}
 
@@ -116,15 +117,26 @@ func TestCorpusLiveRecall(t *testing.T) {
 	if ratio < recallCollapseRatio {
 		t.Errorf("live recall collapsed to %.0f%% of the baseline. A prompt or "+
 			"model change has cost most of the extractable claims; compare "+
-			"prompt.Claim against the version that produced baseline-live.json "+
-			"(engine %s, recorded then).", ratio*100, backend.Name())
+			"prompt.Claim against the version that produced %s "+
+			"(engine %s, recorded then).", ratio*100, baselineFile, backend.Name())
 	}
 }
 
+// liveBaselineFile names the baseline recorded for an engine. A baseline is
+// only comparable with the engine that produced it: an 8 GiB local model
+// measured against claude's counts would hide its own collapse in the gap
+// between the two. claude's baseline keeps the original name.
+func liveBaselineFile(engineName string) string {
+	if engineName == "claude" {
+		return "baseline-live.json"
+	}
+	return "baseline-live-" + engineName + ".json"
+}
+
 // loadLiveBaseline reads the recorded live counts, or nil when there are none.
-func loadLiveBaseline(t *testing.T) map[string]int {
+func loadLiveBaseline(t *testing.T, name string) map[string]int {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join(corpusDir, "baseline-live.json"))
+	data, err := os.ReadFile(filepath.Join(corpusDir, name))
 	if err != nil {
 		return nil
 	}
@@ -132,7 +144,7 @@ func loadLiveBaseline(t *testing.T) map[string]int {
 		Cases map[string]int `json:"cases"`
 	}
 	if err := json.Unmarshal(data, &b); err != nil {
-		t.Fatalf("parsing baseline-live.json: %v", err)
+		t.Fatalf("parsing %s: %v", name, err)
 	}
 	return b.Cases
 }
@@ -158,6 +170,30 @@ func loadCorpusManifest(t *testing.T) []corpusEntry {
 		t.Fatalf("parsing the corpus manifest: %v", err)
 	}
 	return m.Cases
+}
+
+func TestLiveBaselineIsPerEngine(t *testing.T) {
+	for engineName, want := range map[string]string{
+		"claude": "baseline-live.json",
+		"ollama": "baseline-live-ollama.json",
+		"codex":  "baseline-live-codex.json",
+	} {
+		if got := liveBaselineFile(engineName); got != want {
+			t.Errorf("liveBaselineFile(%q) = %q, want %q", engineName, got, want)
+		}
+	}
+	// Every recorded baseline parses and names only cases the corpus has.
+	cases := map[string]bool{}
+	for _, tc := range loadCorpusManifest(t) {
+		cases[tc.Name] = true
+	}
+	for _, name := range []string{"baseline-live.json", "baseline-live-ollama.json"} {
+		for c := range loadLiveBaseline(t, name) {
+			if !cases[c] {
+				t.Errorf("%s names %s, which is not in the corpus", name, c)
+			}
+		}
+	}
 }
 
 // A corpus case referenced by the live harness but missing from disk would
