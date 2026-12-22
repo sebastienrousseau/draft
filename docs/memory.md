@@ -16,15 +16,15 @@ model; online cell on `claude` with four workers. Memory is the model
 runner's `footprint` peak (RSS omits MLX memory); free and swap are the
 host's worst during the run.
 
-| Cell                        | Time (s)      | Verified, dropped | Peak (MB)    | Free | Swap (MB) |
-| --------------------------- | ------------- | ----------------- | ------------ | ---- | --------- |
-| qwen3.5:4b, text            | 2,740; 2,393  | 72, 22; 218, 45   | 5,859; 5,964 | 6%   | 2,902     |
-| qwen3.5:4b, structured      | 2,256; 3,321  | 131, 51; 306, 36  | 5,805; 5,803 | 5%   | 4,175     |
-| qwen3.5:2b, text            | 2,737; 2,847  | 55, 62; 75, 163   | 5,594; 4,399 | 8%   | 2,444     |
-| qwen3.5:4b, `num_ctx` 4,096 | 3,544; 2,586  | 80, 19; 242, 56   | 5,943; 5,798 | 4%   | 4,997     |
-| gemma3:4b, text             | failed; 1,508 | none; 182, 69     | 5,606; 3,606 | 10%  | 5,864     |
-| qwen3.5:4b, two in parallel | 1,908; 2,030  | 86, 24; 223, 27   | 6,309; 6,309 | 3%   | 5,260     |
-| claude, online              | 115; 106      | 340, 43; 342, 79  | n/a; n/a     | n/a  | n/a       |
+| Cell                        | Time (s)      | Verified, dropped | Calls    | Tokens in, out | Out tok/s | Peak (MB)    | Free | Swap (MB) |
+| --------------------------- | ------------- | ----------------- | -------- | -------------- | --------- | ------------ | ---- | --------- |
+| qwen3.5:4b, text            | 2,740; 2,393  | 72, 22; 218, 45   | n/a; n/a | n/a; n/a       | n/a; n/a  | 5,859; 5,964 | 6%   | 2,902     |
+| qwen3.5:4b, structured      | 2,256; 3,321  | 131, 51; 306, 36  | n/a; n/a | n/a; n/a       | n/a; n/a  | 5,805; 5,803 | 5%   | 4,175     |
+| qwen3.5:2b, text            | 2,737; 2,847  | 55, 62; 75, 163   | n/a; n/a | n/a; n/a       | n/a; n/a  | 5,594; 4,399 | 8%   | 2,444     |
+| qwen3.5:4b, `num_ctx` 4,096 | 3,544; 2,586  | 80, 19; 242, 56   | n/a; n/a | n/a; n/a       | n/a; n/a  | 5,943; 5,798 | 4%   | 4,997     |
+| gemma3:4b, text             | failed; 1,508 | none; 182, 69     | n/a; n/a | n/a; n/a       | n/a; n/a  | 5,606; 3,606 | 10%  | 5,864     |
+| qwen3.5:4b, two in parallel | 1,908; 2,030  | 86, 24; 223, 27   | n/a; n/a | n/a; n/a       | n/a; n/a  | 6,309; 6,309 | 3%   | 5,260     |
+| claude, online              | 115; 106      | 340, 43; 342, 79  | n/a; n/a | n/a; n/a       | n/a; n/a  | n/a; n/a     | n/a  | n/a       |
 
 The table is generated: `python3 scripts/bench-offline.py --table
 docs/bench/offline-2026-12-22.jsonl`, and `make bench-offline` reruns the

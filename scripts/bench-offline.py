@@ -19,6 +19,13 @@ published numbers come from a file anyone can regenerate.
 A cell is a set of environment settings on top of the defaults. Cells that
 name a model the Ollama server has not pulled are skipped and recorded so.
 The online cell sends the papers to claude; leave it out to stay offline.
+
+The llamacpp, mlxlm and omlx cells run draft's api:local engine against a
+server you start first, with the same model as the Ollama cells (a 4-bit
+Qwen3.5 4B), one at a time: llama-server and mlx_lm.server share port 8080.
+They are opt-in; a cell whose server does not answer /v1/models is skipped,
+and the model ID the server lists is recorded with each run. --local-url
+points every local cell at another address.
 It takes hours on an 8 GiB machine: run it with nothing else open.
 """
 import argparse
@@ -30,6 +37,7 @@ import signal
 import subprocess
 import sys
 import time
+import urllib.request
 from pathlib import Path
 
 LOCAL = {"DRAFT_ENGINE": "ollama", "DRAFT_MODEL": "qwen3.5:4b"}
@@ -41,8 +49,18 @@ CELLS = {
     "gemma4b": dict(LOCAL, DRAFT_EXTRACT_MODEL="gemma3:4b", DRAFT_STRUCTURED_OUTPUT="0"),
     "online": {"DRAFT_ENGINE": "claude"},
 }
+# Each OpenAI-compatible server's documented default address, and the
+# process whose memory a run measures.
+LOCAL_SERVERS = {
+    "llamacpp": ("http://127.0.0.1:8080/v1", "llama-server"),
+    "mlxlm": ("http://127.0.0.1:8080/v1", "mlx_lm"),
+    "omlx": ("http://127.0.0.1:8000/v1", "omlx"),
+}
 OFFLINE_CELLS = [name for name in CELLS if name != "online"]
+for _name, (_url, _) in LOCAL_SERVERS.items():
+    CELLS[_name] = {"DRAFT_ENGINE": "api:local", "DRAFT_LOCAL_URL": _url}
 CLAIMS_LINE = re.compile(r"verified (\d+) claim\(s\), dropped (\d+)")
+COST_LINE = re.compile(r"extraction: (\d+) call\(s\)(?:, ([\d,]+) input token\(s\), ([\d,]+) output token\(s\))?")
 SAMPLE_SECONDS = 5
 
 
@@ -50,6 +68,15 @@ def claims_counts(stderr: str):
     """The verified and dropped counts, or None before extraction ends."""
     m = CLAIMS_LINE.search(stderr)
     return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def extraction_cost(stderr: str):
+    """Extraction's model calls, input and output tokens; None where absent."""
+    m = COST_LINE.search(stderr)
+    if not m:
+        return None, None, None
+    tokens = [int(g.replace(",", "")) if g else None for g in m.group(2, 3)]
+    return int(m.group(1)), tokens[0], tokens[1]
 
 
 def footprint_mb(text: str, key: str = "phys_footprint") -> int:
@@ -78,6 +105,38 @@ def missing_models(env: dict, pulled: set) -> list:
     return sorted(m for m in wanted if m not in pulled and m + ":latest" not in pulled)
 
 
+def first_model(body: str):
+    """The first model ID a /v1/models answer lists, or None."""
+    try:
+        data = json.loads(body).get("data") or []
+    except (ValueError, AttributeError):
+        return None
+    return data[0].get("id") if data else None
+
+
+def server_model(url: str):
+    """The model the server at url has loaded, or None when it is not up."""
+    try:
+        with urllib.request.urlopen(url + "/models", timeout=5) as resp:
+            return first_model(resp.read().decode())
+    except (OSError, ValueError):
+        return None
+
+
+def local_cell(cell: str, url, probe=server_model):
+    """A local server cell's settings, or None and why it is skipped."""
+    url = url or LOCAL_SERVERS[cell][0]
+    model = probe(url)
+    if model is None:
+        return None, f"{cell}: skipped, no server answering at {url}"
+    return {"DRAFT_ENGINE": "api:local", "DRAFT_LOCAL_URL": url, "DRAFT_LOCAL_MODEL": model}, ""
+
+
+def process_pattern(cell: str) -> str:
+    """The process a cell's memory is read from: its server's, else Ollama's runner."""
+    return LOCAL_SERVERS[cell][1] if cell in LOCAL_SERVERS else "ollama runner"
+
+
 def table(rows: list) -> str:
     """The Markdown table of every run, a row per cell, papers side by side."""
     cells, papers = {}, []
@@ -92,8 +151,14 @@ def table(rows: list) -> str:
     def num(field):
         return lambda r: "n/a" if r.get(field) is None else f"{r[field]:,}"
 
-    out = ["| Cell | Time (s) | Verified, dropped | Peak (MB) | Free | Swap (MB) |",
-           "| --- | --- | --- | --- | --- | --- |"]
+    def tokens(r):
+        return "n/a" if r.get("in_tokens") is None else f"{r['in_tokens']:,}, {r['out_tokens']:,}"
+
+    def rate(r):
+        return "n/a" if not r.get("out_tokens") or not r.get("secs") else f"{r['out_tokens'] / r['secs']:.1f}"
+
+    out = ["| Cell | Time (s) | Verified, dropped | Calls | Tokens in, out | Out tok/s | Peak (MB) | Free | Swap (MB) |",
+           "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for cell, by_paper in cells.items():
         runs = [by_paper.get(p) for p in papers]
         ran = [r for r in runs if r is not None]
@@ -101,7 +166,8 @@ def table(rows: list) -> str:
         counts = joined(runs, lambda r: "none" if r["verified"] is None else f"{r['verified']}, {r['dropped']}")
         frees = [r["min_free_pct"] for r in ran if r.get("min_free_pct") is not None]
         swaps = [r["max_swap_mb"] for r in ran if r.get("max_swap_mb") is not None]
-        out.append(f"| {cell} | {times} | {counts} | {joined(runs, num('peak_mb'))} | "
+        out.append(f"| {cell} | {times} | {counts} | {joined(runs, num('calls'))} | {joined(runs, tokens)} | "
+                   f"{joined(runs, rate)} | {joined(runs, num('peak_mb'))} | "
                    f"{f'{min(frees)}%' if frees else 'n/a'} | {f'{max(swaps):,}' if swaps else 'n/a'} |")
     return "\n".join(out) + f"\n\nPapers, in order: {', '.join(papers)}.\n"
 
@@ -113,8 +179,8 @@ def capture(*cmd) -> str:
         return ""
 
 
-def runner_footprint(key: str) -> int:
-    pids = capture("pgrep", "-f", "ollama runner").split()
+def runner_footprint(key: str, pattern: str = "ollama runner") -> int:
+    pids = capture("pgrep", "-f", pattern).split()
     return sum(footprint_mb(capture("footprint", "-p", pid), key) for pid in pids)
 
 
@@ -143,19 +209,24 @@ def run_one(draft: str, cell: str, env: dict, paper: Path, out: Path) -> dict:
     with open(work / "stdout", "w") as so, open(stderr_path, "w") as se:
         proc = subprocess.Popen(args, env=run_env, stdout=so, stderr=se)
         while proc.poll() is None:
-            peak = max(peak, runner_footprint("phys_footprint"))
+            peak = max(peak, runner_footprint("phys_footprint", process_pattern(cell)))
             free = free_percent(capture("memory_pressure", "-Q"))
             swap = swap_used_mb(capture("sysctl", "vm.swapusage"))
             low_free = free if low_free is None or (free is not None and free < low_free) else low_free
             high_swap = swap if high_swap is None or (swap is not None and swap > high_swap) else high_swap
-            if secs is None and claims_counts(stderr_path.read_text()):
-                secs = round(time.monotonic() - start)
-                peak = max(peak, runner_footprint("phys_footprint_peak"))
+            if secs is not None:
+                # One sample after the claims line, so the extraction cost
+                # line that follows it is written before draft is stopped.
                 proc.send_signal(signal.SIGINT)
+            elif claims_counts(stderr_path.read_text()):
+                secs = round(time.monotonic() - start)
+                peak = max(peak, runner_footprint("phys_footprint_peak", process_pattern(cell)))
             time.sleep(SAMPLE_SECONDS)
     counts = claims_counts(stderr_path.read_text())
+    calls, in_tokens, out_tokens = extraction_cost(stderr_path.read_text())
     return {"cell": cell, "paper": paper.stem, "env": env, "secs": secs,
             "verified": counts[0] if counts else None, "dropped": counts[1] if counts else None,
+            "calls": calls, "in_tokens": in_tokens, "out_tokens": out_tokens,
             "peak_mb": peak or None, "min_free_pct": low_free, "max_swap_mb": high_swap}
 
 
@@ -165,6 +236,7 @@ def main(argv=None) -> int:
     ap.add_argument("--out", default=".gen/bench-offline")
     ap.add_argument("--cells", default=",".join(OFFLINE_CELLS),
                     help=f"comma-separated, from: {', '.join(CELLS)}")
+    ap.add_argument("--local-url", help="address for the llamacpp, mlxlm and omlx cells")
     ap.add_argument("--table", metavar="RESULTS", help="print the table for a results.jsonl and stop")
     ap.add_argument("papers", nargs="*", type=Path)
     a = ap.parse_args(argv)
@@ -179,12 +251,16 @@ def main(argv=None) -> int:
     pulled = {line.split()[0] for line in capture("ollama", "list").splitlines()[1:] if line.split()}
     with open(out / "results.jsonl", "a") as results:
         for cell in a.cells.split(","):
-            missing = missing_models(CELLS[cell], pulled)
-            if missing:
-                print(f"{cell}: skipped, not pulled: {', '.join(missing)}", file=sys.stderr)
+            env, why = CELLS[cell], ""
+            if cell in LOCAL_SERVERS:
+                env, why = local_cell(cell, a.local_url)
+            elif missing_models(env, pulled):
+                why = f"{cell}: skipped, not pulled: {', '.join(missing_models(env, pulled))}"
+            if why:
+                print(why, file=sys.stderr)
                 continue
             for paper in a.papers:
-                row = run_one(a.draft, cell, CELLS[cell], paper, out)
+                row = run_one(a.draft, cell, env, paper, out)
                 results.write(json.dumps(row) + "\n")
                 results.flush()
                 print(f"{cell} {paper.stem}: {row['secs']} s, {row['verified']} verified, "

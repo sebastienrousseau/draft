@@ -70,11 +70,13 @@ corpus-live: ## Measure live recall and injection on the corpora (needs a backen
 .PHONY: bench-offline
 # PAPERS is the PDFs to extract from; CELLS picks settings from
 # scripts/bench-offline.py (default every offline cell, "online" sends the
-# papers to claude). Hours on 8 GiB; the table in docs/memory.md comes from
+# papers to claude; "llamacpp", "mlxlm" and "omlx" use the api:local engine
+# against a server you start first, LOCAL_URL to move it). Hours on 8 GiB;
+# the table in docs/memory.md comes from
 # `python3 scripts/bench-offline.py --table .gen/bench-offline/results.jsonl`.
 bench-offline: build ## Time claim extraction per offline setting on PAPERS (needs Ollama; hours)
 	@test -n "$(PAPERS)" || { echo "set PAPERS to the PDFs to extract from"; exit 1; }
-	python3 scripts/bench-offline.py --draft bin/draft --out "$(or $(OUT),.gen/bench-offline)" $(if $(CELLS),--cells "$(CELLS)") $(PAPERS)
+	python3 scripts/bench-offline.py --draft bin/draft --out "$(or $(OUT),.gen/bench-offline)" $(if $(CELLS),--cells "$(CELLS)") $(if $(LOCAL_URL),--local-url "$(LOCAL_URL)") $(PAPERS)
 
 .PHONY: bench-readers
 # BENCH is olmOCR-Bench's bench_data directory; the scorer is AllenAI's

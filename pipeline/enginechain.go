@@ -34,7 +34,22 @@ func (r *Runner) generateTextOn(ctx context.Context, req engine.Request, cs *cha
 func (r *Runner) addUsage(u engine.Usage) {
 	r.usageMu.Lock()
 	r.usage.Add(u)
+	r.calls++
 	r.usageMu.Unlock()
+}
+
+// logExtractionCost says what extraction cost in model calls and tokens:
+// input tokens are prefill, output tokens generation, so make
+// bench-offline can tell a slow prompt from a slow writer.
+func (r *Runner) logExtractionCost() {
+	r.usageMu.Lock()
+	calls, u := r.calls, r.usage
+	r.usageMu.Unlock()
+	if !u.Reported {
+		r.log(fmt.Sprintf("extraction: %d call(s), tokens not reported", calls))
+		return
+	}
+	r.log(fmt.Sprintf("extraction: %d call(s), %d input token(s), %d output token(s)", calls, u.InputTokens, u.OutputTokens))
 }
 
 // generate runs a request against the active engine, advancing along the chain

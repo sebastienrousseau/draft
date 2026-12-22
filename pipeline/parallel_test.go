@@ -89,6 +89,10 @@ func TestExtractConcurrency(t *testing.T) {
 	if got := conc("claude", 1); got != 1 {
 		t.Errorf("concurrency of 1 should stay 1, got %d", got)
 	}
+	// A local OpenAI-compatible server answers one call at a time.
+	if got := conc(config.EngineLocal, 4); got != 1 {
+		t.Errorf("api:local concurrency = %d, want 1", got)
+	}
 	// An explicit low value is honoured even for Ollama.
 	if got := conc("ollama", 1); got != 1 {
 		t.Errorf("ollama should honour an explicit 1, got %d", got)

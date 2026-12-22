@@ -140,6 +140,8 @@ type runState struct {
 	// usage accumulates what every model call in the current job cost, as far
 	// as the backends report it.
 	usage engine.Usage
+	// calls counts the model calls that answered in the current job.
+	calls int
 	// ledgerPath is this run's ledger, named by runToken, and resumedFrom the
 	// one a --resume read; both are removed on success unless artifacts are kept.
 	ledgerPath, resumedFrom, runToken string

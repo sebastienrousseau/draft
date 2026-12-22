@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/sebastienrousseau/draft/claims"
+	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/data"
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/internal/extractcache"
@@ -292,6 +293,12 @@ func (r *Runner) extractConcurrency(xchain *chainState) int {
 		if limit := engine.OllamaParallelism(); n > limit {
 			return limit
 		}
+	}
+	// A local server on an 8 GiB machine answers one call at a time; calls
+	// queued behind it spend their timeout waiting (2026-12-22: four
+	// queued against Ollama's /v1 answered nothing in ten minutes).
+	if extractor == config.EngineLocal {
+		return 1
 	}
 	return n
 }

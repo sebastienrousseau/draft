@@ -26,6 +26,27 @@ series until `0.0.999`.
   its cause. The JSON report's `notes` gain these lines only when a
   lookup fails.
 
+- **`--engine api:local`: any OpenAI-compatible server on this machine.**
+  llama.cpp's `llama-server`, `mlx_lm.server` or oMLX, at
+  `DRAFT_LOCAL_URL` (default `http://127.0.0.1:8080/v1`; `/v1` is added
+  when missing) with `DRAFT_LOCAL_MODEL` passed through as given. No key
+  and no `Authorization` header; thinking is turned off and any that
+  comes back is cut; an address that is not loopback is refused, so
+  `--offline` accepts it like Ollama. Thinking is turned off both ways
+  servers read it (`chat_template_kwargs` for llama-server,
+  `reasoning_effort: none` for Ollama's `/v1`), and an answer of only
+  reasoning is an error. Extraction runs one call at a time against it.
+  Writes by section by default, as Ollama does. Ollama stays the
+  default.
+- **The run says what extraction cost.** After "verified N claim(s)" a
+  line gives the model calls and, where the backend reports them, the
+  input (prefill) and output tokens. The verified line is unchanged.
+- **`make bench-offline CELLS=llamacpp|mlxlm|omlx`** measures those
+  servers against the Ollama cells on the same papers, recording each
+  server's model ID and its process's memory; a cell whose server is not
+  running is skipped. Every cell now records calls, input and output
+  tokens and output tokens per second beside time, memory and swap.
+
 ### Changed
 
 - **Articles are shaped for Reader View and search results.** Every

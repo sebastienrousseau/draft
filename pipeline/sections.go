@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/sebastienrousseau/draft/claims"
+	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/prompt"
 	"github.com/sebastienrousseau/draft/rules"
@@ -43,7 +44,7 @@ const (
 )
 
 // sectioned says whether this run writes by section: as DRAFT_WRITE_MODE
-// says, else when the writer is Ollama. A skeleton that names its required
+// says, else when the writer is local (Ollama or api:local). A skeleton that names its required
 // headings is written whole, since sections choose their own headings.
 func (r *Runner) sectioned() bool {
 	if len(r.cfg.Skeleton.RequiredHeadings) > 0 {
@@ -56,7 +57,7 @@ func (r *Runner) sectioned() bool {
 		return false
 	}
 	e := r.chainFor(engine.KindWrite).active()
-	return e != nil && e.Name() == "ollama"
+	return e != nil && (e.Name() == config.EngineOllama || e.Name() == config.EngineLocal)
 }
 
 // sectionGroups splits the claims, in order, into consecutive groups of

@@ -106,6 +106,7 @@ func TestWriteModeDefaultsToSectionsForOllamaOnly(t *testing.T) {
 	}{
 		{"", "ollama", true},
 		{"", "claude", false},
+		{"", "api:local", true},
 		{"whole", "ollama", false},
 		{"sections", "claude", true},
 	}

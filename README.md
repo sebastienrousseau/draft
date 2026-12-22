@@ -373,6 +373,24 @@ over to Ollama like any other backend. The keyless default is what keeps your
 source text and your credentials on your own machine; the escape hatch exists
 only so a bare box is not stuck.
 
+### A local OpenAI-compatible server
+
+`--engine api:local` sends prompts to an OpenAI-compatible server on your
+own machine instead of Ollama: llama.cpp's `llama-server`, `mlx_lm.server`
+or oMLX. It reads no key and sends no `Authorization` header, passes the
+model ID from `DRAFT_LOCAL_MODEL` through as given (unset, the server uses
+the model it loaded), asks the chat template to skip thinking, and refuses
+any address that is not loopback, so `--offline` accepts it like Ollama.
+`DRAFT_LOCAL_URL` defaults to `http://127.0.0.1:8080/v1` (llama-server and
+mlx_lm.server); `/v1` is added when missing, so oMLX's
+`http://127.0.0.1:8000` works as given. A failed call falls over to Ollama.
+Ollama stays the default until `make bench-offline` shows a local server
+is faster without swapping.
+
+```sh
+DRAFT_LOCAL_URL=http://127.0.0.1:8000 draft --offline --engine api:local paper.pdf
+```
+
 ### Agent Client Protocol
 
 The `-acp` providers speak the [Agent Client Protocol](https://agentclientprotocol.com):
@@ -1212,6 +1230,8 @@ module, no TOML library.
 | `DRAFT_NO_CACHE`            | none                                | `1` to ignore the extraction cache                      |
 | `DRAFT_NO_POOL`             | none                                | `1` to draft from this run's claims only (`--no-pool`)  |
 | `DRAFT_WRITE_MODE`          | `sections` for Ollama, else `whole` | `sections` or `whole`: write by section or in one call  |
+| `DRAFT_LOCAL_URL`           | `http://127.0.0.1:8080/v1`          | Loopback OpenAI-compatible server for `api:local`       |
+| `DRAFT_LOCAL_MODEL`         | the server's loaded model           | Model ID `api:local` asks for, as the server lists it   |
 | `DRAFT_SHOW_LOGO`           | none                                | `0` to suppress the logo in the CLI and dashboard       |
 | `DRAFT_SITE_*`              | see below                           | Frontmatter publisher identity                          |
 | `OLLAMA_HOST`               | `http://127.0.0.1:11434`            | Ollama server address                                   |

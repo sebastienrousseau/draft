@@ -30,6 +30,13 @@ const (
 	// EngineOllama selects the configured Ollama service without a session CLI.
 	// An explicit OLLAMA_HOST may select a remote service.
 	EngineOllama = "ollama"
+	// EngineLocal selects the OpenAI-compatible server at LocalURL, which
+	// must be on this machine: llama.cpp's llama-server, mlx_lm.server or
+	// oMLX. It is local like Ollama, so an offline run may use it.
+	EngineLocal = "api:local"
+	// LocalURL is DRAFT_LOCAL_URL's default: llama-server's and
+	// mlx_lm.server's default port.
+	LocalURL = "http://127.0.0.1:8080/v1"
 )
 
 // Defaults captured as constants so they are documented in one place.
@@ -128,6 +135,11 @@ type Config struct {
 	// process sandboxed, anything that needs the network refused
 	// (offline.go, ADR 0023). --offline or DRAFT_OFFLINE.
 	Offline bool
+	// LocalURL is the OpenAI-compatible base URL the api:local engine posts
+	// to, ending /v1 (DRAFT_LOCAL_URL); LocalModel is the model it asks
+	// for, or "" for the one the server loaded (DRAFT_LOCAL_MODEL).
+	LocalURL   string
+	LocalModel string
 	// WriteMode is how the article is written: "sections" (one call per
 	// section, then the opening), "whole" (one call), or "" for sections
 	// when the writer is Ollama and whole otherwise (pipeline/sections.go).
@@ -287,6 +299,8 @@ func (c *Config) applySwitches(flags Flags) {
 	c.NoFallback = flags.NoFallback
 	c.NoPool = flags.NoPool || envBool("DRAFT_NO_POOL")
 	c.WriteMode = strings.ToLower(env("DRAFT_WRITE_MODE", ""))
+	c.LocalURL = localBase(env("DRAFT_LOCAL_URL", LocalURL))
+	c.LocalModel = env("DRAFT_LOCAL_MODEL", "")
 	if flags.NoCache || envBool("DRAFT_NO_CACHE") {
 		c.CacheDir = ""
 	}
@@ -357,6 +371,20 @@ func resolveOllamaHost(warn func(string, ...any)) string {
 	}
 	return strings.TrimRight(u.String(), "/")
 }
+
+// localBase is a local server's OpenAI base URL ending /v1, given with or
+// without it: oMLX is documented as http://127.0.0.1:8000, mlx_lm.server
+// and llama-server as their /v1 root.
+func localBase(raw string) string {
+	base := strings.TrimRight(strings.TrimSpace(raw), "/")
+	if !strings.HasSuffix(base, "/v1") {
+		base += "/v1"
+	}
+	return base
+}
+
+// IsLoopbackURL reports whether addr is a URL on this machine's loopback.
+func IsLoopbackURL(addr string) bool { return loopbackURL(addr) }
 
 func isLoopback(host string) bool {
 	if host == "localhost" {
