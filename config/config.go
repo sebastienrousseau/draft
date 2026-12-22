@@ -34,17 +34,18 @@ const (
 
 // Defaults captured as constants so they are documented in one place.
 //
-// All three Ollama stages default to gemma3:4b. On a memory-constrained machine
-// a single shared model avoids loading another weight set between extraction
-// and writing. This choice does not certify a hardware profile or guarantee
+// All three Ollama stages default to qwen3.5:4b, the model P1.55 measured
+// best on an 8 GB machine (gemma3:4b failed one of two papers with a token
+// repeat limit). On a memory-constrained machine a single shared model avoids
+// loading another weight set between extraction and writing. This choice does not certify a hardware profile or guarantee
 // that the model follows the writing rules.
 const (
 	// DefaultReader is the fast plain-text reader; see internal/pdf.Readers.
 	DefaultReader = "pdftotext"
 
-	DefaultOllamaModel        = "gemma3:4b"
-	DefaultExtractModel       = "gemma3:4b"
-	DefaultEditModel          = "gemma3:4b"
+	DefaultOllamaModel        = "qwen3.5:4b"
+	DefaultExtractModel       = "qwen3.5:4b"
+	DefaultEditModel          = "qwen3.5:4b"
 	DefaultContextLen         = 8192
 	DefaultPredictLen         = 6000
 	DefaultWriteRetries       = 2
@@ -133,9 +134,10 @@ type Config struct {
 	NoFallback bool
 	// StructuredOutput sends claim extraction to an engine that can hold its
 	// output to claims.Schema() as JSON under that schema, instead of the
-	// CLAIM: text records. Off by default: on gemma3:4b it dropped fewer
-	// records than text but answered [] for a section text found claims in,
-	// so it stays opt-in until a full-paper benchmark settles which is better.
+	// CLAIM: text records. On by default offline: on qwen3.5:4b on 8 GB it
+	// kept 131 verified claims against 72 and 306 against 218 on two full
+	// papers (P1.57). Online engines were not measured with it, so there it
+	// stays opt-in. DRAFT_STRUCTURED_OUTPUT overrides either default.
 	StructuredOutput bool
 	// References is how the run treats the references its sources cite.
 	References ReferenceConfig
@@ -271,8 +273,8 @@ func (c *Config) applySwitches(flags Flags) {
 	c.Experimental = flags.Experimental || envBool("DRAFT_EXPERIMENTAL")
 	c.StrictNumbers = flags.StrictNumbers || envBool("DRAFT_STRICT_NUMBERS")
 	c.SecondGate = flags.SecondGate || envBool("DRAFT_SECOND_GATE")
-	c.StructuredOutput = envBool("DRAFT_STRUCTURED_OUTPUT")
 	c.Offline = flags.Offline || envBool("DRAFT_OFFLINE")
+	c.StructuredOutput = envBoolDefault("DRAFT_STRUCTURED_OUTPUT", c.Offline)
 	c.NoFallback = flags.NoFallback
 	if flags.NoCache || envBool("DRAFT_NO_CACHE") {
 		c.CacheDir = ""

@@ -14,10 +14,12 @@ import (
 // enforces Request.Schema gets the claim schema and the prompt that asks for
 // it. Every other request gets the text prompt.
 //
-// Structured output is opt-in because the measurement is mixed: on six real
-// paper sections gemma3:4b dropped far fewer records in JSON, but answered []
-// for one the text prompt found six claims in. The check comes first so the
-// default path never sends the schema probe at all.
+// Structured output is the offline default and opt-in online
+// (config.StructuredOutput). On six paper sections gemma3:4b answered [] for
+// one the text prompt found six claims in, but on two full papers qwen3.5:4b
+// kept 131 verified claims against 72 and 306 against 218 with it. Online
+// engines were not measured. The check comes first so a run without it never
+// sends the schema probe at all.
 //
 // Either way claims.Parse reads the answer and verifies every quote against
 // the section, so the format changes and the grounding gate does not.

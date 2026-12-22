@@ -6,8 +6,38 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+### Added
+
+- **`make bench-offline`** times claim extraction per offline setting on
+  the papers you give it, with the model runner's peak memory, the host's
+  lowest free memory and highest swap on macOS.
+  `scripts/bench-offline.py --table` turns its results into the table in
+  `docs/memory.md`; the 2026-12-22 results are in `docs/bench/`. Plan item
+  P1.55.
+- **An Ollama baseline for `make corpus-live`.** Live recall is now compared
+  with the baseline of the engine that ran it, so an offline run is no
+  longer measured against claude's counts. qwen3.5:4b with structured
+  output verified 16 claims where claude's baseline holds 17 (94%); with
+  text output, 18. Part of P2.6.
+
 ### Changed
 
+- **Offline runs extract with structured output by default.** On
+  qwen3.5:4b on an 8 GB laptop it kept 131 verified claims against 72,
+  and 306 against 218, on two full papers. Online runs keep it off, since
+  it was not measured there. `DRAFT_STRUCTURED_OUTPUT=0` turns it off
+  offline; `1` still turns it on online. Changes generated articles
+  offline. Part of plan item P1.57.
+- **The local model is now `qwen3.5:4b` for all three stages**, replacing
+  `gemma3:4b`. In the 2026-12-22 benchmark on an 8 GB laptop, `gemma3:4b`
+  failed one of two papers ("token repeat limit reached") and verified
+  fewer claims on the other (182 against 218). Run `ollama pull
+  qwen3.5:4b`, or keep the old model with `DRAFT_MODEL=gemma3:4b`. Part of
+  P1.57.
+- **`draft --doctor` reports the machine's memory** and, on 8 GiB, what
+  the benchmark measured there: 38 to 55 minutes of extraction a paper,
+  3 to 8% of memory left free. Above 8 GiB it says nothing was measured.
+  The benchmark table is in `docs/memory.md`.
 - `SECURITY.md` links the four fixed vulnerabilities published as GitHub
   security advisories (GHSA-9p2j-qgwf-4x4j, GHSA-42v5-vc9x-6j9m,
   GHSA-775q-46fj-c77j, GHSA-29qh-hrjr-jxfv) from their rows under Fixed

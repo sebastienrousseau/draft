@@ -1172,9 +1172,9 @@ module, no TOML library.
 | `DRAFT_EDIT_ENGINE`         | none                            | Backend for `--review` edits                            |
 | `DRAFT_MODEL_SESSION`       | none                            | Session-provider model override                         |
 | `DRAFT_MODEL`               | none                            | Sets all Ollama models at once                          |
-| `DRAFT_WRITE_MODEL`         | `gemma3:4b`                     | Ollama writing model                                    |
-| `DRAFT_EXTRACT_MODEL`       | `gemma3:4b`                     | Ollama claim-extraction model                           |
-| `DRAFT_EDIT_MODEL`          | `gemma3:4b`                     | Ollama surgical-review model                            |
+| `DRAFT_WRITE_MODEL`         | `qwen3.5:4b`                    | Ollama writing model                                    |
+| `DRAFT_EXTRACT_MODEL`       | `qwen3.5:4b`                    | Ollama claim-extraction model                           |
+| `DRAFT_EDIT_MODEL`          | `qwen3.5:4b`                    | Ollama surgical-review model                            |
 | `DRAFT_NUM_CTX`             | `8192`                          | Ollama context window                                   |
 | `DRAFT_NUM_PREDICT`         | `6000`                          | Ollama output-token ceiling (auto-scaled per draft)     |
 | `DRAFT_WRITE_RETRIES`       | `2`                             | Rewrite attempts on rule violations                     |
@@ -1184,7 +1184,7 @@ module, no TOML library.
 | `DRAFT_EXPERIMENTAL`        | none                            | `1` to let auto use experimental providers              |
 | `DRAFT_STRICT_NUMBERS`      | none                            | `1` to fail a draft carrying an ungrounded number       |
 | `DRAFT_SECOND_GATE`         | none                            | `1` for an opt-in semantic second pass (see below)      |
-| `DRAFT_STRUCTURED_OUTPUT`   | none                            | `1` for schema-held JSON extraction on Ollama           |
+| `DRAFT_STRUCTURED_OUTPUT`   | on with `--offline`, else off   | `1` or `0`: schema-held JSON extraction                 |
 | `DRAFT_RESOLVE_REFS`        | none                            | `1` to check cited references online (`--resolve-refs`) |
 | `DRAFT_OFFLINE`             | none                            | `1` to run with no network (`--offline`)                |
 | `DRAFT_CROSSREF_MAILTO`     | none                            | Contact address sent to Crossref when set, never else   |
@@ -1253,7 +1253,7 @@ Local inference depends on the model, context, hardware and the server's
 actual capacity. The [memory guidance](docs/memory.md) records dated failures
 and the limits of the measurements. There is no certified RAM-tier selector.
 
-- **One shared model.** Extraction and writing both use `gemma3:4b`, so the
+- **One shared model.** Extraction and writing both use `qwen3.5:4b`, so the
   server need not load a second model between those stages. This reduces the
   number of weight sets; it does not establish that a model fits the machine
   or meets the writing rules.

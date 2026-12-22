@@ -5,16 +5,32 @@ package config
 
 import "testing"
 
-// Structured extraction is not yet shown to be better than text, so it must
-// stay off unless asked for, and DRAFT_STRUCTURED_OUTPUT=1 must turn it on.
-func TestStructuredOutputIsOptIn(t *testing.T) {
+// Structured extraction is on by default offline only. On qwen3.5:4b on an
+// 8 GB machine it kept 131 verified claims against 72 and 306 against 218 on
+// two papers (P1.57, 2026-12-21); online engines were not measured with it,
+// so there it stays opt-in. DRAFT_STRUCTURED_OUTPUT overrides either way.
+func TestStructuredOutputDefaultsOnOfflineOnly(t *testing.T) {
 	t.Setenv("DRAFT_NO_CONFIG", "1")
-	t.Setenv("DRAFT_STRUCTURED_OUTPUT", "")
-	if Load(Flags{}).StructuredOutput {
-		t.Error("structured output is on by default")
+	t.Setenv("DRAFT_OFFLINE", "")
+	cases := []struct {
+		name    string
+		env     string
+		offline bool
+		want    bool
+	}{
+		{"online default", "", false, false},
+		{"offline default", "", true, true},
+		{"online asked for", "1", false, true},
+		{"offline turned off", "0", true, false},
+		{"offline turned off by word", "off", true, false},
+		{"offline asked for", "true", true, true},
 	}
-	t.Setenv("DRAFT_STRUCTURED_OUTPUT", "1")
-	if !Load(Flags{}).StructuredOutput {
-		t.Error("DRAFT_STRUCTURED_OUTPUT=1 did not turn structured output on")
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("DRAFT_STRUCTURED_OUTPUT", tc.env)
+			if got := Load(Flags{Offline: tc.offline}).StructuredOutput; got != tc.want {
+				t.Errorf("DRAFT_STRUCTURED_OUTPUT=%q offline=%v: structured output %v, want %v", tc.env, tc.offline, got, tc.want)
+			}
+		})
 	}
 }
