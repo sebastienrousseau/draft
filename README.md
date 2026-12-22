@@ -492,7 +492,7 @@ read: export the table to CSV first.
 | `--clear-cache`             | Delete every cached claim extraction and exit                                                            |
 | `--doctor`                  | Check that this machine can run draft, and exit                                                          |
 | `--trust-config`            | Trust `./draft.toml` as it now stands, and exit                                                          |
-| `--num-ctx <n>`             | Ollama context window (default `8192`)                                                                   |
+| `--num-ctx <n>`             | Least Ollama context (default `8192`); a call that needs more gets it                                    |
 | `--num-predict <n>`         | Ollama max output tokens (default `6000`)                                                                |
 | `--force-new`               | Draft even if today's folder already has one                                                             |
 | `--merge`                   | Combine all sources into one draft                                                                       |

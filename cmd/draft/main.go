@@ -162,7 +162,7 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	addProviderFlags(fs, &o.flags)
 	fs.StringVar(&o.flags.Style, "style", "", "JSON house-style file: word band, banned vocabulary, language")
 	fs.StringVar(&o.flags.Model, "claude-model", "", "deprecated alias for --model")
-	fs.IntVar(&o.flags.ContextLength, "num-ctx", 0, "Ollama context window (default 8192)")
+	fs.IntVar(&o.flags.ContextLength, "num-ctx", 0, "least Ollama context (default 8192); a call that needs more gets it")
 	fs.IntVar(&o.flags.PredictLength, "num-predict", 0, "Ollama max output tokens (default 6000)")
 	fs.StringVar(&o.flags.DraftsDir, "out", "", "directory to write drafts into (default ~/Drop/Drafts)")
 	fs.StringVar(&o.flags.SourcesDir, "sources-dir", "", "directory bare filenames resolve against (default ~/Drop/Drafts/Sources)")

@@ -66,7 +66,7 @@ series until `0.0.999`.
   32,768, and keeps that size for the rest of the run: each change
   reloads the model, and dropping back after every long prompt
   reloaded it seven times in one article and grew swap by 0.8 GiB. The
-  setting is now a floor. A larger context cost
+  setting, and `--num-ctx`, is now a floor, as their help says. A larger context cost
   qwen3.5:2b-q4_K_M 80 MB at 16,384 (1,928 to 2,009 MB); the memory
   guard still bounds it for any model.
 - **`docs/memory.md` records the runs under a third of memory.** Of

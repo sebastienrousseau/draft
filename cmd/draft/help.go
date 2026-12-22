@@ -80,7 +80,7 @@ var flagHelp = [][2]string{
 	{"--no-pool", "use only this run's claims, not earlier runs' (offline or online)"},
 	{"--stats", "summarise runs' cost and time per engine from --json records"},
 	{"--clear-cache", "delete every cached claim extraction and exit"},
-	{"--num-ctx <n>", "Ollama context window (default 8192)"},
+	{"--num-ctx <n>", "least Ollama context (default 8192); a call that needs more gets it"},
 	{"--num-predict <n>", "Ollama max output tokens (default 6000)"},
 	{"--out <dir>", "directory to write drafts into"},
 	{"--sources-dir <dir>", "directory bare filenames resolve against"},
