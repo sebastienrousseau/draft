@@ -22,7 +22,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/sebastienrousseau/draft/claims"
@@ -80,7 +80,8 @@ func Add(s Store, key, origin, text string) error {
 	if !replaced && len(entries) < MaxOrigins {
 		entries = append(entries, Entry{Origin: origin, Text: text})
 	}
-	sort.Slice(entries, func(i, j int) bool { return entries[i].Origin < entries[j].Origin })
+	// Origins are unique in an entry, so the order is total.
+	slices.SortFunc(entries, func(a, b Entry) int { return strings.Compare(a.Origin, b.Origin) })
 	// Marshalling a list of string pairs cannot fail.
 	data, _ := json.Marshal(entries)
 	return s.Put(key, string(data))
