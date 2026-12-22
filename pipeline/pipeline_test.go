@@ -98,7 +98,7 @@ STRENGTH: demonstrated
 ---`
 
 func validArticle(suffix string) string {
-	body := strings.Repeat("The grounded result stands on its own and reads plainly. ", 55)
+	body := readableProse(54, "The grounded result stands on its own")
 	return "# The Result That Holds\n\n" +
 		"**A single number tells the story.**\n\n" +
 		"<!-- lead-start -->\n" +
@@ -107,6 +107,31 @@ func validArticle(suffix string) string {
 		"</aside>\n<!-- lead-end -->\n\n" +
 		"> **Executive Summary**\n>\n> - The system reached a score on the test set.\n\n" +
 		"## What the result shows\n\n" + body + suffix
+}
+
+// readableProse is n sentences, each lead followed by made-up lowercase
+// words of its own, in paragraphs of four with a "### " subheading every six
+// paragraphs: the article skeleton's Reader View shape. The made-up words
+// keep paragraphs from reading as duplicates, and state no number or name.
+// The last paragraph of 54 sentences has two, so a suffix of two more stays
+// within the limit.
+func readableProse(n int, lead string) string {
+	var b strings.Builder
+	for i := range n {
+		switch {
+		case i > 0 && i%24 == 0:
+			b.WriteString("\n\n### " + []string{"", "A closer look", "What remains", "Further on"}[i/24%4] + "\n\n")
+		case i > 0 && i%4 == 0:
+			b.WriteString("\n\n")
+		}
+		b.WriteString(lead)
+		for j := range 3 {
+			k := i*3 + j
+			b.WriteString(" " + string(rune('a'+k%26)) + string(rune('a'+k/26%26)) + "ve")
+		}
+		b.WriteString(". ")
+	}
+	return b.String()
 }
 
 func testConfig(t *testing.T) config.Config {

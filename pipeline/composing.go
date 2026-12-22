@@ -195,6 +195,7 @@ func (r *Runner) validateWithRetry(ctx context.Context, basePrompt, markdown str
 			markdown = next
 		}
 		markdown = r.dedupe(markdown, style)
+		markdown = r.splitParagraphs(markdown)
 		// The draft as the model wrote it, derive markers and all, is what a
 		// retry revises: resolved, its markers would come back as bare numbers.
 		failed = markdown
@@ -256,6 +257,17 @@ func (r *Runner) dedupe(markdown string, style rules.Style) string {
 	}
 	r.log(fmt.Sprintf("removed %d near-duplicate paragraph(s) without regenerating", removed))
 	return repaired
+}
+
+// splitParagraphs splits paragraphs longer than the skeleton allows at
+// their sentence ends: the words are unchanged, and a rewrite to fix the
+// paragraphing alone would cost a whole generation.
+func (r *Runner) splitParagraphs(markdown string) string {
+	split, n := validate.SplitLongParagraphs(markdown, r.cfg.Skeleton.MaxParagraphSentences)
+	if n > 0 {
+		r.log(fmt.Sprintf("split %d long paragraph(s) at sentence ends", n))
+	}
+	return split
 }
 
 // promptBudget is the range the write prompt asks for. It ends a tenth below

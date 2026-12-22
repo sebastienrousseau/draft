@@ -82,7 +82,7 @@ func (r *Runner) writeSections(ctx context.Context, records []claims.Record, tem
 	for i, g := range groups {
 		budget := body * len(g) / len(shown)
 		ledger := r.promptLedger(g) + r.referencesBlock(g)
-		text, err := r.writeSection(ctx, prompt.SectionWriting(templates, ledger, style, budget, i == len(groups)-1), ledger, budget)
+		text, err := r.writeSection(ctx, prompt.SectionWriting(templates, ledger, style, r.cfg.Skeleton, budget, i == len(groups)-1), ledger, budget)
 		if err != nil {
 			return "", err
 		}

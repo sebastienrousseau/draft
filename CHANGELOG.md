@@ -28,6 +28,15 @@ series until `0.0.999`.
 
 ### Changed
 
+- **Articles are shaped for Reader View and search results.** Every
+  draft is held to one H1 and no reference to page layout ("the
+  sidebar", "the chart on the right"). Skeletons gain
+  `max_title_chars`, `max_paragraph_sentences` and
+  `max_words_per_heading`; `article` sets 70 (the site's `TITLE_MAX`),
+  4 and 300. The writing prompts ask for that shape, validation
+  enforces it, and a paragraph over the limit is split at its sentence
+  ends without a rewrite. Changes the writing prompt and generated
+  articles.
 - **Ollama writes the article section by section.** The writer's claims,
   in source order, are split into three to five groups; each is written
   as one section to its own word budget and shortened alone if it runs

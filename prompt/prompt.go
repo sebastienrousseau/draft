@@ -243,10 +243,12 @@ const writingFixedBytes = 5200
 // It is written into one buffer rather than through Sprintf, whose boxing
 // of each skeleton field cost the prompt four allocations a call.
 func writeSkeletonPart(b *strings.Builder, sk skeleton.Skeleton, minWords, maxWords int, claims string) {
-	const placeholders = "\n- The OUTPUT SKELETON shows structure only. Every \"...\" and every \"Title\" in it is a placeholder: replace each with real, specific content. In particular, write a concrete, descriptive heading for each \"## ...\" section — never output \"...\" or a generic label like \"First analytical section\" as a heading.\n- Do not include image suggestions, banner comments, or placeholder metadata.\n\n## OUTPUT SKELETON\n"
+	const placeholders = "\n- The OUTPUT SKELETON shows structure only. Every \"...\" and every \"Title\" in it is a placeholder: replace each with real, specific content. In particular, write a concrete, descriptive heading for each \"## ...\" section — never output \"...\" or a generic label like \"First analytical section\" as a heading.\n- Do not include image suggestions, banner comments, or placeholder metadata."
 	task := sk.TaskFor(minWords, maxWords)
 	b.WriteString(sk.Format)
 	b.WriteString(placeholders)
+	b.WriteString(ReaderRules(sk, true))
+	b.WriteString("\n\n## OUTPUT SKELETON\n")
 	b.WriteString(sk.Template)
 	b.WriteString("\n\n## TASK\n")
 	b.WriteString(task)

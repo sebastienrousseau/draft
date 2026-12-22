@@ -6,5 +6,8 @@
   "task": "Write a {min}-{max} word article for technical readers and founders titled around the strongest angle supported by the CLAIMS. Match the templates' tone and structure, but use only the CLAIMS below.",
   "post_lead": true,
   "executive_summary": true,
-  "min_sections": 1
+  "min_sections": 1,
+  "max_title_chars": 70,
+  "max_paragraph_sentences": 4,
+  "max_words_per_heading": 300
 }

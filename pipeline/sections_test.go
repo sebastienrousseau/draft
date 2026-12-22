@@ -15,6 +15,7 @@ import (
 	"github.com/sebastienrousseau/draft/claims"
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
+	"github.com/sebastienrousseau/draft/rules"
 	"github.com/sebastienrousseau/draft/validate"
 )
 
@@ -192,5 +193,20 @@ func TestALongerShorteningIsIgnored(t *testing.T) {
 	got, err := r.writeSection(context.Background(), "You are writing ONE section, at most 100 words", "", 100)
 	if err != nil || validate.WordCount(got) != 111 {
 		t.Errorf("section of %d words, %v; want the 111-word original", validate.WordCount(got), err)
+	}
+}
+
+// A paragraph past the skeleton's sentence limit is split where its
+// sentences end, with no generation spent on it.
+func TestALongParagraphIsSplitWithoutARewrite(t *testing.T) {
+	eng := &overshooter{name: "fake"}
+	r := NewRunner(config.Config{WriteRetries: 1}, []engine.Engine{eng}, nil)
+	md := validArticle("\n\nOne fact held. Two facts held. Three facts held. Four facts held. Five facts held.")
+	out, err := r.validateWithRetry(context.Background(), "base prompt", md, nil, rules.DefaultStyle())
+	if err != nil || len(eng.calls) != 0 {
+		t.Fatalf("validateWithRetry = %v after %d call(s)", err, len(eng.calls))
+	}
+	if !strings.Contains(out, "Two facts held.\n\nThree facts held.") {
+		t.Errorf("the paragraph was not split at a sentence end:\n%s", out[len(out)-120:])
 	}
 }

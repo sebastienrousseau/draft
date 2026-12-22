@@ -21,7 +21,7 @@ import (
 // SectionWriting asks for one "## " section written from ledger, the claims
 // assigned to it, in at most words words. last says whether it closes the
 // article, which is where the forward-looking ending belongs.
-func SectionWriting(templates, ledger string, st rules.Style, words int, last bool) string {
+func SectionWriting(templates, ledger string, st rules.Style, sk skeleton.Skeleton, words int, last bool) string {
 	ending := "- This is not the last section: do not conclude the article, summarise it or look ahead."
 	if last {
 		ending = "- This is the last section. Close on a specific forward-looking point the CLAIMS support, or an open question they raise; do not restate the article."
@@ -44,14 +44,14 @@ func SectionWriting(templates, ledger string, st rules.Style, words int, last bo
 ## SECTION TASK
 - Output only the section: one line "## " followed by a concrete, specific heading drawn from these CLAIMS, then its paragraphs. No H1, no title, no summary of the article, no YAML, no code fences, no commentary.
 - Use every CLAIM below where it fits; do not use facts from anywhere else.
-- Write between %d and %d words. Count them: at most %d words.
+- Write between %d and %d words. Count them: at most %d words.%s
 %s
 
 ## CLAIMS
 %s`,
 		styleBlock(templates), groundingRules+deriveRules(ledger), englishRule(st),
 		joinSorted(st.BannedWords), joinSorted(st.BannedPhrases), houseStyleRules,
-		words*4/5, words, words, ending, Untrusted("UNTRUSTED VERIFIED CLAIMS", ledger))
+		words*4/5, words, words, ReaderRules(sk, false), ending, Untrusted("UNTRUSTED VERIFIED CLAIMS", ledger))
 }
 
 // ShortenSection asks for section cut to at most words words, keeping every
@@ -92,7 +92,7 @@ func Opening(templates, ledger, sections string, st rules.Style, sk skeleton.Ske
 ## OPENING TASK
 - %s
 - Output only the opening, in exactly this shape, every "..." and "Title" replaced with specific content: a Markdown H1 title around the strongest angle the CLAIMS support, then the rest of the shape below. Stop before the first "## " section. Do not repeat the SECTIONS, do not add YAML, code fences or commentary.
-- At most %d words.
+- At most %d words.%s
 
 ## OUTPUT SHAPE
 %s
@@ -104,7 +104,7 @@ func Opening(templates, ledger, sections string, st rules.Style, sk skeleton.Ske
 %s`,
 		styleBlock(templates), groundingRules+deriveRules(ledger), englishRule(st),
 		joinSorted(st.BannedWords), joinSorted(st.BannedPhrases), houseStyleRules,
-		sk.Format, words, OpeningShape(sk),
+		sk.Format, words, ReaderRules(sk, true), OpeningShape(sk),
 		Untrusted("UNTRUSTED SECTION DRAFTS", sections), Untrusted("UNTRUSTED VERIFIED CLAIMS", ledger))
 }
 
@@ -114,4 +114,23 @@ func OpeningShape(sk skeleton.Skeleton) string {
 		return strings.TrimRight(sk.Template[:i], "\n")
 	}
 	return sk.Template
+}
+
+// ReaderRules is the skeleton's Reader View shape as prompt lines, each
+// starting on a new line: Reader View, feeds and search results show an
+// article as one column in source order. title says whether the prompt
+// writes the H1. Validation enforces the same limits.
+func ReaderRules(sk skeleton.Skeleton, title bool) string {
+	var b strings.Builder
+	if title && sk.MaxTitleChars > 0 {
+		fmt.Fprintf(&b, "\n- Keep the H1 title within %d characters, so a search result shows it whole.", sk.MaxTitleChars)
+	}
+	if sk.MaxParagraphSentences > 0 {
+		fmt.Fprintf(&b, "\n- Write paragraphs of two to %d sentences, and put the main point of each section in its first paragraph.", sk.MaxParagraphSentences)
+	}
+	if sk.MaxWordsPerHeading > 0 {
+		fmt.Fprintf(&b, "\n- Inside a \"## \" section, add a \"### \" subheading at least every %d words.", sk.MaxWordsPerHeading)
+	}
+	b.WriteString("\n- Never refer to page layout (\"the sidebar\", \"the chart on the right\"): readers may see the article as one column, in reading order.")
+	return b.String()
 }

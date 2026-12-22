@@ -17,9 +17,16 @@ func article(n int) string {
 		`<aside class="post-lead"><p><strong>TL;DR.</strong> A grounded look.</p></aside>` + "\n\n" +
 		"> **Executive Summary**\n>\n> - The system reached a score.\n\n" +
 		"## What it shows\n\n"
-	// Eight words per repetition, then a closing full stop.
-	reps := n / 8
-	return head + strings.Repeat("the grounded result stands on its own plainly ", reps) + "."
+	// Eight words per repetition, a subheading every 240 words (the
+	// skeleton's Reader View shape), then a closing full stop.
+	var b strings.Builder
+	for i := range n / 8 {
+		if i > 0 && i%30 == 0 {
+			b.WriteString("\n\n### More\n\n")
+		}
+		b.WriteString("the grounded result stands on its own plainly ")
+	}
+	return head + b.String() + "."
 }
 
 // The writing prompt asks for MinWords–MaxWords and rules declares that band

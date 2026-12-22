@@ -87,6 +87,28 @@ func TestBuildJobsError(t *testing.T) {
 	}
 }
 
+// stubBody is 54 sentences in paragraphs of four, a "### " subheading
+// every 24, each sentence with made-up words of its own: the article
+// skeleton's Reader View shape, with no paragraph a duplicate.
+var stubBody = func() string {
+	var b strings.Builder
+	for i := range 54 {
+		switch {
+		case i > 0 && i%24 == 0:
+			b.WriteString("\n\n### A closer look\n\n")
+		case i > 0 && i%4 == 0:
+			b.WriteString("\n\n")
+		}
+		b.WriteString("A clear grounded sentence")
+		for j := range 6 {
+			k := i*6 + j
+			b.WriteString(" " + string(rune('a'+k%26)) + string(rune('a'+k/26%26)) + "ve")
+		}
+		b.WriteString(". ")
+	}
+	return b.String()
+}()
+
 // stubEngine returns a fixed valid article so runHeadless completes.
 type stubEngine struct{}
 
@@ -95,8 +117,7 @@ func (stubEngine) Generate(_ context.Context, req engine.Request) (engine.Result
 	if req.Kind == engine.KindExtract {
 		return engine.Result{Text: "CLAIM: It scored 0.5 on the set\nSOURCE_QUOTE: \"scored 0.5 on the set\"\nTYPE: metric\nSTRENGTH: demonstrated\n---"}, nil
 	}
-	body := strings.Repeat("A clear grounded sentence that stands on its own. ", 55)
-	return engine.Result{Text: "# Title\n\n**Thesis.**\n\n<aside class=\"post-lead\"></aside>\n\n> **Executive Summary**\n>\n> - point\n\n## Section\n\n" + body + "."}, nil
+	return engine.Result{Text: "# Title\n\n**Thesis.**\n\n<aside class=\"post-lead\"></aside>\n\n> **Executive Summary**\n>\n> - point\n\n## Section\n\n" + stubBody + "."}, nil
 }
 
 func TestRunHeadless(t *testing.T) {

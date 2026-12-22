@@ -22,3 +22,16 @@ func TestTaskPlaceholdersCanStartAtTheFirstByte(t *testing.T) {
 		}
 	}
 }
+
+func TestAReaderLimitCannotBeNegative(t *testing.T) {
+	for i := range 3 {
+		s := Article()
+		*[]*int{&s.MaxTitleChars, &s.MaxParagraphSentences, &s.MaxWordsPerHeading}[i] = -1
+		if s.validate() == nil {
+			t.Errorf("limit %d accepted a negative value", i)
+		}
+	}
+	if err := Article().validate(); err != nil {
+		t.Errorf("the article skeleton's limits are refused: %v", err)
+	}
+}

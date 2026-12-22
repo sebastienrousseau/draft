@@ -50,6 +50,13 @@ type Skeleton struct {
 	// MinCitations is the least number of distinct works the article must
 	// cite, when references were given to cite.
 	MinCitations int `json:"min_citations,omitempty"`
+	// The Reader View and search limits; 0 sets none. Reader View shows an
+	// article as one narrow column, so a long paragraph becomes a wall and
+	// a long run without a heading loses the reader; search results cut a
+	// title past about 70 characters (the site's TITLE_MAX).
+	MaxTitleChars         int `json:"max_title_chars,omitempty"`
+	MaxParagraphSentences int `json:"max_paragraph_sentences,omitempty"`
+	MaxWordsPerHeading    int `json:"max_words_per_heading,omitempty"`
 }
 
 //go:embed builtin/*.json
@@ -139,6 +146,13 @@ func (s Skeleton) validate() error {
 	}
 	if s.MinWords < 0 || s.MaxWords < 0 || (s.MaxWords > 0 && s.MaxWords < s.MinWords) {
 		return fmt.Errorf("word band %d-%d is not a band", s.MinWords, s.MaxWords)
+	}
+	return s.validateReaderLimits()
+}
+
+func (s Skeleton) validateReaderLimits() error {
+	if min(s.MaxTitleChars, s.MaxParagraphSentences, s.MaxWordsPerHeading) < 0 {
+		return errors.New("a Reader View limit cannot be negative")
 	}
 	return nil
 }

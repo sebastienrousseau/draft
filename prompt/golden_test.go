@@ -13,9 +13,10 @@ import (
 )
 
 // The golden files were written by the prompts as they were before
-// skeletons existed (v0.0.56), with the nonce pinned. The "article"
+// skeletons existed (v0.0.56), with the nonce pinned, plus the four Reader
+// View lines the article skeleton's limits added in v0.0.61. The "article"
 // skeleton must reproduce them byte for byte, so no draft changes shape
-// because its structure moved into data.
+// without the goldens, and their diff, saying so.
 func TestTheArticleSkeletonReproducesThePromptsByteForByte(t *testing.T) {
 	old := randomHex
 	randomHex = func(int) string { return "NONCE" }

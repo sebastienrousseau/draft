@@ -67,7 +67,7 @@ var articleSkeleton = skeleton.Article()
 // style. The "article" skeleton holds a draft to what ErrorsWithStyle always
 // did.
 func ErrorsWithSkeleton(md string, style rules.Style, sk skeleton.Skeleton) []string {
-	errs := structureErrors(md, sk)
+	errs := append(structureErrors(md, sk), readerErrors(md, sk)...)
 	if e := lengthError(md, style); e != "" {
 		errs = append(errs, e)
 	}

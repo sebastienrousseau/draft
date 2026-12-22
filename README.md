@@ -738,6 +738,14 @@ A skeleton is a JSON file; one of the same name in
 `~/.config/draft/skeletons/` replaces a built-in, and `--skeleton my.json`
 names your own.
 
+Every draft is held to one H1 and no reference to page layout ("the
+sidebar", "the chart on the right"), which Reader View, feeds and search
+results do not show. A skeleton may also set `max_title_chars`,
+`max_paragraph_sentences` and `max_words_per_heading`; `article` sets 70, 4
+and 300, so its articles read well in Safari's and Firefox's Reader View
+and their titles fit a search result. An over-long paragraph is split at
+its sentence ends rather than rewritten.
+
 ```sh
 draft --merge --skeleton related-work --bib refs.bib a.pdf b.pdf c.pdf
 draft --merge --skeleton landscape a.pdf b.pdf
