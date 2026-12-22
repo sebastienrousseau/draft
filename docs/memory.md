@@ -39,6 +39,48 @@ cells found quotes it missed, which is why runs pool their claims (P1.56).
 Two papers are a small sample; the times vary with what else the machine
 runs.
 
+## Under a third of memory, 22 December
+
+`DRAFT_MEMORY_BUDGET=1/3` (2.7 GiB) with the models whose weights fit it,
+claim extraction only, a 4,096-token context, the same host and papers.
+The guard counts the model processes' memory plus the swap the host added
+during the run; a stopped run is marked.
+
+| Cell                 | Time (s)                                   | Verified, dropped | Calls    | Tokens in, out                 | Out tok/s  | Peak (MB)    | Free | Swap (MB) |
+| -------------------- | ------------------------------------------ | ----------------- | -------- | ------------------------------ | ---------- | ------------ | ---- | --------- |
+| lfm2.5-thinking:1.2b | 1,069; 865                                 | 11, 29; 13, 15    | 22; 19   | 58,118, 49,956; 50,592, 37,794 | 46.7; 43.7 | 922; 866     | 33%  | 2,504     |
+| qwen3.5:0.8b         | stopped by the guard; stopped by the guard | none; none        | n/a; n/a | n/a; n/a                       | n/a; n/a   | 2,383; 2,827 | 19%  | 2,643     |
+| qwen3.5:2b-q4_K_M    | stopped by the guard; 625                  | none; 52, 25      | n/a; 19  | n/a; 49,310, 12,819            | n/a; 20.5  | 2,109; 2,195 | 19%  | 3,409     |
+| llama3.2:3b          | stopped by the guard; stopped by the guard | none; none        | n/a; n/a | n/a; n/a                       | n/a; n/a   | 2,491; 2,483 | 14%  | 4,224     |
+
+Papers, in order: 2605.22333v1, s41598-026-81521-x.
+
+The table is generated: `python3 scripts/bench-offline.py --table
+docs/bench/budget-2026-12-22.jsonl` (cells relabelled with their model),
+and `make bench-offline CELLS=lfm12,qwen08,qwen2q4,llama3b` reruns it.
+
+- qwen3.5:0.8b and llama3.2:3b load small (1.4 and 1.8 GB) and grow past
+  the budget on real sections, so neither finishes.
+- lfm2.5-thinking:1.2b always fits (under 1 GB) and finishes, but verifies
+  11 and 13 claims, too few for an article.
+- qwen3.5:2b-q4_K_M holds at 2.1 to 2.2 GB and verified 52 claims in 625
+  s on one paper; on the other the guard stopped it when swap grew 0.6
+  GiB with the model at 2.1 GiB. Rerunning the same command reused 16
+  cached sections, extracted the other 6 and verified 82 claims.
+- A 4,096-token context saved this model nothing (peaks 2,109 and 2,195
+  MB, against 2,115 and 2,245 MB at the default 8,192) and is too small to
+  write the article: with 82 claims a writing prompt passed it and Ollama
+  refused it. Keep the default context.
+- The same run at 8,192 tokens, before a looping section stopped being
+  fatal, finished one of eight papers; at 4,096, after it, three.
+
+Under a third, use `DRAFT_MODEL=qwen3.5:2b-q4_K_M` with the default
+context, and rerun the command if the guard stops it. Swap growth is the
+whole host's, so other applications decide the close calls;
+`DRAFT_MEMORY_BUDGET=3.2G` leaves about 1 GiB of swap growth over the
+model, and would have stopped none of its runs here (at most 2.2 GiB of
+model and 0.6 GiB of swap growth).
+
 ## What the 8 GiB host demonstrated
 
 The [16 December acceptance attempts][attempts] used the existing

@@ -38,6 +38,12 @@ series until `0.0.999`.
   reasoning is an error. Extraction runs one call at a time against it.
   Writes by section by default, as Ollama does. Ollama stays the
   default.
+- **`docs/memory.md` records the runs under a third of memory.** Of
+  the four models whose weights fit 2.7 GiB, qwen3.5:2b-q4_K_M is the
+  one that holds (2.1 to 2.2 GB) and verifies enough claims; a paper
+  the guard stopped finished on the rerun from cache. A 4,096-token
+  context saved it no memory and is too small to write the article, so
+  the advice is the default context.
 - **A section the model loops on no longer ends the run.** Ollama stops
   a model that keeps repeating itself ("token repeat limit reached").
   draft treated that as an outage, demoted its only engine and failed
