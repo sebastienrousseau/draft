@@ -50,7 +50,9 @@ CELLS = {
     "online": {"DRAFT_ENGINE": "claude"},
 }
 # The models that fit a third of an 8 GiB machine (DRAFT_MEMORY_BUDGET=1/3),
-# each under the guard with the offline defaults. Opt-in, like the servers.
+# each under the guard at a 4,096-token context: at 8,192 the guard stopped
+# five of eight runs (2026-12-22), and llama3.2:3b alone loads 2.5 GB there
+# against 1.8 GB at 4,096. Opt-in, like the servers.
 BUDGET_MODELS = {
     "lfm12": "lfm2.5-thinking:1.2b",
     "qwen08": "qwen3.5:0.8b",
@@ -66,7 +68,7 @@ LOCAL_SERVERS = {
 }
 OFFLINE_CELLS = [name for name in CELLS if name != "online"]
 for _name, _model in BUDGET_MODELS.items():
-    CELLS[_name] = {"DRAFT_ENGINE": "ollama", "DRAFT_MODEL": _model, "DRAFT_MEMORY_BUDGET": "1/3"}
+    CELLS[_name] = {"DRAFT_ENGINE": "ollama", "DRAFT_MODEL": _model, "DRAFT_MEMORY_BUDGET": "1/3", "DRAFT_NUM_CTX": "4096"}
 for _name, (_url, _) in LOCAL_SERVERS.items():
     CELLS[_name] = {"DRAFT_ENGINE": "api:local", "DRAFT_LOCAL_URL": _url}
 CLAIMS_LINE = re.compile(r"verified (\d+) claim\(s\), dropped (\d+)")

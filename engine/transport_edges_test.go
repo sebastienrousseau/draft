@@ -139,3 +139,15 @@ func TestOllamaGenerateGivesUpWaitingForASlot(t *testing.T) {
 		t.Errorf("%d request(s) reached the server", n)
 	}
 }
+
+// Ollama ends a looping generation with an in-stream error; that one, and
+// only that one, is a repeat abort the pipeline may skip past.
+func TestARepeatAbortIsTyped(t *testing.T) {
+	_, err := readOllamaStream(strings.NewReader(`{"response":"a a a"}`+"\n"+`{"error":"prediction aborted, token repeat limit reached"}`+"\n"), nil)
+	if !errors.Is(err, ErrRepeatAbort) || !strings.Contains(err.Error(), "token repeat limit reached") {
+		t.Errorf("err = %v", err)
+	}
+	if _, err := readOllamaStream(strings.NewReader(`{"error":"model runner has unexpectedly stopped"}`+"\n"), nil); err == nil || errors.Is(err, ErrRepeatAbort) {
+		t.Errorf("another error typed as a repeat abort: %v", err)
+	}
+}

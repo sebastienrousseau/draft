@@ -196,6 +196,15 @@ func (o *Ollama) post(ctx context.Context, body []byte) (*http.Response, error) 
 	return resp, nil
 }
 
+// streamError is the error an Ollama stream ended with, typed when it is a
+// repeat abort.
+func streamError(msg string) error {
+	if strings.Contains(msg, "token repeat limit reached") {
+		return fmt.Errorf("%s: %w", msg, ErrRepeatAbort)
+	}
+	return errors.New(msg)
+}
+
 // readOllamaStream reads the streamed generate response, forwarding each chunk
 // to onChunk, and reports whether the model stopped on a length limit.
 func readOllamaStream(r io.Reader, onChunk func(string)) (Result, error) {
@@ -217,7 +226,7 @@ func readOllamaStream(r io.Reader, onChunk func(string)) (Result, error) {
 			return Result{Text: out.String()}, errors.Join(scanner.Err(), err)
 		}
 		if item.Error != "" {
-			return Result{Text: out.String()}, fmt.Errorf("%s", item.Error)
+			return Result{Text: out.String()}, streamError(item.Error)
 		}
 		if item.Response != "" {
 			out.WriteString(item.Response)

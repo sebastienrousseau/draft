@@ -95,6 +95,9 @@ func (r *Runner) generateOn(ctx context.Context, req engine.Request, cs *chainSt
 		if errors.Is(err, engine.ErrRefused) {
 			return r.offerDeclined(ctx, cs, req, err)
 		}
+		if loopedOnSection(req, err) {
+			return engine.Result{}, err
+		}
 		lastErr = err
 		r.demote(cs, err)
 	}
@@ -102,6 +105,13 @@ func (r *Runner) generateOn(ctx context.Context, req engine.Request, cs *chainSt
 		lastErr = errors.New("no engine available")
 	}
 	return engine.Result{}, lastErr
+}
+
+// loopedOnSection reports a model that looped on one section's extraction,
+// which says nothing about the next: extractOne retries the section and
+// sectionExtractor.refused skips it, and the engine is kept.
+func loopedOnSection(req engine.Request, err error) bool {
+	return req.Kind == engine.KindExtract && errors.Is(err, engine.ErrRepeatAbort)
 }
 
 // tryEngine runs req on e and, when it answers, makes e the engine on show

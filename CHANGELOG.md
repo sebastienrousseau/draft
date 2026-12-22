@@ -38,6 +38,13 @@ series until `0.0.999`.
   reasoning is an error. Extraction runs one call at a time against it.
   Writes by section by default, as Ollama does. Ollama stays the
   default.
+- **A section the model loops on no longer ends the run.** Ollama stops
+  a model that keeps repeating itself ("token repeat limit reached").
+  draft treated that as an outage, demoted its only engine and failed
+  the paper; in the budget runs it ended lfm2.5-thinking:1.2b at
+  section 14 of 19 and qwen3.5:2b-q4_K_M at section 8. The abort is now
+  `engine.ErrRepeatAbort`, a verdict on one prompt: the section is tried
+  once more, then recorded as having no claims, and the engine is kept.
 - **`DRAFT_MEMORY_BUDGET` keeps a local run inside a memory budget.**
   macOS cannot cap a process's memory and the model's memory is in
   Ollama's runner, so draft keeps the budget itself: it refuses an
@@ -51,8 +58,9 @@ series until `0.0.999`.
   236 MB). `DRAFT_MEMORY_PROCESS` names another server for
   `api:local`. The doctor's memory row reads through the same probe.
 - **`make bench-offline CELLS=lfm12,qwen08,qwen2q4,llama3b`** runs the
-  models that fit a third of 8 GiB under that budget; a run the guard
-  stops is marked so. The script now finds Ollama's llama.cpp runner
+  models that fit a third of 8 GiB under that budget, at a 4,096-token
+  context; a run the guard stops is marked so. The script now finds
+  Ollama's llama.cpp runner
   as well as its MLX one, and measures each the same way.
 - **The run says what extraction cost.** After "verified N claim(s)" a
   line gives the model calls and, where the backend reports them, the

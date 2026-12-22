@@ -220,6 +220,18 @@ func (r *Runner) extractRecords(ctx context.Context, sections []pdf.Section, xch
 	return records, dropped, nil
 }
 
+// extractCall runs one extraction request on direct, or through the chain.
+func (r *Runner) extractCall(ctx context.Context, req engine.Request, direct engine.Engine, xchain *chainState) (string, error) {
+	if direct == nil {
+		return r.generateTextOn(ctx, req, xchain)
+	}
+	res, err := direct.Generate(ctx, req)
+	if err == nil {
+		r.addUsage(res.Usage)
+	}
+	return res.Text, err
+}
+
 // sectionExtractor extracts the sections of one call to extractRecords.
 type sectionExtractor struct {
 	r        *Runner
@@ -235,9 +247,9 @@ func (x sectionExtractor) extract(body string) (string, error) {
 // refused reports a declined section, which is a section with no claims.
 // The model has said it will not restate this text; the rest of the paper
 // is still there, and the ledger stays honest because nothing is invented
-// to fill the gap.
+// to fill the gap. A section the model looped on twice is treated the same.
 func (x sectionExtractor) refused(i int, err error) bool {
-	if !errors.Is(err, engine.ErrRefused) {
+	if !errors.Is(err, engine.ErrRefused) && !errors.Is(err, engine.ErrRepeatAbort) {
 		return false
 	}
 	x.r.warn(fmt.Sprintf("claim section %d/%d: %v; recorded as having no claims", i+1, len(x.sections), err))
@@ -327,17 +339,11 @@ func (r *Runner) extractOne(ctx context.Context, body string, direct engine.Engi
 		}
 	}
 
-	var text string
-	var err error
-	if direct != nil {
-		var res engine.Result
-		res, err = direct.Generate(ctx, req)
-		text = res.Text
-		if err == nil {
-			r.addUsage(res.Usage)
-		}
-	} else {
-		text, err = r.generateTextOn(ctx, req, xchain)
+	text, err := r.extractCall(ctx, req, direct, xchain)
+	if errors.Is(err, engine.ErrRepeatAbort) {
+		// Sampling is not greedy, so a second try often gets past the loop.
+		r.warn(fmt.Sprintf("%s looped on a section (%v); trying it once more", serving.Name(), err))
+		text, err = r.extractCall(ctx, req, direct, xchain)
 	}
 	if err != nil {
 		return "", err

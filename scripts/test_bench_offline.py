@@ -70,7 +70,8 @@ class Parsing(unittest.TestCase):
     def test_budget_cells_run_their_model_under_a_third(self):
         for name, model in bench.BUDGET_MODELS.items():
             self.assertNotIn(name, bench.OFFLINE_CELLS)
-            self.assertEqual(bench.CELLS[name], {"DRAFT_ENGINE": "ollama", "DRAFT_MODEL": model, "DRAFT_MEMORY_BUDGET": "1/3"})
+            self.assertEqual(bench.CELLS[name], {"DRAFT_ENGINE": "ollama", "DRAFT_MODEL": model,
+                                                 "DRAFT_MEMORY_BUDGET": "1/3", "DRAFT_NUM_CTX": "4096"})
         self.assertEqual(bench.missing_models(bench.CELLS["llama3b"], {"llama3.2:3b"}), [])
         rows = [{"cell": "qwen08", "paper": "a", "secs": None, "verified": None, "dropped": None, "guard_stopped": True}]
         self.assertIn("| qwen08 | stopped by the guard |", bench.table(rows))
