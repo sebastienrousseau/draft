@@ -128,6 +128,11 @@ type Config struct {
 	// process sandboxed, anything that needs the network refused
 	// (offline.go, ADR 0023). --offline or DRAFT_OFFLINE.
 	Offline bool
+	// WriteMode is how the article is written: "sections" (one call per
+	// section, then the opening), "whole" (one call), or "" for sections
+	// when the writer is Ollama and whole otherwise (pipeline/sections.go).
+	// DRAFT_WRITE_MODE.
+	WriteMode string
 	// NoPool drafts from this run's own extraction only, instead of adding
 	// the verified claims every earlier run of the same section found
 	// (internal/claimpool). --no-pool or DRAFT_NO_POOL.
@@ -281,6 +286,7 @@ func (c *Config) applySwitches(flags Flags) {
 	c.StructuredOutput = envBoolDefault("DRAFT_STRUCTURED_OUTPUT", c.Offline)
 	c.NoFallback = flags.NoFallback
 	c.NoPool = flags.NoPool || envBool("DRAFT_NO_POOL")
+	c.WriteMode = strings.ToLower(env("DRAFT_WRITE_MODE", ""))
 	if flags.NoCache || envBool("DRAFT_NO_CACHE") {
 		c.CacheDir = ""
 	}

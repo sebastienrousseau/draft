@@ -1163,51 +1163,52 @@ module, no TOML library.
 <details>
 <summary><strong>Environment variables</strong></summary>
 
-| Variable                    | Default                         | Purpose                                                 |
-| --------------------------- | ------------------------------- | ------------------------------------------------------- |
-| `DRAFT_ENGINE`              | `auto`                          | Backend selection (auto, ollama, provider)              |
-| `DRAFT_EXTRACT_ENGINE`      | none                            | Backend for claim extraction (default: `DRAFT_ENGINE`)  |
-| `DRAFT_READER`              | `pdftotext`                     | Reader: `pdftotext`, `docling`, `olmocr` or `auto`      |
-| `DRAFT_STYLE`               | none                            | JSON house-style file (word band, vocabulary, language) |
-| `DRAFT_WRITE_ENGINE`        | none                            | Backend for writing the article                         |
-| `DRAFT_EDIT_ENGINE`         | none                            | Backend for `--review` edits                            |
-| `DRAFT_MODEL_SESSION`       | none                            | Session-provider model override                         |
-| `DRAFT_MODEL`               | none                            | Sets all Ollama models at once                          |
-| `DRAFT_WRITE_MODEL`         | `qwen3.5:4b`                    | Ollama writing model                                    |
-| `DRAFT_EXTRACT_MODEL`       | `qwen3.5:4b`                    | Ollama claim-extraction model                           |
-| `DRAFT_EDIT_MODEL`          | `qwen3.5:4b`                    | Ollama surgical-review model                            |
-| `DRAFT_NUM_CTX`             | `8192`                          | Ollama context window                                   |
-| `DRAFT_NUM_PREDICT`         | `6000`                          | Ollama output-token ceiling (auto-scaled per draft)     |
-| `DRAFT_WRITE_RETRIES`       | `2`                             | Rewrite attempts on rule violations                     |
-| `DRAFT_MAX_CONTINUE`        | `3`                             | Max continuations on a length-limited stop              |
-| `DRAFT_EXTRACT_CONCURRENCY` | `4`                             | Parallel extraction workers (session engines)           |
-| `DRAFT_CALL_TIMEOUT`        | `1800`                          | Seconds bounding a single generation call; `0` disables |
-| `DRAFT_EXPERIMENTAL`        | none                            | `1` to let auto use experimental providers              |
-| `DRAFT_STRICT_NUMBERS`      | none                            | `1` to fail a draft carrying an ungrounded number       |
-| `DRAFT_SECOND_GATE`         | none                            | `1` for an opt-in semantic second pass (see below)      |
-| `DRAFT_STRUCTURED_OUTPUT`   | on with `--offline`, else off   | `1` or `0`: schema-held JSON extraction                 |
-| `DRAFT_RESOLVE_REFS`        | none                            | `1` to check cited references online (`--resolve-refs`) |
-| `DRAFT_OFFLINE`             | none                            | `1` to run with no network (`--offline`)                |
-| `DRAFT_CROSSREF_MAILTO`     | none                            | Contact address sent to Crossref when set, never else   |
-| `DRAFT_ZOTERO`              | none                            | Zotero data folder (`--zotero`)                         |
-| `DRAFT_SKELETON`            | `article`                       | Article shape (`--skeleton`)                            |
-| `DRAFT_CHECK_CITATIONS`     | none                            | `1` to check cited works support their claims           |
-| `SEMANTIC_SCHOLAR_API_KEY`  | none                            | Lets `--resolve-refs` ask Semantic Scholar too          |
-| `DRAFT_C2PA_CERT`           | none                            | PEM certificate chain for signing the C2PA credential   |
-| `DRAFT_C2PA_KEY`            | none                            | PEM private key paired with `DRAFT_C2PA_CERT`           |
-| `DRAFT_C2PA_ALG`            | `es256`                         | Signature algorithm when signing is configured          |
-| `DRAFT_CONFIG`              | none                            | Explicit config file (skips project/user discovery)     |
-| `DRAFT_NO_CONFIG`           | none                            | `1` to disable the config-file layer                    |
-| `DRAFT_DRAFTS_DIR`          | `~/Drop/Drafts`                 | Where finished drafts are written                       |
-| `DRAFT_SOURCES_DIR`         | `~/Drop/Drafts/Sources`         | Where bare filenames resolve from                       |
-| `DRAFT_CACHE_DIR`           | `$XDG_CACHE_HOME/draft/extract` | Cached claim extractions                                |
-| `DRAFT_NO_CACHE`            | none                            | `1` to ignore the extraction cache                      |
-| `DRAFT_NO_POOL`             | none                            | `1` to draft from this run's claims only (`--no-pool`)  |
-| `DRAFT_SHOW_LOGO`           | none                            | `0` to suppress the logo in the CLI and dashboard       |
-| `DRAFT_SITE_*`              | see below                       | Frontmatter publisher identity                          |
-| `OLLAMA_HOST`               | `http://127.0.0.1:11434`        | Ollama server address                                   |
-| `DRAFT_OCR_URL`             | `$OLLAMA_HOST/v1`               | Where `olmocr` and `auto` send page images              |
-| `DRAFT_OCR_MODEL`           | olmOCR-2 7B Q4 (Ollama)         | The vision model they ask (`olmocr` on vLLM)            |
+| Variable                    | Default                             | Purpose                                                 |
+| --------------------------- | ----------------------------------- | ------------------------------------------------------- |
+| `DRAFT_ENGINE`              | `auto`                              | Backend selection (auto, ollama, provider)              |
+| `DRAFT_EXTRACT_ENGINE`      | none                                | Backend for claim extraction (default: `DRAFT_ENGINE`)  |
+| `DRAFT_READER`              | `pdftotext`                         | Reader: `pdftotext`, `docling`, `olmocr` or `auto`      |
+| `DRAFT_STYLE`               | none                                | JSON house-style file (word band, vocabulary, language) |
+| `DRAFT_WRITE_ENGINE`        | none                                | Backend for writing the article                         |
+| `DRAFT_EDIT_ENGINE`         | none                                | Backend for `--review` edits                            |
+| `DRAFT_MODEL_SESSION`       | none                                | Session-provider model override                         |
+| `DRAFT_MODEL`               | none                                | Sets all Ollama models at once                          |
+| `DRAFT_WRITE_MODEL`         | `qwen3.5:4b`                        | Ollama writing model                                    |
+| `DRAFT_EXTRACT_MODEL`       | `qwen3.5:4b`                        | Ollama claim-extraction model                           |
+| `DRAFT_EDIT_MODEL`          | `qwen3.5:4b`                        | Ollama surgical-review model                            |
+| `DRAFT_NUM_CTX`             | `8192`                              | Ollama context window                                   |
+| `DRAFT_NUM_PREDICT`         | `6000`                              | Ollama output-token ceiling (auto-scaled per draft)     |
+| `DRAFT_WRITE_RETRIES`       | `2`                                 | Rewrite attempts on rule violations                     |
+| `DRAFT_MAX_CONTINUE`        | `3`                                 | Max continuations on a length-limited stop              |
+| `DRAFT_EXTRACT_CONCURRENCY` | `4`                                 | Parallel extraction workers (session engines)           |
+| `DRAFT_CALL_TIMEOUT`        | `1800`                              | Seconds bounding a single generation call; `0` disables |
+| `DRAFT_EXPERIMENTAL`        | none                                | `1` to let auto use experimental providers              |
+| `DRAFT_STRICT_NUMBERS`      | none                                | `1` to fail a draft carrying an ungrounded number       |
+| `DRAFT_SECOND_GATE`         | none                                | `1` for an opt-in semantic second pass (see below)      |
+| `DRAFT_STRUCTURED_OUTPUT`   | on with `--offline`, else off       | `1` or `0`: schema-held JSON extraction                 |
+| `DRAFT_RESOLVE_REFS`        | none                                | `1` to check cited references online (`--resolve-refs`) |
+| `DRAFT_OFFLINE`             | none                                | `1` to run with no network (`--offline`)                |
+| `DRAFT_CROSSREF_MAILTO`     | none                                | Contact address sent to Crossref when set, never else   |
+| `DRAFT_ZOTERO`              | none                                | Zotero data folder (`--zotero`)                         |
+| `DRAFT_SKELETON`            | `article`                           | Article shape (`--skeleton`)                            |
+| `DRAFT_CHECK_CITATIONS`     | none                                | `1` to check cited works support their claims           |
+| `SEMANTIC_SCHOLAR_API_KEY`  | none                                | Lets `--resolve-refs` ask Semantic Scholar too          |
+| `DRAFT_C2PA_CERT`           | none                                | PEM certificate chain for signing the C2PA credential   |
+| `DRAFT_C2PA_KEY`            | none                                | PEM private key paired with `DRAFT_C2PA_CERT`           |
+| `DRAFT_C2PA_ALG`            | `es256`                             | Signature algorithm when signing is configured          |
+| `DRAFT_CONFIG`              | none                                | Explicit config file (skips project/user discovery)     |
+| `DRAFT_NO_CONFIG`           | none                                | `1` to disable the config-file layer                    |
+| `DRAFT_DRAFTS_DIR`          | `~/Drop/Drafts`                     | Where finished drafts are written                       |
+| `DRAFT_SOURCES_DIR`         | `~/Drop/Drafts/Sources`             | Where bare filenames resolve from                       |
+| `DRAFT_CACHE_DIR`           | `$XDG_CACHE_HOME/draft/extract`     | Cached claim extractions                                |
+| `DRAFT_NO_CACHE`            | none                                | `1` to ignore the extraction cache                      |
+| `DRAFT_NO_POOL`             | none                                | `1` to draft from this run's claims only (`--no-pool`)  |
+| `DRAFT_WRITE_MODE`          | `sections` for Ollama, else `whole` | `sections` or `whole`: write by section or in one call  |
+| `DRAFT_SHOW_LOGO`           | none                                | `0` to suppress the logo in the CLI and dashboard       |
+| `DRAFT_SITE_*`              | see below                           | Frontmatter publisher identity                          |
+| `OLLAMA_HOST`               | `http://127.0.0.1:11434`            | Ollama server address                                   |
+| `DRAFT_OCR_URL`             | `$OLLAMA_HOST/v1`                   | Where `olmocr` and `auto` send page images              |
+| `DRAFT_OCR_MODEL`           | olmOCR-2 7B Q4 (Ollama)             | The vision model they ask (`olmocr` on vLLM)            |
 
 Every numeric variable is clamped at both ends. A value outside its range is
 not silently ignored: the default is used and a warning is printed to stderr,

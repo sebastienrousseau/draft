@@ -28,6 +28,15 @@ series until `0.0.999`.
 
 ### Changed
 
+- **Ollama writes the article section by section.** The writer's claims,
+  in source order, are split into three to five groups; each is written
+  as one section to its own word budget and shortened alone if it runs
+  over, then the title, thesis, lead aside and Executive Summary are
+  written from the sections. The joined article is validated and retried
+  exactly as before. A 4B model overshot the band on every whole-article
+  draft of 2026-12-21. `DRAFT_WRITE_MODE=whole` restores one call;
+  `sections` uses this for any engine; skeletons with required headings
+  are written whole. Changes generated articles offline. Plan item P1.51.
 - **Runs draft from every verified claim earlier runs of the same
   sections found.** Each extraction is kept in a claim pool in the cache,
   by section text and reader; a run re-verifies every pooled answer

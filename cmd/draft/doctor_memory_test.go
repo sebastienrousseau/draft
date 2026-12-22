@@ -62,6 +62,10 @@ func TestParseMeminfo(t *testing.T) {
 	if _, err := parseMeminfo("MemFree: 1 kB\n"); err == nil {
 		t.Error("no MemTotal line, no error")
 	}
+	// /proc/meminfo may give the figure without its unit.
+	if got, err := parseMeminfo("MemTotal: 4\n"); err != nil || got != 4096 {
+		t.Errorf("MemTotal without a unit = %d, %v", got, err)
+	}
 	if _, err := parseMeminfo("MemTotal: lots kB\n"); err == nil {
 		t.Error("unreadable MemTotal, no error")
 	}

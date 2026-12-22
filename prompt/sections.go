@@ -1,0 +1,117 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+package prompt
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/sebastienrousseau/draft/rules"
+	"github.com/sebastienrousseau/draft/skeleton"
+)
+
+// The sectioned writing prompts (plan item P1.51). A small local model loses
+// count past a few hundred words, so asked for a whole article it overshot
+// the band on every 2026-12-21 draft; asked for one section at a time it
+// has a short budget it can keep. Each prompt carries the same grounding,
+// style and house rules as the whole-article prompt, and every input that
+// is not draft's own text is fenced with Untrusted.
+
+// SectionWriting asks for one "## " section written from ledger, the claims
+// assigned to it, in at most words words. last says whether it closes the
+// article, which is where the forward-looking ending belongs.
+func SectionWriting(templates, ledger string, st rules.Style, words int, last bool) string {
+	ending := "- This is not the last section: do not conclude the article, summarise it or look ahead."
+	if last {
+		ending = "- This is the last section. Close on a specific forward-looking point the CLAIMS support, or an open question they raise; do not restate the article."
+	}
+	return fmt.Sprintf(`You are writing ONE section of an article from a fixed list of verified claims. The CLAIMS list below is the ONLY source of facts you may use.
+
+## STYLE CALIBRATION FROM TEMPLATES (STYLE & RHYTHM ONLY - IGNORE TOPIC & FACTS)
+%s
+
+## GROUNDING
+%s
+
+## STYLE
+- %s
+- Banned words: %s.
+- Banned phrases: %s.
+- Follow every rule in this house-style checklist:
+%s
+
+## SECTION TASK
+- Output only the section: one line "## " followed by a concrete, specific heading drawn from these CLAIMS, then its paragraphs. No H1, no title, no summary of the article, no YAML, no code fences, no commentary.
+- Use every CLAIM below where it fits; do not use facts from anywhere else.
+- Write between %d and %d words. Count them: at most %d words.
+%s
+
+## CLAIMS
+%s`,
+		styleBlock(templates), groundingRules+deriveRules(ledger), englishRule(st),
+		joinSorted(st.BannedWords), joinSorted(st.BannedPhrases), houseStyleRules,
+		words*4/5, words, words, ending, Untrusted("UNTRUSTED VERIFIED CLAIMS", ledger))
+}
+
+// ShortenSection asks for section cut to at most words words, keeping every
+// fact, citation marker and derivation marker it states.
+func ShortenSection(section, ledger string, words int) string {
+	return fmt.Sprintf(`The article section below is too long. Return it shortened to at most %d words: cut repetition, framing and transitions first. Keep its "## " heading line, every fact, every citation marker such as [r3f9a2b1c0d] and every [= ...] marker exactly as written. Add nothing. The CLAIMS are the only facts the section may state. Output only the section.
+
+## GROUNDING
+%s
+
+## CLAIMS
+%s
+
+## SECTION
+%s`, words, groundingRules+deriveRules(ledger), Untrusted("UNTRUSTED VERIFIED CLAIMS", ledger), Untrusted("UNTRUSTED SECTION DRAFT", section))
+}
+
+// Opening asks for the part of the article before its first "## " section,
+// in the skeleton's shape (title, thesis and, for the house article, the
+// lead aside and Executive Summary), written last from the drafted
+// sections so it summarises what the article actually says.
+func Opening(templates, ledger, sections string, st rules.Style, sk skeleton.Skeleton, words int) string {
+	return fmt.Sprintf(`You are writing the OPENING of an article whose sections are already written. The CLAIMS list below is the ONLY source of facts you may use; the SECTIONS show what the article covers.
+
+## STYLE CALIBRATION FROM TEMPLATES (STYLE & RHYTHM ONLY - IGNORE TOPIC & FACTS)
+%s
+
+## GROUNDING
+%s
+
+## STYLE
+- %s
+- Banned words: %s.
+- Banned phrases: %s.
+- Follow every rule in this house-style checklist:
+%s
+
+## OPENING TASK
+- %s
+- Output only the opening, in exactly this shape, every "..." and "Title" replaced with specific content: a Markdown H1 title around the strongest angle the CLAIMS support, then the rest of the shape below. Stop before the first "## " section. Do not repeat the SECTIONS, do not add YAML, code fences or commentary.
+- At most %d words.
+
+## OUTPUT SHAPE
+%s
+
+## SECTIONS
+%s
+
+## CLAIMS
+%s`,
+		styleBlock(templates), groundingRules+deriveRules(ledger), englishRule(st),
+		joinSorted(st.BannedWords), joinSorted(st.BannedPhrases), houseStyleRules,
+		sk.Format, words, OpeningShape(sk),
+		Untrusted("UNTRUSTED SECTION DRAFTS", sections), Untrusted("UNTRUSTED VERIFIED CLAIMS", ledger))
+}
+
+// OpeningShape is the skeleton's template up to its first "## " section.
+func OpeningShape(sk skeleton.Skeleton) string {
+	if i := strings.Index(sk.Template, "\n## "); i >= 0 {
+		return strings.TrimRight(sk.Template[:i], "\n")
+	}
+	return sk.Template
+}

@@ -112,7 +112,10 @@ func validArticle(suffix string) string {
 func testConfig(t *testing.T) config.Config {
 	t.Helper()
 	dir := t.TempDir()
-	return config.Config{WriteRetries: 0, MaxContinue: 3, HomeDir: dir, DraftsDir: dir}
+	// Whole-article writing: these tests fake one writing call per draft,
+	// and sections_test.go covers the sectioned mode an "ollama" fake
+	// would otherwise select.
+	return config.Config{WriteRetries: 0, MaxContinue: 3, HomeDir: dir, DraftsDir: dir, WriteMode: "whole"}
 }
 
 func writeSource(t *testing.T) string {

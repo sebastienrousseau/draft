@@ -40,8 +40,14 @@ func (r *Runner) compose(ctx context.Context, records []claims.Record, ledger st
 	// The prompt aims below the limit; validation still enforces style.
 	aimed := style
 	aimed.MinWords, aimed.MaxWords = promptBudget(minWords, maxWords)
+	// The whole-article prompt is also what a retry revises against, so it
+	// is built either way.
 	writePrompt = prompt.WritingWithSkeleton(templates, ledger, aimed, r.cfg.Skeleton)
-	markdown, err = r.write(ctx, writePrompt, ledger)
+	if r.sectioned() {
+		markdown, err = r.writeSections(ctx, records, templates, aimed, aimed.MaxWords)
+	} else {
+		markdown, err = r.write(ctx, writePrompt, ledger)
+	}
 	if err != nil {
 		r.phase(PhaseWrite, "failed")
 		return "", "", style, err

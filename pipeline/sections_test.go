@@ -1,0 +1,196 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+package pipeline
+
+import (
+	"context"
+	"fmt"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/sebastienrousseau/draft/claims"
+	"github.com/sebastienrousseau/draft/config"
+	"github.com/sebastienrousseau/draft/engine"
+	"github.com/sebastienrousseau/draft/validate"
+)
+
+var budgetPattern = regexp.MustCompile(`(?i)at most (\d+) words`)
+
+// overshooter writes like the 4B model of 2026-12-21: every section 10%
+// over the budget it was given, but a shortened section within it.
+type overshooter struct {
+	name string
+	mu   sync.Mutex
+	// calls counts write calls by kind: section, shorten, opening, whole.
+	calls map[string]int
+}
+
+func (o *overshooter) Name() string { return o.name }
+
+func words(n int, word string) string {
+	return strings.TrimSpace(strings.Repeat(word+" ", n))
+}
+
+func (o *overshooter) Generate(_ context.Context, req engine.Request) (engine.Result, error) {
+	budget := 0
+	if m := budgetPattern.FindStringSubmatch(req.Prompt); m != nil {
+		budget, _ = strconv.Atoi(m[1])
+	}
+	kind := "whole"
+	text := "# Whole\n\n" + words(4000, "word") + "."
+	switch {
+	case strings.Contains(req.Prompt, "You are writing ONE section"):
+		kind = "section"
+		text = "## Section\n\n" + words(budget*11/10, "prose") + "."
+	case strings.Contains(req.Prompt, "is too long"):
+		kind = "shorten"
+		text = "## Section\n\n" + words(budget-5, "prose") + "."
+	case strings.Contains(req.Prompt, "You are writing the OPENING"):
+		kind = "opening"
+		text = "# Title\n\n**" + words(budget-5, "lead") + ".**"
+	}
+	o.mu.Lock()
+	if o.calls == nil {
+		o.calls = map[string]int{}
+	}
+	o.calls[kind]++
+	o.mu.Unlock()
+	return engine.Result{Text: text}, nil
+}
+
+func bandRecords(n int) []claims.Record {
+	recs := make([]claims.Record, n)
+	for i := range recs {
+		q := fmt.Sprintf("Finding %d held in the trial.", i)
+		recs[i] = claims.Record{Claim: q, SourceQuote: q, Type: "result", Strength: "demonstrated", Section: fmt.Sprintf("paper section %d", i/3+1)}
+	}
+	return recs
+}
+
+// P1.51: a model that overshoots each section's budget by a tenth still
+// yields an article inside the band, after one shortening per section.
+func TestSectionedWriteStaysInBand(t *testing.T) {
+	cfg := testConfig(t)
+	cfg.WriteMode = "sections"
+	eng := &overshooter{name: "fake"}
+	r := NewRunner(cfg, []engine.Engine{eng}, nil)
+	records := bandRecords(24)
+	markdown, _, style, err := r.compose(context.Background(), records, r.writerText(records))
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := validate.WordCount(markdown)
+	if n < style.MinWords || n > style.MaxWords {
+		t.Errorf("article is %d words, band %d-%d", n, style.MinWords, style.MaxWords)
+	}
+	sections := strings.Count(markdown, "\n## ")
+	if sections < 3 || eng.calls["section"] != sections || eng.calls["shorten"] != sections || eng.calls["opening"] != 1 || eng.calls["whole"] != 0 {
+		t.Errorf("%d sections from calls %v", sections, eng.calls)
+	}
+	if !strings.HasPrefix(markdown, "# Title") {
+		t.Errorf("the opening does not lead: %.40q", markdown)
+	}
+}
+
+// Sectioned writing is the default for a local writer only; whole and
+// sections can be forced either way.
+func TestWriteModeDefaultsToSectionsForOllamaOnly(t *testing.T) {
+	cases := []struct {
+		mode, engine string
+		want         bool
+	}{
+		{"", "ollama", true},
+		{"", "claude", false},
+		{"whole", "ollama", false},
+		{"sections", "claude", true},
+	}
+	for _, tc := range cases {
+		r := NewRunner(config.Config{WriteMode: tc.mode}, []engine.Engine{&overshooter{name: tc.engine}}, nil)
+		if got := r.sectioned(); got != tc.want {
+			t.Errorf("mode %q engine %s: sectioned %v, want %v", tc.mode, tc.engine, got, tc.want)
+		}
+	}
+}
+
+// stopper stops mid-sentence, as a model does at its token limit.
+type stopper struct{}
+
+func (stopper) Name() string { return "fake" }
+func (stopper) Generate(_ context.Context, req engine.Request) (engine.Result, error) {
+	req.OnChunk("## Part")
+	return engine.Result{Text: "## Part\n\nThe first sentence is whole. The second stops in", Truncated: true}, nil
+}
+
+// A part that stopped mid-sentence is cut back to its last whole sentence
+// rather than continued: a section is short, and a continuation would
+// cost another call for a few words.
+func TestASectionStoppedMidSentenceIsTrimmed(t *testing.T) {
+	r := NewRunner(testConfig(t), []engine.Engine{stopper{}}, nil)
+	got, err := r.writePart(context.Background(), "prompt", 100)
+	if err != nil || !strings.HasSuffix(got, "The first sentence is whole.") {
+		t.Errorf("writePart = %q, %v", got, err)
+	}
+}
+
+// failOn wraps the overshooter and fails the write call of one kind.
+type failOn struct {
+	overshooter
+	kind string
+}
+
+func (f *failOn) Generate(ctx context.Context, req engine.Request) (engine.Result, error) {
+	for kind, marker := range map[string]string{"section": "You are writing ONE section", "shorten": "is too long", "opening": "You are writing the OPENING"} {
+		if kind == f.kind && strings.Contains(req.Prompt, marker) {
+			return engine.Result{}, fmt.Errorf("%s down", kind)
+		}
+	}
+	return f.overshooter.Generate(ctx, req)
+}
+
+// A failed call at any step fails the write, as a whole-article call does:
+// the chain's fallback has already run by then.
+func TestASectionedWriteFailsWithItsCall(t *testing.T) {
+	for _, kind := range []string{"section", "shorten", "opening"} {
+		cfg := testConfig(t)
+		cfg.WriteMode, cfg.NoFallback = "sections", true
+		r := NewRunner(cfg, []engine.Engine{&failOn{overshooter: overshooter{name: "fake"}, kind: kind}}, nil)
+		records := bandRecords(12)
+		if _, _, _, err := r.compose(context.Background(), records, r.writerText(records)); err == nil || !strings.Contains(err.Error(), kind+" down") {
+			t.Errorf("%s failing: err %v", kind, err)
+		}
+	}
+}
+
+// A skeleton that names its headings is written whole: sections choose
+// their own headings and could not promise the required ones.
+func TestRequiredHeadingsAreWrittenWhole(t *testing.T) {
+	r := NewRunner(config.Config{WriteMode: "sections"}, []engine.Engine{&overshooter{name: "ollama"}}, nil)
+	r.cfg.Skeleton.RequiredHeadings = []string{"Related Work"}
+	if r.sectioned() {
+		t.Error("a skeleton with required headings was written by section")
+	}
+}
+
+// lengthener answers a request to shorten with something longer.
+type lengthener struct{ overshooter }
+
+func (l *lengthener) Generate(ctx context.Context, req engine.Request) (engine.Result, error) {
+	if strings.Contains(req.Prompt, "is too long") {
+		return engine.Result{Text: "## Section\n\n" + words(900, "longer") + "."}, nil
+	}
+	return l.overshooter.Generate(ctx, req)
+}
+
+// A shortening that comes back longer is not taken: the section stays as
+// first written, and validation judges the article as usual.
+func TestALongerShorteningIsIgnored(t *testing.T) {
+	r := NewRunner(testConfig(t), []engine.Engine{&lengthener{overshooter{name: "fake"}}}, nil)
+	got, err := r.writeSection(context.Background(), "You are writing ONE section, at most 100 words", "", 100)
+	if err != nil || validate.WordCount(got) != 111 {
+		t.Errorf("section of %d words, %v; want the 111-word original", validate.WordCount(got), err)
+	}
+}

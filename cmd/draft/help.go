@@ -23,7 +23,7 @@ var helpSections = []struct {
 		"DRAFT_DRAFTS_DIR, DRAFT_SOURCES_DIR, DRAFT_CACHE_DIR, DRAFT_NO_CACHE, DRAFT_NO_POOL,",
 		"DRAFT_CONFIG, DRAFT_NO_CONFIG, DRAFT_C2PA_CERT, DRAFT_C2PA_KEY, DRAFT_C2PA_ALG,",
 		"DRAFT_SITE_* (publisher identity), DRAFT_SHOW_LOGO=0, OLLAMA_HOST,",
-		"DRAFT_OCR_URL, DRAFT_OCR_MODEL, DRAFT_OFFLINE",
+		"DRAFT_OCR_URL, DRAFT_OCR_MODEL, DRAFT_OFFLINE, DRAFT_WRITE_MODE",
 	}},
 	{"CONFIG", []string{
 		"~/.config/draft/config.toml (user), or a draft.toml (project) once trusted with",
