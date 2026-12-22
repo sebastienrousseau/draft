@@ -67,6 +67,15 @@ corpus: ## Run the grounding corpus against the recorded extractions
 corpus-live: ## Measure live recall and injection on the corpora (needs a backend; costs a call per case)
 	DRAFT_CORPUS_LIVE=1 go test ./pipeline/ -run 'TestCorpusLive(Recall|Injection|MergedRetry)$$' -count=1 -v -timeout 40m
 
+.PHONY: bench-offline
+# PAPERS is the PDFs to extract from; CELLS picks settings from
+# scripts/bench-offline.py (default every offline cell, "online" sends the
+# papers to claude). Hours on 8 GiB; the table in docs/memory.md comes from
+# `python3 scripts/bench-offline.py --table .gen/bench-offline/results.jsonl`.
+bench-offline: build ## Time claim extraction per offline setting on PAPERS (needs Ollama; hours)
+	@test -n "$(PAPERS)" || { echo "set PAPERS to the PDFs to extract from"; exit 1; }
+	python3 scripts/bench-offline.py --draft bin/draft --out "$(or $(OUT),.gen/bench-offline)" $(if $(CELLS),--cells "$(CELLS)") $(PAPERS)
+
 .PHONY: bench-readers
 # BENCH is olmOCR-Bench's bench_data directory; the scorer is AllenAI's
 # olmocr[bench] in a Python of your own (BENCH_PY), never a dependency of
@@ -151,6 +160,7 @@ docs-lint: ## Lint the documentation exactly as CI does (markdown, spelling, lin
 	python3 scripts/test_bench_gate.py
 	python3 scripts/test_cover_gate.py
 	python3 scripts/test_mutation_pr.py
+	python3 scripts/test_bench_offline.py
 	python3 scripts/package-agents.py --agent claude --check
 	$(MAKE) agent-cover
 	$(MAKE) action-cover
