@@ -102,6 +102,10 @@ func TestResolveStatuses(t *testing.T) {
 			t.Errorf("%s: resolution %+v", tc.name, got)
 		}
 	}
+	down := (&Resolver{Lookups: []Lookup{&stub{name: "a", err: errors.New("down")}, &stub{name: "b"}, &stub{name: "c", err: errors.New("429")}}}).Resolve(context.Background(), entry)
+	if got := strings.Join(down.Failures, "; "); got != "a: down; c: 429" {
+		t.Errorf("failures %q, want each lookup that could not be asked", got)
+	}
 	var nilResolver *Resolver
 	if got := nilResolver.Resolve(context.Background(), entry); got.Status != Unchecked {
 		t.Errorf("nil resolver: %q", got.Status)

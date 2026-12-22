@@ -19,6 +19,12 @@ series until `0.0.999`.
   longer measured against claude's counts. qwen3.5:4b with structured
   output verified 16 claims where claude's baseline holds 17 (94%); with
   text output, 18. Part of P2.6.
+- **`draft check` says which service it could not ask.** A reference left
+  unchecked because a lookup failed now adds a note naming the reference,
+  the lookup and its error (for example arXiv answering 429). DraftBench's
+  outage message carries the same detail, so a failed nightly run shows
+  its cause. The JSON report's `notes` gain these lines only when a
+  lookup fails.
 
 ### Changed
 

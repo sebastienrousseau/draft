@@ -80,7 +80,7 @@ func checkReference(ctx context.Context, in Input, options nativecheck.Options) 
 		return Prediction{}, fmt.Errorf("case %s: DOI service: %w", in.ID, doiError)
 	}
 	if report.Unavailable {
-		return Prediction{}, fmt.Errorf("case %s: a reference service was unavailable", in.ID)
+		return Prediction{}, fmt.Errorf("case %s: a reference service was unavailable: %s", in.ID, strings.Join(report.Notes, "; "))
 	}
 	return referencePrediction(in.ID, report), nil
 }

@@ -62,8 +62,13 @@ func TestNativeRunnerRejectsUnavailableChecksAndInvalidInputs(t *testing.T) {
 		t.Fatal("backend failure")
 	}
 	options.Lookups = []resolve.Lookup{unavailableLibrary{}}
-	if _, err := CheckInput(context.Background(), Input{ID: "x", Task: Fabrication, Reference: "Smith. A result. 2025. doi:10.1234/absent"}, options); err == nil {
+	_, err := CheckInput(context.Background(), Input{ID: "x", Task: Fabrication, Reference: "Smith. A result. 2025. doi:10.1234/absent"}, options)
+	if err == nil {
 		t.Fatal("outage scored as a finding")
+	}
+	// The nightly log must name the service and its answer.
+	if !strings.Contains(err.Error(), "unavailable: unavailable") {
+		t.Errorf("outage error %q does not name the lookup", err)
 	}
 	p := referencePrediction("x", nativecheck.Report{Findings: []nativecheck.Finding{{Code: nativecheck.RefAmbiguous}, {Code: nativecheck.RefUnverifiable}}})
 	if !p.Abstained || p.Incorrect {

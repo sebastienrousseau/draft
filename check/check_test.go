@@ -6,6 +6,7 @@ package check
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -179,6 +180,11 @@ func TestUnavailableLookupsAreNeverClean(t *testing.T) {
 	rep := Check(context.Background(), "p", text, Options{Lookups: []resolve.Lookup{down}})
 	if !rep.Unavailable || rep.Summary.Unavailable != 1 || rep.Exit(FailFabricated) != ExitUnavailable {
 		t.Errorf("unavailable %v %+v exit %d", rep.Unavailable, rep.Summary, rep.Exit(FailFabricated))
+	}
+	// The report says which lookup failed and how, so an incomplete check
+	// can be retried or reported without guessing.
+	if want := `reference "[1] L. Zheng. Judging. NeurIPS, 2023. arXiv:2306.05685." not checked: fake: connection refused`; !slices.Contains(rep.Notes, want) {
+		t.Errorf("notes %q lack %q", rep.Notes, want)
 	}
 	rep = Check(context.Background(), "p", text, Options{Lookups: []resolve.Lookup{down}, Offline: true})
 	if rep.Unavailable || rep.Exit(FailFabricated) != ExitClean {
