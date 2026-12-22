@@ -24,7 +24,7 @@ var helpSections = []struct {
 		"DRAFT_CONFIG, DRAFT_NO_CONFIG, DRAFT_C2PA_CERT, DRAFT_C2PA_KEY, DRAFT_C2PA_ALG,",
 		"DRAFT_SITE_* (publisher identity), DRAFT_SHOW_LOGO=0, OLLAMA_HOST,",
 		"DRAFT_OCR_URL, DRAFT_OCR_MODEL, DRAFT_OFFLINE, DRAFT_WRITE_MODE,",
-		"DRAFT_LOCAL_URL, DRAFT_LOCAL_MODEL",
+		"DRAFT_LOCAL_URL, DRAFT_LOCAL_MODEL, DRAFT_MEMORY_BUDGET, DRAFT_MEMORY_PROCESS",
 	}},
 	{"CONFIG", []string{
 		"~/.config/draft/config.toml (user), or a draft.toml (project) once trusted with",

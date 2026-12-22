@@ -49,6 +49,14 @@ CELLS = {
     "gemma4b": dict(LOCAL, DRAFT_EXTRACT_MODEL="gemma3:4b", DRAFT_STRUCTURED_OUTPUT="0"),
     "online": {"DRAFT_ENGINE": "claude"},
 }
+# The models that fit a third of an 8 GiB machine (DRAFT_MEMORY_BUDGET=1/3),
+# each under the guard with the offline defaults. Opt-in, like the servers.
+BUDGET_MODELS = {
+    "lfm12": "lfm2.5-thinking:1.2b",
+    "qwen08": "qwen3.5:0.8b",
+    "qwen2q4": "qwen3.5:2b-q4_K_M",
+    "llama3b": "llama3.2:3b",
+}
 # Each OpenAI-compatible server's documented default address, and the
 # process whose memory a run measures.
 LOCAL_SERVERS = {
@@ -57,11 +65,16 @@ LOCAL_SERVERS = {
     "omlx": ("http://127.0.0.1:8000/v1", "omlx"),
 }
 OFFLINE_CELLS = [name for name in CELLS if name != "online"]
+for _name, _model in BUDGET_MODELS.items():
+    CELLS[_name] = {"DRAFT_ENGINE": "ollama", "DRAFT_MODEL": _model, "DRAFT_MEMORY_BUDGET": "1/3"}
 for _name, (_url, _) in LOCAL_SERVERS.items():
     CELLS[_name] = {"DRAFT_ENGINE": "api:local", "DRAFT_LOCAL_URL": _url}
 CLAIMS_LINE = re.compile(r"verified (\d+) claim\(s\), dropped (\d+)")
 COST_LINE = re.compile(r"extraction: (\d+) call\(s\)(?:, ([\d,]+) input token\(s\), ([\d,]+) output token\(s\))?")
 SAMPLE_SECONDS = 5
+# Ollama 0.40 runs an MLX model in "ollama runner" and a GGUF one in its
+# bundled llama-server (internal/memguard.DefaultPattern).
+OLLAMA_RUNNERS = "(ollama runner|llama-server) --model"
 
 
 def claims_counts(stderr: str):
@@ -134,7 +147,7 @@ def local_cell(cell: str, url, probe=server_model):
 
 def process_pattern(cell: str) -> str:
     """The process a cell's memory is read from: its server's, else Ollama's runner."""
-    return LOCAL_SERVERS[cell][1] if cell in LOCAL_SERVERS else "ollama runner"
+    return LOCAL_SERVERS[cell][1] if cell in LOCAL_SERVERS else OLLAMA_RUNNERS
 
 
 def table(rows: list) -> str:
@@ -162,7 +175,8 @@ def table(rows: list) -> str:
     for cell, by_paper in cells.items():
         runs = [by_paper.get(p) for p in papers]
         ran = [r for r in runs if r is not None]
-        times = joined(runs, lambda r: "failed" if r["secs"] is None else f"{r['secs']:,}")
+        times = joined(runs, lambda r: ("stopped by the guard" if r.get("guard_stopped") else "failed")
+                       if r["secs"] is None else f"{r['secs']:,}")
         counts = joined(runs, lambda r: "none" if r["verified"] is None else f"{r['verified']}, {r['dropped']}")
         frees = [r["min_free_pct"] for r in ran if r.get("min_free_pct") is not None]
         swaps = [r["max_swap_mb"] for r in ran if r.get("max_swap_mb") is not None]
@@ -179,9 +193,18 @@ def capture(*cmd) -> str:
         return ""
 
 
-def runner_footprint(key: str, pattern: str = "ollama runner") -> int:
-    pids = capture("pgrep", "-f", pattern).split()
-    return sum(footprint_mb(capture("footprint", "-p", pid), key) for pid in pids)
+def runner_footprint(key: str, pattern: str = "") -> int:
+    """The model processes' memory in MB: per process, the larger of its
+    footprint figure and its RSS, since MLX's memory shows only in the one
+    and llama.cpp's memory-mapped weights only in the other."""
+    pids = capture("pgrep", "-f", pattern or OLLAMA_RUNNERS).split()
+    return sum(max(footprint_mb(capture("footprint", "-p", pid), key), rss_mb(capture("ps", "-o", "rss=", "-p", pid)))
+               for pid in pids)
+
+
+def rss_mb(text: str) -> int:
+    """ps -o rss='s figure (KiB) in MB; 0 when absent."""
+    return int(text.strip()) // 1024 if text.strip().isdigit() else 0
 
 
 def unload_models():
@@ -224,9 +247,10 @@ def run_one(draft: str, cell: str, env: dict, paper: Path, out: Path) -> dict:
             time.sleep(SAMPLE_SECONDS)
     counts = claims_counts(stderr_path.read_text())
     calls, in_tokens, out_tokens = extraction_cost(stderr_path.read_text())
+    guarded = "memory guard:" in stderr_path.read_text()
     return {"cell": cell, "paper": paper.stem, "env": env, "secs": secs,
             "verified": counts[0] if counts else None, "dropped": counts[1] if counts else None,
-            "calls": calls, "in_tokens": in_tokens, "out_tokens": out_tokens,
+            "calls": calls, "in_tokens": in_tokens, "out_tokens": out_tokens, "guard_stopped": guarded,
             "peak_mb": peak or None, "min_free_pct": low_free, "max_swap_mb": high_swap}
 
 

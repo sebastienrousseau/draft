@@ -15,6 +15,7 @@ import (
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/internal/brand"
+	"github.com/sebastienrousseau/draft/internal/memguard"
 	"github.com/sebastienrousseau/draft/internal/pdf"
 	"github.com/sebastienrousseau/draft/internal/sandbox"
 )
@@ -46,7 +47,8 @@ func defaultProbes() probes {
 		ocrServed:    func(s pdf.OCRServer) error { return pdf.OCRModelServed(context.Background(), s) },
 		offline:      sandbox.Check,
 		memory: func() (uint64, error) {
-			return physicalMemory(runtime.GOOS, commandOutput, os.ReadFile)
+			n, err := memguard.Probe{GOOS: runtime.GOOS, Run: commandOutput, Read: os.ReadFile}.Total()
+			return uint64(n), err
 		},
 	}
 }

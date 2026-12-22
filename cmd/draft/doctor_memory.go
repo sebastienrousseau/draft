@@ -4,12 +4,8 @@
 package main
 
 import (
-	"bufio"
 	"context"
-	"errors"
 	"fmt"
-	"strconv"
-	"strings"
 
 	"github.com/sebastienrousseau/draft/internal/sandbox"
 )
@@ -34,39 +30,6 @@ func doctorMemory(memory func() (uint64, error), row func(status, label, detail 
 		return
 	}
 	row("ok", "memory", size+"; local runs are not measured above 8 GiB (docs/memory.md)")
-}
-
-// physicalMemory reads the machine's memory from the operating system,
-// through run and read so each platform's path is testable anywhere.
-func physicalMemory(goos string, run func(string, ...string) ([]byte, error), read func(string) ([]byte, error)) (uint64, error) {
-	switch goos {
-	case "darwin":
-		out, err := run("sysctl", "-n", "hw.memsize")
-		if err != nil {
-			return 0, err
-		}
-		return strconv.ParseUint(strings.TrimSpace(string(out)), 10, 64)
-	case "linux":
-		b, err := read("/proc/meminfo")
-		if err != nil {
-			return 0, err
-		}
-		return parseMeminfo(string(b))
-	}
-	return 0, errors.New("not known on " + goos)
-}
-
-// parseMeminfo reads MemTotal, which /proc/meminfo gives in KiB.
-func parseMeminfo(s string) (uint64, error) {
-	sc := bufio.NewScanner(strings.NewReader(s))
-	for sc.Scan() {
-		f := strings.Fields(sc.Text())
-		if len(f) >= 2 && f[0] == "MemTotal:" {
-			kib, err := strconv.ParseUint(f[1], 10, 64)
-			return kib * 1024, err
-		}
-	}
-	return 0, errors.New("no MemTotal in /proc/meminfo")
 }
 
 // commandOutput runs a helper the way every helper runs: through

@@ -67,9 +67,19 @@ class Parsing(unittest.TestCase):
         self.assertIsNone(bench.first_model('{"data":[]}'))
         self.assertIsNone(bench.first_model("not json"))
 
+    def test_budget_cells_run_their_model_under_a_third(self):
+        for name, model in bench.BUDGET_MODELS.items():
+            self.assertNotIn(name, bench.OFFLINE_CELLS)
+            self.assertEqual(bench.CELLS[name], {"DRAFT_ENGINE": "ollama", "DRAFT_MODEL": model, "DRAFT_MEMORY_BUDGET": "1/3"})
+        self.assertEqual(bench.missing_models(bench.CELLS["llama3b"], {"llama3.2:3b"}), [])
+        rows = [{"cell": "qwen08", "paper": "a", "secs": None, "verified": None, "dropped": None, "guard_stopped": True}]
+        self.assertIn("| qwen08 | stopped by the guard |", bench.table(rows))
+
     def test_a_cells_memory_is_its_servers(self):
-        self.assertEqual(bench.process_pattern("baseline"), "ollama runner")
-        self.assertEqual(bench.process_pattern("online"), "ollama runner")
+        self.assertEqual(bench.process_pattern("baseline"), bench.OLLAMA_RUNNERS)
+        self.assertEqual(bench.process_pattern("online"), bench.OLLAMA_RUNNERS)
+        self.assertEqual(bench.rss_mb("  787728\n"), 769)
+        self.assertEqual(bench.rss_mb(""), 0)
         self.assertEqual(bench.process_pattern("llamacpp"), "llama-server")
 
 

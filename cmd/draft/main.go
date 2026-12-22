@@ -308,13 +308,16 @@ func checkConfig(cfg config.Config, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "draft: --skeleton:", cfg.SkeletonErr)
 		return 2
 	}
-	return checkOffline(cfg, stderr)
+	if code := checkOffline(cfg, stderr); code != 0 {
+		return code
+	}
+	return checkMemoryBudget(cfg, stderr, liveProbe(cfg), engine.OllamaModelSizes)
 }
 
 // runJobs runs the queue in the mode the flags chose: a dry run, JSON or
 // plain headless output, or the TUI.
 func runJobs(o options, cfg config.Config, jobs []pipeline.Job, stdout, stderr io.Writer) int {
-	ctx, stop := jobContext(cfg)
+	ctx, stop := jobContext(cfg, stderr)
 	defer stop()
 	// One Runner for the whole queue. Constructing one per job reset the
 	// fallback cursor every time, so a dead provider was retried — and

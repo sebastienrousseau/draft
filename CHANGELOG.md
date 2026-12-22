@@ -38,6 +38,22 @@ series until `0.0.999`.
   reasoning is an error. Extraction runs one call at a time against it.
   Writes by section by default, as Ollama does. Ollama stays the
   default.
+- **`DRAFT_MEMORY_BUDGET` keeps a local run inside a memory budget.**
+  macOS cannot cap a process's memory and the model's memory is in
+  Ollama's runner, so draft keeps the budget itself: it refuses an
+  Ollama model larger on disk than the budget (naming pulled models that
+  fit), then every two seconds adds the model processes' memory to the
+  swap grown since the run began, and past the budget, or after three
+  failed readings, stops the run and unloads the model. A model's
+  memory is the larger of `phys_footprint` and RSS, because the MLX
+  runner shows only in the first (4,061 against 116 MB) and the
+  llama.cpp runner's mapped weights only in the second (788 against
+  236 MB). `DRAFT_MEMORY_PROCESS` names another server for
+  `api:local`. The doctor's memory row reads through the same probe.
+- **`make bench-offline CELLS=lfm12,qwen08,qwen2q4,llama3b`** runs the
+  models that fit a third of 8 GiB under that budget; a run the guard
+  stops is marked so. The script now finds Ollama's llama.cpp runner
+  as well as its MLX one, and measures each the same way.
 - **The run says what extraction cost.** After "verified N claim(s)" a
   line gives the model calls and, where the backend reports them, the
   input (prefill) and output tokens. The verified line is unchanged.

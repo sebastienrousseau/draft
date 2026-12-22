@@ -39,7 +39,7 @@ func runFactcheck(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "draft factcheck:", err)
 		return 2
 	}
-	ctx, stop := jobContext(cfg)
+	ctx, stop := jobContext(cfg, stderr)
 	defer stop()
 	result, err := correctArticleSet(ctx, cfg, fs.Arg(0), stderr)
 	if err != nil {

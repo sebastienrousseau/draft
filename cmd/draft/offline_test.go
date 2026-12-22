@@ -5,6 +5,7 @@ package main
 
 import (
 	"errors"
+	"io"
 	"net/http"
 	"strings"
 	"testing"
@@ -103,7 +104,7 @@ func TestOfflineOffersNoEngineChoice(t *testing.T) {
 
 func TestJobContextIsOfflineForAnOfflineRun(t *testing.T) {
 	for _, offline := range []bool{false, true} {
-		ctx, stop := jobContext(config.Config{Offline: offline})
+		ctx, stop := jobContext(config.Config{Offline: offline}, io.Discard)
 		if sandbox.IsOffline(ctx) != offline {
 			t.Errorf("offline %v: context offline %v", offline, sandbox.IsOffline(ctx))
 		}

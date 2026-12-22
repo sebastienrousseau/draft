@@ -140,6 +140,12 @@ type Config struct {
 	// for, or "" for the one the server loaded (DRAFT_LOCAL_MODEL).
 	LocalURL   string
 	LocalModel string
+	// MemoryBudget caps a local run's memory: the model server's footprint
+	// plus the swap added during the run, as a fraction of physical memory
+	// ("1/3") or a size ("2.6G"); "" sets none (internal/memguard).
+	// DRAFT_MEMORY_BUDGET. MemoryProcess is the pgrep -f pattern that finds
+	// the model server, "" for Ollama's runner; DRAFT_MEMORY_PROCESS.
+	MemoryBudget, MemoryProcess string
 	// WriteMode is how the article is written: "sections" (one call per
 	// section, then the opening), "whole" (one call), or "" for sections
 	// when the writer is Ollama and whole otherwise (pipeline/sections.go).
@@ -299,8 +305,7 @@ func (c *Config) applySwitches(flags Flags) {
 	c.NoFallback = flags.NoFallback
 	c.NoPool = flags.NoPool || envBool("DRAFT_NO_POOL")
 	c.WriteMode = strings.ToLower(env("DRAFT_WRITE_MODE", ""))
-	c.LocalURL = localBase(env("DRAFT_LOCAL_URL", LocalURL))
-	c.LocalModel = env("DRAFT_LOCAL_MODEL", "")
+	c.resolveLocal()
 	if flags.NoCache || envBool("DRAFT_NO_CACHE") {
 		c.CacheDir = ""
 	}
@@ -371,20 +376,6 @@ func resolveOllamaHost(warn func(string, ...any)) string {
 	}
 	return strings.TrimRight(u.String(), "/")
 }
-
-// localBase is a local server's OpenAI base URL ending /v1, given with or
-// without it: oMLX is documented as http://127.0.0.1:8000, mlx_lm.server
-// and llama-server as their /v1 root.
-func localBase(raw string) string {
-	base := strings.TrimRight(strings.TrimSpace(raw), "/")
-	if !strings.HasSuffix(base, "/v1") {
-		base += "/v1"
-	}
-	return base
-}
-
-// IsLoopbackURL reports whether addr is a URL on this machine's loopback.
-func IsLoopbackURL(addr string) bool { return loopbackURL(addr) }
 
 func isLoopback(host string) bool {
 	if host == "localhost" {

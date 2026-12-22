@@ -54,54 +54,6 @@ func TestDoctorReportIncludesMemory(t *testing.T) {
 	}
 }
 
-func TestParseMeminfo(t *testing.T) {
-	got, err := parseMeminfo("MemTotal:        8048284 kB\nMemFree: 1 kB\n")
-	if err != nil || got != 8048284*1024 {
-		t.Errorf("parseMeminfo = %d, %v", got, err)
-	}
-	if _, err := parseMeminfo("MemFree: 1 kB\n"); err == nil {
-		t.Error("no MemTotal line, no error")
-	}
-	// /proc/meminfo may give the figure without its unit.
-	if got, err := parseMeminfo("MemTotal: 4\n"); err != nil || got != 4096 {
-		t.Errorf("MemTotal without a unit = %d, %v", got, err)
-	}
-	if _, err := parseMeminfo("MemTotal: lots kB\n"); err == nil {
-		t.Error("unreadable MemTotal, no error")
-	}
-}
-
-func TestPhysicalMemoryByPlatform(t *testing.T) {
-	sysctl := func(name string, args ...string) ([]byte, error) {
-		if name != "sysctl" || strings.Join(args, " ") != "-n hw.memsize" {
-			t.Errorf("ran %s %v", name, args)
-		}
-		return []byte("8589934592\n"), nil
-	}
-	meminfo := func(path string) ([]byte, error) {
-		if path != "/proc/meminfo" {
-			t.Errorf("read %s", path)
-		}
-		return []byte("MemTotal: 4 kB\n"), nil
-	}
-	if got, err := physicalMemory("darwin", sysctl, nil); err != nil || got != 8<<30 {
-		t.Errorf("darwin = %d, %v", got, err)
-	}
-	if got, err := physicalMemory("linux", nil, meminfo); err != nil || got != 4096 {
-		t.Errorf("linux = %d, %v", got, err)
-	}
-	if _, err := physicalMemory("windows", nil, nil); err == nil || !strings.Contains(err.Error(), "windows") {
-		t.Errorf("windows err = %v", err)
-	}
-	fail := errors.New("boom")
-	if _, err := physicalMemory("darwin", func(string, ...string) ([]byte, error) { return nil, fail }, nil); !errors.Is(err, fail) {
-		t.Errorf("darwin failure = %v", err)
-	}
-	if _, err := physicalMemory("linux", nil, func(string) ([]byte, error) { return nil, fail }); !errors.Is(err, fail) {
-		t.Errorf("linux failure = %v", err)
-	}
-}
-
 // The real probe answers on this machine without panicking; its value is
 // the operating system's, so only its shape is checked.
 func TestDefaultMemoryProbeRuns(t *testing.T) {
