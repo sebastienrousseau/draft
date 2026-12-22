@@ -4,6 +4,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -44,24 +45,50 @@ func runHeadless(ctx context.Context, cfg config.Config, runner *pipeline.Runner
 			runner.Run(ctx, job)
 			close(events)
 		}()
-		for e := range events {
-			switch ev := e.(type) {
-			case pipeline.LogEvent:
-				fmt.Fprintln(stderr, "  ·", string(ev))
-			case pipeline.WarnEvent:
-				fmt.Fprintln(stderr, "  !", string(ev))
-			case pipeline.EngineEvent:
-				fmt.Fprintln(stderr, "  engine:", string(ev))
-			case pipeline.DoneEvent:
-				fmt.Fprintf(stderr, "  ✓ %d words via %s in %s%s\n", ev.Words, ev.Engine, ev.Duration.Round(time.Millisecond), usageSuffix(ev.Usage))
-				fmt.Fprintln(stdout, ev.OutputPath)
-			case pipeline.ErrEvent:
-				fmt.Fprintln(stderr, "  ×", string(ev))
-				failures++
-			}
+		if !printEvents(ctx, events, stdout, stderr) {
+			failures++
 		}
 	}
 	return failures
+}
+
+// printEvents prints one job's events as they arrive and reports whether
+// it produced a draft.
+func printEvents(ctx context.Context, events <-chan pipeline.Event, stdout, stderr io.Writer) bool {
+	ok, ended := false, false
+	for e := range events {
+		switch ev := e.(type) {
+		case pipeline.LogEvent:
+			fmt.Fprintln(stderr, "  ·", string(ev))
+		case pipeline.WarnEvent:
+			fmt.Fprintln(stderr, "  !", string(ev))
+		case pipeline.EngineEvent:
+			fmt.Fprintln(stderr, "  engine:", string(ev))
+		case pipeline.DoneEvent:
+			fmt.Fprintf(stderr, "  ✓ %d words via %s in %s%s\n", ev.Words, ev.Engine, ev.Duration.Round(time.Millisecond), usageSuffix(ev.Usage))
+			fmt.Fprintln(stdout, ev.OutputPath)
+			ok, ended = true, true
+		case pipeline.ErrEvent:
+			fmt.Fprintln(stderr, "  ×", stopped(ctx, string(ev)))
+			ended = true
+		}
+	}
+	if !ended {
+		fmt.Fprintln(stderr, "  ×", stopped(ctx, "the run ended without a draft"))
+	}
+	return ok
+}
+
+// stopped is a failed job's error, with why the run was stopped when its
+// context was: the run's own error may say only "context canceled", and a
+// run stopped mid-call may send none, since events are dropped once the
+// context is done.
+func stopped(ctx context.Context, msg string) string {
+	cause := context.Cause(ctx)
+	if cause == nil || strings.Contains(msg, cause.Error()) {
+		return msg
+	}
+	return msg + ": " + cause.Error()
 }
 
 // usageSuffix renders a compact " · N tokens, $X" tail for a progress line
@@ -220,6 +247,7 @@ func runHeadlessJSON(ctx context.Context, cfg config.Config, runner *pipeline.Ru
 			}
 		}
 		if !rec.OK {
+			rec.Error = stopped(ctx, cmp.Or(rec.Error, "the run ended without a draft"))
 			failures++
 		}
 		if err := enc.Encode(rec); err != nil {

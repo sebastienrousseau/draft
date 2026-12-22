@@ -38,6 +38,27 @@ series until `0.0.999`.
   reasoning is an error. Extraction runs one call at a time against it.
   Writes by section by default, as Ollama does. Ollama stays the
   default.
+- **`--print` exits 1 when a run is stopped.** A run whose context ends
+  (the memory guard, Ctrl+C) can end without its error event, which
+  the pipeline drops once the context is done, and `--print` counted
+  that as a success: the guard stopped a run and draft exited 0. A job
+  that ends without a draft now counts as failed in `--print` and
+  `--json`, and both name the cause, such as the guard's message.
+- **A writing prompt longer than the Ollama context gets a larger one.**
+  The article's opening carries every claim and every written section:
+  measured at 7,755 tokens, it left its answer 437 tokens of an 8,192
+  context and was cut short, and the whole-article retry was refused
+  ("the prompt is longer than the context length"), so with about 80
+  claims even the default setup could not finish a paper. Each Ollama
+  call now estimates its prompt (3.5 characters a token, against 4.0 to
+  4.8 measured) and, when prompt and answer need more than
+  `DRAFT_NUM_CTX`, asks for the next 2,048 that holds both, up to
+  32,768, and keeps that size for the rest of the run: each change
+  reloads the model, and dropping back after every long prompt
+  reloaded it seven times in one article and grew swap by 0.8 GiB. The
+  setting is now a floor. A larger context cost
+  qwen3.5:2b-q4_K_M 80 MB at 16,384 (1,928 to 2,009 MB); the memory
+  guard still bounds it for any model.
 - **`docs/memory.md` records the runs under a third of memory.** Of
   the four models whose weights fit 2.7 GiB, qwen3.5:2b-q4_K_M is the
   one that holds (2.1 to 2.2 GB) and verifies enough claims; a paper

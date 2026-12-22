@@ -70,7 +70,9 @@ and `make bench-offline CELLS=lfm12,qwen08,qwen2q4,llama3b` reruns it.
 - A 4,096-token context saved this model nothing (peaks 2,109 and 2,195
   MB, against 2,115 and 2,245 MB at the default 8,192) and is too small to
   write the article: with 82 claims a writing prompt passed it and Ollama
-  refused it. Keep the default context.
+  refused it. Keep the default context. (Since then a call that needs
+  more context than `DRAFT_NUM_CTX` is given it, so the article's
+  opening and retries fit; see the changelog.)
 - The same run at 8,192 tokens, before a looping section stopped being
   fatal, finished one of eight papers; at 4,096, after it, three.
 

@@ -718,3 +718,41 @@ func TestRunTrustConfigMakesTheProjectConfigApply(t *testing.T) {
 		t.Errorf("reader = %q after trusting, want docling", r)
 	}
 }
+
+// A run stopped by its context, as the memory guard stops one, can end
+// without a final event: emit drops events once the context is done. With
+// --print that was counted as a success and exited 0 (2026-12-22); a job
+// that ends without a draft is a failure, reported with why it stopped.
+func TestRunHeadlessCountsAStoppedRunAsAFailure(t *testing.T) {
+	cfg, full := tmpSource(t, "paper.txt")
+	jobs := []pipeline.Job{{Sources: []string{full}}}
+	ctx, cancel := context.WithCancelCause(context.Background())
+	cancel(errors.New("memory guard: past the budget"))
+	var errOut strings.Builder
+	if got := runHeadless(ctx, cfg, pipeline.NewRunner(cfg, []engine.Engine{stubEngine{}}, nil), jobs, io.Discard, &errOut); got != 1 {
+		t.Errorf("failures = %d, want 1", got)
+	}
+	if !strings.Contains(errOut.String(), "memory guard: past the budget") {
+		t.Errorf("stderr lacks the cause: %q", errOut.String())
+	}
+	var out strings.Builder
+	if runHeadlessJSON(ctx, cfg, pipeline.NewRunner(cfg, []engine.Engine{stubEngine{}}, nil), jobs, &out, io.Discard) != 1 || !strings.Contains(out.String(), "memory guard") {
+		t.Errorf("the JSON record lacks the cause: %s", out.String())
+	}
+}
+
+// The run that sends nothing at all, which emit's choice between sending
+// and a done context makes possible, is still reported and still failed.
+func TestAJobThatEndsSilentlyIsReportedAsStopped(t *testing.T) {
+	ctx, cancel := context.WithCancelCause(context.Background())
+	cancel(errors.New("memory guard: past the budget"))
+	events := make(chan pipeline.Event)
+	close(events)
+	var errOut strings.Builder
+	if printEvents(ctx, events, io.Discard, &errOut) {
+		t.Error("a job without a draft reported success")
+	}
+	if want := "the run ended without a draft: memory guard: past the budget"; !strings.Contains(errOut.String(), want) {
+		t.Errorf("stderr %q lacks %q", errOut.String(), want)
+	}
+}

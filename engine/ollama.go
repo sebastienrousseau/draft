@@ -42,9 +42,13 @@ type Ollama struct {
 	write   string
 	edit    string
 	numCtx  int
-	numPred int
-	timeout time.Duration
-	client  *http.Client
+	// raisedCtx is the largest context a call has needed, kept for the
+	// calls after it; see contextFor.
+	ctxMu     sync.Mutex
+	raisedCtx int
+	numPred   int
+	timeout   time.Duration
+	client    *http.Client
 }
 
 // newOllamaClient builds the HTTP client used for generation. It deliberately
@@ -149,6 +153,40 @@ func (o *Ollama) Generate(ctx context.Context, req Request) (Result, error) {
 	return readOllamaStream(&cappedReader{r: resp.Body, left: providerOutputLimit}, req.OnChunk)
 }
 
+// Sizing the context per call. Ollama fits prompt and answer in num_ctx:
+// a prompt longer than it is refused, and an answer that meets its end is
+// cut short. The configured context is a floor; a call that needs more gets
+// it, so a long prompt is never cut to fit memory. Ollama reloads the model
+// when num_ctx changes, and the memory guard still bounds what that costs.
+const (
+	// charsPerTenTokens estimates a prompt's tokens from its bytes. The
+	// writing prompts measured 4.0 to 4.8 characters a token (2026-12-22,
+	// qwen3.5); 3.5 overestimates, so a call is given room, never short.
+	charsPerTenTokens = 35
+	// contextStep rounds a raised context up, so nearby sizes share one
+	// load of the model.
+	contextStep = 2048
+	// maxContext is the most a call is raised to; a context configured
+	// above it is kept.
+	maxContext = 32768
+)
+
+// contextFor is the num_ctx for a prompt and its answer budget: the
+// configured context, or the next contextStep that holds both. A context
+// once raised is kept, because each change reloads the model: dropping
+// back after every long prompt reloaded it seven times in one article
+// and grew swap by 0.8 GiB (2026-12-22).
+func (o *Ollama) contextFor(prompt string, numPred int) int {
+	need := len(prompt)*10/charsPerTenTokens + numPred
+	o.ctxMu.Lock()
+	defer o.ctxMu.Unlock()
+	if ctx := max(o.numCtx, o.raisedCtx); need <= ctx {
+		return ctx
+	}
+	o.raisedCtx = max(o.raisedCtx, min((need+contextStep-1)/contextStep*contextStep, maxContext))
+	return max(o.numCtx, o.raisedCtx)
+}
+
 // requestBody is the /api/generate payload for req.
 func (o *Ollama) requestBody(req Request) ([]byte, error) {
 	numPred := o.numPred
@@ -157,7 +195,7 @@ func (o *Ollama) requestBody(req Request) ([]byte, error) {
 	}
 	options := map[string]any{
 		"temperature": req.Temperature,
-		"num_ctx":     o.numCtx,
+		"num_ctx":     o.contextFor(req.Prompt, numPred),
 		"num_predict": numPred,
 	}
 	payload := map[string]any{
