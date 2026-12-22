@@ -31,6 +31,8 @@ type probes struct {
 	providerOK   func(string) bool
 	ocrServed    func(pdf.OCRServer) error
 	offline      func() error
+	// memory is the machine's physical memory in bytes.
+	memory func() (uint64, error)
 }
 
 func defaultProbes() probes {
@@ -43,6 +45,9 @@ func defaultProbes() probes {
 		providerOK:   engine.IsAvailable,
 		ocrServed:    func(s pdf.OCRServer) error { return pdf.OCRModelServed(context.Background(), s) },
 		offline:      sandbox.Check,
+		memory: func() (uint64, error) {
+			return physicalMemory(runtime.GOOS, commandOutput, os.ReadFile)
+		},
 	}
 }
 
@@ -85,6 +90,7 @@ func runDoctor(cfg config.Config, p probes, w io.Writer) int {
 	fmt.Fprintf(w, "\n%s\n", head("BACKENDS"))
 	backendOK := doctorBackends(cfg, p, row)
 	doctorOffline(p, row)
+	doctorMemory(p.memory, row)
 
 	fmt.Fprintf(w, "\n%s\n", head("PATHS"))
 	pathsOK := doctorPaths(cfg, p, row)
