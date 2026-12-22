@@ -136,6 +136,18 @@ func (c *Cache) Put(key, text string) error {
 	return atomicfile.Write(path, data, 0o600)
 }
 
+// Remove deletes the entry under key; one that is not there is already
+// removed.
+func (c *Cache) Remove(key string) error {
+	if c == nil || c.dir == "" {
+		return nil
+	}
+	if err := os.Remove(c.path(key)); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return nil
+}
+
 // Clear removes every entry. It refuses a directory that does not look like a
 // cache, so a mistyped DRAFT_CACHE_DIR cannot delete something else.
 func Clear(dir string) error {

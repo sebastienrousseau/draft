@@ -58,6 +58,7 @@ fuzz: ## Run each fuzz target briefly (FUZZTIME=30s make fuzz)
 	@go test ./bench/check/ -run FuzzInputSelectors -fuzz FuzzInputSelectors -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./bench/check/ -run FuzzSourceAdapters -fuzz FuzzSourceAdapters -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./refs/bibtex/ -run FuzzParse -fuzz FuzzParse -fuzztime $(or $(FUZZTIME),20s)
+	@go test ./internal/journal/ -run FuzzParse -fuzz FuzzParse -fuzztime $(or $(FUZZTIME),20s)
 
 .PHONY: corpus
 corpus: ## Run the grounding corpus against the recorded extractions
@@ -88,7 +89,7 @@ bench-readers: ## Score the readers on the pinned olmOCR-Bench subset (needs BEN
 	"$(or $(BENCH_PY),python3)" -m olmocr.bench.benchmark --dir "$(or $(OUT),.gen/bench-readers)"
 
 .PHONY: mutation
-MUTATION_PACKAGES := ./claims ./internal/claimpool ./internal/datamark ./data ./refs ./refs/bibtex ./refs/resolve ./refs/support ./check ./skeleton ./factcheck ./provenance
+MUTATION_PACKAGES := ./claims ./internal/claimpool ./internal/journal ./internal/datamark ./data ./refs ./refs/bibtex ./refs/resolve ./refs/support ./check ./skeleton ./factcheck ./provenance
 
 # A cached test result makes gremlins see a fraction of the mutants and still
 # report 100%, so the gate would pass having tested almost nothing.

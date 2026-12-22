@@ -29,7 +29,7 @@ type Usage struct{ Process, Swap int64 }
 type BreachError struct{ Budget, Process, SwapGrowth int64 }
 
 func (e *BreachError) Error() string {
-	return fmt.Sprintf("memory guard: the model used %s and swap grew %s, past the %s budget; the run was stopped and the model unloaded (finished sections are cached, so the same command resumes)",
+	return fmt.Sprintf("memory guard: the model used %s and swap grew %s, past the %s budget; the run was stopped and the model unloaded (the same command with --resume carries on from the last finished step)",
 		GiB(e.Process), GiB(e.SwapGrowth), GiB(e.Budget))
 }
 

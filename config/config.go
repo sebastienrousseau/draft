@@ -120,7 +120,7 @@ type Config struct {
 	ExtractConcurrency int // parallel claim-extraction workers (session engines only)
 	ForceNew           bool
 	Merge              bool // combine every input into one draft instead of queueing
-	Resume             bool // reuse a verified claim ledger from an earlier attempt
+	Resume             bool // carry on from an earlier attempt: its ledger and finished writing steps
 	KeepArtifacts      bool // keep prompt/ledger files beside a successful draft
 	Experimental       bool // let auto-selection consider experimental providers
 	// StrictNumbers blocks a save when the article carries a number that

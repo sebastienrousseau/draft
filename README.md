@@ -301,9 +301,12 @@ a `pipeline.PhaseEvent` as it starts and finishes.
   calls; writing is one that decides the article's quality. Point them at
   different backends and a local model does the bulk for free while the best
   writer you have does the part that matters.
-- **Never re-pay for extraction.** A failed run leaves its verified ledger on
-  disk; `--resume` re-verifies it against the sources and skips straight to
-  writing, turning a ten-minute retry into seconds.
+- **Never re-pay for a finished step.** A stopped or failed run leaves its
+  verified ledger on disk and its finished writing steps (each section,
+  shortening, opening and retry) in a journal in the cache; `--resume`
+  re-verifies the ledger against the sources, takes each finished step from
+  the journal and checks it as it would a fresh one, and asks the model only
+  for the rest.
 - **Look before you leap.** `--dry-run` reports the sections, the routing and
   the model-call count in about a tenth of a second.
 - **Scriptable, and priced.** `--print` emits paths; `--json` emits one JSON
@@ -400,8 +403,8 @@ Ollama model whose weights are larger than the budget, naming the pulled
 models that fit, then samples the model server's memory and the swap the
 machine has added since the run began every two seconds. If their sum
 passes the budget, or the guard cannot measure three times in a row, it
-stops the run and unloads the model; finished sections are cached, so
-the same command resumes. For `api:local`, set `DRAFT_MEMORY_PROCESS` to
+stops the run and unloads the model; the same command with `--resume`
+carries on from the last finished step. For `api:local`, set `DRAFT_MEMORY_PROCESS` to
 a pattern that finds your server, such as `llama-server`.
 
 ```sh
@@ -493,7 +496,7 @@ read: export the table to CSV first.
 | `--num-predict <n>`         | Ollama max output tokens (default `6000`)                                                                |
 | `--force-new`               | Draft even if today's folder already has one                                                             |
 | `--merge`                   | Combine all sources into one draft                                                                       |
-| `--resume`                  | Reuse a verified claim ledger from an earlier attempt                                                    |
+| `--resume`                  | Carry on from an earlier attempt: its verified ledger and finished writing steps                         |
 | `--dry-run`                 | Report what a run would do, without calling a model                                                      |
 | `--extract-engine <m>`      | Backend for claim extraction (default: `--engine`)                                                       |
 | `--write-engine <m>`        | Backend for writing the article (default: `--engine`)                                                    |

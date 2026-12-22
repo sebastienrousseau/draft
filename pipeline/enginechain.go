@@ -58,6 +58,9 @@ func (r *Runner) logExtractionCost() {
 // fails the run does not return to it, so a queue of sections is not re-attempted
 // against a dead provider.
 func (r *Runner) generate(ctx context.Context, req engine.Request) (engine.Result, error) {
+	if req.Kind == engine.KindWrite {
+		return r.journaled(ctx, req)
+	}
 	return r.generateOn(ctx, req, r.chainFor(req.Kind))
 }
 

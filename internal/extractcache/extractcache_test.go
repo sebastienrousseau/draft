@@ -217,3 +217,41 @@ func TestOpenTightensAnExistingDirectory(t *testing.T) {
 		t.Errorf("cache directory mode = %v, want 0700", perm)
 	}
 }
+
+func TestRemoveDeletesOneEntry(t *testing.T) {
+	c := Open(t.TempDir())
+	keep, gone := Key("a", "r", "v", "e", "m"), Key("b", "r", "v", "e", "m")
+	for _, k := range []string{keep, gone} {
+		if err := c.Put(k, "text"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := c.Remove(gone); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := c.Get(gone); ok {
+		t.Error("a removed entry is still there")
+	}
+	if _, ok := c.Get(keep); !ok {
+		t.Error("Remove took another entry")
+	}
+	// Removing what is not there, or from no cache, is not an error.
+	var none *Cache
+	if c.Remove(gone) != nil || none.Remove(gone) != nil {
+		t.Error("removing an absent entry failed")
+	}
+}
+
+func TestRemoveReportsWhatItCannotDelete(t *testing.T) {
+	dir := t.TempDir()
+	c := Open(dir)
+	k := Key("a", "r", "v", "e", "m")
+	// A non-empty directory where the entry's file would be cannot be
+	// removed as a file.
+	if err := os.MkdirAll(filepath.Join(c.path(k), "x"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if c.Remove(k) == nil {
+		t.Error("a failed removal was not reported")
+	}
+}

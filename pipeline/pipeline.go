@@ -26,6 +26,7 @@ import (
 	"github.com/sebastienrousseau/draft/data"
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/internal/extractcache"
+	"github.com/sebastienrousseau/draft/internal/journal"
 	"github.com/sebastienrousseau/draft/internal/pdf"
 	"github.com/sebastienrousseau/draft/internal/render"
 	"github.com/sebastienrousseau/draft/internal/sandbox"
@@ -145,6 +146,9 @@ type runState struct {
 	// ledgerPath is this run's ledger, named by runToken, and resumedFrom the
 	// one a --resume read; both are removed on success unless artifacts are kept.
 	ledgerPath, resumedFrom, runToken string
+	// journal records the current job's finished writing steps, for a
+	// --resume after it stops (see journaled).
+	journal *journal.Journal
 	// writeTokens caps output tokens for the writing calls of the current job,
 	// sized to the article's word budget (see writeBudget) so a thin ledger does
 	// not drive a local model to pad toward its token ceiling.
@@ -378,6 +382,7 @@ func (r *Runner) validateAndSave(ctx context.Context, outputDir, writePrompt, ma
 		return err
 	}
 	r.cleanupArtifacts()
+	r.discardJournal()
 	r.log("saved " + shortPath(r.cfg, outputPath))
 	r.phase(PhaseSave, "done")
 	r.words = words

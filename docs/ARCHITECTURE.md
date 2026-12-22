@@ -56,6 +56,7 @@ cmd/draft ──────────► pipeline ──────► engin
 | `internal/fetch`        | Download a source named by URL, arXiv ID or DOI, from public HTTPS only     | `internal/pdf`        |
 | `internal/mcp`          | Serve tools over MCP 2026-07-28 and 2025-11-25, on stdio or loopback HTTP   | n/a                   |
 | `internal/extractcache` | Content-addressed reuse of extraction output                                | `internal/atomicfile` |
+| `internal/journal`      | A run's finished writing steps, answered again under `--resume`             | none                  |
 | `internal/mdspan`       | Locate code and quoted spans that must not be rewritten                     | n/a                   |
 | `internal/runes`        | UTF-8-safe cut points                                                       | n/a                   |
 | `internal/atomicfile`   | Write-and-rename, so a crash cannot truncate a draft                        | n/a                   |

@@ -124,7 +124,7 @@ and `make corpus-live`. Then P1.53 and P1.54.
 | P0.15 Keep tests out of the user's folders                       | Done                                | `71631cf` on `feat/v0.0.60`, 2026-12-21                                                                                                      | Nothing                                                                |
 | P1.51 Sectioned writing with per-section budgets                 | Partial                             | `b47f7a5`: `TestSectionedWriteStaysInBand`; on by default for Ollama                                                                         | The four 2026-12-21 papers in the band offline; `make corpus-live`     |
 | P1.52 The run log names the failing rules                        | Done                                | `e6cc4f2` on `feat/v0.0.60`; mutation 7 of 7 killed                                                                                          | Nothing                                                                |
-| P1.53 Resumable runs with a journal                              | Open                                | D16 decided 2026-12-21: a plain journal, no new dependency                                                                                   | The whole item                                                         |
+| P1.53 Resumable runs with a journal                              | Done                                | `TestResumeAfterEachStep`, `TestResumedSectionsAreNotWrittenAgain`, `TestATamperedJournalStepIsCheckedLikeAFreshOne`, `FuzzParse`            | A stopped run resumed live, with the baseline runs                     |
 | P1.54 Budgeted runs for travel                                   | Open                                | Depends on P1.53                                                                                                                             | The whole item                                                         |
 | P1.55 Offline profile for 8 GB, measured                         | Done                                | `6e94195`: `make bench-offline`, `docs/bench/offline-2026-12-22.jsonl`, table in `docs/memory.md`                                            | Nothing                                                                |
 | P1.56 A claim pool across engines and runs                       | Done                                | `5bb7ca3`: `TestPoolUnionIsReverified`; on 2605.22333v1 the offline run drafted from 414 claims, 108 of them claude's                        | Nothing                                                                |
@@ -134,8 +134,7 @@ and `make corpus-live`. Then P1.53 and P1.54.
 | P1.60 Local OpenAI-compatible servers                            | Done                                | `38f2bf1`: `--engine api:local`, loopback only, accepted by `--offline`                                                                      | Nothing                                                                |
 | P1.61 Articles shaped for Reader View                            | Done                                | `ce10688`: one H1, no layout references, title, paragraph and heading limits                                                                 | Nothing                                                                |
 
-**Next:** P1.53 (the journal), built now because it needs no model; then,
-with other apps closed, the memory baseline at a third (P1.58), P1.51's four
+**Next:** with other apps closed, the memory baseline at a third (P1.58), P1.51's four
 papers in the band and `make corpus-live` (P1.51, P1.57); then P1.54 (the
 queue that upgrades offline work online) and P1.50 once D19 is decided.
 All of it ships in 0.0.61.
@@ -957,7 +956,7 @@ within noise.
 | P1.50 Memory profiles (WP-E10.2)                                   | Added    | Open    | `--doctor` picks a profile by memory and pins its models by digest; warns before olmOCR under 16 GiB (added: split from P1.9) (now chosen by P1.55's measurement, not by naming models)                                                       | Blocked on D19: which models each profile names, from P1.55's table                                                                                                       |
 | P1.51 Sectioned writing with per-section budgets                   | Added    | Partial | Write from an outline one section per call, each with its own budget from the band, counted as it lands; a section over budget is revised alone; the article is still validated whole                                                         | Offline with qwen3.5:4b, the four 2026-12-21 papers land in the band with no whole-article retry; `make corpus-live` recall within noise                                  |
 | P1.52 The run log names the failing rules                          | Added    | Done    | One `validate` line per attempt: violations per rule family and words against the band, no article text                                                                                                                                       | `TestRunLogRecordsWhyValidationFailed`. Evidence: `e6cc4f2`, 2026-12-21                                                                                                   |
-| P1.53 Resumable runs with a journal                                | Added    | Open    | A per-run journal records each completed step (read, claims, outline, each section, each retry) keyed by source digests, model and prompt version; `--resume` continues from it and re-verifies everything it reuses                          | A run killed at every step boundary resumes to a set that passes `--verify`, without repeating a finished step                                                            |
+| P1.53 Resumable runs with a journal                                | Added    | Done    | A per-run journal records each completed step (read, claims, outline, each section, each retry) keyed by source digests, model and prompt version; `--resume` continues from it and re-verifies everything it reuses                          | A run killed at every step boundary resumes to a set that passes `--verify`, without repeating a finished step                                                            |
 | P1.54 Budgeted runs for travel                                     | Modified | Open    | `--budget 20m` stops at the next step boundary and leaves the journal; `draft queue` works through queued sources in slices; waits on battery below a floor or under thermal pressure; unloads the model when a slice ends                    | A queued topic completes offline across several slices with the lid closed between them                                                                                   |
 | P1.55 Offline profile for 8 GB, measured                           | Added    | Done    | `make bench-offline`: time, recall, peak memory and energy for qwen3.5:4b and 2b, gemma3:4b, the KV cache at `q8_0`, `num_ctx` per call, schema on and off, local batch size, and Ollama's MLX engine if it loads in 8 GB                     | A dated table in `docs/` from one command; P1.50's defaults chosen from it                                                                                                |
 | P1.56 A claim pool across engines and runs                         | Added    | Done    | Every verified claim a source has yielded, from any engine or run, is kept per source and re-verified, and each run starts from the pool and adds to it                                                                                       | A second run of a source with another engine reports the pooled and new claims, and the draft cites claims from both                                                      |
@@ -2506,17 +2505,22 @@ DRAFT_WRITE_MODE=whole draft paper.pdf                # today's behaviour
 - **Problem:** F59. Extraction is checkpointed per section by content
   (`internal/extractcache`), but the outline, the writing and each retry are
   held only in memory; a closed lid or Ctrl+C repays 15 to 30 minutes.
-- **Change:** a journal per run (`<day>/.draft/<run-id>.json`, written
-  atomically with `internal/atomicfile`) records each completed step and the
-  digests it depends on: sources, model, prompt version, style. `--resume`
+- **Change:** a journal per run (one entry in the extraction cache, keyed by
+  the writer and the sources' digests, written atomically through
+  `internal/atomicfile`) records each finished writing call under a digest of
+  its kind, token cap, temperature and prompt without its fence nonces
+  (`prompt.Stable`); read, claims and extraction already resume from the
+  ledger and the cache. Modified on 2026-12-22: the journal sits beside the
+  caches as D16 says, not in the day folder. `--resume`
   continues from the last completed step whose digests still match. Every
   reused step is re-verified as a fresh one would be (the ledger through
   `claims.Verify`, a section through the validators), so a resumed run can
   only do less, never pass more (AGENTS: "a cached or resumed ledger is
   re-verified, never trusted"). Storage per D16 (decided 2026-12-21): this
   journal, no database.
-- **Files:** `pipeline/journal.go` (new), `pipeline/pipeline.go`,
-  `pipeline/grounding.go`, `pipeline/composing.go`.
+- **Files:** `internal/journal/` (new), `pipeline/journal.go` (new),
+  `pipeline/enginechain.go`, `pipeline/composing.go`, `pipeline/pipeline.go`,
+  `internal/extractcache` (`Remove`), `prompt/untrusted.go` (`Stable`).
 - **Interface:** the existing flag gains reach.
 
 ```console
@@ -2535,6 +2539,8 @@ draft --offline --resume paper.pdf   # continues from the last finished step
 - **Rollback:** delete the journal; the run starts over as today.
 - **Effort:** M · **Depends on:** none (D16 decided on 2026-12-21: a
   journal, no database) · **Owner:** Sebastien Rousseau
+- **State:** Done in code, 2026-12-22: the tests and `FuzzParse` pass; a
+  stopped run resumed live is still to be seen, with the baseline runs.
 
 #### P1.54. Budgeted Runs for Travel
 
@@ -2770,9 +2776,9 @@ before P1.14 and P1.15; P1.8 before P2.16 and P2.17; P2.5 before P2.12; P2.1
 before P2.3 and P2.13; P2.6 before P1.15 and WP-E8.2; P0.13 before P1.48; P1.48
 before P2.11.
 
-**This week:** (1) P1.53, the journal, test first; (2) the memory baseline
-at a third with other apps closed (P1.58); (3) P1.51's four papers offline
-and `make corpus-live` (P1.51, P1.57).
+**This week:** (1) the memory baseline at a third with other apps closed
+(P1.58), resuming a stopped run live (P1.53); (2) P1.51's four papers
+offline and `make corpus-live` (P1.51, P1.57); (3) P1.54.
 
 ## 8. Risks and Trade-offs
 

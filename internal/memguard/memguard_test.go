@@ -83,7 +83,7 @@ func TestTheProcessAndSwapGrowthAreCountedTogether(t *testing.T) {
 	if breach.Process != 2*gib || breach.SwapGrowth != gib+1 || breach.Budget != 3*gib {
 		t.Errorf("breach %+v", breach)
 	}
-	for _, want := range []string{"2.0 GiB", "1.0 GiB", "3.0 GiB", "resumes"} {
+	for _, want := range []string{"2.0 GiB", "1.0 GiB", "3.0 GiB", "--resume"} {
 		if !strings.Contains(breach.Error(), want) {
 			t.Errorf("%q lacks %q", breach.Error(), want)
 		}

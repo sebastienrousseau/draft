@@ -28,6 +28,7 @@ func (r *Runner) finalize(raw string) string {
 // costly retry. It returns the prompt and style validation needs.
 func (r *Runner) compose(ctx context.Context, records []claims.Record, ledger string) (markdown, writePrompt string, style rules.Style, err error) {
 	r.phase(PhaseWrite, "running")
+	r.journal = r.openJournal()
 	minWords, maxWords := writeBudget(len(records), r.cfg.Style)
 	r.writeTokens = writeNumPredict(maxWords, r.cfg.PredictLength)
 	if r.engineName == "ollama" {
@@ -222,6 +223,7 @@ func (r *Runner) validateWithRetry(ctx context.Context, basePrompt, markdown str
 			return markdown, nil
 		}
 	}
+	r.discardJournal()
 	return markdown, fmt.Errorf("article failed the rules after %d retr(y/ies):\n- %s", r.cfg.WriteRetries, strings.Join(errs, "\n- "))
 }
 

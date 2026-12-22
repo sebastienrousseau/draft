@@ -168,7 +168,7 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.StringVar(&o.flags.SourcesDir, "sources-dir", "", "directory bare filenames resolve against (default ~/Drop/Drafts/Sources)")
 	fs.BoolVar(&o.flags.ForceNew, "force-new", false, "draft even if today's folder already has one")
 	fs.BoolVar(&o.flags.Merge, "merge", false, "combine all sources into one draft instead of queueing")
-	fs.BoolVar(&o.flags.Resume, "resume", false, "reuse a verified claim ledger from an earlier attempt")
+	fs.BoolVar(&o.flags.Resume, "resume", false, "carry on from an earlier attempt: its verified ledger and finished writing steps")
 	fs.BoolVar(&o.flags.KeepArtifacts, "keep-artifacts", false, "keep prompt/ledger files beside a successful draft")
 	fs.BoolVar(&o.flags.Experimental, "experimental", false, "let auto mode use experimental (unverified) providers")
 	fs.BoolVar(&o.flags.StrictNumbers, "strict-numbers", false, "fail a draft that contains a number found in no verified claim")

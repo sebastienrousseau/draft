@@ -8,6 +8,16 @@ series until `0.0.999`.
 
 ### Added
 
+- **`--resume` carries on from the last finished writing step.** A run
+  stopped by Ctrl+C, a closed lid, a failed call or the memory guard used
+  to keep only its extraction; every section, shortening, opening and
+  retry was written again. Each writing call's answer is now recorded in a
+  journal in the extraction cache, keyed by the writer and the sources, and
+  `--resume` answers a step it finished from there. A reused answer goes
+  through the same checks and retries as a fresh one, so a changed journal
+  can cost an article, never ground one. The journal is removed once the
+  article is saved or the rules reject it; `--no-cache` keeps none. Plan
+  item P1.53.
 - **`make bench-offline`** times claim extraction per offline setting on
   the papers you give it, with the model runner's peak memory, the host's
   lowest free memory and highest swap on macOS.
