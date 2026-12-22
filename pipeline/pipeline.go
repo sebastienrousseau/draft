@@ -94,6 +94,10 @@ type Runner struct {
 	// cacheHits counts reused extractions for this job. Written from the
 	// parallel extraction workers, so it is atomic.
 	cacheHits atomic.Int64
+	// poolMu guards sectionOrigins: which engine served each section's
+	// extraction this run, by claim pool key, written by parallel workers.
+	poolMu         sync.Mutex
+	sectionOrigins map[string]string
 	// refLookups, when set, replaces the lookups the configuration would
 	// build, so a test resolves references without the network.
 	// sources is what each source's first page says it is, by file name.

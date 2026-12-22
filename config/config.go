@@ -128,6 +128,10 @@ type Config struct {
 	// process sandboxed, anything that needs the network refused
 	// (offline.go, ADR 0023). --offline or DRAFT_OFFLINE.
 	Offline bool
+	// NoPool drafts from this run's own extraction only, instead of adding
+	// the verified claims every earlier run of the same section found
+	// (internal/claimpool). --no-pool or DRAFT_NO_POOL.
+	NoPool bool
 	// NoFallback stops at the first engine's failure instead of falling
 	// back to the next one, so a run that must come from one backend never
 	// comes from another. --no-fallback.
@@ -276,6 +280,7 @@ func (c *Config) applySwitches(flags Flags) {
 	c.Offline = flags.Offline || envBool("DRAFT_OFFLINE")
 	c.StructuredOutput = envBoolDefault("DRAFT_STRUCTURED_OUTPUT", c.Offline)
 	c.NoFallback = flags.NoFallback
+	c.NoPool = flags.NoPool || envBool("DRAFT_NO_POOL")
 	if flags.NoCache || envBool("DRAFT_NO_CACHE") {
 		c.CacheDir = ""
 	}
@@ -392,6 +397,7 @@ type Flags struct {
 	Experimental  bool
 	StrictNumbers bool
 	NoCache       bool
+	NoPool        bool
 	SecondGate    bool
 	// ResolveRefs to Discover set ReferenceConfig (config/references.go).
 	ResolveRefs        bool

@@ -28,6 +28,16 @@ series until `0.0.999`.
 
 ### Changed
 
+- **Runs draft from every verified claim earlier runs of the same
+  sections found.** Each extraction is kept in a claim pool in the cache,
+  by section text and reader; a run re-verifies every pooled answer
+  against today's text and adds the claims its own engine missed. On
+  2605.22333v1 an offline run after an online one drafted from 414
+  claims instead of 306, and the online run after it from 416 instead of
+  342. The ledger names each claim's `origin` (engine and model).
+  `--no-pool` or `DRAFT_NO_POOL=1` uses one run's claims only;
+  `--no-cache` turns the pool off too. Changes generated articles. Plan
+  item P1.56.
 - **Offline runs extract with structured output by default.** On
   qwen3.5:4b on an 8 GB laptop it kept 131 verified claims against 72,
   and 306 against 218, on two full papers. Online runs keep it off, since

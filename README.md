@@ -449,6 +449,7 @@ read: export the table to CSV first.
 | `--out <dir>`               | Directory to write drafts into (default `~/Drop/Drafts`)                                                 |
 | `--sources-dir <dir>`       | Directory bare filenames resolve against                                                                 |
 | `--no-cache`                | Re-extract instead of reusing cached claims                                                              |
+| `--no-pool`                 | Draft from this run's claims only, not the verified claims earlier runs of the same sections found       |
 | `--stats`                   | Median and p90 time, tokens and cost per engine, from `--json` records                                   |
 | `--clear-cache`             | Delete every cached claim extraction and exit                                                            |
 | `--doctor`                  | Check that this machine can run draft, and exit                                                          |
@@ -1201,6 +1202,7 @@ module, no TOML library.
 | `DRAFT_SOURCES_DIR`         | `~/Drop/Drafts/Sources`         | Where bare filenames resolve from                       |
 | `DRAFT_CACHE_DIR`           | `$XDG_CACHE_HOME/draft/extract` | Cached claim extractions                                |
 | `DRAFT_NO_CACHE`            | none                            | `1` to ignore the extraction cache                      |
+| `DRAFT_NO_POOL`             | none                            | `1` to draft from this run's claims only (`--no-pool`)  |
 | `DRAFT_SHOW_LOGO`           | none                            | `0` to suppress the logo in the CLI and dashboard       |
 | `DRAFT_SITE_*`              | see below                       | Frontmatter publisher identity                          |
 | `OLLAMA_HOST`               | `http://127.0.0.1:11434`        | Ollama server address                                   |

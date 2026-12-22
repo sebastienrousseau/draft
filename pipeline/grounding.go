@@ -315,6 +315,7 @@ func (r *Runner) extractOne(ctx context.Context, body string, direct engine.Engi
 	if key := r.extractKey(body, serving, req); key != "" {
 		if text, ok := r.cache.Get(key); ok {
 			r.cacheHits.Add(1)
+			r.remember(body, serving, text)
 			return text, nil
 		}
 	}
@@ -355,6 +356,7 @@ func (r *Runner) extractOne(ctx context.Context, body string, direct engine.Engi
 			r.warn("could not cache the extraction: " + putErr.Error())
 		}
 	}
+	r.remember(body, actual, text)
 	return text, nil
 }
 
@@ -427,6 +429,7 @@ func (r *Runner) extractAlternates(ctx context.Context, body string, refusal err
 			r.warn("could not cache the extraction: " + putErr.Error())
 		}
 	}
+	r.remember(body, alt, res.Text)
 	return res.Text, nil
 }
 
