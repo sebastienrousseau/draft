@@ -166,3 +166,21 @@ func TestTheLiveProbeWatchesTheNamedServer(t *testing.T) {
 		t.Errorf("named pattern %q", got)
 	}
 }
+
+// checkConfig runs the budget check only once the offline check passes, and
+// stops on either. A budget it cannot read fails the same on every machine,
+// with or without an Ollama to list models from.
+func TestConfigStopsOnTheOfflineOrTheBudgetCheck(t *testing.T) {
+	online := offlineOllama("lots")
+	online.Offline = false
+	var out strings.Builder
+	if code := checkConfig(online, &out); code != 2 || !strings.Contains(out.String(), "DRAFT_MEMORY_BUDGET") {
+		t.Errorf("an unreadable budget: exit %d, %q", code, out.String())
+	}
+	conflict := offlineOllama("")
+	conflict.Engine = "claude"
+	out.Reset()
+	if code := checkConfig(conflict, &out); code != 2 || !strings.Contains(out.String(), "--offline") {
+		t.Errorf("an offline conflict: exit %d, %q", code, out.String())
+	}
+}
