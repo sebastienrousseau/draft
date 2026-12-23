@@ -253,7 +253,19 @@ draftbench: ## Measure the native checker and reject drops over two percentage p
 	go run ./cmd/draftbench run -out .gen/draftbench/authored.json
 	go run ./cmd/draftbench compare -baseline bench/check/baselines/authored.json -current .gen/draftbench/authored.json
 	go run ./cmd/draftbench prepare -out .gen/draftbench/cases.jsonl
-	go run ./cmd/draftbench run -registry live -cases .gen/draftbench/cases.jsonl -out .gen/draftbench/external.json
+	go run ./cmd/draftbench run -registry live -openalex $(OPENALEX_RECORDINGS) -cases .gen/draftbench/cases.jsonl -out .gen/draftbench/external.json
+	go run ./cmd/draftbench compare -baseline bench/check/baselines/external.json -current .gen/draftbench/external.json
+
+# OpenAlex refused GitHub's shared runners with 429s, so draftbench replays
+# its recorded answers (CC0). Rerecord after the cases or lookups change.
+OPENALEX_RECORDINGS := bench/check/recordings/openalex
+
+.PHONY: draftbench-record
+draftbench-record: ## Ask OpenAlex live and record its answers for draftbench
+	@mkdir -p .gen/draftbench
+	go run ./cmd/draftbench prepare -out .gen/draftbench/cases.jsonl
+	rm -rf $(OPENALEX_RECORDINGS)
+	go run ./cmd/draftbench run -registry live -openalex $(OPENALEX_RECORDINGS) -record -cases .gen/draftbench/cases.jsonl -out .gen/draftbench/external.json
 	go run ./cmd/draftbench compare -baseline bench/check/baselines/external.json -current .gen/draftbench/external.json
 
 .PHONY: perf-record perf-table perf-check

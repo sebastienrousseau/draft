@@ -75,3 +75,11 @@ SPDX-License-Identifier = "MIT OR Apache-2.0"
 path = "internal/render/fonts/*.ttf"
 SPDX-FileCopyrightText = ["2003 Bitstream, Inc.", "2006 Tavmjong Bah"]
 SPDX-License-Identifier = "LicenseRef-DejaVu"
+
+# OpenAlex API answers, recorded as OpenAlex sent them by
+# make draftbench-record and replayed in CI. OpenAlex, by OurResearch,
+# publishes its data under CC0.
+[[annotations]]
+path = "bench/check/recordings/openalex/**"
+SPDX-FileCopyrightText = "OurResearch (OpenAlex)"
+SPDX-License-Identifier = "CC0-1.0"

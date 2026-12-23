@@ -22,6 +22,8 @@ func main() { exit(run(context.Background(), os.Args[1:], os.Stdout, os.Stderr))
 
 type settings struct {
 	sources, cases, cache, out, registry, backend, baseline, current string
+	openAlex                                                         string
+	record                                                           bool
 	limit                                                            int
 	timeout                                                          time.Duration
 }
@@ -70,6 +72,8 @@ func parse(args []string, stderr io.Writer) (settings, error) {
 	f.StringVar(&o.cache, "cache", ".gen/draftbench-cache", "verified inputs and registry response cache")
 	f.StringVar(&o.out, "out", "", "output path (default: stdout)")
 	f.StringVar(&o.registry, "registry", "synthetic", "synthetic or live bibliographic registry")
+	f.StringVar(&o.openAlex, "openalex", "", "live: answer OpenAlex from recordings in this directory, never the API")
+	f.BoolVar(&o.record, "record", false, "with -openalex: ask the OpenAlex API and record its answers there")
 	f.StringVar(&o.backend, "backend", "verbatim", "verbatim lexical baseline or an explicit engine name")
 	f.StringVar(&o.baseline, "baseline", "", "measured baseline report for comparison")
 	f.StringVar(&o.current, "current", "", "current report for comparison")

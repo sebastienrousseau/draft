@@ -110,6 +110,12 @@ series until `0.0.999`.
 
 ### Changed
 
+- **draftbench replays recorded OpenAlex answers in CI.** OpenAlex
+  refused GitHub's shared runners with 429s, failing the benchmark on no
+  change of draft's. `make draftbench` now answers OpenAlex from
+  `bench/check/recordings/openalex` (CC0) and fails, naming the request,
+  on one not recorded; `make draftbench-record` asks OpenAlex live and
+  records again. Crossref, arXiv and doi.org stay live.
 - **The Reader View checks cost what validation cost before them.** They
   scan for layout words, headings and paragraph breaks instead of running
   a regular expression over the whole draft: validating an article is
