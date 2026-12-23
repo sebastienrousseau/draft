@@ -66,3 +66,14 @@ func TestARaisedContextIsKept(t *testing.T) {
 		t.Errorf("a short prompt after it: num_ctx %d, want the raised 6144 kept", got)
 	}
 }
+
+// A call that needs exactly the context it has keeps it, and one that
+// needs exactly a step more gets that step, not the one after.
+func TestAContextIsSizedToTheExactNeed(t *testing.T) {
+	if got := numCtxOf(t, &Ollama{numCtx: 5000, numPred: 8192}, Request{NumPredict: 5000}); got != 5000 {
+		t.Errorf("a call needing exactly the configured 5,000: num_ctx %d, want 5000", got)
+	}
+	if got := numCtxOf(t, &Ollama{numCtx: 4096, numPred: 8192}, Request{NumPredict: 6144}); got != 6144 {
+		t.Errorf("a call needing exactly 6,144: num_ctx %d, want 6144", got)
+	}
+}

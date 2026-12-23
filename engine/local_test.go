@@ -83,6 +83,9 @@ func TestALocalAnswerOfOnlyReasoningIsAnError(t *testing.T) {
 	if text, _, _, err := parseLocal([]byte(`{"choices":[{"message":{"content":"ok","reasoning":"r"}}]}`)); err != nil || text != "ok" {
 		t.Errorf("an answer beside reasoning: %q, %v", text, err)
 	}
+	if text, _, _, err := parseLocal([]byte(`{"choices":[{"message":{"content":"</think>ok"}}]}`)); err != nil || text != "ok" {
+		t.Errorf("an answer after a bare closing tag: %q, %v", text, err)
+	}
 	if _, _, _, err := parseLocal([]byte(`not json`)); err == nil {
 		t.Error("a malformed body was accepted")
 	}

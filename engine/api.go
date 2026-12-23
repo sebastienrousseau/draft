@@ -135,8 +135,10 @@ func parseLocal(body []byte) (string, bool, Usage, error) {
 // reasoned says whether the first choice carries reasoning, in either of
 // the fields servers put it in.
 func reasoned(body []byte) bool {
+	// An array of one reads the first choice and leaves it empty when
+	// there is none, so no length check is needed.
 	var r struct {
-		Choices []struct {
+		Choices [1]struct {
 			Message struct {
 				Reasoning        string `json:"reasoning"`
 				ReasoningContent string `json:"reasoning_content"`
@@ -144,7 +146,7 @@ func reasoned(body []byte) bool {
 		} `json:"choices"`
 	}
 	_ = json.Unmarshal(body, &r) // parseOpenAI has read this body already
-	return len(r.Choices) > 0 && r.Choices[0].Message.Reasoning+r.Choices[0].Message.ReasoningContent != ""
+	return r.Choices[0].Message.Reasoning+r.Choices[0].Message.ReasoningContent != ""
 }
 
 // apiDefaultMaxTokens caps output when a request does not size it. An article
