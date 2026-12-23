@@ -11,6 +11,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	nativecheck "github.com/sebastienrousseau/draft/check"
 	"github.com/sebastienrousseau/draft/refs"
@@ -45,6 +46,31 @@ func TestOpenAlexAnswersAreRecordedThenReplayed(t *testing.T) {
 	again, _, err := replay.Lookups[1].Find(context.Background(), ref)
 	if err != nil || len(again) != 1 || again[0].Title != works[0].Title {
 		t.Fatalf("replay: works %v, err %v", again, err)
+	}
+}
+
+// A recording run outlasts a 429 the live fetcher would give up on, and
+// paces itself well under OpenAlex's keyless limit.
+func TestARecordingRunOutlastsARateLimit(t *testing.T) {
+	asked := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		asked++
+		if asked == 1 {
+			w.Header().Set("Retry-After", "1")
+			w.WriteHeader(http.StatusTooManyRequests)
+			return
+		}
+		_, _ = io.WriteString(w, `{"id":"https://openalex.org/W1","title":"Grounded drafting"}`)
+	}))
+	defer srv.Close()
+	recording := UseOpenAlexRecordings(openAlexAt(srv), Recordings{Dir: t.TempDir()}, true)
+	lookup := recording.Lookups[1].(*resolve.OpenAlex)
+	if lookup.Fetcher.Interval != time.Second {
+		t.Fatalf("interval %v, want one request a second", lookup.Fetcher.Interval)
+	}
+	works, _, err := lookup.Find(context.Background(), refs.Reference{DOI: "10.1234/limited"})
+	if err != nil || len(works) != 1 || asked != 2 {
+		t.Fatalf("works %v, err %v, asked %d", works, err, asked)
 	}
 }
 

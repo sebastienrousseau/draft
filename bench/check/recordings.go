@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"time"
 
 	nativecheck "github.com/sebastienrousseau/draft/check"
 	"github.com/sebastienrousseau/draft/internal/atomicfile"
@@ -49,18 +50,30 @@ func (notRecorded) RoundTrip(req *http.Request) (*http.Response, error) {
 	return nil, fmt.Errorf("%s was not recorded: run make draftbench-record", req.URL.Redacted())
 }
 
+// recordInterval and recordAttempts pace a recording run: one request a
+// second, a tenth of OpenAlex's keyless per-second limit, and four tries,
+// each honouring the Retry-After a 429 carries.
+const (
+	recordInterval = time.Second
+	recordAttempts = 4
+)
+
 // UseOpenAlexRecordings answers o's OpenAlex lookups from rec. OpenAlex
 // refused GitHub's shared runners with 429s (2026-12-23), failing the
 // benchmark on no change of draft's, so CI replays what a live run
-// recorded. With record set, OpenAlex itself is asked and each answer kept.
-// OpenAlex publishes its data under CC0, so the answers can be committed.
+// recorded. With record set, OpenAlex itself is asked and each answer kept,
+// at a pace that leaves room under its keyless limits and with retries
+// patient enough to outlast a 429, since a recording is not repeated
+// cheaply: without a key, one address shares a budget of about a hundred
+// searches a day (2026-12-23). OpenAlex publishes its data under CC0, so
+// the answers can be committed.
 func UseOpenAlexRecordings(o nativecheck.Options, rec Recordings, record bool) nativecheck.Options {
 	for i, l := range o.Lookups {
 		live, ok := l.(*resolve.OpenAlex)
 		if !ok {
 			continue
 		}
-		f := &resolve.Fetcher{Client: live.Fetcher.Client, UserAgent: live.Fetcher.UserAgent, Interval: live.Fetcher.Interval, Cache: rec, Attempts: live.Fetcher.Attempts, Timeout: live.Fetcher.Timeout}
+		f := &resolve.Fetcher{Client: live.Fetcher.Client, UserAgent: live.Fetcher.UserAgent, Interval: recordInterval, Cache: rec, Attempts: recordAttempts, Timeout: live.Fetcher.Timeout}
 		if !record {
 			f.Client, f.Interval, f.Attempts = &http.Client{Transport: notRecorded{}}, 0, 1
 		}

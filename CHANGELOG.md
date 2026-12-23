@@ -115,7 +115,9 @@ series until `0.0.999`.
   change of draft's. `make draftbench` now answers OpenAlex from
   `bench/check/recordings/openalex` (CC0) and fails, naming the request,
   on one not recorded; `make draftbench-record` asks OpenAlex live and
-  records again. Crossref, arXiv and doi.org stay live.
+  records again, one request a second with patient retries, keeping what
+  it already holds so a run OpenAlex stopped resumes without spending
+  the shared keyless budget twice. Crossref, arXiv and doi.org stay live.
 - **The Reader View checks cost what validation cost before them.** They
   scan for layout words, headings and paragraph breaks instead of running
   a regular expression over the whole draft: validating an article is

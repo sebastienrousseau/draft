@@ -261,10 +261,12 @@ draftbench: ## Measure the native checker and reject drops over two percentage p
 OPENALEX_RECORDINGS := bench/check/recordings/openalex
 
 .PHONY: draftbench-record
+# Answers already recorded are kept, so a run OpenAlex stopped resumes
+# where it was without spending its daily budget twice. Delete
+# $(OPENALEX_RECORDINGS) first for a fresh set.
 draftbench-record: ## Ask OpenAlex live and record its answers for draftbench
 	@mkdir -p .gen/draftbench
 	go run ./cmd/draftbench prepare -out .gen/draftbench/cases.jsonl
-	rm -rf $(OPENALEX_RECORDINGS)
 	go run ./cmd/draftbench run -registry live -openalex $(OPENALEX_RECORDINGS) -record -cases .gen/draftbench/cases.jsonl -out .gen/draftbench/external.json
 	go run ./cmd/draftbench compare -baseline bench/check/baselines/external.json -current .gen/draftbench/external.json
 
