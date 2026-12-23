@@ -139,3 +139,30 @@ func TestASizeBudgetWithoutATotalAndNothingThatFits(t *testing.T) {
 		t.Errorf("exit %d, %q", code, out.String())
 	}
 }
+
+// A model exactly the size of the budget fits: it is run, and it is named
+// among the models that fit when another is refused.
+func TestAModelTheSizeOfTheBudgetFits(t *testing.T) {
+	blind := memguard.Probe{GOOS: "plan9"}
+	var out strings.Builder
+	exact := offlineOllama("2G")
+	exact.OllamaModel, exact.ExtractModel, exact.EditModel = "llama3.2:3b", "llama3.2:3b", "llama3.2:3b"
+	pulled := map[string]int64{"llama3.2:3b": 2 * gib, "qwen3.5:4b": 4 * gib}
+	if code := checkMemoryBudget(exact, &out, blind, sizes(pulled, nil)); code != 0 {
+		t.Fatalf("a model of exactly the budget: exit %d, %q", code, out.String())
+	}
+	if code := checkMemoryBudget(offlineOllama("2G"), &out, blind, sizes(pulled, nil)); code != 2 || !strings.Contains(out.String(), "pulled models that fit: llama3.2:3b") {
+		t.Errorf("exit %d, %q", code, out.String())
+	}
+}
+
+// The guard finds Ollama's runner unless DRAFT_MEMORY_PROCESS names
+// another server.
+func TestTheLiveProbeWatchesTheNamedServer(t *testing.T) {
+	if got := liveProbe(config.Config{}).Pattern; got != memguard.DefaultPattern {
+		t.Errorf("default pattern %q", got)
+	}
+	if got := liveProbe(config.Config{MemoryProcess: "llama-server"}).Pattern; got != "llama-server" {
+		t.Errorf("named pattern %q", got)
+	}
+}

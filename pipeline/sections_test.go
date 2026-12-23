@@ -21,6 +21,11 @@ import (
 
 var budgetPattern = regexp.MustCompile(`(?i)at most (\d+) words`)
 
+// fakeBudgetCeiling is more words than any article's band. A fake writer
+// asked for more fails at once: writing it out would hang the test, and a
+// hang hides the miscounted budget that asked for it.
+const fakeBudgetCeiling = 10000
+
 // overshooter writes like the 4B model of 2026-12-21: every section 10%
 // over the budget it was given, but a shortened section within it.
 type overshooter struct {
@@ -40,6 +45,9 @@ func (o *overshooter) Generate(_ context.Context, req engine.Request) (engine.Re
 	budget := 0
 	if m := budgetPattern.FindStringSubmatch(req.Prompt); m != nil {
 		budget, _ = strconv.Atoi(m[1])
+	}
+	if budget > fakeBudgetCeiling {
+		return engine.Result{}, fmt.Errorf("asked for %d words, more than any article", budget)
 	}
 	kind := "whole"
 	text := "# Whole\n\n" + words(4000, "word") + "."
