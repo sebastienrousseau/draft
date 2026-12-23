@@ -110,6 +110,9 @@ series until `0.0.999`.
 
 ### Changed
 
+- **The Action guide's example works again.** It used the
+  `feat/v0.0.60` branch, deleted once 0.0.60 merged; it now pins the
+  0.0.60 release by commit SHA.
 - **Articles are shaped for Reader View and search results.** Every
   draft is held to one H1 and no reference to page layout ("the
   sidebar", "the chart on the right"). Skeletons gain
