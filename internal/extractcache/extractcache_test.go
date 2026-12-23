@@ -255,3 +255,13 @@ func TestRemoveReportsWhatItCannotDelete(t *testing.T) {
 		t.Error("a failed removal was not reported")
 	}
 }
+
+// A shard is two hex characters or the pool's "po"; a longer name that
+// begins like one, or any other pair, is someone else's.
+func TestIsShardOwnsOnlyWhatPathMakes(t *testing.T) {
+	for name, want := range map[string]bool{"a0": true, "po": true, "pp": false, "pool": false, "a0b": false, "": false} {
+		if got := isShard(name); got != want {
+			t.Errorf("isShard(%q) = %v, want %v", name, got, want)
+		}
+	}
+}

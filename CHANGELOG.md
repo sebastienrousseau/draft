@@ -176,6 +176,13 @@ series until `0.0.999`.
   GHSA-775q-46fj-c77j, GHSA-29qh-hrjr-jxfv) from their rows under Fixed
   Vulnerabilities, as its Disclosure section promises.
 
+### Fixed
+
+- **`draft --clear-cache` clears the claim pool too.** The pool keeps its
+  sections' extractions in the cache under `pool-` keys, which `Clear`
+  took for someone else's files and left, so a cleared cache still fed
+  earlier runs' claims to the next one. Introduced in 5bb7ca3.
+
 ## [0.0.60] - 2026-12-21
 
 ### Added

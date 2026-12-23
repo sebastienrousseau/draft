@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/sebastienrousseau/draft/claims"
+	"github.com/sebastienrousseau/draft/internal/extractcache"
 )
 
 // memStore is a Store in memory.
@@ -101,5 +102,22 @@ func TestUnionAddsOnlyQuotesNotAlreadyCovered(t *testing.T) {
 	}
 	if got[0] != own[0] {
 		t.Error("own records must come first and unchanged")
+	}
+}
+
+// draft --clear-cache deletes the pool with the extractions it lives
+// beside: a cleared cache that still fed old claims to the next run would
+// not be cleared.
+func TestClearingTheCacheClearsThePool(t *testing.T) {
+	dir := t.TempDir()
+	key := Key("A section.", "pdftotext")
+	if err := Add(extractcache.Open(dir), key, "ollama/qwen", "answer"); err != nil {
+		t.Fatal(err)
+	}
+	if err := extractcache.Clear(dir); err != nil {
+		t.Fatal(err)
+	}
+	if got := Load(extractcache.Open(dir), key); got != nil {
+		t.Errorf("the pool survived a clear: %v", got)
 	}
 }
