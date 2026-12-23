@@ -13,7 +13,53 @@ import (
 // Paragraphs splits an article on blank lines, the unit the duplicate check
 // works in. Exported so a repair pass can address the same paragraphs the
 // check complains about, rather than re-deriving the split and drifting.
-func Paragraphs(article string) []string { return blankLinePat.Split(article, -1) }
+func Paragraphs(article string) []string {
+	var out []string
+	eachParagraph(article, func(p string) { out = append(out, p) })
+	return out
+}
+
+// eachParagraph calls f on each paragraph of article in order, split where
+// `\n\s*\n` matches, as regexp.Split splits, without a slice or regexp: the
+// Reader View check walks every paragraph of each draft it validates.
+func eachParagraph(article string, f func(string)) {
+	for {
+		i, j := blankLine(article)
+		if i < 0 {
+			f(article)
+			return
+		}
+		f(article[:i])
+		article = article[j:]
+	}
+}
+
+// blankLine is the start and end of the first `\n\s*\n` in s, or -1, -1.
+// From the first newline followed only by whitespace up to another, the
+// match runs to the last newline of that whitespace, as greedy \s* does.
+func blankLine(s string) (int, int) {
+	for i := 0; i < len(s); i++ {
+		if s[i] != '\n' {
+			continue
+		}
+		if end := lastNewlineInSpace(s, i+1); end >= 0 {
+			return i, end
+		}
+	}
+	return -1, -1
+}
+
+// lastNewlineInSpace is the offset just past the last newline in the run of
+// \s characters starting at s[from], or -1 when the run holds none.
+func lastNewlineInSpace(s string, from int) int {
+	end := -1
+	for j := from; j < len(s) && strings.IndexByte("\t\n\f\r ", s[j]) >= 0; j++ {
+		if s[j] == '\n' {
+			end = j + 1
+		}
+	}
+	return end
+}
 
 // DuplicateParagraphIndexes returns the indexes, within Paragraphs(article), of
 // paragraphs that nearly duplicate an earlier one. Headings and short

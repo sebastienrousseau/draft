@@ -23,10 +23,8 @@ var (
 	// spatialPat finds a reference to page layout. It is narrow on purpose:
 	// "on the right track" and "moved to the left" are prose, not layout.
 	spatialPat = regexp.MustCompile(`(?i)\bside ?bar\b|\b(?:chart|table|figure|graph|image|box|panel|graphic|column)s? (?:on|to) the (?:right|left)\b|\b(?:see|seen|shown|pictured|illustrated|listed|displayed) (?:on|to) the (?:right|left)\b|\b(?:right|left)-hand (?:column|side|panel)\b`)
-	h1LinePat  = regexp.MustCompile(`(?m)^# `)
 	// listItemPat is a Markdown list item, which is not a prose paragraph.
 	listItemPat = regexp.MustCompile(`^(?:[-*+]|\d+[.)])\s`)
-	headingPat  = regexp.MustCompile(`^#{2,6}\s+(.*)$`)
 )
 
 // readerErrors reports what would read badly in Reader View or a search
@@ -34,10 +32,10 @@ var (
 // limits where it sets them.
 func readerErrors(md string, sk skeleton.Skeleton) []string {
 	var errs []string
-	if n := len(h1LinePat.FindAllStringIndex(md, -1)); n > 1 {
+	if n := h1Lines(md); n > 1 {
 		errs = append(errs, fmt.Sprintf("has %d H1 headings; an article has exactly one, its title", n))
 	}
-	if m := spatialPat.FindString(md); m != "" {
+	if m := layoutRef(md); m != "" {
 		errs = append(errs, fmt.Sprintf("refers to page layout (%q), which Reader View and feeds do not show; refer to content in reading order", m))
 	}
 	if e := titleError(md, sk.MaxTitleChars); e != "" {
@@ -47,6 +45,67 @@ func readerErrors(md string, sk skeleton.Skeleton) []string {
 		errs = append(errs, fmt.Sprintf("%d paragraph(s) run past %d sentences; split them", n, sk.MaxParagraphSentences))
 	}
 	return append(errs, headingGapErrors(md, sk.MaxWordsPerHeading)...)
+}
+
+// h1Lines counts the lines that open with "# ".
+func h1Lines(md string) int {
+	n := strings.Count(md, "\n# ")
+	if strings.HasPrefix(md, "# ") {
+		n++
+	}
+	return n
+}
+
+// Every layout reference spatialPat finds contains "right", "left" or
+// "side", at most layoutBefore bytes into it and ending at most
+// layoutAfter bytes past the anchor's start.
+const (
+	layoutBefore = 24
+	layoutAfter  = 24
+)
+
+// layoutRef is the first reference to page layout in md, or "". Matching
+// spatialPat over a whole article cost five times the rest of validation
+// (2026-12-23), so it runs only around each anchor word, on a window
+// widened to whole words so its \b boundaries read as they do in md.
+func layoutRef(md string) string {
+	for i := 0; i < len(md); i++ {
+		if !layoutAnchorAt(md, i) {
+			continue
+		}
+		start, end := max(0, i-layoutBefore), min(len(md), i+layoutAfter)
+		for start > 0 && wordByte(md[start-1]) {
+			start--
+		}
+		for end < len(md) && wordByte(md[end]) {
+			end++
+		}
+		if m := spatialPat.FindString(md[start:end]); m != "" {
+			return m
+		}
+	}
+	return ""
+}
+
+// layoutAnchorAt says whether "right", "left" or "side", in any case,
+// starts at md[i].
+func layoutAnchorAt(md string, i int) bool {
+	switch md[i] | 0x20 {
+	case 'r', 'l', 's':
+	default:
+		return false
+	}
+	for _, w := range [...]string{"right", "left", "side"} {
+		if len(md)-i >= len(w) && strings.EqualFold(md[i:i+len(w)], w) {
+			return true
+		}
+	}
+	return false
+}
+
+// wordByte is a byte \b counts as part of a word: Go's \b is ASCII only.
+func wordByte(c byte) bool {
+	return c == '_' || '0' <= c && c <= '9' || 'a' <= c|0x20 && c|0x20 <= 'z'
 }
 
 func titleError(md string, limit int) string {
@@ -80,11 +139,11 @@ func longParagraphs(md string, limit int) int {
 		return 0
 	}
 	n := 0
-	for _, p := range Paragraphs(md) {
-		if proseParagraph(p) && len(SentenceEnds(p)) > limit {
+	eachParagraph(md, func(p string) {
+		if proseParagraph(p) && sentenceCount(p) > limit {
 			n++
 		}
-	}
+	})
 	return n
 }
 
@@ -102,16 +161,26 @@ func headingGapErrors(md string, limit int) []string {
 			errs = append(errs, fmt.Sprintf("section %q runs %d words without a heading; add a \"### \" subheading at least every %d words", heading, words, limit))
 		}
 	}
-	for _, line := range strings.Split(md, "\n") {
-		if m := headingPat.FindStringSubmatch(line); m != nil {
+	for line := range strings.SplitSeq(md, "\n") {
+		if h, ok := sectionHeading(line); ok {
 			flush()
-			heading, words = strings.TrimSpace(m[1]), 0
+			heading, words = h, 0
 			continue
 		}
 		words += WordCount(line)
 	}
 	flush()
 	return errs
+}
+
+// sectionHeading is the text of a "## " to "###### " heading line, as
+// `^#{2,6}\s+(.*)$` reads it, without a regexp run on every line.
+func sectionHeading(line string) (string, bool) {
+	rest := strings.TrimLeft(line, "#")
+	if n := len(line) - len(rest); n < 2 || n > 6 || rest == "" || !strings.ContainsRune("\t\n\f\r ", rune(rest[0])) {
+		return "", false
+	}
+	return strings.TrimSpace(rest), true
 }
 
 // SentenceEnds is the byte offset just past each sentence in text. A full
@@ -121,16 +190,28 @@ func headingGapErrors(md string, limit int) []string {
 // and "e.g. this" do not.
 func SentenceEnds(text string) []int {
 	var ends []int
+	eachSentenceEnd(text, func(j int) { ends = append(ends, j) })
+	return ends
+}
+
+// sentenceCount is len(SentenceEnds(text)) without building the slice.
+func sentenceCount(text string) int {
+	n := 0
+	eachSentenceEnd(text, func(int) { n++ })
+	return n
+}
+
+// eachSentenceEnd calls f with each offset SentenceEnds returns, in order.
+func eachSentenceEnd(text string, f func(int)) {
 	for i := 0; i < len(text); i++ {
 		if !strings.ContainsRune(".!?", rune(text[i])) {
 			continue
 		}
 		if j, ok := sentenceBreak(text, i+1); ok {
-			ends = append(ends, j)
+			f(j)
 			i = j - 1
 		}
 	}
-	return ends
 }
 
 // sentenceBreak says whether a stop just before j ends a sentence, and

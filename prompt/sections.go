@@ -5,6 +5,7 @@ package prompt
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/sebastienrousseau/draft/rules"
@@ -122,15 +123,31 @@ func OpeningShape(sk skeleton.Skeleton) string {
 // writes the H1. Validation enforces the same limits.
 func ReaderRules(sk skeleton.Skeleton, title bool) string {
 	var b strings.Builder
+	writeReaderRules(&b, sk, title)
+	return b.String()
+}
+
+// readerRulesMaxBytes holds every reader rule with three-digit limits, so
+// a prompt buffer sized with it never grows to take them.
+const readerRulesMaxBytes = 460
+
+// writeReaderRules writes ReaderRules into b, the prompt being built,
+// without a buffer or formatting of its own.
+func writeReaderRules(b *strings.Builder, sk skeleton.Skeleton, title bool) {
 	if title && sk.MaxTitleChars > 0 {
-		fmt.Fprintf(&b, "\n- Keep the H1 title within %d characters, so a search result shows it whole.", sk.MaxTitleChars)
+		b.WriteString("\n- Keep the H1 title within ")
+		b.WriteString(strconv.Itoa(sk.MaxTitleChars))
+		b.WriteString(" characters, so a search result shows it whole.")
 	}
 	if sk.MaxParagraphSentences > 0 {
-		fmt.Fprintf(&b, "\n- Write paragraphs of two to %d sentences, and put the main point of each section in its first paragraph.", sk.MaxParagraphSentences)
+		b.WriteString("\n- Write paragraphs of two to ")
+		b.WriteString(strconv.Itoa(sk.MaxParagraphSentences))
+		b.WriteString(" sentences, and put the main point of each section in its first paragraph.")
 	}
 	if sk.MaxWordsPerHeading > 0 {
-		fmt.Fprintf(&b, "\n- Inside a \"## \" section, add a \"### \" subheading at least every %d words.", sk.MaxWordsPerHeading)
+		b.WriteString("\n- Inside a \"## \" section, add a \"### \" subheading at least every ")
+		b.WriteString(strconv.Itoa(sk.MaxWordsPerHeading))
+		b.WriteString(" words.")
 	}
 	b.WriteString("\n- Never refer to page layout (\"the sidebar\", \"the chart on the right\"): readers may see the article as one column, in reading order.")
-	return b.String()
 }

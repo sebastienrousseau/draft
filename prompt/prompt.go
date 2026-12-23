@@ -190,7 +190,7 @@ func WritingWithSkeleton(templates, ledger string, st rules.Style, sk skeleton.S
 	words, phrases := joinSorted(st.BannedWords), joinSorted(st.BannedPhrases)
 	var b strings.Builder
 	// The prompt's fixed text is about 5,150 bytes; the rest is its inputs.
-	b.Grow(writingFixedBytes + len(style) + len(claims) + len(words) + len(phrases) + len(sk.Format) + len(sk.Template) + len(sk.Task))
+	b.Grow(writingFixedBytes + readerRulesMaxBytes + len(style) + len(claims) + len(words) + len(phrases) + len(sk.Format) + len(sk.Template) + len(sk.Task))
 	fmt.Fprintf(&b, `You are writing an article from a fixed list of verified claims. The CLAIMS list below is the ONLY source of facts you may use. You are arranging and phrasing pre-verified facts, not researching or reasoning about the topic.
 
 ## SECURITY & TOPIC ISOLATION
@@ -247,7 +247,7 @@ func writeSkeletonPart(b *strings.Builder, sk skeleton.Skeleton, minWords, maxWo
 	task := sk.TaskFor(minWords, maxWords)
 	b.WriteString(sk.Format)
 	b.WriteString(placeholders)
-	b.WriteString(ReaderRules(sk, true))
+	writeReaderRules(b, sk, true)
 	b.WriteString("\n\n## OUTPUT SKELETON\n")
 	b.WriteString(sk.Template)
 	b.WriteString("\n\n## TASK\n")

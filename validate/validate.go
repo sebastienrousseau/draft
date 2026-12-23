@@ -22,7 +22,6 @@ var (
 	mdNoisePat           = regexp.MustCompile("[#>*`_]+")
 	wordTokenPat         = regexp.MustCompile(`[a-z][a-z-]{4,}`)
 	paraWordPat          = regexp.MustCompile(`[a-z0-9]+`)
-	blankLinePat         = regexp.MustCompile(`\n\s*\n`)
 	defaultBannedScanner = newBannedScanner(bannedWordForms())
 	placeholderPat       = regexp.MustCompile(`(?mi)^(#{1,6}[ \t]*(\.{2,}|…)[ \t]*$|\*\*[ \t]*(\.{2,}|…)[ \t]*\*\*|\*\*opening thesis paragraph)`)
 )

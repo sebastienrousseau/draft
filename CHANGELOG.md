@@ -110,6 +110,12 @@ series until `0.0.999`.
 
 ### Changed
 
+- **The Reader View checks cost what validation cost before them.** They
+  scan for layout words, headings and paragraph breaks instead of running
+  a regular expression over the whole draft: validating an article is
+  back from five times slower to within a tenth of 0.0.60, and finding
+  duplicate paragraphs allocates less. A fuzz target holds each scan to
+  the expression it replaced.
 - **The Action guide's example works again.** It used the
   `feat/v0.0.60` branch, deleted once 0.0.60 merged; it now pins the
   0.0.60 release by commit SHA.
