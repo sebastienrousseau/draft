@@ -128,6 +128,12 @@ series until `0.0.999`.
   back from five times slower to within a tenth of 0.0.60, and finding
   duplicate paragraphs allocates less. A fuzz target holds each scan to
   the expression it replaced.
+- **The writing prompts show no made-up citation marker.** The rules
+  gave `[r3f9a2b1c0d]` as an example, and a 4B model copied it into an
+  article offline: the citation check refused it, but both retries kept
+  it and the run failed. The rules now describe the marker; the only
+  ones shown are those a claim may cite. Changes the writing prompt for
+  every engine, and so generated articles.
 - **The Action guide's example works again.** It used the
   `feat/v0.0.60` branch, deleted once 0.0.60 merged; it now pins the
   0.0.60 release by commit SHA.

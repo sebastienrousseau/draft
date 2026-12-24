@@ -58,7 +58,7 @@ func SectionWriting(templates, ledger string, st rules.Style, sk skeleton.Skelet
 // ShortenSection asks for section cut to at most words words, keeping every
 // fact, citation marker and derivation marker it states.
 func ShortenSection(section, ledger string, words int) string {
-	return fmt.Sprintf(`The article section below is too long. Return it shortened to at most %d words: cut repetition, framing and transitions first. Keep its "## " heading line, every fact, every citation marker such as [r3f9a2b1c0d] and every [= ...] marker exactly as written. Add nothing. The CLAIMS are the only facts the section may state. Output only the section.
+	return fmt.Sprintf(`The article section below is too long. Return it shortened to at most %d words: cut repetition, framing and transitions first. Keep its "## " heading line, every fact, every citation marker in square brackets and every [= ...] marker exactly as written. Add nothing. The CLAIMS are the only facts the section may state. Output only the section.
 
 ## GROUNDING
 %s

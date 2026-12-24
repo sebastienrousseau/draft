@@ -4,6 +4,7 @@
 package prompt
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
@@ -70,5 +71,25 @@ func TestReaderRulesFollowTheSkeleton(t *testing.T) {
 	}
 	if p := Opening("", sectionLedger, "## S", rules.Style{}, skeleton.Article(), 300); !strings.Contains(p, "within 70 characters") {
 		t.Error("the opening prompt lacks the title rule")
+	}
+}
+
+// On 2026-12-24 a 4B model copied the example marker from the rules into an
+// article, where it named no reference, and spent both retries keeping it. A
+// prompt describes a marker; the only ones it shows are the CITES lines'.
+func TestNoPromptShowsAMarkerThatNamesNothing(t *testing.T) {
+	marker := regexp.MustCompile(`\[r[0-9a-f]{10}\]`)
+	st, sk := rules.DefaultStyle(), skeleton.Article()
+	for name, p := range map[string]string{
+		"writing":  WritingWithSkeleton("", sectionLedger, st, sk),
+		"section":  SectionWriting("", sectionLedger, st, sk, 500, true),
+		"opening":  Opening("", sectionLedger, "## A\n\nLead.", st, sk, 300),
+		"shorten":  ShortenSection("## A\n\nText.", sectionLedger, 300),
+		"retry":    Retry("base", "# T", []string{"a rule"}),
+		"revision": RetryPart("base", "## A", []string{"a rule"}, false),
+	} {
+		if m := marker.FindString(p); m != "" {
+			t.Errorf("the %s prompt shows %s, which no claim gives", name, m)
+		}
 	}
 }
