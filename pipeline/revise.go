@@ -34,16 +34,14 @@ const (
 
 // splitParts is the article's opening, then each of its "## " sections.
 func splitParts(article string) []string {
-	var parts []string
-	rest := article
-	for {
-		i := strings.Index(rest, "\n## ")
-		if i < 0 {
-			return append(parts, strings.TrimSpace(rest))
+	parts := strings.Split(article, "\n## ")
+	for i, p := range parts {
+		if i > 0 {
+			p = "## " + p
 		}
-		parts = append(parts, strings.TrimSpace(rest[:i]))
-		rest = rest[i+1:]
+		parts[i] = strings.TrimSpace(p)
 	}
+	return parts
 }
 
 // reviseParts rewrites the parts of a failed article that break a rule.

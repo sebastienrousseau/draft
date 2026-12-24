@@ -219,6 +219,8 @@ func TestARetryRevisesOnlyThePartAtFault(t *testing.T) {
 	parts[2] += " It improved the BLEU score."
 	eng := &reviser{text: good}
 	r := partsRunner(eng)
+	events := make(chan Event, 100)
+	r.events = events
 	out, err := r.validateWithRetry(context.Background(), "WHOLE ARTICLE PROMPT", strings.Join(parts, "\n\n"), recs[:4], looseStyle())
 	parts[2] = good
 	if err != nil || out != strings.Join(parts, "\n\n") {
@@ -226,6 +228,14 @@ func TestARetryRevisesOnlyThePartAtFault(t *testing.T) {
 	}
 	if len(eng.prompts) != 1 {
 		t.Fatalf("%d calls, want one", len(eng.prompts))
+	}
+	close(events)
+	var said []string
+	for e := range events {
+		said = append(said, fmt.Sprint(e))
+	}
+	if log := strings.Join(said, "\n"); !strings.Contains(log, "revising part 3 of 4") {
+		t.Errorf("the run does not say which part it revises:\n%s", log)
 	}
 	p := eng.prompts[0]
 	for _, want := range []string{"You are writing ONE section", "BLEU", "Alpine farmers", "revised section"} {
