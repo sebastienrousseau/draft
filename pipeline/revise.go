@@ -82,12 +82,14 @@ func (r *Runner) reviseParts(ctx context.Context, parts []string, records []clai
 
 // samePart is a revision cut to the part asked for, and whether it is one:
 // an opening starts at the title and ends before the first section, and a
-// section starts at its heading.
+// section is one heading and its text. An answer in which the model counts
+// its words or drafts twice is none: it would put the notes in the article.
 func samePart(text string, opening bool) (string, bool) {
+	parts := splitParts(text)
 	if opening {
-		return splitParts(text)[0], strings.HasPrefix(text, rules.H1Prefix)
+		return parts[0], strings.HasPrefix(text, rules.H1Prefix) && validate.WorkingNote(parts[0]) == ""
 	}
-	return text, strings.HasPrefix(text, "## ")
+	return text, strings.HasPrefix(text, "## ") && len(parts) == 1 && validate.WorkingNote(text) == ""
 }
 
 // partFaults lists, for each part, the rules it breaks. What no part shows

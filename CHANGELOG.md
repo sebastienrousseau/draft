@@ -128,6 +128,12 @@ series until `0.0.999`.
   back from five times slower to within a tenth of 0.0.60, and finding
   duplicate paragraphs allocates less. A fuzz target holds each scan to
   the expression it replaced.
+- **An article holding the model's working notes is refused.** A 4B
+  model asked to revise a section to a word range counted its words in
+  the answer and drafted twice; the notes went into the article, and one
+  run passed with them in. Every article is now checked for such lines,
+  from any engine, and a revised section that holds them, or more than
+  one section, is not taken: the section it was to replace stays.
 - **The writing prompts show no made-up citation marker.** The rules
   gave `[r3f9a2b1c0d]` as an example, and a 4B model copied it into an
   article offline: the citation check refused it, but both retries kept

@@ -295,11 +295,18 @@ func TestARevisionMustBeThePart(t *testing.T) {
 	parts, recs := partsFixture()
 	parts[3] += " It improved the BLEU score."
 	article := strings.Join(parts, "\n\n")
-	for _, text := range []string{"", "Sorry, here is the section.", "# A title\n\nText."} {
+	good := "## Part C\n\nNight trains carried passengers during season 13."
+	for _, text := range []string{"", "Sorry, here is the section.", "# A title\n\nText.",
+		// Seen on 2026-12-24: the model counted its words, then tried again.
+		good + "\n\n**Word count check:** 7 words.", good + "\n\nIt fits.\n\n" + good} {
 		out, err := partsRunner(&reviser{text: text}).validateWithRetry(context.Background(), "base", article, recs[:4], looseStyle())
 		if err == nil || out != article {
 			t.Errorf("answer %q: err %v; want the section kept and the rule still failing", text, err)
 		}
+	}
+	opening := parts[0] + "\n\nLet's count the revised text."
+	if _, ok := samePart(opening, true); ok {
+		t.Error("an opening with the model's notes in it was taken")
 	}
 	down := errors.New("down")
 	if _, err := partsRunner(&reviser{err: down}).validateWithRetry(context.Background(), "base", article, recs[:4], looseStyle()); !errors.Is(err, down) {

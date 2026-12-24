@@ -73,6 +73,9 @@ func ErrorsWithSkeleton(md string, style rules.Style, sk skeleton.Skeleton) []st
 	if ContainsEmoji(md) {
 		errs = append(errs, "contains emoji")
 	}
+	if note := WorkingNote(md); note != "" {
+		errs = append(errs, fmt.Sprintf("the model's working notes are in the text: %q; write only the article", note))
+	}
 	if unsafe := UnsafeMarkup(md); len(unsafe) > 0 {
 		errs = append(errs, "contains unsafe markup: "+strings.Join(unsafe, ", "))
 	}
