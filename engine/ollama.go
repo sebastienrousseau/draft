@@ -151,10 +151,10 @@ func (o *Ollama) Generate(ctx context.Context, req Request) (Result, error) {
 
 // statusError types the failed statuses that only Ollama gives a meaning.
 func (o *Ollama) statusError(kind Kind, he *HTTPError) error {
-	switch {
-	case he.StatusCode == http.StatusNotFound:
+	if he.StatusCode == http.StatusNotFound {
 		return &ModelMissingError{Model: o.modelFor(kind), Err: he}
-	case he.StatusCode == http.StatusInternalServerError && runnerLost(he.Body):
+	}
+	if he.StatusCode == http.StatusInternalServerError && runnerLost(he.Body) {
 		return &runnerLostError{err: he}
 	}
 	return he
