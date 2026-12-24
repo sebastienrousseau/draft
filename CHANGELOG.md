@@ -182,6 +182,12 @@ series until `0.0.999`.
 
 ### Fixed
 
+- **A lost Ollama model process no longer ends the run.** When the process
+  holding the model dies during a call, as it can when memory runs out,
+  Ollama answers 500 and starts another on the next request. draft gave up
+  at that 500; it now waits 2 seconds and tries the call once more, and
+  the message says what happened. Other 500s are still not retried
+  (ADR 0021).
 - **`draft --clear-cache` clears the claim pool too.** The pool keeps its
   sections' extractions in the cache under `pool-` keys, which `Clear`
   took for someone else's files and left, so a cleared cache still fed

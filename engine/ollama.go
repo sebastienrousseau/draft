@@ -144,13 +144,34 @@ func (o *Ollama) Generate(ctx context.Context, req Request) (Result, error) {
 	}()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		data, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrorBodyBytes))
-		he := newHTTPError("ollama", resp, strings.TrimSpace(string(data)))
-		if resp.StatusCode == http.StatusNotFound {
-			return Result{}, &ModelMissingError{Model: o.modelFor(req.Kind), Err: he}
-		}
-		return Result{}, he
+		return Result{}, o.statusError(req.Kind, newHTTPError("ollama", resp, strings.TrimSpace(string(data))))
 	}
 	return readOllamaStream(&cappedReader{r: resp.Body, left: providerOutputLimit}, req.OnChunk)
+}
+
+// statusError types the failed statuses that only Ollama gives a meaning.
+func (o *Ollama) statusError(kind Kind, he *HTTPError) error {
+	switch {
+	case he.StatusCode == http.StatusNotFound:
+		return &ModelMissingError{Model: o.modelFor(kind), Err: he}
+	case he.StatusCode == http.StatusInternalServerError && runnerLost(he.Body):
+		return &runnerLostError{err: he}
+	}
+	return he
+}
+
+// runnerLost reports whether a 500's body says the connection to Ollama's
+// model process closed mid-call. Ollama passes on Go's own error for its
+// loopback request to that process, so the form is net/http's, not prose.
+// If a release changes it, the failure is Unclassified again, as before.
+func runnerLost(body string) bool {
+	var answer struct {
+		Error string `json:"error"`
+	}
+	if json.Unmarshal([]byte(body), &answer) != nil || !strings.HasPrefix(answer.Error, `Post "http://127.0.0.1:`) {
+		return false
+	}
+	return strings.HasSuffix(answer.Error, ": EOF") || strings.HasSuffix(answer.Error, ": connection reset by peer")
 }
 
 // Sizing the context per call. Ollama fits prompt and answer in num_ctx:

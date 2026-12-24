@@ -149,3 +149,43 @@ func TestA404ElsewhereIsUnclassified(t *testing.T) {
 		t.Errorf("Classify(404) = %v, want Unclassified", c)
 	}
 }
+
+// lostRunnerBody is Ollama 0.40.22's answer on 2026-12-24 when its model
+// process was gone partway through a 7,827-token prompt.
+const lostRunnerBody = `{"error":"Post \"http://127.0.0.1:59081/v1/completions\": EOF"}`
+
+// Ollama starts a new model process on the next call, so losing one is worth
+// a retry. Every other 500 is about the request, which would fail again.
+func TestClassifyOllamaRunnerLost(t *testing.T) {
+	for _, c := range []struct {
+		name, body string
+		status     int
+		want       Class
+	}{
+		{"process gone", lostRunnerBody, http.StatusInternalServerError, Transient},
+		{"connection reset", `{"error":"Post \"http://127.0.0.1:59081/v1/completions\": read tcp 127.0.0.1:59672->127.0.0.1:59081: read: connection reset by peer"}`, http.StatusInternalServerError, Transient},
+		{"repeat abort", `{"error":"token repeat limit reached"}`, http.StatusInternalServerError, Unclassified},
+		{"another failed call to the process", `{"error":"Post \"http://127.0.0.1:59081/v1/completions\": context canceled"}`, http.StatusInternalServerError, Unclassified},
+		{"EOF from elsewhere", `{"error":"unexpected EOF"}`, http.StatusInternalServerError, Unclassified},
+		{"not JSON", "EOF", http.StatusInternalServerError, Unclassified},
+		{"another status", lostRunnerBody, http.StatusBadRequest, Unclassified},
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			http.Error(w, c.body, c.status)
+		}))
+		o := &Ollama{timeout: 2 * time.Second, host: srv.URL, client: newOllamaClient(), extract: "m", write: "m", edit: "m"}
+		o.ensureOnce.Do(func() {})
+		_, err := o.Generate(context.Background(), Request{Prompt: "p"})
+		srv.Close()
+		if got := Classify(err); got != c.want {
+			t.Errorf("%s: Classify(%v) = %v, want %v", c.name, err, got, c.want)
+		}
+		var he *HTTPError
+		if !errors.As(err, &he) || he.StatusCode != c.status || !strings.HasPrefix(err.Error(), he.Error()) {
+			t.Errorf("%s: err = %#v, want the HTTPError and its message kept", c.name, err)
+		}
+		if named := strings.Contains(err.Error(), "model process ended"); named != (c.want == Transient) {
+			t.Errorf("%s: err = %q; the lost process should be named only when it was lost", c.name, err)
+		}
+	}
+}
