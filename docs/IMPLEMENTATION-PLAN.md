@@ -2690,10 +2690,10 @@ draft --no-pool paper.pdf         # one engine's claims only
 - **Change:** `internal/memguard` samples the runner's memory (the larger of
   `phys_footprint` and RSS, since the MLX runner and llama-server each hide
   memory from one of them) plus system swap growth every 2 s; past
-  `DRAFT_MEMORY_BUDGET` (default a third of memory) it names the cause,
-  unloads the model and cancels the run. Before the run, a pulled model
-  larger than the budget is refused with the models that fit. Finished
-  sections stay cached, so the same command resumes.
+  `DRAFT_MEMORY_BUDGET` (off unless set) it names the cause, unloads the model
+  and cancels the run. Before the run, a pulled model larger than the budget is
+  refused with the models that fit. Finished sections stay cached, so the same
+  command resumes.
 - **Files:** `internal/memguard/`, `cmd/draft/memory_guard.go`,
   `cmd/draft/headless.go`, `config/local.go`, `engine/providers.go`.
 - **Interface:** `DRAFT_MEMORY_BUDGET=1/3|3.2G`, `DRAFT_MEMORY_PROCESS`.
