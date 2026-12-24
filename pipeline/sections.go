@@ -71,12 +71,17 @@ func sectionGroups(records []claims.Record) [][]claims.Record {
 	return groups
 }
 
+// openingWords is the opening's part of an article of maxWords.
+func openingWords(maxWords int) int {
+	return min(max(maxWords/openingShare, minOpeningWords), maxOpeningWords)
+}
+
 // writeSections writes the article section by section within maxWords,
 // the prompt's aim, then its opening.
 func (r *Runner) writeSections(ctx context.Context, records []claims.Record, templates string, style rules.Style, maxWords int) (string, error) {
 	shown := writerLedger(records)
 	groups := sectionGroups(shown)
-	opening := min(max(maxWords/openingShare, minOpeningWords), maxOpeningWords)
+	opening := openingWords(maxWords)
 	body := maxWords - opening
 	r.log(fmt.Sprintf("writing %d section(s) within %d words, then a %d-word opening", len(groups), body, opening))
 	parts := make([]string, 0, len(groups))
@@ -89,12 +94,8 @@ func (r *Runner) writeSections(ctx context.Context, records []claims.Record, tem
 		}
 		parts = append(parts, text)
 	}
-	leads := make([]string, len(parts))
-	for i, p := range parts {
-		leads[i] = sectionLead(p)
-	}
-	ledger := r.openingLedger(leads, groups, shown)
-	head, err := r.writePart(ctx, prompt.Opening(templates, ledger, strings.Join(leads, "\n\n"), style, r.cfg.Skeleton, opening), opening)
+	ledger := r.openingLedger(parts, groups, shown)
+	head, err := r.writePart(ctx, prompt.Opening(templates, ledger, sectionLeads(parts), style, r.cfg.Skeleton, opening), opening)
 	if err != nil {
 		return "", err
 	}

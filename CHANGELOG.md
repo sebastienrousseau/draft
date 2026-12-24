@@ -146,11 +146,13 @@ series until `0.0.999`.
   over, then the title, thesis, lead aside and Executive Summary are
   written from each section's first paragraph and up to three of its
   claims, so the last call no longer needs the most memory. The joined
-  article is validated and retried exactly as before. A 4B model
-  overshot the band on every whole-article draft of 2026-12-21.
-  `DRAFT_WRITE_MODE=whole` restores one call; `sections` uses this for
-  any engine; skeletons with required headings are written whole.
-  Changes generated articles offline. Plan item P1.51.
+  article is validated exactly as before; a retry then revises only the
+  parts that broke a rule, each with a prompt of its own, where it used
+  to send every claim and the whole draft. A 4B model overshot the band
+  on every whole-article draft of 2026-12-21. `DRAFT_WRITE_MODE=whole`
+  restores one call; `sections` uses this for any engine; skeletons with
+  required headings are written whole. Changes generated articles
+  offline. Plan item P1.51.
 - **Runs draft from every verified claim earlier runs of the same
   sections found.** Each extraction is kept in a claim pool in the cache,
   by section text and reader; a run re-verifies every pooled answer

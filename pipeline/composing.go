@@ -6,12 +6,14 @@ package pipeline
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/sebastienrousseau/draft/claims"
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/prompt"
 	"github.com/sebastienrousseau/draft/rules"
+	"github.com/sebastienrousseau/draft/skeleton"
 	"github.com/sebastienrousseau/draft/validate"
 )
 
@@ -189,7 +191,7 @@ func (r *Runner) validateWithRetry(ctx context.Context, basePrompt, markdown str
 			for _, e := range errs {
 				r.warn(fmt.Sprintf("write retry %d: %s", attempt, e))
 			}
-			next, err := r.rewrite(ctx, basePrompt, failed, ledger, errs)
+			next, err := r.retry(ctx, basePrompt, failed, ledger, errs, records, style)
 			if err != nil {
 				return markdown, err
 			}
@@ -200,22 +202,16 @@ func (r *Runner) validateWithRetry(ctx context.Context, basePrompt, markdown str
 		// The draft as the model wrote it, derive markers and all, is what a
 		// retry revises: resolved, its markers would come back as bare numbers.
 		failed = markdown
-		var deriveErrs []string
-		markdown, r.derived, deriveErrs = resolveDerivations(markdown, values(writerLedger(records)))
-		// The checks read the article as prose, without citation or derive
-		// markers, whose hex digits would read as numbers no claim states.
-		prose := stripDerivations(stripCitations(markdown))
-		styleErrs := validate.ErrorsWithSkeleton(prose, style, r.cfg.Skeleton)
-		factErrs, warnings := validate.FaithfulnessWithOptions(prose, records, r.validateOptions())
-		limErrs, limWarnings := validate.LimitationRetention(prose, writerLedger(records))
-		warnings = append(warnings, limWarnings...)
-		citeErrs := r.checkCitations(markdown)
+		found := r.inspect(markdown, records, style, r.cfg.Skeleton)
+		markdown = found.markdown
+		limErrs, limWarnings := validate.LimitationRetention(found.prose, writerLedger(records))
+		warnings := append(found.warnings, limWarnings...)
 		r.runLog.validation(attempt, ruleCounts{
-			style: len(styleErrs), facts: len(factErrs), limitations: len(limErrs),
-			citations: len(citeErrs), derivations: len(deriveErrs),
-			words: validate.WordCount(prose), minWords: style.MinWords, maxWords: style.MaxWords,
+			style: len(found.style), facts: len(found.facts), limitations: len(limErrs),
+			citations: len(found.citations), derivations: len(found.derivations),
+			words: validate.WordCount(found.prose), minWords: style.MinWords, maxWords: style.MaxWords,
 		})
-		errs = append(append(append(append(append([]string{}, styleErrs...), factErrs...), limErrs...), citeErrs...), deriveErrs...)
+		errs = append(found.errors(), limErrs...)
 		if len(errs) == 0 {
 			for _, w := range warnings {
 				r.warn("review: " + w)
@@ -225,6 +221,43 @@ func (r *Runner) validateWithRetry(ctx context.Context, basePrompt, markdown str
 	}
 	r.discardJournal()
 	return markdown, fmt.Errorf("article failed the rules after %d retr(y/ies):\n- %s", r.cfg.WriteRetries, strings.Join(errs, "\n- "))
+}
+
+// findings is what the rules say about an article, or one part of it.
+type findings struct {
+	// markdown is the text with its derivations resolved, and prose that
+	// text as the checks read it: without citation or derive markers, whose
+	// hex digits would read as numbers no claim states.
+	markdown, prose                      string
+	style, facts, citations, derivations []string
+	warnings                             []string
+}
+
+func (f findings) errors() []string {
+	return slices.Concat(f.style, f.facts, f.citations, f.derivations)
+}
+
+// inspect resolves markdown's derivations and checks it by every rule that
+// can be read off one part of an article as well as a whole one.
+func (r *Runner) inspect(markdown string, records []claims.Record, style rules.Style, sk skeleton.Skeleton) findings {
+	var f findings
+	f.markdown, r.derived, f.derivations = resolveDerivations(markdown, values(writerLedger(records)))
+	f.prose = stripDerivations(stripCitations(f.markdown))
+	f.style = validate.ErrorsWithSkeleton(f.prose, style, sk)
+	f.facts, f.warnings = validate.FaithfulnessWithOptions(f.prose, records, r.validateOptions())
+	f.citations = r.checkCitations(f.markdown)
+	return f
+}
+
+// retry has the failed draft revised: by part when it was written by
+// section, so no call is longer than the ones that wrote it, else whole.
+func (r *Runner) retry(ctx context.Context, basePrompt, failed, ledger string, errs []string, records []claims.Record, style rules.Style) (string, error) {
+	if r.sectioned() {
+		if parts := splitParts(failed); len(parts) > 1 {
+			return r.reviseParts(ctx, parts, records, style, errs)
+		}
+	}
+	return r.rewrite(ctx, basePrompt, failed, ledger, errs)
 }
 
 // rewrite asks for the failed draft back, revised just enough to clear its

@@ -27,8 +27,8 @@ const (
 // openingLedger is the claims the opening may state. The sections may have
 // cited any reference in shown, so all of them stay recorded as given:
 // recording only the opening's would refuse the sections' own citations.
-func (r *Runner) openingLedger(leads []string, groups [][]claims.Record, shown []claims.Record) string {
-	chosen := openingClaims(leads, groups)
+func (r *Runner) openingLedger(sections []string, groups [][]claims.Record, shown []claims.Record) string {
+	chosen := openingClaims(sections, groups)
 	ledger := r.promptLedger(chosen) + r.referencesBlock(chosen)
 	r.referencesBlock(shown)
 	return ledger
@@ -54,6 +54,15 @@ func sectionLead(section string) string {
 	return strings.TrimSpace(heading + "\n\n" + lead)
 }
 
+// sectionLeads is every section's lead, as the opening's prompt shows them.
+func sectionLeads(sections []string) string {
+	leads := make([]string, len(sections))
+	for i, s := range sections {
+		leads[i] = sectionLead(s)
+	}
+	return strings.Join(leads, "\n\n")
+}
+
 // clipLead cuts a lead over maxLeadChars at its last whole sentence.
 func clipLead(lead string) string {
 	clipped := clipText(lead, maxLeadChars)
@@ -70,10 +79,10 @@ func clipLead(lead string) string {
 // openingClaims picks up to openingClaimsPerSection of each group's claims:
 // those its section's lead rests on, then the group's first others. They
 // stay in ledger order.
-func openingClaims(leads []string, groups [][]claims.Record) []claims.Record {
+func openingClaims(sections []string, groups [][]claims.Record) []claims.Record {
 	var out []claims.Record
 	for i, group := range groups {
-		used := restsOn(leads[i], group)
+		used := restsOn(sectionLead(sections[i]), group)
 		others := openingClaimsPerSection - min(len(used), openingClaimsPerSection)
 		kept := 0
 		for _, rec := range group {
@@ -93,10 +102,10 @@ func openingClaims(leads []string, groups [][]claims.Record) []claims.Record {
 	return out
 }
 
-// restsOn is the identifiers of the claims lead's sentences draw on.
-func restsOn(lead string, group []claims.Record) map[string]bool {
+// restsOn is the identifiers of the claims text's sentences draw on.
+func restsOn(text string, group []claims.Record) map[string]bool {
 	used := map[string]bool{}
-	for _, s := range provenance.Attribute(stripDerivations(stripCitations(lead)), group).Sentences {
+	for _, s := range provenance.Attribute(stripDerivations(stripCitations(text)), group).Sentences {
 		for _, id := range s.Claims {
 			used[id] = true
 		}
