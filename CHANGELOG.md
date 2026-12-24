@@ -110,6 +110,10 @@ series until `0.0.999`.
 
 ### Changed
 
+- **Mutation testing uses two workers outside CI, not four.** Set
+  `MUTATION_WORKERS` to choose another number; CI keeps four. `AGENTS.md`
+  now tells agents to leave whole campaigns to CI and test one package at
+  a time locally.
 - **draftbench replays recorded OpenAlex answers in CI.** OpenAlex
   refused GitHub's shared runners with 429s, failing the benchmark on no
   change of draft's. `make draftbench` now answers OpenAlex from

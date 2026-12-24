@@ -25,17 +25,23 @@ The repository has gates, and "it compiles" is not one of them:
 make check          # fmt, vet, test, complexity, docs-lint
 make cover          # the 100% coverage gate CI applies
 golangci-lint run   # must be zero issues
-make mutation       # full grounding-gate campaign, also runs nightly
-make mutation-pr COMPLEXITY_BASE=origin/main # changed lines in gate packages
 make corpus-live    # live recall and injection; needs a backend, not in CI
 ```
 
-Pull requests mutation-test changed lines in gate packages. The full campaign
-runs nightly in `deep-quality`; run it and the live corpus locally too.
+**Leave mutation campaigns to CI.** Do not run `make mutation` or
+`make mutation-pr` over every package on a developer's machine: repeated
+campaigns wrote about 550 GB in one morning on an 8 GB laptop. Push the branch
+and read the pull request's `mutation` job, which tests changed lines in gate
+packages; the full campaign runs nightly in `deep-quality`. To work on a mutant
+CI reported, test its package alone, one run at a time:
+`make mutation MUTATION_PACKAGES=./claims`. Local runs use two workers;
+`MUTATION_WORKERS=1` lowers that. This is stricter than any shared guidance to
+run slow gates locally. Say in your report that mutation was left to CI.
+
 A mutant gremlins reports as timed out is not a kill: rerun with
 `--timeout-coefficient 10` to confirm none lives. The wrapper makes one final
 bounded rerun at coefficient 30 if needed; an unresolved timeout still fails.
-`make corpus-live` costs a
+Run the live corpus locally, since CI does not: `make corpus-live` costs a
 provider call per case; if you have no backend to run it against, say so rather
 than skipping it silently.
 

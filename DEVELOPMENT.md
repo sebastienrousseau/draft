@@ -263,6 +263,10 @@ owning package. The full nightly campaign uses the same strict report checks. Pa
 relative git
 paths prevent the tool from silently skipping every changed line.
 
+Campaigns are heavy on memory and disk, so leave them to CI and test one package
+locally: `make mutation MUTATION_PACKAGES=./claims`. The runner uses four
+workers on CI and two elsewhere; set `MUTATION_WORKERS` to change that.
+
 ## Where the time goes
 
 Worth knowing before optimising anything. On a 14-section paper:
