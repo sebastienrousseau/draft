@@ -22,7 +22,7 @@ import (
 // order, are split into a few groups; each becomes one "## " section written
 // in its own call to a short budget and shortened alone if it runs over;
 // the opening (title, thesis, lead aside, Executive Summary) is written last
-// from the sections. The joined article then goes through the same
+// from the sections' leads and the claims they rest on. The joined article then goes through the same
 // validation and retries as a whole-article draft, so no rule is relaxed.
 //
 // Consecutive claims form a section because a source's own order keeps
@@ -89,12 +89,16 @@ func (r *Runner) writeSections(ctx context.Context, records []claims.Record, tem
 		}
 		parts = append(parts, text)
 	}
-	sections := strings.Join(parts, "\n\n")
-	head, err := r.writePart(ctx, prompt.Opening(templates, r.writerText(records), sections, style, r.cfg.Skeleton, opening), opening)
+	leads := make([]string, len(parts))
+	for i, p := range parts {
+		leads[i] = sectionLead(p)
+	}
+	ledger := r.openingLedger(leads, groups, shown)
+	head, err := r.writePart(ctx, prompt.Opening(templates, ledger, strings.Join(leads, "\n\n"), style, r.cfg.Skeleton, opening), opening)
 	if err != nil {
 		return "", err
 	}
-	return head + "\n\n" + sections, nil
+	return head + "\n\n" + strings.Join(parts, "\n\n"), nil
 }
 
 // writeSection writes one section and, when it runs over budget, asks once

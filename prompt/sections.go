@@ -72,10 +72,12 @@ func ShortenSection(section, ledger string, words int) string {
 
 // Opening asks for the part of the article before its first "## " section,
 // in the skeleton's shape (title, thesis and, for the house article, the
-// lead aside and Executive Summary), written last from the drafted
-// sections so it summarises what the article actually says.
+// lead aside and Executive Summary), written last so it summarises what the
+// article actually says. sections is each drafted section's heading and
+// first paragraph, and ledger the claims those rest on: the whole of both
+// made this the longest prompt of a run.
 func Opening(templates, ledger, sections string, st rules.Style, sk skeleton.Skeleton, words int) string {
-	return fmt.Sprintf(`You are writing the OPENING of an article whose sections are already written. The CLAIMS list below is the ONLY source of facts you may use; the SECTIONS show what the article covers.
+	return fmt.Sprintf(`You are writing the OPENING of an article whose sections are already written. The CLAIMS list below is the ONLY source of facts you may use; the SECTIONS give each section's heading and first paragraph, to show what the article covers.
 
 ## STYLE CALIBRATION FROM TEMPLATES (STYLE & RHYTHM ONLY - IGNORE TOPIC & FACTS)
 %s

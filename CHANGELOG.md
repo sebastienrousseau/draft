@@ -144,7 +144,8 @@ series until `0.0.999`.
   in source order, are split into three to five groups; each is written
   as one section to its own word budget and shortened alone if it runs
   over, then the title, thesis, lead aside and Executive Summary are
-  written from the sections. The joined article is validated and retried
+  written from each section's first paragraph and up to three of its
+  claims, so the last call no longer needs the most memory. The joined article is validated and retried
   exactly as before. A 4B model overshot the band on every whole-article
   draft of 2026-12-21. `DRAFT_WRITE_MODE=whole` restores one call;
   `sections` uses this for any engine; skeletons with required headings
