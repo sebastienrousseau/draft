@@ -205,7 +205,7 @@ func (r *Runner) validateWithRetry(ctx context.Context, basePrompt, markdown str
 		found := r.inspect(markdown, records, style, r.cfg.Skeleton)
 		markdown = found.markdown
 		limErrs, limWarnings := validate.LimitationRetention(found.prose, writerLedger(records))
-		warnings := append(found.warnings, limWarnings...)
+		warnings := slices.Concat(found.warnings, limWarnings)
 		r.runLog.validation(attempt, ruleCounts{
 			style: len(found.style), facts: len(found.facts), limitations: len(limErrs),
 			citations: len(found.citations), derivations: len(found.derivations),
