@@ -9,6 +9,7 @@ package validate
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/sebastienrousseau/draft/internal/mdspan"
@@ -140,18 +141,19 @@ func sectionErrors(md string, sk skeleton.Skeleton) []string {
 // wrote every section in it too (2026-12-25), so the article told its subject
 // twice, in different enough words to pass the near-duplicate check.
 func RepeatedHeading(md string) string {
-	seen := map[string]bool{}
+	// Room for more sections than an article has, so this stays off the heap:
+	// every draft is read here, and most repeat nothing.
+	seen := make([]string, 0, 32)
 	for line := range strings.Lines(md) {
 		heading, ok := strings.CutPrefix(line, "## ")
 		if !ok {
 			continue
 		}
 		heading = strings.TrimSpace(heading)
-		key := strings.ToLower(heading)
-		if seen[key] {
+		if slices.ContainsFunc(seen, func(h string) bool { return strings.EqualFold(h, heading) }) {
 			return heading
 		}
-		seen[key] = true
+		seen = append(seen, heading)
 	}
 	return ""
 }
