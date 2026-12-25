@@ -49,3 +49,15 @@ func TestSentencesOf(t *testing.T) {
 		t.Errorf("%q", got)
 	}
 }
+
+// The scan only saves the patterns work, so a claim that denies nothing must
+// not reach them.
+func TestMayDeny(t *testing.T) {
+	for text, want := range map[string]bool{
+		"the pump cools the room": false, "none": true, "It is NOT so": true, "it isn't": true, "it isn’t": true, "in time": false, "n": false, "": false,
+	} {
+		if mayDeny(text) != want {
+			t.Errorf("%q: want %v", text, want)
+		}
+	}
+}
