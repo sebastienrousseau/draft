@@ -126,7 +126,10 @@ type jobRecord struct {
 	Mode   string `json:"mode,omitempty"`
 	Words  int    `json:"words,omitempty"`
 	OK     bool   `json:"ok"`
-	Error  string `json:"error,omitempty"`
+	// NeedsReview marks an article a local model wrote: a person has to read
+	// it against its source before it is used.
+	NeedsReview bool   `json:"needs_review,omitempty"`
+	Error       string `json:"error,omitempty"`
 	// Warnings are the non-fatal problems seen during the run — a backend
 	// that was fallen back from, an artefact that could not be saved — so a
 	// script can spot a degraded success, not just a failure.
@@ -290,6 +293,7 @@ func recordFailure(ctx context.Context, rec *jobRecord) int {
 // reader without dropping reported usage or inventing a cost for local work.
 func fillJobRecord(rec *jobRecord, ev pipeline.DoneEvent) {
 	rec.Output, rec.Engine, rec.Mode, rec.Words = ev.OutputPath, ev.Engine, ev.Mode, ev.Words
+	rec.NeedsReview = ev.NeedsReview
 	rec.DurationMS = ev.Duration.Milliseconds()
 	rec.PhasesMS = phaseMillis(ev.Timings)
 	rec.Manifest = manifestFor(ev)

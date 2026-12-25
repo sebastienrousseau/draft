@@ -8,6 +8,11 @@ series until `0.0.999`.
 
 ### Added
 
+- **BREAKING: an article a local model wrote says it needs a review.** No
+  check tells a small model's false linking sentence from a true one, so
+  what Ollama or `api:local` writes is saved with `draft_review: "needs
+  review"` in its frontmatter, a warning in the log and `"needs_review":
+  true` in `--json`. `--attest` turns the field into `"reviewed"`.
 - **`draft check` reports a reference whose details are wrong.** The new
   `REF-DETAILS` warning names a work that exists while the entry gives it
   another year (two or more apart), a reworded title or fewer authors, and

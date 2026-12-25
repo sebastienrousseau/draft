@@ -406,6 +406,7 @@ func (r *Runner) validateAndSave(ctx context.Context, outputDir, writePrompt, ma
 		Sentences:       r.sentences,
 		Attributed:      r.attributed,
 		Usage:           r.currentUsage(),
+		NeedsReview:     r.needsReview(),
 	})
 	return nil
 }

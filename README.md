@@ -441,6 +441,17 @@ The engine that actually wrote an article is recorded in its frontmatter as
 provenance of a piece written by an alternate is in the artefact, not only in
 the run log.
 
+### When a local model writes
+
+An article written by a model on your own machine (Ollama or `api:local`) is
+saved as a draft for a person to check. Its figures and quotes are checked
+like any other's, but a small model also writes sentences that link them, and
+no check tells a false one from a true one: in three rounds of four papers on
+2026-12-25, every article `qwen3.5:4b` wrote held at least one. So the
+frontmatter says `draft_review: "needs review"`, the log warns, and `--json`
+carries `"needs_review": true`. Recording a review with `--attest` turns the
+field into `"reviewed"`. The label is in the frontmatter, not in the text.
+
 ---
 
 ## Usage

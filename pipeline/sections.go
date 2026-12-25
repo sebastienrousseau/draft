@@ -57,7 +57,12 @@ func (r *Runner) sectioned() bool {
 		return false
 	}
 	e := r.chainFor(engine.KindWrite).active()
-	return e != nil && (e.Name() == config.EngineOllama || e.Name() == config.EngineLocal)
+	return e != nil && localEngine(e.Name())
+}
+
+// localEngine reports an engine that runs its model on this machine.
+func localEngine(name string) bool {
+	return name == config.EngineOllama || name == config.EngineLocal
 }
 
 // sectionGroups splits the claims, in order, into consecutive groups of

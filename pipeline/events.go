@@ -81,6 +81,9 @@ type (
 		// Usage is what the job's model calls cost, as far as the backends
 		// report it. Its Reported flag is false when no backend gave any.
 		Usage engine.Usage
+		// NeedsReview says a model on this machine wrote the article, so a
+		// person has to read it against its source before it is used.
+		NeedsReview bool
 	}
 	// ErrEvent is the terminal failure event.
 	ErrEvent string
