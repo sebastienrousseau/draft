@@ -14,6 +14,8 @@ import (
 // empty when the page does not show it.
 type sourceInfo struct {
 	Title, Author, Year string
+	// DOI is the identifier its first page gives, if any (see ownDOI).
+	DOI string
 }
 
 var (
@@ -49,6 +51,7 @@ func readSourceInfo(text string) sourceInfo {
 		title = append(title, l)
 	}
 	info.Title = strings.Join(title, " ")
+	info.DOI = ownDOI(head)
 	if m := arxivStamp.FindStringSubmatch(head); m != nil {
 		info.Year = m[1]
 	} else if m := firstYear.FindStringSubmatch(head); m != nil {

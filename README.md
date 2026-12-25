@@ -484,7 +484,7 @@ read: export the table to CSV first.
 | `--bib <file>`              | BibTeX file you vouch for; resolves its references offline                                               |
 | `--zotero <dir>`            | Zotero data folder; resolves its references offline                                                      |
 | `--check-citations`         | Check each cited work says what the citing claim says                                                    |
-| `--discover <n>`            | Also read up to n of the cited works as sources, through their own verified claims                       |
+| `--discover <n>`            | Also read up to n works the seed cites, or that cite it, through their own verified claims               |
 | `--format <list>`           | Also write `html`, `docx` and/or `pdf`, each bound to the manifest                                       |
 | `--out <dir>`               | Directory to write drafts into (default `~/Drop/Drafts`)                                                 |
 | `--sources-dir <dir>`       | Directory bare filenames resolve against                                                                 |
@@ -803,8 +803,10 @@ each sentence draws on.
 the seed's verified claims cite most, from their full texts (an open-access
 PDF with `--resolve-refs`, or a file your `.bib` or Zotero library holds). A
 work joins only through claims verified against its own text; one that
-yields none is left out and named in the log. Nothing is searched for: the
-candidates are the seed's own resolved references.
+yields none is left out and named in the log. When those are too few, and
+the seed prints its own arXiv ID or DOI on its first page, `--resolve-refs`
+also asks OpenAlex which open-access works cite it. Only that identifier is
+sent, never the title, and nothing is searched for by topic.
 
 ### Citations
 

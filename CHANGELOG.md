@@ -13,6 +13,12 @@ series until `0.0.999`.
   local model; the same command with `--resume` carries on from the last
   finished step. The call under way is finished, never thrown away, and a
   queue shares one budget.
+- **`--discover` also follows "cited by".** When the seed's own references
+  leave places unfilled, draft asks OpenAlex which open-access works cite
+  the seed, and reads the closest to its claims. As before, a work joins
+  only through claims verified against its own text. draft asks only about
+  a seed that prints its arXiv ID or DOI on its first page, and sends only
+  that identifier, never the seed's title. Needs `--resolve-refs`. Plan item P1.42.
 - **A paid launch checklist.** `docs/PAID-LAUNCH.md` lists what the EU Cyber
   Resilience Act would ask of a paid edition from its first sale, and a test
   holds it to its parts. Nothing changes for the free edition.

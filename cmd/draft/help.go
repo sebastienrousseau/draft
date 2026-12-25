@@ -75,7 +75,7 @@ var flagHelp = [][2]string{
 	{"--zotero <dir>", "Zotero data folder; its library resolves references offline"},
 	{"--check-citations", "check each cited work says what the citing claim says"},
 	{"--format <list>", "also write html, docx and/or pdf, each bound to the manifest"},
-	{"--discover <n>", "also read up to n cited works as sources, through their verified claims"},
+	{"--discover <n>", "also read up to n works it cites, or that cite it, through their verified claims"},
 	{"--no-cache", "re-extract instead of reusing cached claims"},
 	{"--no-pool", "use only this run's claims, not earlier runs' (offline or online)"},
 	{"--stats", "summarise runs' cost and time per engine from --json records"},
