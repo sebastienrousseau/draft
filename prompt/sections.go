@@ -45,7 +45,7 @@ func SectionWriting(templates, ledger string, st rules.Style, sk skeleton.Skelet
 ## SECTION TASK
 - Output only the section: one line "## " followed by a concrete, specific heading drawn from these CLAIMS, then its paragraphs. No H1, no title, no summary of the article, no YAML, no code fences, no commentary.
 - Use every CLAIM below where it fits; do not use facts from anywhere else.
-- Write between %d and %d words. Count them: at most %d words.%s
+- Write between %d and %d words: at most %d words. Do not count or check them in your answer.%s
 %s
 
 ## CLAIMS

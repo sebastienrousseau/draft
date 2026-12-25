@@ -128,6 +128,14 @@ series until `0.0.999`.
   back from five times slower to within a tenth of 0.0.60, and finding
   duplicate paragraphs allocates less. A fuzz target holds each scan to
   the expression it replaced.
+- **A short article is extended in one or two sections.** The retry used
+  to write every section again to a new length: rfc9958 was 95 words
+  short, and 13 sections written twice added 35. It now extends the
+  shortest section, or the two shortest for more than 150 words, and
+  leaves the rest as they passed. Two sections revised together are no
+  longer offered the same unused claims, which made them repeat each
+  other, and the section prompt no longer tells the model to count its
+  words. Changes articles written by section.
 - **An article holding the model's working notes is refused.** A 4B
   model asked to revise a section to a word range counted its words in
   the answer and drafted twice; the notes went into the article, and one

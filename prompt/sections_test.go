@@ -93,3 +93,18 @@ func TestNoPromptShowsAMarkerThatNamesNothing(t *testing.T) {
 		}
 	}
 }
+
+// Told to count its words, a 4B model counted them in the answer, and the
+// count went into the article (2026-12-24).
+func TestNoSectionPromptAsksForACount(t *testing.T) {
+	st, sk := rules.DefaultStyle(), skeleton.Article()
+	for name, p := range map[string]string{
+		"section": SectionWriting("", sectionLedger, st, sk, 500, false),
+		"opening": Opening("", sectionLedger, "## A\n\nLead.", st, sk, 300),
+		"shorten": ShortenSection("## A\n\nText.", sectionLedger, 300),
+	} {
+		if strings.Contains(strings.ToLower(p), "count them") {
+			t.Errorf("the %s prompt asks the model to count its words", name)
+		}
+	}
+}

@@ -6,7 +6,9 @@ package pipeline
 import (
 	"context"
 	"fmt"
+	"maps"
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/sebastienrousseau/draft/claims"
@@ -49,9 +51,9 @@ func splitParts(article string) []string {
 func (r *Runner) reviseParts(ctx context.Context, parts []string, records []claims.Record, style rules.Style, errs []string) (string, error) {
 	shown := writerLedger(records)
 	faults := r.partFaults(parts, records, style, errs)
-	ledgers := partClaims(parts, shown, len(statesNoLimitation(parts, shown)) > 0)
-	templates := loadTemplates(r.cfg)
 	targets := lengthTargets(parts, style)
+	ledgers := partClaims(parts, shown, faults, targets, len(statesNoLimitation(parts, shown)) > 0)
+	templates := loadTemplates(r.cfg)
 	revised := append([]string{}, parts...)
 	for i, f := range faults {
 		if len(f) == 0 {
@@ -106,8 +108,8 @@ func (r *Runner) partFaults(parts []string, records []claims.Record, style rules
 		if n := repeats - before - len(validate.DuplicateParagraphIndexes(p)); n > 0 {
 			faults[i] = append(faults[i], fmt.Sprintf("%d paragraph(s) repeat an earlier section; replace them with what only these CLAIMS say", n))
 		}
-		if targets[i] > 0 {
-			faults[i] = append(faults[i], fmt.Sprintf("this section is %d words; write about %d", validate.WordCount(p), targets[i]))
+		if e := lengthFault(validate.WordCount(p), targets[i]); e != "" {
+			faults[i] = append(faults[i], e)
 		}
 		placed += len(faults[i])
 	}
@@ -118,6 +120,18 @@ func (r *Runner) partFaults(parts []string, records []claims.Record, style rules
 		faults[last] = errs
 	}
 	return faults
+}
+
+// lengthFault asks for a section of n words to be cut or extended to
+// target, or is "" when it has none.
+func lengthFault(n, target int) string {
+	if target == 0 {
+		return ""
+	}
+	if target > n {
+		return fmt.Sprintf("extend this section from %d to about %d words with CLAIMS it does not state yet", n, target)
+	}
+	return fmt.Sprintf("this section is %d words; write about %d", n, target)
 }
 
 // statesNoLimitation is the error for an article that carries none of the
@@ -141,52 +155,90 @@ func (r *Runner) partErrors(part string, opening bool, records []claims.Record, 
 	return r.inspect(md, records, style, sk).errors()
 }
 
+// oneSectionTakes is how many words one section is asked to add; an article
+// shorter than that is extended in two.
+const oneSectionTakes = 150
+
 // lengthTargets is how long each section should be to bring an article
-// outside its band back to the middle of it, in proportion to its length
-// now. All are 0 for an article inside the band; the opening's always is.
+// outside its band back to the middle of it. An article over it is cut in
+// every section, in proportion to its length. One under it is extended in
+// its shortest section or two, so the rest stay as they passed. All are 0
+// for an article inside the band; the opening's always is.
 func lengthTargets(parts []string, style rules.Style) []int {
 	targets := make([]int, len(parts))
 	total := validate.WordCount(strings.Join(parts, "\n\n"))
-	if total >= style.MinWords && total <= style.MaxWords {
-		return targets
-	}
 	low, high := promptBudget(style.MinWords, style.MaxWords)
-	opening := validate.WordCount(parts[0])
-	for i := 1; i < len(parts); i++ {
-		targets[i] = validate.WordCount(parts[i]) * ((low+high)/2 - opening) / max(total-opening, 1)
+	aim := (low + high) / 2
+	if total < style.MinWords {
+		extend(targets, parts, aim-total)
+	}
+	if total > style.MaxWords {
+		opening := validate.WordCount(parts[0])
+		for i := 1; i < len(parts); i++ {
+			targets[i] = validate.WordCount(parts[i]) * (aim - opening) / max(total-opening, 1)
+		}
 	}
 	return targets
 }
 
-// partClaims is the claims each part is shown when it is revised: those it
-// rests on, then claims no part uses, up to an even share, so a part asked
-// for more has something to say. The opening also gets what the sections'
-// leads rest on. limits gives the last part the limitations.
-func partClaims(parts []string, shown []claims.Record, limits bool) [][]claims.Record {
-	last := len(parts) - 1
-	share := (len(shown) + last - 1) / last
-	rests := make([]map[string]bool, len(parts))
-	used := map[string]bool{}
-	for i, p := range parts {
-		if i == 0 {
-			p += "\n\n" + sectionLeads(parts[1:])
-		}
-		rests[i] = restsOn(p, shown)
-		for id := range rests[i] {
-			used[id] = true
-		}
+// extend sets the targets that add missing words to the shortest section,
+// or to the two shortest when that is more than one takes.
+func extend(targets []int, parts []string, missing int) {
+	var order []int
+	for i := 1; i < len(parts); i++ {
+		order = append(order, i)
 	}
+	slices.SortStableFunc(order, func(a, b int) int {
+		return validate.WordCount(parts[a]) - validate.WordCount(parts[b])
+	})
+	n := 1
+	if missing > oneSectionTakes {
+		n = min(2, len(order))
+	}
+	for _, i := range order[:n] {
+		targets[i] = validate.WordCount(parts[i]) + (missing+n-1)/n
+	}
+}
+
+// partClaims is the claims each part at fault is shown: those it rests on,
+// then, for a section, claims no part uses, up to its share of the article
+// by length, so one asked for more has something to say. A claim is handed
+// out once, or two sections would both state it. The opening also gets what
+// the sections' leads rest on. limits gives the last part the limitations.
+func partClaims(parts []string, shown []claims.Record, faults [][]string, targets []int, limits bool) [][]claims.Record {
+	rests, used := claimsUsed(parts, shown)
+	total := max(validate.WordCount(strings.Join(parts, "\n\n")), 1)
 	out := make([][]claims.Record, len(parts))
-	for i := range parts {
+	for i, p := range parts {
+		if len(faults[i]) == 0 {
+			continue
+		}
+		share := 0
+		if i > 0 {
+			share = len(shown)*max(targets[i], validate.WordCount(p))/total + 1
+		}
 		out[i] = pickClaims(shown, share, func(rec claims.Record) bool {
-			return rests[i][provenance.ClaimID(rec)] || (limits && i == last && isLimitation(rec))
+			return rests[i][provenance.ClaimID(rec)] || (limits && i == len(parts)-1 && isLimitation(rec))
 		}, used)
 	}
 	return out
 }
 
+// claimsUsed is the claims each part rests on, and those any part does.
+func claimsUsed(parts []string, shown []claims.Record) (rests []map[string]bool, used map[string]bool) {
+	used = map[string]bool{}
+	for i, p := range parts {
+		if i == 0 {
+			p += "\n\n" + sectionLeads(parts[1:])
+		}
+		rests = append(rests, restsOn(p, shown))
+		maps.Copy(used, rests[i])
+	}
+	return rests, used
+}
+
 // pickClaims is the records wanted, topped up to share with those not in
-// used, in ledger order.
+// used, in ledger order. It adds those to used.
 func pickClaims(shown []claims.Record, share int, wanted func(claims.Record) bool, used map[string]bool) []claims.Record {
 	spare := share
 	for _, rec := range shown {
@@ -201,6 +253,7 @@ func pickClaims(shown []claims.Record, share int, wanted func(claims.Record) boo
 				continue
 			}
 			spare--
+			used[provenance.ClaimID(rec)] = true
 		}
 		out = append(out, rec)
 	}

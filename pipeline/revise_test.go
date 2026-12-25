@@ -145,23 +145,19 @@ func TestPartFaultsKeepWhatNoPartOwns(t *testing.T) {
 	}
 }
 
-// An article outside its band is brought back by its sections, each in
-// proportion to its length; the opening keeps its own size.
-func TestPartFaultsShareTheLength(t *testing.T) {
+// An article over its band is cut by all its sections, each in proportion
+// to its length; the opening keeps its own size.
+func TestALongArticleIsCutByEverySection(t *testing.T) {
 	r := partsRunner(&exactWriter{})
 	parts := []string{"# T\n\n" + words(99, "lead") + ".", "## A\n\n" + words(299, "alpha") + ".", "## B\n\n" + words(99, "beta") + "."}
 	style := rules.DefaultStyle()
-	style.MinWords, style.MaxWords = 800, 1000
-	if validate.WordCount(strings.Join(parts, "\n\n")) != 500 {
-		t.Fatalf("fixture is %d words", validate.WordCount(strings.Join(parts, "\n\n")))
+	style.MinWords, style.MaxWords = 200, 400
+	// The aim is 280, halfway from 200 to the prompt's 360; less the
+	// opening's 100 words the sections share 180, 300:100 of 400 words.
+	if got := lengthTargets(parts, style); !reflect.DeepEqual(got, []int{0, 135, 45}) {
+		t.Errorf("targets %v, want 0, 135 and 45", got)
 	}
-	// The aim is 850, halfway from 800 to the prompt's 900; less the
-	// opening's 100 words the sections share 750, 300:100 of 400 words.
-	if got := lengthTargets(parts, style); !reflect.DeepEqual(got, []int{0, 562, 187}) {
-		t.Errorf("targets %v, want 0, 562 and 187", got)
-	}
-	faults := r.partFaults(parts, nil, style, nil)
-	if s := strings.Join(faults[1], ";"); !strings.Contains(s, "this section is 300 words; write about 562") {
+	if s := strings.Join(r.partFaults(parts, nil, style, nil)[1], ";"); !strings.Contains(s, "this section is 300 words; write about 135") {
 		t.Errorf("part 1 faults %q", s)
 	}
 	for _, band := range [][2]int{{500, 900}, {300, 500}} {
@@ -171,30 +167,82 @@ func TestPartFaultsShareTheLength(t *testing.T) {
 		}
 	}
 	style.MinWords, style.MaxWords = 200, 499
-	if got := lengthTargets([]string{"# T\n\nLead.", "##"}, rules.DefaultStyle()); !reflect.DeepEqual(got, []int{0, 0}) {
-		t.Errorf("sections without words have targets %v, want none", got)
-	}
 	if got := lengthTargets(parts, style); got[1] == 0 || got[1] >= 300 {
 		t.Errorf("one word over, targets %v; want the sections cut", got)
 	}
 }
 
-// A part is shown the claims it rests on, then claims no part has used up
-// to its share, so a thin section has something to add.
+// On 2026-12-24 rfc9958 was 95 words short: all 13 sections were written
+// again, twice, for 35 words. A short article is extended in its shortest
+// section, or its two shortest when one would have to grow too much.
+func TestAShortArticleIsExtendedInOneOrTwoSections(t *testing.T) {
+	style := rules.DefaultStyle()
+	parts := []string{"# T\n\n" + words(99, "lead") + ".", "## A\n\n" + words(299, "alpha") + ".", "## B\n\n" + words(99, "beta") + ".", "## C\n\n" + words(199, "gamma") + "."}
+	for _, c := range []struct {
+		min, max int
+		want     []int
+	}{
+		{701, 999, []int{0, 0, 200, 0}},    // aim 800, 100 short
+		{750, 1000, []int{0, 0, 225, 0}},   // aim 825, 125 short
+		{800, 1000, []int{0, 0, 250, 0}},   // aim 850, 150 short: as much as one takes
+		{802, 1000, []int{0, 0, 176, 276}}, // aim 851, 151 short: two, rounded up
+	} {
+		style.MinWords, style.MaxWords = c.min, c.max
+		if got := lengthTargets(parts, style); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("700 words in %d to %d: targets %v, want %v", c.min, c.max, got, c.want)
+		}
+	}
+	style.MinWords, style.MaxWords = 900, 1000
+	if got := lengthTargets(parts[:2], style); got[0] != 0 || got[1] != 800 {
+		t.Errorf("one section, 500 short: targets %v, want it to take all of it", got)
+	}
+	if got := lengthTargets([]string{"# T\n\n" + words(499, "lead") + ".", "##"}, rules.Style{MinWords: 100, MaxWords: 200}); got[1] != 0 {
+		t.Errorf("an opening alone over the band sets targets %v, want none", got)
+	}
+	if got := lengthFault(100, 100); got != "this section is 100 words; write about 100" {
+		t.Errorf("a section at its target reads %q, want no call to extend it", got)
+	}
+	style.MinWords, style.MaxWords = 750, 1000
+	got := partsRunner(&exactWriter{}).partFaults(parts, nil, style, nil)
+	if s := strings.Join(got[2], ";"); !strings.Contains(s, "extend this section from 100 to about 225 words with CLAIMS it does not state yet") {
+		t.Errorf("the extended section's faults are %q", s)
+	}
+}
+
+// A part is shown the claims it rests on. A section also gets claims no part
+// uses, in proportion to its length to be, and no two get the same one: both
+// would state it, and the article would repeat itself.
 func TestPartClaims(t *testing.T) {
 	parts, recs := partsFixture()
-	got := partClaims(parts, recs, false)
-	if want := claimTexts([]claims.Record{recs[0], recs[3]}); claimTexts(got[1]) != want {
-		t.Errorf("part 1 is shown %q, want its own claim and the unused one: %q", claimTexts(got[1]), want)
+	faults := [][]string{{"x"}, {"x"}, {"x"}, {"x"}}
+	spares := []claims.Record{}
+	for _, s := range []string{"Quarry owners sold limestone abroad.", "Glass makers hired apprentices.", "Tin miners flooded shafts.", "Beekeepers exported wax."} {
+		spares = append(spares, claims.Record{Claim: s, SourceQuote: s, Type: "result", Strength: "demonstrated", Section: "paper section 2"})
 	}
-	if s := claimTexts(got[3]); strings.Contains(s, "midsummer") {
-		t.Errorf("part 3 is shown the limitation unasked: %q", s)
+	shown := append(append([]claims.Record{}, recs[:3]...), spares...)
+	n := func(i int) int { return validate.WordCount(parts[i]) }
+	total := n(0) + n(1) + n(2) + n(3)
+	// Seven claims: a section aiming at 2/7 of the article is due two.
+	// The opening's own target is there to show it gets none for it.
+	targets := []int{total, total * 2 / 7, total * 2 / 7, 0}
+	got := partClaims(parts, shown, faults, targets, false)
+	if want := claimTexts([]claims.Record{recs[0], spares[0]}); claimTexts(got[1]) != want {
+		t.Errorf("part 1 is shown %q, want %q", claimTexts(got[1]), want)
 	}
-	if want := claimTexts([]claims.Record{recs[2], recs[4]}); claimTexts(partClaims(parts, recs, true)[3]) != want {
-		t.Errorf("asked for a limitation, the last part is shown %q, want %q", claimTexts(partClaims(parts, recs, true)[3]), want)
+	if want := claimTexts([]claims.Record{recs[1], spares[1]}); claimTexts(got[2]) != want {
+		t.Errorf("part 2 is shown %q, want the next unused claim: %q", claimTexts(got[2]), want)
 	}
-	if s := claimTexts(got[0]); !strings.Contains(s, "cranes") || !strings.Contains(s, "barley") || !strings.Contains(s, "trains") {
-		t.Errorf("the opening is shown %q, want what the sections' leads rest on", s)
+	if s := claimTexts(got[0]); !strings.Contains(s, "cranes") || !strings.Contains(s, "barley") || !strings.Contains(s, "trains") || strings.Contains(s, "Quarry") {
+		t.Errorf("the opening is shown %q, want what the sections' leads rest on and no more", s)
+	}
+	faults[1] = nil
+	got = partClaims(parts, shown, faults, targets, false)
+	if len(got[1]) != 0 || !strings.Contains(claimTexts(got[2]), "Quarry") {
+		t.Errorf("a part not revised holds %q, and part 2 %q", claimTexts(got[1]), claimTexts(got[2]))
+	}
+	got = partClaims(parts, recs, [][]string{nil, nil, nil, {"x"}}, make([]int, 4), true)
+	if s := claimTexts(got[3]); !strings.Contains(s, "midsummer") {
+		t.Errorf("asked for a limitation, the last part is shown %q", s)
 	}
 }
 
