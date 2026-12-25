@@ -36,6 +36,8 @@ path = [
   # Grounding-corpus fixtures. JSON admits no comment syntax, so the manifest
   # and the live baseline are annotated here rather than in-file.
   "claims/testdata/corpus/*.json",
+  # Planted sentences the patterns were not written for: JSON, no comments.
+  "internal/planted/testdata/*.json",
   # Example house-style file. JSON admits no comment syntax, so it is
   # annotated here rather than in-file.
   "examples/style/*.json",
