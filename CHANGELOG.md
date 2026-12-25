@@ -8,6 +8,18 @@ series until `0.0.999`.
 
 ### Added
 
+- **A figure moved onto another subject is warned about, in digits or in
+  words.** The number check asked only whether some claim holds a number,
+  so 68.1% of servers could become 68.1% of alerts, and it read digits, so
+  "nearly two-thirds of flagged instances" passed as no number at all. Each
+  figure is now held to the claims about the same thing as its own
+  sentence, shares written in words ("two-thirds", "a quarter of", "one in
+  five") are read as values, the HTML lead is read too, and the warning
+  quotes the sentence. On 52 saved articles it gave 84 warnings in 7,889
+  sentences, many of them false alarms, and caught 106 of 147 percentages
+  moved onto another subject, where the old check caught 3. It never blocks
+  a save, `--strict-numbers` included. The attribution line in the log also
+  says how many sentences rest on no claim.
 - **`--resume` carries on from the last finished writing step.** A run
   stopped by Ctrl+C, a closed lid, a failed call or the memory guard used
   to keep only its extraction; every section, shortening, opening and

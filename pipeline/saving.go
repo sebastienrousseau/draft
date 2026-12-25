@@ -207,7 +207,7 @@ func (r *Runner) saveProvenance(outputDir, stem, title, saved string, records []
 	r.manifestPath = write("-c2pa.json", man)
 	r.sentences, r.attributed = len(att.Sentences), att.Attributed
 	if r.attributionPath != "" {
-		r.log(fmt.Sprintf("saved attribution: %s (%d of %d sentences rest on a claim)", shortPath(r.cfg, r.attributionPath), att.Attributed, len(att.Sentences)))
+		r.log(fmt.Sprintf("saved attribution: %s (%d of %d sentences rest on a claim; %d rest on none, so read those against the source)", shortPath(r.cfg, r.attributionPath), att.Attributed, len(att.Sentences), att.Unattributed))
 	}
 	if r.manifestPath != "" {
 		r.log("saved manifest: " + shortPath(r.cfg, r.manifestPath))

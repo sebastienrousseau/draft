@@ -98,6 +98,7 @@ func FaithfulnessWithOptions(article string, records []claims.Record, opts Optio
 	// only if either needs it.
 	att := newAttribution(article, records)
 	warnings = append(warnings, separatePopulations(att)...)
+	warnings = append(warnings, misplacedFigures(article, records, opts.Derived)...)
 	errs = append(errs, comparisons(att, opts.SourceNames)...)
 	errs, warnings = route(opts.StrictNumbers, ungroundedNumbers(article, records, opts.StrictNumbers, opts.Derived...), errs, warnings)
 	errs, warnings = route(opts.StrictNumbers, baselines(att), errs, warnings)
