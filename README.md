@@ -452,6 +452,17 @@ frontmatter says `draft_review: "needs review"`, the log warns, and `--json`
 carries `"needs_review": true`. Recording a review with `--attest` turns the
 field into `"reviewed"`. The label is in the frontmatter, not in the text.
 
+`DRAFT_WRITE_MODE=claims` leaves such sentences out. The article is made of
+the verified claims themselves, in the source's order; the model only chooses
+which of them lead, and names the title and headings in the claims' own
+words. It reads as a list of findings, is shorter (the 500-word house floor
+applies), and takes one short call for the choice and one or two for each
+heading. On the same four papers it held one false sentence and three garbled
+ones in about 160. But a claim keeps close to its source: 107 of 133 longer
+sentences had twelve words in a row of the paper's own, against 65 of 448
+when the model writes. Use it as notes, and quote or reword before you
+publish. It is a trial, and not the default.
+
 ---
 
 ## Usage
@@ -1266,7 +1277,7 @@ module, no TOML library.
 | `DRAFT_CACHE_DIR`           | `$XDG_CACHE_HOME/draft/extract`     | Cached claim extractions                                           |
 | `DRAFT_NO_CACHE`            | none                                | `1` to ignore the extraction cache                                 |
 | `DRAFT_NO_POOL`             | none                                | `1` to draft from this run's claims only (`--no-pool`)             |
-| `DRAFT_WRITE_MODE`          | `sections` for Ollama, else `whole` | `sections` or `whole`: write by section or in one call             |
+| `DRAFT_WRITE_MODE`          | `sections` for Ollama, else `whole` | `sections`, `whole` (one call) or `claims` (the claims themselves) |
 | `DRAFT_LOCAL_URL`           | `http://127.0.0.1:8080/v1`          | Loopback OpenAI-compatible server for `api:local`                  |
 | `DRAFT_MEMORY_BUDGET`       | none                                | Cap a local run's memory: `1/3` of RAM or a size (`2.6G`)          |
 | `DRAFT_MEMORY_PROCESS`      | `ollama runner`                     | `pgrep -f` pattern for the model server the guard measures         |

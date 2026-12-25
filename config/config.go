@@ -147,8 +147,10 @@ type Config struct {
 	// the model server, "" for Ollama's runner; DRAFT_MEMORY_PROCESS.
 	MemoryBudget, MemoryProcess string
 	// WriteMode is how the article is written: "sections" (one call per
-	// section, then the opening), "whole" (one call), or "" for sections
-	// when the writer is Ollama and whole otherwise (pipeline/sections.go).
+	// section, then the opening), "whole" (one call), "claims" (the
+	// verified claims themselves, the model naming only the title and
+	// headings; pipeline/fromclaims.go), or "" for sections when the writer
+	// is local and whole otherwise (pipeline/sections.go).
 	// DRAFT_WRITE_MODE.
 	WriteMode string
 	// NoPool drafts from this run's own extraction only, instead of adding

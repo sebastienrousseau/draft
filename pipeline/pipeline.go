@@ -343,6 +343,10 @@ func (r *Runner) run(ctx context.Context, job Job) error {
 		return err
 	}
 
+	if records, err = r.buildable(records); err != nil {
+		return err
+	}
+
 	// Phase 3: write.
 	markdown, writePrompt, style, err := r.compose(ctx, records, ledger)
 	if err != nil {

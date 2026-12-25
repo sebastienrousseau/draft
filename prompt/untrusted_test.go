@@ -214,3 +214,10 @@ func TestSubheadingFencesItsPassage(t *testing.T) {
 		t.Errorf("prompt = %q", p)
 	}
 }
+
+func TestPickClaimsAsksForNumbersAndFencesItsList(t *testing.T) {
+	p := PickClaims("1. the source's own words\n", 9)
+	if !strings.Contains(p, "Choose the 9 that") || !strings.Contains(p, "the 9 numbers alone") || strings.Contains(Instructions(p), "own words\n") {
+		t.Errorf("prompt = %q", p)
+	}
+}

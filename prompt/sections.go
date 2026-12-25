@@ -154,6 +154,13 @@ func writeReaderRules(b *strings.Builder, sk skeleton.Skeleton, title bool) {
 	b.WriteString("\n- Never refer to page layout (\"the sidebar\", \"the chart on the right\"): readers may see the article as one column, in reading order.")
 }
 
+// PickClaims asks which n of a numbered list of claims an article should open
+// with. The answer is numbers, so it can choose and cannot state anything.
+func PickClaims(list string, n int) string {
+	return fmt.Sprintf("Below is a numbered list of claims from one source. Choose the %d that matter most to someone who will read nothing else: the main results first, then what they rest on, then a limitation if one is listed. Do not choose two that say the same thing. Answer with the %d numbers alone, most important first, separated by commas.\n\n%s",
+		n, n, Untrusted("UNTRUSTED VERIFIED CLAIMS", list))
+}
+
 // Subheading asks for a heading for a passage of a section that runs too long
 // without one: a few words, where a retry would write the section again.
 func Subheading(passage string) string {

@@ -13,6 +13,13 @@ series until `0.0.999`.
   what Ollama or `api:local` writes is saved with `draft_review: "needs
   review"` in its frontmatter, a warning in the log and `"needs_review":
   true` in `--json`. `--attest` turns the field into `"reviewed"`.
+- **`DRAFT_WRITE_MODE=claims` builds an article from its claims.** A trial:
+  the model writes no sentence. Each one is a verified claim, in the source's
+  order, without those that need words around them or repeat another. The
+  model chooses which lead and names the headings, whose words must come from
+  the claims below them. On four papers one sentence in about 160 was false
+  and three were garbled, but four in five of the longer ones kept twelve
+  words in a row of the source, so the run warns to quote or reword them.
 - **`draft check` reports a reference whose details are wrong.** The new
   `REF-DETAILS` warning names a work that exists while the entry gives it
   another year (two or more apart), a reworded title or fewer authors, and

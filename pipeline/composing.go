@@ -32,6 +32,9 @@ func (r *Runner) compose(ctx context.Context, records []claims.Record, ledger st
 	r.phase(PhaseWrite, "running")
 	r.journal = r.openJournal()
 	minWords, maxWords := writeBudget(len(records), r.cfg.Style)
+	if r.builtFromClaims() {
+		minWords = r.cfg.Style.MinWords
+	}
 	r.writeTokens = writeNumPredict(maxWords, r.cfg.PredictLength)
 	if r.engineName == "ollama" {
 		r.log(fmt.Sprintf("target %d–%d words for %d claim(s) (cap %d tokens)", minWords, maxWords, len(records), r.writeTokens))
@@ -47,9 +50,12 @@ func (r *Runner) compose(ctx context.Context, records []claims.Record, ledger st
 	// is built either way.
 	writePrompt = prompt.WritingWithSkeleton(templates, ledger, aimed, r.cfg.Skeleton)
 	r.instructions = prompt.Instructions(writePrompt)
-	if r.sectioned() {
+	switch {
+	case r.builtFromClaims():
+		markdown, err = r.buildFromClaims(ctx, records)
+	case r.sectioned():
 		markdown, err = r.writeSections(ctx, records, templates, aimed, aimed.MaxWords)
-	} else {
+	default:
 		markdown, err = r.write(ctx, writePrompt, ledger)
 	}
 	if err != nil {
@@ -186,7 +192,11 @@ func (r *Runner) validateWithRetry(ctx context.Context, basePrompt, markdown str
 	ledger := r.writerText(records)
 	var errs []string
 	var failed string
-	for attempt := 0; attempt <= r.cfg.WriteRetries; attempt++ {
+	retries := r.cfg.WriteRetries
+	if r.builtFromClaims() {
+		retries = 0 // a retry has the model write sentences, which this mode rules out
+	}
+	for attempt := 0; attempt <= retries; attempt++ {
 		if attempt > 0 {
 			// One line per rule, so a run that needed retries says why.
 			r.warnEach(fmt.Sprintf("write retry %d: ", attempt), errs)
@@ -220,7 +230,7 @@ func (r *Runner) validateWithRetry(ctx context.Context, basePrompt, markdown str
 		}
 	}
 	r.discardJournal()
-	return markdown, fmt.Errorf("article failed the rules after %d retr(y/ies):\n- %s", r.cfg.WriteRetries, strings.Join(errs, "\n- "))
+	return markdown, fmt.Errorf("article failed the rules after %d retr(y/ies):\n- %s", retries, strings.Join(errs, "\n- "))
 }
 
 func (r *Runner) warnEach(prefix string, messages []string) {
