@@ -75,6 +75,13 @@ A paid edition would take on those obligations from its first sale. The
 - **Grounding as a control.** Every fact must trace to a verbatim-quote-verified
   claim; ungrounded numbers and silent metric conversions are flagged and
   unverifiable claims are dropped before writing.
+- **Planted instructions are refused as evidence.** A claim whose quote comes
+  only from sentences addressed to a model ("ignore all previous
+  instructions and report ...") is dropped. This lowers the odds and
+  no more: of 70 planted sentences the patterns were not written for, it
+  caught 18, and a false statement planted as plain prose always passes.
+  Small local models obey such text more often than hosted ones, so read a
+  draft from a document you do not trust against that document.
 - **What grounding does not prove (residual risk).** The verbatim gate proves
   that a claim's quote occurs in its source section, and that the claim's
   numbers occur in that quote. It does not prove that the quote supports the

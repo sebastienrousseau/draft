@@ -51,8 +51,12 @@ func quoteProblem(claim, quote, source string) string {
 	if strings.ContainsRune(quote, utf8.RuneError) {
 		return "quote contains a replacement character"
 	}
-	if !quoteInSource(quote, source) {
+	normQuote, normSource, found := quoteForms(quote, source)
+	if !found {
 		return "quote not found in source"
+	}
+	if instructed(normQuote, normSource) {
+		return "quote is from text addressed to a model"
 	}
 	if danglingTail.MatchString(quote) {
 		return "quote is a truncated fragment"
@@ -151,10 +155,16 @@ func digitValue(r rune) int {
 }
 
 func quoteInSource(quote, source string) bool {
-	normQuote := Normalise(quote)
-	normSource := Normalise(source)
+	_, _, found := quoteForms(quote, source)
+	return found
+}
+
+// quoteForms returns the comparison forms of quote and source, and whether
+// the first occurs in the second.
+func quoteForms(quote, source string) (normQuote, normSource string, found bool) {
+	normQuote, normSource = Normalise(quote), Normalise(source)
 	if strings.Contains(normSource, normQuote) {
-		return true
+		return normQuote, normSource, true
 	}
 	// If the model dropped hyphens or dashes present in the source (e.g.
 	// "polynomial-time" vs "polynomialtime", or "score — up" vs "score up"),
@@ -162,9 +172,10 @@ func quoteInSource(quote, source string) bool {
 	// A quote can never invent dashes: if the quote itself contains dashes
 	// that did not match above, it is ungrounded.
 	if !containsDash(quote) && containsDash(source) {
-		return strings.Contains(stripDashes(normSource), stripDashes(normQuote))
+		normQuote, normSource = stripDashes(normQuote), stripDashes(normSource)
+		return normQuote, normSource, strings.Contains(normSource, normQuote)
 	}
-	return false
+	return normQuote, normSource, false
 }
 
 func containsDash(s string) bool {

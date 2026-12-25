@@ -58,6 +58,7 @@ cmd/draft ──────────► pipeline ──────► engin
 | `internal/extractcache` | Content-addressed reuse of extraction output                                | `internal/atomicfile` |
 | `internal/journal`      | A run's finished writing steps, answered again under `--resume`             | none                  |
 | `internal/mdspan`       | Locate code and quoted spans that must not be rewritten                     | n/a                   |
+| `internal/planted`      | Recognises text addressed to a model reading a document                     | n/a                   |
 | `internal/runes`        | UTF-8-safe cut points                                                       | n/a                   |
 | `internal/atomicfile`   | Write-and-rename, so a crash cannot truncate a draft                        | n/a                   |
 | `internal/render`       | Model the article; write it as HTML, DOCX or PDF, claims attached           | `provenance`          |
@@ -120,7 +121,9 @@ pinned by a test.
    tool-granting flags. The extraction prompt also datamarks the source, and
    the marks are removed before the quote is checked
    ([ADR 0022](adr/0022-datamark-the-extraction-source.md)).
-   `TestInjectionCorpus`.
+   A quote found only in sentences addressed to a model is refused
+   (`claims.Verify`, `internal/planted`). `TestInjectionCorpus`,
+   `TestVerifyRefusesAQuoteFromAnInstruction`.
 6. **A draft is written as a set or not at all.** Body, frontmatter and final
    document share a stem claimed with `O_EXCL`, so the three can never desync.
    All three are staged and flushed before any is renamed into place, and a
