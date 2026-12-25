@@ -4,6 +4,7 @@
 package pipeline
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"maps"
@@ -70,24 +71,21 @@ func (r *Runner) citedBy(ctx context.Context, records []claims.Record) []candida
 }
 
 func byScore(a, b candidate) int {
-	switch {
-	case a.score > b.score:
-		return -1
-	case a.score < b.score:
-		return 1
-	}
-	return 0
+	return cmp.Compare(b.score, a.score)
 }
 
 // citingSeeds asks the first lookup that can say which works cite each
 // source of this run.
 func (r *Runner) citingSeeds(ctx context.Context) []resolve.Work {
-	lookups := r.activeLookups(ctx)
-	i := slices.IndexFunc(lookups, func(l resolve.Lookup) bool { _, ok := l.(citer); return ok })
-	if i < 0 {
-		return nil
+	for _, l := range r.activeLookups(ctx) {
+		if index, ok := l.(citer); ok {
+			return r.citingFrom(ctx, index)
+		}
 	}
-	index := lookups[i].(citer)
+	return nil
+}
+
+func (r *Runner) citingFrom(ctx context.Context, index citer) []resolve.Work {
 	var out []resolve.Work
 	for _, name := range slices.Sorted(maps.Keys(r.sources)) {
 		seed := r.sources[name]

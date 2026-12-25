@@ -129,6 +129,10 @@ func TestAPageDOIMustBringBackTheTitle(t *testing.T) {
 	if !warned {
 		t.Error("a failed lookup was not reported")
 	}
+	r, events, _ = citedByRun(t, 1, "T", map[string]sourceInfo{"board-paper.docx": {}})
+	if r.discover(context.Background(), scoreSeed()); strings.Contains(drained(events), "citing the source") {
+		t.Error("no citing work was logged as some")
+	}
 	r.refLookups = []resolve.Lookup{stubLookup{}}
 	if got := r.citingSeeds(context.Background()); got != nil {
 		t.Errorf("%+v from no index", got)
