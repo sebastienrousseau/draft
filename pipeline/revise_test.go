@@ -103,6 +103,27 @@ func longParagraph(word string) string {
 
 // A paragraph that repeats an earlier part's is the later part's fault; one
 // repeated inside a part is already reported by that part's own checks.
+// The part that tells a sentence a third time is the one to write again.
+func TestPartFaultsFindARetoldSentence(t *testing.T) {
+	const told = "\n\nRail carried more freight than road in every year. This held for %s."
+	parts, recs := partsFixture()
+	r := partsRunner(&exactWriter{})
+	for i, span := range []string{"", "a decade", "two decades", "ever"} {
+		if i > 0 {
+			parts[i] += fmt.Sprintf(told, span)
+		}
+	}
+	got := r.partFaults(parts, recs[:4], looseStyle(), nil)
+	if len(got[1])+len(got[2]) != 0 || !strings.Contains(strings.Join(got[3], ";"), "is stated three times") {
+		t.Errorf("faults %q; want the third telling on part 3 alone", got)
+	}
+	parts[1] += fmt.Sprintf(told, "years") + fmt.Sprintf(told, "long")
+	got = r.partFaults(parts, recs[:4], looseStyle(), nil)
+	if s := strings.Join(got[1], ";"); strings.Count(s, "is stated three times") != 1 || strings.Contains(strings.Join(got[2], ";"), "stated three") {
+		t.Errorf("faults %q; want one, on the part that tells it three times", got)
+	}
+}
+
 func TestPartFaultsFindARepeatedParagraph(t *testing.T) {
 	parts, recs := partsFixture()
 	parts[1] += "\n\n" + longParagraph("zeta")

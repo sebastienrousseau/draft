@@ -42,7 +42,12 @@ func TestDropRepeatedSentences(t *testing.T) {
 		"cited differently":         {"One. " + cited + " " + b + "\n\nNew. " + c, "One.\n\nNew.", 3},
 		"two are a recall":          {"One. " + a + " " + b + " Two.", "One. " + a + " " + b + " Two.", 0},
 		"one leant on is kept":      {"One. " + a + " " + a + " " + b + " " + c + " This shows it.", "One. " + c + " This shows it.", 3},
-		"no paragraph is emptied":   {all, all, 0},
+		"a paragraph of repeats":    {"One.\n\n" + a + " " + c + "\n\n" + b + "\n\nTwo.", "One.\n\nTwo.", 3},
+		"one leant on by the next":  {"One. " + all + "\n\n" + all + "\n\nThis shows it.", "One.\n\n" + all + "\n\nThis shows it.", 3},
+		"one paragraph, all told":   {"One.\n\n" + a + " " + c + "\n\nTwo.", "One.\n\nTwo.", 2},
+		"one sentence is a recall":  {"One.\n\n" + a + "\n\nTwo.", "One.\n\n" + a + "\n\nTwo.", 0},
+		"its last sentence stays":   {"One. " + all + " Two.\n\nThis shows it.", "One. Two.\n\nThis shows it.", 3},
+		"the last paragraph":        {"One.\n\n" + all, "One.\n\n", 3},
 		"short ones may recur":      {"It held. It held. It held. It held. One.", "It held. It held. It held. It held. One.", 0},
 		"a list is left":            {"- " + all + " One.", "- " + all + " One.", 0},
 	} {
@@ -129,6 +134,47 @@ func TestDropEmptyHeadings(t *testing.T) {
 		got, n := DropEmptyHeadings(in)
 		if got != want || (n > 0) != (in != want) {
 			t.Errorf("%q: removed %d, left %q", in, n, got)
+		}
+	}
+}
+
+func TestDropRepeatedHeadings(t *testing.T) {
+	for in, want := range map[string]string{
+		"## A\n\n### Why it holds\n\nOne.\n\n### Why It Holds\n\nTwo.": "## A\n\n### Why it holds\n\nOne.\n\nTwo.",
+		"## A\n\n### Why\n\nOne.\n\n#### Why\nTwo.":                    "## A\n\n### Why\n\nOne.\n\nTwo.",
+		"## A\n\nOne.\n\n### A\n\nTwo.\n\n### A":                       "## A\n\nOne.\n\nTwo.\n\n",
+		"## A\n\n### Why\n\nOne.\n\n## B\n\n### Why\n\nTwo.":           "## A\n\n### Why\n\nOne.\n\n## B\n\n### Why\n\nTwo.",
+		"## A\n\nOne.\n\n## A\n\nTwo.":                                 "## A\n\nOne.\n\n## A\n\nTwo.",
+	} {
+		got, n := DropRepeatedHeadings(in)
+		if got != want || (n > 0) != (in != want) {
+			t.Errorf("%q: removed %d, left %q", in, n, got)
+		}
+	}
+}
+
+func TestASentenceToldThreeTimesIsReported(t *testing.T) {
+	const told = "Rail carried more freight than road in every year."
+	const leant = told + " This held for a decade."
+	for name, c := range map[string]struct {
+		md   string
+		want bool
+	}{
+		"three times":             {"# T\n\nLead.\n\n## A\n\n" + leant + "\n\nNew. " + leant + "\n\n## B\n\n" + leant, true},
+		"a section by itself":     {"## A\n\n" + leant + " " + leant + " " + leant, true},
+		"twice is a recall":       {"## A\n\n" + leant + "\n\n" + leant, false},
+		"the opening sums it up":  {"# T\n\n" + leant + "\n\n## A\n\n" + leant + "\n\n" + leant, false},
+		"seven words are few":     {"## A\n\n" + strings.Repeat("Rail carried more freight than road did. ", 3), false},
+		"eight words are not":     {"## A\n\n" + strings.Repeat("Rail carried more freight than road ever did. ", 3), true},
+		"a table row is no prose": {"## A\n\n" + strings.Repeat("| "+told+" |\n\n", 3), false},
+		"no section":              {leant + "\n\n" + leant + "\n\n" + leant, false},
+	} {
+		got := RetoldSentence(c.md)
+		if (got != "") != c.want {
+			t.Errorf("%s: %q", name, got)
+		}
+		if in := strings.Contains(strings.Join(Errors(c.md), "\n"), "is stated three times"); in != c.want {
+			t.Errorf("%s: reported %v", name, in)
 		}
 	}
 }

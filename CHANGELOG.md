@@ -296,6 +296,17 @@ series until `0.0.999`.
 
 ### Fixed
 
+- **A paragraph or heading an article already has is taken out.** A
+  paragraph made of sentences from two earlier ones passed both checks for
+  repeats, and a section could carry one "###" heading twice.
+- **A sentence stated three times, or a source's file name, is refused.**
+  The rfc9958 article of 2026-12-25 stated one sentence word for word in
+  three places and pointed five times at "rfc9958.pdf section 16", a number
+  draft gives its own cuts of the file and no section of the RFC. Each now
+  sends its section back to be written again. Of 114 saved articles that is
+  the only one either rule finds.
+- **Removing "[3], [4]" no longer leaves ",,".** The commas between the
+  citation numbers a model invents now go with them.
 - **An accent no longer hides a reference's author.** "Alvarez" in a
   reference list now matches "Álvarez" in the record.
 - **A reference list of one or two numbered entries is read as a list.** It

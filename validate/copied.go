@@ -4,6 +4,7 @@
 package validate
 
 import (
+	"fmt"
 	"regexp"
 	"strings"
 )
@@ -54,9 +55,13 @@ var leansBack = regexp.MustCompile(`^\s*(?:This|That|These|Those|It|Its|They|The
 // already hold word for word further up, and says how many it removed.
 // The near-duplicate check compares whole paragraphs, so a section that
 // reused eight sentences among new ones passed it. The opening is left
-// alone, since it sums the sections up, and so are a paragraph that would be
-// left empty, which that check does see, a sentence the next one leans on,
-// and an article with fewer than minRepeats.
+// alone, since it sums the sections up, and so are what the next sentence or
+// paragraph leans on, and an article with fewer than minRepeats, unless two
+// or more of them are a paragraph of their own.
+//
+// A paragraph of repeats alone goes whole. The near-duplicate check misses it
+// when its sentences came from two paragraphs: the 2607.18538 article of
+// 2026-12-25 gave its main result three times that way.
 func DropRepeatedSentences(md string) (string, int) {
 	head, body, ok := strings.Cut(md, "\n## ")
 	if !ok {
@@ -64,21 +69,39 @@ func DropRepeatedSentences(md string) (string, int) {
 	}
 	parts := strings.SplitAfter("## "+body, "\n\n")
 	seen := map[string]bool{}
-	removed := 0
-	for i, p := range parts {
-		text := strings.TrimRight(p, "\n")
-		if !proseParagraph(text) {
-			continue
-		}
-		if kept, n := firstTellings(text, seen); n > 0 && kept != "" {
-			parts[i] = kept + p[len(text):]
-			removed += n
-		}
+	removed, whole := 0, false
+	for i := range parts {
+		n := dropTold(parts, i, seen)
+		removed += n
+		whole = whole || (n > 1 && parts[i] == "")
 	}
-	if removed < minRepeats {
+	if removed < minRepeats && !whole {
 		return md, 0
 	}
 	return head + "\n" + strings.Join(parts, ""), removed
+}
+
+// dropTold takes the sentences in seen out of part i, all of it when it has
+// no other, and says how many.
+func dropTold(parts []string, i int, seen map[string]bool) int {
+	text := strings.TrimRight(parts[i], "\n")
+	if !proseParagraph(text) {
+		return 0
+	}
+	kept, n := firstTellings(text, seen)
+	if n == 0 || (kept == "" && leantOn(parts, i)) {
+		return 0
+	}
+	if kept != "" {
+		kept += parts[i][len(text):]
+	}
+	parts[i] = kept
+	return n
+}
+
+// leantOn reports that the part after part i takes its sense from it.
+func leantOn(parts []string, i int) bool {
+	return i+1 < len(parts) && leansBack.MatchString(parts[i+1])
 }
 
 // firstTellings is text without the sentences in seen, to which it adds the
@@ -98,4 +121,44 @@ func firstTellings(text string, seen map[string]bool) (string, int) {
 		kept.WriteString(sentence)
 	}
 	return strings.TrimSpace(kept.String()), dropped
+}
+
+// maxTellings is how often an article may state one sentence before it is a
+// fault. Of 114 saved articles (2026-12-25) one stated a sentence three
+// times, and nothing in it was gained by the third.
+const maxTellings = 2
+
+// RetoldSentence is the first sentence the "## " sections of md state, word
+// for word, more than maxTellings times, or "". DropRepeatedSentences leaves
+// one that the next sentence leans on, so only a rewrite settles it. The
+// opening is not counted, since it sums the sections up.
+func RetoldSentence(md string) string {
+	_, body, ok := strings.Cut("\n"+md, "\n## ")
+	if !ok {
+		return ""
+	}
+	told := map[string]int{}
+	for _, p := range strings.Split("## "+body, "\n\n") {
+		if !proseParagraph(p) {
+			continue
+		}
+		start := 0
+		for _, end := range append(SentenceEnds(p), len(p)) {
+			s := strings.TrimSpace(p[start:end])
+			start = end
+			if told[s]++; told[s] > maxTellings && len(strings.Fields(s)) >= minCopiedWords {
+				return s
+			}
+		}
+	}
+	return ""
+}
+
+// RetoldFault says which sentence of md is told too often, or nothing.
+func RetoldFault(md string) []string {
+	s := RetoldSentence(md)
+	if s == "" {
+		return nil
+	}
+	return []string{fmt.Sprintf("the sentence %q is stated three times; state it once, and write what the claims add", s)}
 }

@@ -19,6 +19,8 @@ func TestTextCopiedFromThePromptIsFound(t *testing.T) {
 		"CLAIM: SLH-DSA builds upon established foundations.",
 		`SOURCE_QUOTE: "It builds upon established foundations"`,
 		"The agent degrades least [s41598-026-81521-x.pdf section 2].",
+		"FN-DSA needs floating-point support, as noted in rfc9958.pdf section 16.",
+		"The rate fell (see notes.md section 3).",
 		"**CLAIMS**",
 		"STRENGTH: demonstrated",
 		"The compact verified claims confirm that SLH-DSA builds upon foundations.",

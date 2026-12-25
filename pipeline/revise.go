@@ -113,7 +113,7 @@ func (r *Runner) partFaults(parts []string, records []claims.Record, style rules
 		if n := repeats - before - len(validate.DuplicateParagraphIndexes(p)); n > 0 {
 			faults[i] = append(faults[i], fmt.Sprintf("%d paragraph(s) repeat an earlier section; replace them with what only these CLAIMS say", n))
 		}
-		faults[i] = append(faults[i], headedLikeEarlier(parts[:i+1])...)
+		faults[i] = append(faults[i], tellsAgain(parts[:i+1])...)
 		if e := lengthFault(validate.WordCount(p), targets[i]); e != "" {
 			faults[i] = append(faults[i], e)
 		}
@@ -126,6 +126,23 @@ func (r *Runner) partFaults(parts []string, records []claims.Record, style rules
 		faults[last] = errs
 	}
 	return faults
+}
+
+// tellsAgain are the faults the last of parts has only beside the earlier
+// ones: a heading of theirs, or a sentence told once too often.
+func tellsAgain(parts []string) []string {
+	return append(headedLikeEarlier(parts), retoldLast(parts)...)
+}
+
+// retoldLast is the fault of the last of parts when it states a sentence of
+// the ones before a third time. One it states three times by itself is
+// already among its own errors.
+func retoldLast(parts []string) []string {
+	last := len(parts) - 1
+	if len(validate.RetoldFault(parts[last])) > 0 || len(validate.RetoldFault(strings.Join(parts[:last], "\n\n"))) > 0 {
+		return nil
+	}
+	return validate.RetoldFault(strings.Join(parts, "\n\n"))
 }
 
 // headedLikeEarlier is the fault of the last of parts when an earlier one
@@ -201,8 +218,8 @@ func lengthTargets(parts []string, style rules.Style) []int {
 // or to the two shortest when that is more than one takes.
 func extend(targets []int, parts []string, missing int) {
 	var order []int
-	for i := 1; i < len(parts); i++ {
-		order = append(order, i)
+	for i := range parts[1:] {
+		order = append(order, i+1)
 	}
 	slices.SortStableFunc(order, func(a, b int) int {
 		return validate.WordCount(parts[a]) - validate.WordCount(parts[b])

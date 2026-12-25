@@ -83,7 +83,7 @@ func ErrorsWithSkeleton(md string, style rules.Style, sk skeleton.Skeleton) []st
 	if unsafe := UnsafeMarkup(md); len(unsafe) > 0 {
 		errs = append(errs, "contains unsafe markup: "+strings.Join(unsafe, ", "))
 	}
-	return append(errs, vocabularyErrors(md, style)...)
+	return append(append(errs, RetoldFault(md)...), vocabularyErrors(md, style)...)
 }
 
 // structureErrors reports the parts of the skeleton's shape that are

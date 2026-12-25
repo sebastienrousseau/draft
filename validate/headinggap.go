@@ -120,6 +120,33 @@ func DropEmptyHeadings(md string) (string, int) {
 	return strings.Join(lines, ""), removed
 }
 
+// DropRepeatedHeadings removes each "###" to "######" heading its "## "
+// section already has, in any capitals, and leaves the text under it. Under
+// two sections the same heading can be structure, so it stays.
+func DropRepeatedHeadings(md string) (string, int) {
+	lines := strings.SplitAfter(md, "\n")
+	seen, removed := map[string]bool{}, 0
+	for i, line := range lines {
+		level := headingLevel(line)
+		if level == 0 {
+			continue
+		}
+		if level == 2 {
+			clear(seen)
+		}
+		key := wordsOnly(line)
+		if seen[key] {
+			lines[i] = ""
+			if i+1 < len(lines) && strings.TrimSpace(lines[i+1]) == "" {
+				lines[i+1] = ""
+			}
+			removed++
+		}
+		seen[key] = true
+	}
+	return strings.Join(lines, ""), removed
+}
+
 // headingLevel is how many "#" open a section heading, 0 for other text.
 func headingLevel(line string) int {
 	line = strings.TrimRight(line, "\n")

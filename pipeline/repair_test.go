@@ -17,14 +17,15 @@ import (
 
 func TestOwnCitationsAreRemoved(t *testing.T) {
 	for in, want := range map[string]string{
-		"It holds [1].":                "It holds.",
-		"It holds [1] [12][3], again.": "It holds, again.",
-		"It holds [7]":                 "It holds",
-		"The interval [0, 1] is open.": "The interval [0, 1] is open.",
-		"From [0] to x[1].":            "From [0] to x[1].",
-		"See [1](https://a.example).":  "See [1](https://a.example).",
-		"Use `x = [1]` here.":          "Use `x = [1]` here.",
-		"In [2024] it held.":           "In [2024] it held.",
+		"It holds [1].":                         "It holds.",
+		"It holds [1] [12][3], again.":          "It holds, again.",
+		"It holds [7]":                          "It holds",
+		"Injection [3], [4], and [5],[6] more.": "Injection, and more.",
+		"The interval [0, 1] is open.":          "The interval [0, 1] is open.",
+		"From [0] to x[1].":                     "From [0] to x[1].",
+		"See [1](https://a.example).":           "See [1](https://a.example).",
+		"Use `x = [1]` here.":                   "Use `x = [1]` here.",
+		"In [2024] it held.":                    "In [2024] it held.",
 	} {
 		if got := partsRunner(&answers{}).dropOwnCitations(in); got != want {
 			t.Errorf("%q became %q, want %q", in, got, want)
@@ -65,6 +66,7 @@ func TestAnUnfitSubheadingIsRefused(t *testing.T) {
 		"a b c d e f g h i j k l":     "a b c d e f g h i j k l",
 		"a b c d e f g h i j k l m":   "",
 		"Rail":                        "",
+		"Rail freight":                "Rail freight",
 		"":                            "",
 		"Here is the heading:":        "",
 		"Rail carried 90% of freight": "",
@@ -77,6 +79,11 @@ func TestAnUnfitSubheadingIsRefused(t *testing.T) {
 	got, err := partsRunner(&answers{texts: []string{"No"}}).addSubheadings(context.Background(), longSection())
 	if err != nil || got != longSection() {
 		t.Errorf("a refused heading changed the article: %v", err)
+	}
+	md := longSection() + "\n\n### What beta holds\n\nMore."
+	got, err = partsRunner(&answers{texts: []string{"What beta holds"}}).addSubheadings(context.Background(), md)
+	if err != nil || got != md {
+		t.Errorf("a heading its section already has changed the article: %v", err)
 	}
 }
 
@@ -151,5 +158,52 @@ func TestCodeIsNotRepaired(t *testing.T) {
 		if err != nil || got != md {
 			t.Errorf("%s: %v, changed to\n%.200s", fence, err, got)
 		}
+	}
+}
+
+// loggingRunner is partsRunner and a function giving what it has logged.
+func loggingRunner(eng engine.Engine) (*Runner, func() string) {
+	events := make(chan Event, 64)
+	r := NewRunner(config.Config{WriteMode: "sections", WriteRetries: 1, Skeleton: skeleton.Article()}, []engine.Engine{eng}, events)
+	return r, func() string { return drained(events) }
+}
+
+// drained is what the events so far log, a line each.
+func drained(events chan Event) string {
+	var lines []string
+	for {
+		select {
+		case e := <-events:
+			if l, ok := e.(LogEvent); ok {
+				lines = append(lines, string(l))
+			}
+		default:
+			return strings.Join(lines, "\n")
+		}
+	}
+}
+
+// Each edit is made to the user's article without asking, so each is counted
+// in the log, and one that found nothing says nothing.
+func TestRepairsAreLogged(t *testing.T) {
+	const again = " Rail carried more freight than road in every year. Canals carried the coal that the northern mills burned. Ports on the eastern coast handled most of the grain."
+	md := "# T\n\n## A\n\nIt held [1]. It grew [2]. It fell [3].\n\nHere." + again + "\n\n## B\n\nNew text." + again + "\n\n## Empty\n\n## C\n\nEnd.\n\n### c\n\nThe end."
+	r, log := loggingRunner(&answers{})
+	if _, err := r.repair(context.Background(), md, looseStyle()); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := log(), "removed 3 citation number(s) that name no reference\nremoved 3 sentence(s) an earlier section already states\nremoved 1 heading(s) with no text under them\nremoved 1 heading(s) their section already has"; got != want {
+		t.Errorf("logged\n%s\nwant\n%s", got, want)
+	}
+	if _, err := r.repair(context.Background(), "# T\n\n## A\n\nText.", looseStyle()); err != nil || log() != "" {
+		t.Errorf("a sound article was logged as repaired (%v)", err)
+	}
+	r, log = loggingRunner(&answers{texts: []string{"What beta holds"}})
+	if _, err := r.addSubheadings(context.Background(), longSection()); err != nil || log() != "added 1 subheading(s) to long sections" {
+		t.Errorf("a heading added was not logged (%v)", err)
+	}
+	r, log = loggingRunner(&answers{texts: []string{"No"}})
+	if _, err := r.addSubheadings(context.Background(), longSection()); err != nil || strings.Contains(log(), "subheading") {
+		t.Errorf("a refused heading was logged as added (%v)", err)
 	}
 }

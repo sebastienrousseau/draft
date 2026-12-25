@@ -34,6 +34,10 @@ func (r *Runner) repair(ctx context.Context, markdown string, style rules.Style)
 	if n > 0 {
 		r.log(fmt.Sprintf("removed %d heading(s) with no text under them", n))
 	}
+	markdown, n = validate.DropRepeatedHeadings(markdown)
+	if n > 0 {
+		r.log(fmt.Sprintf("removed %d heading(s) their section already has", n))
+	}
 	return r.addSubheadings(ctx, r.splitParagraphs(markdown))
 }
 
@@ -47,7 +51,7 @@ func holdsCode(markdown string) bool {
 // ownCitation is one or more numbered citations and the space before them.
 // It is narrow, since what it matches is deleted: not the interval [0, 1],
 // an index such as x[1], inline code or the text of a link.
-var ownCitation = regexp.MustCompile(" \\[[1-9]\\d{0,2}\\](?: ?\\[[1-9]\\d{0,2}\\])*([^(\\d`\\[]|$)")
+var ownCitation = regexp.MustCompile(" \\[[1-9]\\d{0,2}\\](?:,? ?\\[[1-9]\\d{0,2}\\])*([^(\\d`\\[]|$)")
 
 // dropOwnCitations removes numbered citations from an article that was given
 // no reference to cite: qwen3.5:4b numbered its claims [1] to [10], which
@@ -87,8 +91,13 @@ func (r *Runner) addSubheadings(ctx context.Context, markdown string) (string, e
 		if err != nil {
 			return markdown, fmt.Errorf("generation failed: %w", err)
 		}
-		if h, ok := r.subheading(r.finalize(res.Text), gap.Text); ok {
-			markdown = markdown[:gap.At] + "### " + h + "\n\n" + markdown[gap.At:]
+		h, ok := r.subheading(r.finalize(res.Text), gap.Text)
+		if !ok {
+			continue
+		}
+		headed := markdown[:gap.At] + "### " + h + "\n\n" + markdown[gap.At:]
+		if _, again := validate.DropRepeatedHeadings(headed); again == 0 {
+			markdown = headed
 			added++
 		}
 	}

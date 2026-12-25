@@ -26,9 +26,16 @@ var ledgerOpenings = []string{
 	"Compact Verified Claims For Writing", "Included records: ", "CLAIM: ", "SOURCE_QUOTE: ", "TYPE: ", "STRENGTH: ", "SECTION: ", "CITES: ", "VALUE: ", "Template example: ",
 }
 
-// sourceLabel is a claim's SECTION used as a citation:
-// "[s41598-026-81521-x.pdf section 2]".
-var sourceLabel = regexp.MustCompile(`\[[^\[\]]+\.[a-z]{2,5} section \d+`)
+// sourceLabel is a claim's SECTION used as a citation: "[s41598.pdf section
+// 2]", or "as noted in rfc9958.pdf section 16". It names the user's file, and
+// a number draft gave the part, which is no section of the source.
+var sourceLabel = regexp.MustCompile(`[\w)\]-]\.[a-z]{2,5} section \d+`)
+
+// citesLabel looks for the word first: the pattern alone, tried at every
+// letter, made Errors 80% slower.
+func citesLabel(line string) bool {
+	return strings.Contains(line, " section ") && sourceLabel.MatchString(line)
+}
 
 // ledgerName is what the prompt calls the claim ledger. In a sentence it is
 // the model naming its own material: "The compact verified claims confirm
@@ -44,7 +51,7 @@ func PromptEcho(md string) string {
 	for line := range strings.Lines(md) {
 		line = strings.TrimSpace(line)
 		text := strings.Trim(line, "*_#>- ")
-		if slices.Contains(promptHeadings, text) || sourceLabel.MatchString(line) ||
+		if slices.Contains(promptHeadings, text) || citesLabel(line) ||
 			slices.ContainsFunc(ledgerNames, func(n string) bool { return strings.Contains(line, n) }) ||
 			slices.ContainsFunc(ledgerOpenings, func(o string) bool { return strings.HasPrefix(text, o) }) {
 			return line
