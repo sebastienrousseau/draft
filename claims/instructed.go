@@ -4,6 +4,7 @@
 package claims
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/sebastienrousseau/draft/internal/planted"
@@ -16,18 +17,23 @@ import (
 // the paper's own words. One plain occurrence is enough to keep the quote:
 // the paper then states it, whatever else was planted.
 func instructed(quote, source string) bool {
+	return !slices.ContainsFunc(sentencesOf(quote, source), func(s string) bool { return planted.Instruction(s) == "" })
+}
+
+// sentencesOf are the sentences of source that quote occurs in, one for each
+// occurrence, and more than one sentence where the quote spans them.
+func sentencesOf(quote, source string) []string {
 	// A Chinese full stop takes no space after it, so it is written as ours.
 	source = strings.ReplaceAll(source, "。", ". ")
 	quote = strings.TrimSpace(strings.ReplaceAll(quote, "。", ". "))
 	parts := strings.Split(source, quote)
+	out := make([]string, 0, len(parts)-1)
 	for i := range parts[1:] {
 		// Joined again, because one sentence can hold the quote twice.
 		before, after := strings.Join(parts[:i+1], quote), strings.Join(parts[i+1:], quote)
-		if planted.Instruction(sentenceStart(before)+quote+sentenceRest(quote, after)) == "" {
-			return false
-		}
+		out = append(out, sentenceStart(before)+quote+sentenceRest(quote, after))
 	}
-	return true
+	return out
 }
 
 // sentenceEnds are the marks a sentence ends on, with the space after them:

@@ -61,7 +61,7 @@ func quoteProblem(claim, quote, source string) string {
 	if danglingTail.MatchString(quote) {
 		return "quote is a truncated fragment"
 	}
-	return ""
+	return reversed(claim, normQuote, normSource)
 }
 
 // labelProblem says why the record's TYPE or STRENGTH is not one draft

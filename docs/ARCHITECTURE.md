@@ -123,7 +123,8 @@ pinned by a test.
    ([ADR 0022](adr/0022-datamark-the-extraction-source.md)).
    A quote found only in sentences addressed to a model is refused
    (`claims.Verify`, `internal/planted`). `TestInjectionCorpus`,
-   `TestVerifyRefusesAQuoteFromAnInstruction`.
+   `TestVerifyRefusesAQuoteFromAnInstruction`. A claim that disagrees with
+   its quote about "not" is refused. `TestAClaimMustAgreeWithItsQuoteAboutNot`.
 6. **A draft is written as a set or not at all.** Body, frontmatter and final
    document share a stem claimed with `O_EXCL`, so the three can never desync.
    All three are staged and flushed before any is renamed into place, and a
