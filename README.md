@@ -224,7 +224,9 @@ flowchart LR
    backend stops on a length limit, `draft` continues generation rather than
    saving half an article.
 5. **Validate and save.** Structure, length, banned vocabulary, emoji,
-   truncation and faithfulness are all enforced. A violation sends the draft
+   truncation and faithfulness are all enforced. What an edit can settle is
+   settled first: a long section is given a subheading, and repeated
+   sentences are removed. Any other violation sends the draft
    back with the rules it failed (for length, how many words to cut or add),
    and the model revises that draft rather than writing a new one; the
    revision is checked by the same rules. Scratch files are removed unless

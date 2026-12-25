@@ -46,6 +46,7 @@ func (r *Runner) compose(ctx context.Context, records []claims.Record, ledger st
 	// The whole-article prompt is also what a retry revises against, so it
 	// is built either way.
 	writePrompt = prompt.WritingWithSkeleton(templates, ledger, aimed, r.cfg.Skeleton)
+	r.instructions = prompt.Instructions(writePrompt)
 	if r.sectioned() {
 		markdown, err = r.writeSections(ctx, records, templates, aimed, aimed.MaxWords)
 	} else {
@@ -188,17 +189,18 @@ func (r *Runner) validateWithRetry(ctx context.Context, basePrompt, markdown str
 	for attempt := 0; attempt <= r.cfg.WriteRetries; attempt++ {
 		if attempt > 0 {
 			// One line per rule, so a run that needed retries says why.
-			for _, e := range errs {
-				r.warn(fmt.Sprintf("write retry %d: %s", attempt, e))
-			}
+			r.warnEach(fmt.Sprintf("write retry %d: ", attempt), errs)
 			next, err := r.retry(ctx, basePrompt, failed, ledger, errs, records, style)
 			if err != nil {
 				return markdown, err
 			}
 			markdown = next
 		}
-		markdown = r.dedupe(markdown, style)
-		markdown = r.splitParagraphs(markdown)
+		repaired, err := r.repair(ctx, markdown, style)
+		if err != nil {
+			return markdown, err
+		}
+		markdown = repaired
 		// The draft as the model wrote it, derive markers and all, is what a
 		// retry revises: resolved, its markers would come back as bare numbers.
 		failed = markdown
@@ -213,14 +215,18 @@ func (r *Runner) validateWithRetry(ctx context.Context, basePrompt, markdown str
 		})
 		errs = append(found.errors(), limErrs...)
 		if len(errs) == 0 {
-			for _, w := range warnings {
-				r.warn("review: " + w)
-			}
+			r.warnEach("review: ", warnings)
 			return markdown, nil
 		}
 	}
 	r.discardJournal()
 	return markdown, fmt.Errorf("article failed the rules after %d retr(y/ies):\n- %s", r.cfg.WriteRetries, strings.Join(errs, "\n- "))
+}
+
+func (r *Runner) warnEach(prefix string, messages []string) {
+	for _, m := range messages {
+		r.warn(prefix + m)
+	}
 }
 
 // findings is what the rules say about an article, or one part of it.
@@ -244,6 +250,9 @@ func (r *Runner) inspect(markdown string, records []claims.Record, style rules.S
 	f.markdown, r.derived, f.derivations = resolveDerivations(markdown, values(writerLedger(records)))
 	f.prose = stripDerivations(stripCitations(f.markdown))
 	f.style = validate.ErrorsWithSkeleton(f.prose, style, sk)
+	if s := validate.CopiedSentence(f.prose, r.instructions); s != "" {
+		f.style = append(f.style, fmt.Sprintf("repeats its instructions (%q); write only the article", s))
+	}
 	f.facts, f.warnings = validate.FaithfulnessWithOptions(f.prose, records, r.validateOptions())
 	f.citations = r.checkCitations(f.markdown)
 	return f

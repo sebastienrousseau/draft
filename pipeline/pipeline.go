@@ -120,6 +120,9 @@ type runState struct {
 	// derived are the numbers the accepted article computes from data
 	// values, each recomputed (see resolveDerivations).
 	derived []data.Derivation
+	// instructions is what the writing prompts said outside their fenced
+	// blocks, which no sentence of the article may repeat.
+	instructions string
 	// origins is the current job's Origins.
 	origins map[string]string
 	// formats are the current job's renditions.

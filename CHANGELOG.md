@@ -177,6 +177,18 @@ series until `0.0.999`.
   by section that holds them, or working notes, is thrown away and written
   once more, and a retry of such a part no longer shows the model its bad
   draft. A shortening that comes back empty is no longer taken.
+- **Faults an edit can settle no longer cost a rewrite.** A 4B model
+  left a 641-word section without a subheading through two retries that
+  asked for one, and the article failed. draft now divides such a section
+  between its paragraphs and asks for each heading alone, in one short
+  call; the text under it is not touched, and a heading with a figure its
+  passage lacks is refused. Citation numbers such as `[1]` are removed
+  from an article that was given no reference to cite, and so are
+  sentences an earlier section already states word for word, when there
+  are three or more and the next sentence does not lean on them. Any
+  sentence of eight words or more copied from draft's own instructions is
+  now refused, not only their headings. From any engine; changes
+  articles.
 - **The writing prompts show no made-up citation marker.** The rules
   gave `[r3f9a2b1c0d]` as an example, and a 4B model copied it into an
   article offline: the citation check refused it, but both retries kept

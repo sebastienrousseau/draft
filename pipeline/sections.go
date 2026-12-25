@@ -88,14 +88,18 @@ func (r *Runner) writeSections(ctx context.Context, records []claims.Record, tem
 	for i, g := range groups {
 		budget := body * len(g) / len(shown)
 		ledger := r.promptLedger(g) + r.referencesBlock(g)
-		text, err := r.writeSection(ctx, prompt.SectionWriting(templates, ledger, style, r.cfg.Skeleton, budget, i == len(groups)-1), ledger, budget)
+		sectionPrompt := prompt.SectionWriting(templates, ledger, style, r.cfg.Skeleton, budget, i == len(groups)-1)
+		r.instructions += prompt.Instructions(sectionPrompt)
+		text, err := r.writeSection(ctx, sectionPrompt, ledger, budget)
 		if err != nil {
 			return "", err
 		}
 		parts = append(parts, text)
 	}
 	ledger := r.openingLedger(parts, groups, shown)
-	head, err := r.writePart(ctx, prompt.Opening(templates, ledger, sectionLeads(parts), style, r.cfg.Skeleton, opening), opening)
+	openingPrompt := prompt.Opening(templates, ledger, sectionLeads(parts), style, r.cfg.Skeleton, opening)
+	r.instructions += prompt.Instructions(openingPrompt)
+	head, err := r.writePart(ctx, openingPrompt, opening)
 	if err != nil {
 		return "", err
 	}
@@ -115,7 +119,7 @@ func (r *Runner) writeSection(ctx context.Context, sectionPrompt, ledger string,
 	if err != nil {
 		return "", err
 	}
-	if n := validate.WordCount(short); n > 0 && n < validate.WordCount(text) && onlyArticle(short) {
+	if n := validate.WordCount(short); n > 0 && n < validate.WordCount(text) && r.onlyArticle(short) {
 		return short, nil
 	}
 	return text, nil
@@ -123,8 +127,8 @@ func (r *Runner) writeSection(ctx context.Context, sectionPrompt, ledger string,
 
 // onlyArticle reports whether text is free of the model's working notes and
 // of anything copied from the prompt.
-func onlyArticle(text string) bool {
-	return validate.WorkingNote(text) == "" && validate.PromptEcho(text) == ""
+func (r *Runner) onlyArticle(text string) bool {
+	return validate.WorkingNote(text) == "" && validate.PromptEcho(text) == "" && validate.CopiedSentence(text, r.instructions) == ""
 }
 
 // writePart writes one part and, when the answer holds more than article,
@@ -132,7 +136,7 @@ func onlyArticle(text string) bool {
 // article's rules like any other text.
 func (r *Runner) writePart(ctx context.Context, partPrompt string, words int) (string, error) {
 	text, err := r.answerPart(ctx, partPrompt, words)
-	if err != nil || onlyArticle(text) {
+	if err != nil || r.onlyArticle(text) {
 		return text, err
 	}
 	r.log("the answer held notes or text copied from the prompt; writing it again")

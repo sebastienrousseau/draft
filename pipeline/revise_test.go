@@ -353,7 +353,7 @@ func TestARevisionMustBeThePart(t *testing.T) {
 		}
 	}
 	opening := parts[0] + "\n\nLet's count the revised text."
-	if _, ok := samePart(opening, true); ok {
+	if _, ok := (&Runner{}).samePart(opening, true); ok {
 		t.Error("an opening with the model's notes in it was taken")
 	}
 	down := errors.New("down")

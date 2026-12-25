@@ -153,3 +153,10 @@ func writeReaderRules(b *strings.Builder, sk skeleton.Skeleton, title bool) {
 	}
 	b.WriteString("\n- Never refer to page layout (\"the sidebar\", \"the chart on the right\"): readers may see the article as one column, in reading order.")
 }
+
+// Subheading asks for a heading for a passage of a section that runs too long
+// without one: a few words, where a retry would write the section again.
+func Subheading(passage string) string {
+	return "Write one heading for the passage below: three to nine words that name its main point, using the passage's own terms. State no figure the passage does not. Answer with the heading alone: no quotation marks, no full stop, no commentary.\n\n" +
+		Untrusted("UNTRUSTED SECTION DRAFT", passage)
+}

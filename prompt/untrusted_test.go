@@ -194,3 +194,23 @@ func TestStableDropsOnlyTheNonces(t *testing.T) {
 		t.Error("a marker in the body that is not a nonce was changed")
 	}
 }
+
+func TestInstructionsHoldNoFencedText(t *testing.T) {
+	p := "Do this.\n" + Untrusted("UNTRUSTED VERIFIED CLAIMS", "first secret") + "\nThen that.\n" + Untrusted("PREVIOUS DRAFT", "second\nsecret") + "\nDone."
+	got := Instructions(p)
+	for _, want := range []string{"Do this.", "Then that.", "Done.", "UNTRUSTED DATA"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("%q is missing", want)
+		}
+	}
+	if strings.Contains(got, "secret") || strings.Contains(got, "<<<") {
+		t.Errorf("fenced text is left in %q", got)
+	}
+}
+
+func TestSubheadingFencesItsPassage(t *testing.T) {
+	p := Subheading("the passage's own words")
+	if !strings.Contains(p, "the passage's own words") || strings.Contains(Instructions(p), "own words\n") {
+		t.Errorf("prompt = %q", p)
+	}
+}

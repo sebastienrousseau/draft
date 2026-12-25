@@ -70,14 +70,14 @@ func (r *Runner) reviseParts(ctx context.Context, parts []string, records []clai
 			base = prompt.SectionWriting(templates, ledger, style, r.cfg.Skeleton, limit, i == len(parts)-1)
 		}
 		again := prompt.RetryPart(base, parts[i], f, i == 0)
-		if !onlyArticle(parts[i]) {
+		if !r.onlyArticle(parts[i]) {
 			again = prompt.Afresh(base) // a draft holding the claims list would be copied
 		}
 		text, err := r.writePart(ctx, again, limit)
 		if err != nil {
 			return "", err
 		}
-		if next, ok := samePart(text, i == 0); ok {
+		if next, ok := r.samePart(text, i == 0); ok {
 			revised[i] = next
 		}
 	}
@@ -91,12 +91,12 @@ func (r *Runner) reviseParts(ctx context.Context, parts []string, records []clai
 // section is one heading and its text. An answer in which the model counts
 // its words, drafts twice or copies its prompt is none: that would go into
 // the article.
-func samePart(text string, opening bool) (string, bool) {
+func (r *Runner) samePart(text string, opening bool) (string, bool) {
 	parts := splitParts(text)
 	if opening {
-		return parts[0], strings.HasPrefix(text, rules.H1Prefix) && onlyArticle(parts[0])
+		return parts[0], strings.HasPrefix(text, rules.H1Prefix) && r.onlyArticle(parts[0])
 	}
-	return text, strings.HasPrefix(text, "## ") && len(parts) == 1 && onlyArticle(text)
+	return text, strings.HasPrefix(text, "## ") && len(parts) == 1 && r.onlyArticle(text)
 }
 
 // partFaults lists, for each part, the rules it breaks. What no part shows
