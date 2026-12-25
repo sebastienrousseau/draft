@@ -157,6 +157,11 @@ series until `0.0.999`.
   run passed with them in. Every article is now checked for such lines,
   from any engine, and a revised section that holds them, or more than
   one section, is not taken: the section it was to replace stays.
+- **An article no longer tells its subject twice.** Asked for the opening
+  alone, a 4B model went on to write short sections of its own, and draft
+  kept them above the real ones. An opening is now cut where its first
+  section would start, and two sections with the same heading fail the
+  rules, from any engine. Changes articles written by section.
 - **Text copied from the writing prompt is refused.** A 4B model put the
   prompt's "GROUNDING" heading, the raw claims list and source labels such
   as `[paper.pdf section 2]` into articles, and one passed with them in.

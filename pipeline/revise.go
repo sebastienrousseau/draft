@@ -113,6 +113,7 @@ func (r *Runner) partFaults(parts []string, records []claims.Record, style rules
 		if n := repeats - before - len(validate.DuplicateParagraphIndexes(p)); n > 0 {
 			faults[i] = append(faults[i], fmt.Sprintf("%d paragraph(s) repeat an earlier section; replace them with what only these CLAIMS say", n))
 		}
+		faults[i] = append(faults[i], headedLikeEarlier(parts[:i+1])...)
 		if e := lengthFault(validate.WordCount(p), targets[i]); e != "" {
 			faults[i] = append(faults[i], e)
 		}
@@ -125,6 +126,16 @@ func (r *Runner) partFaults(parts []string, records []claims.Record, style rules
 		faults[last] = errs
 	}
 	return faults
+}
+
+// headedLikeEarlier is the fault of the last of parts when an earlier one
+// has its heading.
+func headedLikeEarlier(parts []string) []string {
+	h := validate.RepeatedHeading(strings.Join(parts, "\n\n"))
+	if h == "" || !strings.HasPrefix(parts[len(parts)-1], "## "+h) {
+		return nil
+	}
+	return []string{fmt.Sprintf("an earlier section is already headed %q; head this one with, and write about, what only these CLAIMS say", h)}
 }
 
 // lengthFault asks for a section of n words to be cut or extended to

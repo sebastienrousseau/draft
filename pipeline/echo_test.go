@@ -113,3 +113,35 @@ func TestARetryDoesNotShowAPartItsCopiedPrompt(t *testing.T) {
 		t.Error("the retry was shown the copied text")
 	}
 }
+
+// eagerOpener writes a section when asked for one, and an opening that goes
+// on to sections of its own.
+type eagerOpener struct{ overshooter }
+
+func (e *eagerOpener) Generate(ctx context.Context, req engine.Request) (engine.Result, error) {
+	res, err := e.overshooter.Generate(ctx, req)
+	if strings.Contains(req.Prompt, "You are writing the OPENING") {
+		res.Text += "\n\n## Extra\n\nA second telling."
+	}
+	return res, err
+}
+
+func TestAnOpeningIsCutBeforeSectionsOfItsOwn(t *testing.T) {
+	r := partsRunner(&eagerOpener{overshooter{name: "ollama"}})
+	got, err := r.writeSections(context.Background(), bandRecords(24), "", rules.DefaultStyle(), 1200)
+	if err != nil || !strings.HasPrefix(got, "# Title") || strings.Contains(got, "Extra") || !strings.Contains(got, "\n\n## Section") {
+		t.Errorf("%v: %.200q", err, got)
+	}
+}
+
+func TestASectionWithAnEarlierHeadingIsAtFault(t *testing.T) {
+	parts, recs := partsFixture()
+	parts[2] = strings.Replace(parts[2], "## Part B", "## Part A", 1)
+	faults := partsRunner(&answers{}).partFaults(parts, recs, rules.Style{MaxWords: 3000}, nil)
+	if len(faults[1]) != 0 || len(faults[2]) != 1 || !strings.Contains(faults[2][0], `already headed "Part A"`) {
+		t.Errorf("faults = %q", faults)
+	}
+	if strings.Contains(strings.Join(faults[3], ""), "already headed") {
+		t.Errorf("the section after it was blamed too: %q", faults[3])
+	}
+}

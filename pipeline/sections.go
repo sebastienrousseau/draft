@@ -99,7 +99,8 @@ func (r *Runner) writeSections(ctx context.Context, records []claims.Record, tem
 	if err != nil {
 		return "", err
 	}
-	return head + "\n\n" + strings.Join(parts, "\n\n"), nil
+	// The sections are written: any the opening goes on to are second ones.
+	return splitParts(head)[0] + "\n\n" + strings.Join(parts, "\n\n"), nil
 }
 
 // writeSection writes one section and, when it runs over budget, asks once

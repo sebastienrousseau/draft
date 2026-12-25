@@ -99,6 +99,9 @@ func structureErrors(md string, sk skeleton.Skeleton) []string {
 		errs = append(errs, "missing Executive Summary")
 	}
 	errs = append(errs, sectionErrors(md, sk)...)
+	if h := RepeatedHeading(md); h != "" {
+		errs = append(errs, fmt.Sprintf("two sections are headed %q; each subject has one section", h))
+	}
 	if placeholderPat.MatchString(md) {
 		errs = append(errs, "contains an unfilled skeleton placeholder (title, heading, or thesis)")
 	}
@@ -130,6 +133,27 @@ func sectionErrors(md string, sk skeleton.Skeleton) []string {
 		}
 	}
 	return errs
+}
+
+// RepeatedHeading is the first "## " heading that an earlier section already
+// has, or "" when each has its own. A 4B model told to write only an opening
+// wrote every section in it too (2026-12-25), so the article told its subject
+// twice, in different enough words to pass the near-duplicate check.
+func RepeatedHeading(md string) string {
+	seen := map[string]bool{}
+	for line := range strings.Lines(md) {
+		heading, ok := strings.CutPrefix(line, "## ")
+		if !ok {
+			continue
+		}
+		heading = strings.TrimSpace(heading)
+		key := strings.ToLower(heading)
+		if seen[key] {
+			return heading
+		}
+		seen[key] = true
+	}
+	return ""
 }
 
 func hasHeading(headings []string, want string) bool {
