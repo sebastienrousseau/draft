@@ -8,6 +8,13 @@ series until `0.0.999`.
 
 ### Added
 
+- **`draft check` reports a reference whose details are wrong.** The new
+  `REF-DETAILS` warning names a work that exists while the entry gives it
+  another year (two or more apart), a reworded title or fewer authors, and
+  says what the record holds. Before, such an entry passed, or was called
+  unverifiable when the first author was the wrong one. It does not compare
+  venues, volumes or pages, nor notice an author added. The report's JSON
+  schema lists the new code.
 - **A claim that turns its quote round is refused.** The quote check proves
   the paper's words, not that the claim agrees with them. On 2026-12-25
   `qwen3.5:4b` read "Opus 4.8 21, GPT-5.5 16", counts of ciphers broken, as
@@ -289,6 +296,8 @@ series until `0.0.999`.
 
 ### Fixed
 
+- **An accent no longer hides a reference's author.** "Alvarez" in a
+  reference list now matches "Álvarez" in the record.
 - **A reference list of one or two numbered entries is read as a list.** It
   was read as a single entry, so every citation of it was reported as
   naming nothing.

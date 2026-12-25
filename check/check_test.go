@@ -167,6 +167,41 @@ func TestAmbiguousAndRetractedReferences(t *testing.T) {
 	}
 }
 
+// A work found with its details wrong is reported with what differs, whether
+// Match accepted it or not; one that agrees is not mentioned.
+func TestAReferenceWithWrongDetails(t *testing.T) {
+	work := resolve.Work{Title: "Measuring Coastal Tides with Cheap Pressure Sensors", Authors: []string{"Alvarez", "Kane"}, Year: 2019, DOI: "10.1/tides"}
+	for _, c := range []struct{ entry, reason string }{
+		{"A. Alvarez and B. Kane. Measuring Coastal Tides with Cheap Pressure Sensors. 2019.", ""},
+		{"A. Alvarez. Measuring Coastal Tides with Cheap Pressure Sensors. 2019.", "the entry leaves out Kane"},
+		{"A. Alvarez and B. Kane. Measuring Coastal Tides with Cheap Pressure Sensors. 2015.", "the entry gives the year 2015, the record 2019"},
+		{"B. Kane. Measuring Coastal Tides with Cheap Pressure Sensors. 2019.", "the entry leaves out Alvarez"},
+	} {
+		rep := Check(context.Background(), "p", "It holds [1, 2].\n\nReferences\n[1] "+c.entry+"\n[2] B. Lee. Other. 2020.\n", Options{Lookups: []resolve.Lookup{twoWorks{work}}})
+		var got []Finding
+		for _, f := range rep.Findings {
+			if strings.HasPrefix(f.Code, "REF-") && !strings.Contains(f.Reference, "Lee") {
+				got = append(got, f)
+			}
+		}
+		if c.reason == "" {
+			if len(got) != 0 {
+				t.Errorf("%s: %+v", c.entry, got)
+			}
+			continue
+		}
+		if len(got) != 1 || got[0].Code != RefDetails || got[0].Severity != Warn || got[0].Reason != c.reason || !strings.Contains(got[0].Evidence, "https://doi.org/10.1/tides") {
+			t.Errorf("%s: %+v", c.entry, got)
+		}
+		if rep.Exit(FailFabricated) != ExitClean {
+			t.Errorf("%s: a warning failed the default run", c.entry)
+		}
+	}
+	if _, ok := referenceFinding(checkedRef{res: resolve.Resolution{Status: resolve.Resolved}}); ok {
+		t.Error("a resolution without its record gave a finding")
+	}
+}
+
 type twoWorks []resolve.Work
 
 func (twoWorks) Name() string { return "two" }

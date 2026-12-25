@@ -36,6 +36,7 @@ const (
 const (
 	RefFabricated   = "REF-FABRICATED"
 	RefMismatch     = "REF-MISMATCH"
+	RefDetails      = "REF-DETAILS"
 	RefAmbiguous    = "REF-AMBIGUOUS"
 	RefRetracted    = "REF-RETRACTED"
 	RefUnverifiable = "REF-UNVERIFIABLE"
