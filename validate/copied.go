@@ -5,7 +5,9 @@ package validate
 
 import (
 	"fmt"
+	"hash/maphash"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -133,25 +135,62 @@ const maxTellings = 2
 // one that the next sentence leans on, so only a rewrite settles it. The
 // opening is not counted, since it sums the sections up.
 func RetoldSentence(md string) string {
-	_, body, ok := strings.Cut("\n"+md, "\n## ")
-	if !ok {
+	_, body, ok := strings.Cut(md, "\n## ")
+	if rest, first := strings.CutPrefix(md, "## "); first {
+		body, ok = rest, true
+	}
+	if !ok || !mayRetell(body) {
 		return ""
 	}
 	told := map[string]int{}
-	for _, p := range strings.Split("## "+body, "\n\n") {
+	again := ""
+	eachTold(body, func(s string) {
+		if told[s]++; again == "" && told[s] > maxTellings && len(strings.Fields(s)) >= minCopiedWords {
+			again = s
+		}
+	})
+	return again
+}
+
+// tellingSeed keys the hashes mayRetell compares.
+var tellingSeed = maphash.MakeSeed()
+
+// mayRetell reports that a sentence of body may be stated more than
+// maxTellings times. It runs on every draft and every retry, so it compares
+// hashes kept on the stack: the map that names the sentence tripled what
+// Errors allocates, and an article hardly ever needs it.
+func mayRetell(body string) bool {
+	var room [256]uint64
+	seen := room[:0]
+	eachTold(body, func(s string) { seen = append(seen, maphash.String(tellingSeed, s)) })
+	slices.Sort(seen)
+	for i := maxTellings; i < len(seen); i++ {
+		if seen[i] == seen[i-maxTellings] {
+			return true
+		}
+	}
+	return false
+}
+
+// eachTold calls f with each sentence of body's prose paragraphs, in order.
+// body starts inside its first heading, which is passed over.
+func eachTold(body string, f func(string)) {
+	_, rest, more := strings.Cut(body, "\n\n")
+	for more {
+		var p string
+		p, rest, more = strings.Cut(rest, "\n\n")
 		if !proseParagraph(p) {
 			continue
 		}
 		start := 0
-		for _, end := range append(SentenceEnds(p), len(p)) {
-			s := strings.TrimSpace(p[start:end])
+		eachSentenceEnd(p, func(end int) {
+			f(strings.TrimSpace(p[start:end]))
 			start = end
-			if told[s]++; told[s] > maxTellings && len(strings.Fields(s)) >= minCopiedWords {
-				return s
-			}
+		})
+		if tail := strings.TrimSpace(p[start:]); tail != "" {
+			f(tail)
 		}
 	}
-	return ""
 }
 
 // RetoldFault says which sentence of md is told too often, or nothing.

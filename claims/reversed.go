@@ -31,16 +31,32 @@ var (
 //   - "no mandatory authentication requirements" became requirements that
 //     "are mandatory".
 func reversed(claim, quote, source string) string {
-	if denies.MatchString(plain(claim)) {
+	if mayDeny(claim) && denies.MatchString(plain(claim)) {
 		if !slices.ContainsFunc(sentencesOf(quote, source), opposes.MatchString) {
 			return "claim denies something its source sentence does not"
 		}
 		return ""
 	}
-	if !opposes.MatchString(claim) && assertsDenied(claim, quote) {
+	if mayDeny(quote) && assertsDenied(claim, quote) && !opposes.MatchString(claim) {
 		return "claim asserts what its quote denies"
 	}
 	return ""
+}
+
+// mayDeny reports that text may hold a word denies matches: each has "no",
+// "ne" or "n't" in it. It reads bytes because every claim comes this way and
+// few deny anything: the patterns alone made Parse three times slower.
+func mayDeny(text string) bool {
+	for i := 1; i < len(text); i++ {
+		if text[i-1]|0x20 != 'n' {
+			continue
+		}
+		switch text[i] | 0x20 {
+		case 'o', 'e', '\'', 0xe2: // 0xe2 opens a typeset apostrophe
+			return true
+		}
+	}
+	return false
 }
 
 // plain is text without the phrases that only look like a denial.

@@ -27,7 +27,7 @@ func sentencesOf(quote, source string) []string {
 	source = strings.ReplaceAll(source, "。", ". ")
 	quote = strings.TrimSpace(strings.ReplaceAll(quote, "。", ". "))
 	parts := strings.Split(source, quote)
-	out := make([]string, 0, len(parts)-1)
+	var out []string
 	for i := range parts[1:] {
 		// Joined again, because one sentence can hold the quote twice.
 		before, after := strings.Join(parts[:i+1], quote), strings.Join(parts[i+1:], quote)

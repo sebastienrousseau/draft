@@ -33,7 +33,7 @@ func Closest(ref refs.Reference, works []Work) *Work {
 }
 
 func isClose(ref refs.Reference, w Work) bool {
-	share, named := titleShare(w.Title, ref.Raw), len(w.Authors)-len(unnamed(ref, w))
+	share, named := titleShare(w.Title, ref.Raw), len(w.Authors)-len(unnamed(words(ref.Raw), w))
 	if len(squash(w.Title)) < minSquashed || named == 0 {
 		return false
 	}
@@ -62,10 +62,11 @@ func Differences(ref refs.Reference, w Work) []string {
 	if ref.Year != 0 && w.Year != 0 && abs(ref.Year-w.Year) > 1 && !laterVersion(ref, w) {
 		out = append(out, fmt.Sprintf("the entry gives the year %d, the record %d", ref.Year, w.Year))
 	}
-	if replaced(ref, w) {
+	in := words(ref.Raw)
+	if replaced(in, ref.Title, w.Title) {
 		out = append(out, fmt.Sprintf("the record's title is %q", w.Title))
 	}
-	if left := unnamed(ref, w); len(left) > 0 && len(left) < len(w.Authors) && !shortened.MatchString(ref.Raw) {
+	if left := unnamed(in, w); len(left) > 0 && len(left) < len(w.Authors) && !shortened.MatchString(ref.Raw) {
 		out = append(out, "the entry leaves out "+strings.Join(left, ", "))
 	}
 	return out
@@ -77,19 +78,28 @@ func laterVersion(ref refs.Reference, w Work) bool {
 	return isPreprint(w) && w.Year < ref.Year
 }
 
-// replaced reports that the entry's title has other words where the record's
-// has its own. Words only missing are a subtitle left out, and words only
-// added are a title the parser read too much into.
-func replaced(ref refs.Reference, w Work) bool {
-	theirs, ours := words(w.Title), words(ref.Title)
-	return lacks(theirs, ref.Raw) && lacks(ours, w.Title)
+// replaced reports that the entry, whose words are in, has other words in
+// its title ours where the record's title theirs has its own. Words only
+// missing are a subtitle left out, and words only added are a title the
+// parser read too much into.
+func replaced(in []string, ours, theirs string) bool {
+	record := words(theirs)
+	return lacks(record, in) && lacks(words(ours), record)
 }
 
-// lacks reports that a word is not in text, however text splits or spells
-// it: "infor- mation" holds "information", "summarization" "summarisation".
-func lacks(ws []string, text string) bool {
-	in, run := words(text), squash(text)
+// lacks reports that a word of ws is not in a text whose words are in,
+// however that splits or spells it: "infor- mation" holds "information",
+// "summarization" "summarisation". Most words are there as they are, so the
+// text is run together only for one that is not.
+func lacks(ws, in []string) bool {
+	run := ""
 	return slices.ContainsFunc(ws, func(w string) bool {
+		if slices.Contains(in, w) {
+			return false
+		}
+		if run == "" {
+			run = strings.Join(in, "")
+		}
 		return !strings.Contains(run, w) && !slices.ContainsFunc(in, func(o string) bool { return respelt(w, o) })
 	})
 }
@@ -109,9 +119,8 @@ func respelt(a, b string) bool {
 	return n <= 1
 }
 
-// unnamed are the record's authors the entry does not name.
-func unnamed(ref refs.Reference, w Work) []string {
-	in := words(ref.Raw)
+// unnamed are the record's authors that in, an entry's words, does not name.
+func unnamed(in []string, w Work) []string {
 	var out []string
 	for _, a := range w.Authors {
 		if !names(in, words(a)) {
@@ -128,10 +137,22 @@ func names(in, name []string) bool {
 	want := strings.Join(name, "")
 	for i := range in {
 		for n := 1; n <= len(name)+1 && i+n <= len(in); n++ {
-			if want == strings.Join(in[i:i+n], "") {
+			if spells(in[i:i+n], want) {
 				return true
 			}
 		}
 	}
 	return false
+}
+
+// spells reports that ws run together are want.
+func spells(ws []string, want string) bool {
+	for _, w := range ws {
+		rest, ok := strings.CutPrefix(want, w)
+		if !ok {
+			return false
+		}
+		want = rest
+	}
+	return want == ""
 }

@@ -27,6 +27,7 @@ func TestDifferences(t *testing.T) {
 		{"line break", "A. Alvarez, M. de Rijke, and B. Ka- ne. Measuring Coas- tal Tides with Cheap Pressure Sensors. Ocean Letters, 2019.", ""},
 		{"author left out", "A. Alvarez and M. de Rijke. Measuring Coastal Tides with Cheap Pressure Sensors. Ocean Letters, 2019.", "the entry leaves out Kane"},
 		{"name inside a word", "A. Alvarez and M. de Rijke. KaneTides: Measuring Coastal Tides with Cheap Pressure Sensors. Ocean Letters, 2019.", "the entry leaves out Kane"},
+		{"only an initial of the name", "A. Alvarez, M. de Rijke and K. Smith. Measuring Coastal Tides with Cheap Pressure Sensors. Ocean Letters, 2019.", "the entry leaves out Kane"},
 		{"et al.", "A. Alvarez et al. Measuring Coastal Tides with Cheap Pressure Sensors. Ocean Letters, 2019.", ""},
 		{"no author matches", "Q. Nobody. Measuring Coastal Tides with Cheap Pressure Sensors. Ocean Letters, 2019.", ""},
 	} {

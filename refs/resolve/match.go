@@ -6,6 +6,7 @@ package resolve
 import (
 	"regexp"
 	"strings"
+	"unicode"
 
 	"github.com/sebastienrousseau/draft/refs"
 )
@@ -112,10 +113,6 @@ func titleShare(title, entry string) float64 {
 	return float64(found) / float64(len(ws))
 }
 
-// wordPat is a word for matching: letters and digits, so "LLM-as-a-judge"
-// and "LLM-as-a-Judge" agree, and punctuation PDFs move does not count.
-var wordPat = regexp.MustCompile(`[\p{L}\p{N}]+`)
-
 // ligatures are the typographic ligatures PDFs keep and records do not:
 // pdftotext gives "veriﬁcation" where Crossref has "verification".
 var ligatures = strings.NewReplacer("ﬁ", "fi", "ﬂ", "fl", "ﬀ", "ff", "ﬃ", "ffi", "ﬄ", "ffl")
@@ -133,9 +130,14 @@ var accents = strings.NewReplacer(
 	"ź", "z", "ż", "z", "ž", "z", "æ", "ae", "œ", "oe")
 
 // words are the matching words of s, lower-cased, ligatures spelled out and
-// accents dropped.
+// accents dropped. A word is letters and digits, so "LLM-as-a-judge" and
+// "LLM-as-a-Judge" agree, and punctuation PDFs move does not count.
 func words(s string) []string {
-	return wordPat.FindAllString(accents.Replace(ligatures.Replace(strings.ToLower(s))), -1)
+	s = strings.ToLower(s)
+	if strings.ContainsFunc(s, func(r rune) bool { return r > unicode.MaxASCII }) {
+		s = accents.Replace(ligatures.Replace(s))
+	}
+	return strings.FieldsFunc(s, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.Is(unicode.N, r) })
 }
 
 func wordSet(s string) map[string]bool {
