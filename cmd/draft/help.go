@@ -86,6 +86,7 @@ var flagHelp = [][2]string{
 	{"--sources-dir <dir>", "directory bare filenames resolve against"},
 	{"--force-new", "draft even if today's folder already has one"},
 	{"--merge", "combine all sources into one draft"},
+	{"--budget <time>", "with --print or --json: stop between two model calls after this long, e.g. 20m"},
 	{"--resume", "carry on from an earlier attempt: its verified ledger and finished writing steps"},
 	{"--review <draft.md>", "enhance an existing draft with surgical edits"},
 	{"--frontmatter <file>", "regenerate frontmatter and the final article"},

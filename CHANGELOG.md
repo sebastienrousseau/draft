@@ -8,6 +8,11 @@ series until `0.0.999`.
 
 ### Added
 
+- **`--budget 20m` drafts in slices.** With `--print` or `--json`, a run
+  stops between two model calls once its time is up, exits 0 and unloads the
+  local model; the same command with `--resume` carries on from the last
+  finished step. The call under way is finished, never thrown away, and a
+  queue shares one budget.
 - **A paid launch checklist.** `docs/PAID-LAUNCH.md` lists what the EU Cyber
   Resilience Act would ask of a paid edition from its first sale, and a test
   holds it to its parts. Nothing changes for the free edition.
@@ -236,6 +241,9 @@ series until `0.0.999`.
 
 ### Fixed
 
+- **A stopped run no longer saves a half-checked claims ledger.** Ctrl+C
+  during the second gate or `--discover` saved the ledger as it stood, and
+  `--resume` took it as complete.
 - **draftbench outlasts a busy data host.** One HTTP 503 while fetching a
   pinned input failed the whole campaign. A host that is busy, limiting its
   callers or failing is now asked twice more, 5 and 20 seconds later; the

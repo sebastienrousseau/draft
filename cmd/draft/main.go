@@ -25,7 +25,6 @@ import (
 
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
-	"github.com/sebastienrousseau/draft/frontmatter"
 	"github.com/sebastienrousseau/draft/internal/brand"
 	"github.com/sebastienrousseau/draft/internal/extractcache"
 	"github.com/sebastienrousseau/draft/internal/pdf"
@@ -131,6 +130,10 @@ func checkRunnable(cfg config.Config, o options, stderr io.Writer) int {
 		usage(stderr)
 		return 2
 	}
+	if err := checkBudget(cfg, o); err != nil {
+		fmt.Fprintln(stderr, "draft:", err)
+		return 2
+	}
 	if err := engine.CheckInstalled(cfg); err != nil {
 		fmt.Fprintln(stderr, "draft:", err)
 		return 2
@@ -148,6 +151,7 @@ type options struct {
 	reviewPath, frontmatterPath, completionShell, verifyPath string
 	attestPath, reviewedBy, seoPath, format, role, trustList string
 	requireReviews, decisionsPath                            string
+	budget                                                   time.Duration
 	args                                                     []string
 	// decisions are the verdicts draft review --tui made, applied like a
 	// --decisions file.
@@ -200,6 +204,7 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.StringVar(&o.role, "role", "", "with --attest: the role the reviewer answers for, such as editor or legal")
 	fs.StringVar(&o.decisionsPath, "decisions", "", "with --attest: apply a decisions file saved from draft review --html; refused while a sentence is flagged")
 	fs.StringVar(&o.completionShell, "completion", "", "print a shell completion script: bash, zsh, or fish")
+	fs.DurationVar(&o.budget, "budget", 0, "with --print or --json: stop between two model calls once this long has passed, such as 20m; --resume carries on")
 	fs.BoolVar(&o.dryRun, "dry-run", false, "report what a run would do, without calling a model")
 	fs.BoolVar(&o.doctor, "doctor", false, "check that this machine can run draft, and exit")
 	fs.BoolVar(&o.trustConfig, "trust-config", false, "trust ./draft.toml as it now stands, and exit")
@@ -252,28 +257,6 @@ func runOnFile(o options, stdout, stderr io.Writer) (code int, done bool) {
 	return 0, false
 }
 
-func runFrontmatter(o options, stdout, stderr io.Writer) int {
-	if o.reviewPath != "" {
-		fmt.Fprintln(stderr, "draft: --frontmatter cannot be combined with --review")
-		return 2
-	}
-	if len(o.args) > 0 {
-		fmt.Fprintln(stderr, "draft: --frontmatter takes no source arguments")
-		return 2
-	}
-	site := config.Load(o.flags).Site
-	bodyPath, fmPath, finalPath, err := frontmatter.ProcessFileWithSite(o.frontmatterPath, time.Now(), site)
-	if err != nil {
-		fmt.Fprintln(stderr, "draft:", err)
-		return 1
-	}
-	fmt.Fprintln(stdout, "Frontmatter regenerated successfully:")
-	fmt.Fprintln(stdout, "  Body file:       ", bodyPath)
-	fmt.Fprintln(stdout, "  Frontmatter file:", fmPath)
-	fmt.Fprintln(stdout, "  Final article:   ", finalPath)
-	return 0
-}
-
 func runClearCache(stdout, stderr io.Writer) int {
 	// Read the configured location before --no-cache can blank it, so
 	// `--clear-cache --no-cache` still clears the right directory.
@@ -319,6 +302,8 @@ func checkConfig(cfg config.Config, stderr io.Writer) int {
 func runJobs(o options, cfg config.Config, jobs []pipeline.Job, stdout, stderr io.Writer) int {
 	ctx, stop := jobContext(cfg, stderr)
 	defer stop()
+	ctx, done := withBudget(ctx, cfg, o.budget, unloadOllama)
+	defer done()
 	// One Runner for the whole queue. Constructing one per job reset the
 	// fallback cursor every time, so a dead provider was retried — and
 	// re-reported — once per paper instead of once per run.

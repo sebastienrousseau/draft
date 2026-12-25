@@ -90,8 +90,8 @@ func (r *Runner) resumeOrExtract(ctx context.Context, job Job, sections []pdf.Se
 
 // finishLedger is the end of the claims gate, shared by a fresh extraction and
 // a resume so the two cannot drift: de-duplication, the opt-in second gate,
-// then the ledger write. It cannot fail the run; a ledger that will not save
-// is a warning.
+// then the ledger write. A ledger that will not save is a warning; only a
+// stopped run fails, since --resume would take what it saved as complete.
 func (r *Runner) finishLedger(ctx context.Context, path string, records []claims.Record, dropped int) ([]claims.Record, int, error) {
 	if deduped := claims.Dedupe(records); len(deduped) != len(records) {
 		r.log(fmt.Sprintf("removed %d duplicate claim(s)", len(records)-len(deduped)))
@@ -101,6 +101,9 @@ func (r *Runner) finishLedger(ctx context.Context, path string, records []claims
 	// actually supports its claim. Off by default and fail-open, so it can only
 	// tighten the ledger, never weaken it.
 	records = r.secondGate(ctx, records)
+	if err := ctx.Err(); err != nil {
+		return nil, 0, err
+	}
 	r.saveLedger(path, records, dropped)
 	return records, dropped, nil
 }
@@ -225,7 +228,7 @@ func (r *Runner) extractCall(ctx context.Context, req engine.Request, direct eng
 	if direct == nil {
 		return r.generateTextOn(ctx, req, xchain)
 	}
-	res, err := direct.Generate(ctx, req)
+	res, err := call(ctx, direct, req)
 	if err == nil {
 		r.addUsage(res.Usage)
 	}

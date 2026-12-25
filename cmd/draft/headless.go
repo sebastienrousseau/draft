@@ -7,6 +7,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -45,7 +46,11 @@ func runHeadless(ctx context.Context, cfg config.Config, runner *pipeline.Runner
 			runner.Run(ctx, job)
 			close(events)
 		}()
-		if !printEvents(ctx, events, stdout, stderr) {
+		ok := printEvents(ctx, events, stdout, stderr)
+		if budgetSpent(ctx) {
+			break
+		}
+		if !ok {
 			failures++
 		}
 	}
@@ -87,6 +92,9 @@ func printEvents(ctx context.Context, events <-chan pipeline.Event, stdout, stde
 // context is done.
 func stopped(ctx context.Context, msg string) string {
 	cause := context.Cause(ctx)
+	if errors.Is(cause, pipeline.ErrBudgetSpent) {
+		return cause.Error() + "; the same command with --resume carries on"
+	}
 	if cause == nil || strings.Contains(msg, cause.Error()) {
 		return msg
 	}
@@ -235,30 +243,47 @@ func runHeadlessJSON(ctx context.Context, cfg config.Config, runner *pipeline.Ru
 			close(events)
 		}()
 		for e := range events {
-			switch ev := e.(type) {
-			case pipeline.LogEvent:
-				fmt.Fprintln(stderr, "  ·", string(ev))
-			case pipeline.UnsupportedEvent:
-				fmt.Fprintln(stderr, "  ?", string(ev))
-			case pipeline.WarnEvent:
-				fmt.Fprintln(stderr, "  !", string(ev))
-				rec.Warnings = append(rec.Warnings, string(ev))
-			case pipeline.DoneEvent:
-				fillJobRecord(&rec, ev)
-				rec.OK = true
-			case pipeline.ErrEvent:
-				rec.Error = string(ev)
-			}
+			noteEvent(&rec, e, stderr)
 		}
 		if !rec.OK {
-			rec.Error = stopped(ctx, cmp.Or(rec.Error, "the run ended without a draft"))
-			failures++
+			failures += recordFailure(ctx, &rec)
 		}
 		if err := enc.Encode(rec); err != nil {
 			fmt.Fprintln(stderr, "draft:", err)
 		}
+		if budgetSpent(ctx) {
+			break
+		}
 	}
 	return failures
+}
+
+// noteEvent logs e and keeps in rec what the job record reports of it.
+func noteEvent(rec *jobRecord, e pipeline.Event, stderr io.Writer) {
+	switch ev := e.(type) {
+	case pipeline.LogEvent:
+		fmt.Fprintln(stderr, "  ·", string(ev))
+	case pipeline.UnsupportedEvent:
+		fmt.Fprintln(stderr, "  ?", string(ev))
+	case pipeline.WarnEvent:
+		fmt.Fprintln(stderr, "  !", string(ev))
+		rec.Warnings = append(rec.Warnings, string(ev))
+	case pipeline.DoneEvent:
+		fillJobRecord(rec, ev)
+		rec.OK = true
+	case pipeline.ErrEvent:
+		rec.Error = string(ev)
+	}
+}
+
+// recordFailure notes why a job gave no draft and returns how many failures
+// that is: none when the time budget stopped it, as --resume carries on.
+func recordFailure(ctx context.Context, rec *jobRecord) int {
+	rec.Error = stopped(ctx, cmp.Or(rec.Error, "the run ended without a draft"))
+	if budgetSpent(ctx) {
+		return 0
+	}
+	return 1
 }
 
 // fillJobRecord keeps batch and queue records compatible with the same stats

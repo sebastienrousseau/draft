@@ -496,6 +496,7 @@ read: export the table to CSV first.
 | `--num-predict <n>`         | Ollama max output tokens (default `6000`)                                                                |
 | `--force-new`               | Draft even if today's folder already has one                                                             |
 | `--merge`                   | Combine all sources into one draft                                                                       |
+| `--budget <time>`           | With `--print` or `--json`, stop between two model calls after this long, such as `20m`                  |
 | `--resume`                  | Carry on from an earlier attempt: its verified ledger and finished writing steps                         |
 | `--dry-run`                 | Report what a run would do, without calling a model                                                      |
 | `--extract-engine <m>`      | Backend for claim extraction (default: `--engine`)                                                       |

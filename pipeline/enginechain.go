@@ -120,7 +120,7 @@ func loopedOnSection(req engine.Request, err error) bool {
 // tryEngine runs req on e and, when it answers, makes e the engine on show
 // and counts its usage.
 func (r *Runner) tryEngine(ctx context.Context, req engine.Request, e engine.Engine) (engine.Result, error) {
-	res, err := e.Generate(ctx, req)
+	res, err := call(ctx, e, req)
 	if err == nil && contentRefusal(req, res) {
 		// A provider with no typed stop reason declined in prose. Treat it
 		// exactly as a typed refusal so the routing below offers the prompt
@@ -195,7 +195,7 @@ func (r *Runner) tryAlternates(ctx context.Context, cs *chainState, from int, re
 		}
 		alt := cs.engines[j]
 		r.warn(fmt.Sprintf("%s declined this prompt; trying %s for it", declined.Name(), alt.Name()))
-		res, err := alt.Generate(ctx, req)
+		res, err := call(ctx, alt, req)
 		if err == nil && contentRefusal(req, res) {
 			err = fmt.Errorf("%s: %w", alt.Name(), engine.ErrRefused)
 		}
