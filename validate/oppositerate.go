@@ -22,7 +22,7 @@ var oppositeRate = map[string]string{"success": "failure", "failure": "success",
 // 23.3% and 20.1% became "23.3% and 20.1% success rates": every number was
 // in the ledger, and beside its own subject, so no other check saw it.
 func oppositeRates(article string, records []claims.Record) []string {
-	if !ratePat.MatchString(article) {
+	if !namesARate(article) {
 		return nil
 	}
 	var errs []string
@@ -38,6 +38,22 @@ func oppositeRates(article string, records []claims.Record) []string {
 		}
 	}
 	return errs
+}
+
+// namesARate reports whether article may name one of the rates. ratePat over
+// a whole article took longer than the rest of its checks together, and most
+// articles hold none of these words.
+func namesARate(article string) bool {
+	lower := strings.ToLower(article)
+	if !strings.Contains(lower, "rate") {
+		return false
+	}
+	for word := range oppositeRate {
+		if strings.Contains(lower, word) {
+			return true
+		}
+	}
+	return false
 }
 
 // turnsRound says whether a claim about the sentence's subject gives one of

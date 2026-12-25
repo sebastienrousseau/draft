@@ -33,7 +33,10 @@ var sourceLabel = regexp.MustCompile(`\[[^\[\]]+\.[a-z]{2,5} section \d+`)
 // ledgerName is what the prompt calls the claim ledger. In a sentence it is
 // the model naming its own material: "The compact verified claims confirm
 // that SLH-DSA builds upon established foundations" (rfc9958, 2026-12-25).
-var ledgerName = regexp.MustCompile(`(?i)\bcompact verified claims?\b`)
+//
+// The first letter is left off so one search finds it at the start of a
+// sentence too. A case-blind pattern here made Errors 80% slower.
+var ledgerNames = []string{"ompact verified claim", "ompact Verified Claim"}
 
 // PromptEcho is the first line of md that was copied from the writing prompt
 // or its claim ledger instead of written, or "" when there is none.
@@ -41,7 +44,8 @@ func PromptEcho(md string) string {
 	for line := range strings.Lines(md) {
 		line = strings.TrimSpace(line)
 		text := strings.Trim(line, "*_#>- ")
-		if slices.Contains(promptHeadings, text) || sourceLabel.MatchString(line) || ledgerName.MatchString(line) ||
+		if slices.Contains(promptHeadings, text) || sourceLabel.MatchString(line) ||
+			slices.ContainsFunc(ledgerNames, func(n string) bool { return strings.Contains(line, n) }) ||
 			slices.ContainsFunc(ledgerOpenings, func(o string) bool { return strings.HasPrefix(text, o) }) {
 			return line
 		}
