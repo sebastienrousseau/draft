@@ -19,7 +19,10 @@ series until `0.0.999`.
   sentences, many of them false alarms, and caught 106 of 147 percentages
   moved onto another subject, where the old check caught 3. It never blocks
   a save, `--strict-numbers` included. The attribution line in the log also
-  says how many sentences rest on no claim.
+  says how many sentences rest on no claim, and lists each one after it,
+  marked `?`. Most are framing; the list is what to read against the
+  source. The interactive view shows the count only, and the HTML lead is
+  not in the list.
 - **`--resume` carries on from the last finished writing step.** A run
   stopped by Ctrl+C, a closed lid, a failed call or the memory guard used
   to keep only its extraction; every section, shortening, opening and

@@ -209,8 +209,20 @@ func (r *Runner) saveProvenance(outputDir, stem, title, saved string, records []
 	if r.attributionPath != "" {
 		r.log(fmt.Sprintf("saved attribution: %s (%d of %d sentences rest on a claim; %d rest on none, so read those against the source)", shortPath(r.cfg, r.attributionPath), att.Attributed, len(att.Sentences), att.Unattributed))
 	}
+	r.listUnsupported(att)
 	if r.manifestPath != "" {
 		r.log("saved manifest: " + shortPath(r.cfg, r.manifestPath))
+	}
+}
+
+// listUnsupported names the sentences that rest on no claim. Most are framing,
+// but a false statement without a figure looks the same and no check catches
+// it, so the reader is shown what to read against the source.
+func (r *Runner) listUnsupported(att provenance.Attribution) {
+	for _, s := range att.Sentences {
+		if len(s.Claims) == 0 {
+			r.emit(UnsupportedEvent(s.Text))
+		}
 	}
 }
 

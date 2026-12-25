@@ -38,6 +38,17 @@ func sentences(body string) []span {
 	return out
 }
 
+// Sentences are the sentences Attribute would read in body, without the cost
+// of attributing them.
+func Sentences(body string) []string {
+	spans := sentences(body)
+	out := make([]string, len(spans))
+	for i, s := range spans {
+		out[i] = s.text
+	}
+	return out
+}
+
 // lineProse is a line's text behind any list or quote marker, and whether that
 // is prose. A list item or a quote is prose behind a marker; a heading, tag,
 // table row or rule is structure. The markers are stripped first, then what

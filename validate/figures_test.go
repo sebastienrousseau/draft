@@ -152,6 +152,14 @@ func TestWordFractionsAreReadAsValues(t *testing.T) {
 	}
 }
 
+func TestEveryPartWordIsReadAsAFraction(t *testing.T) {
+	for _, part := range []string{"thirds", "quarters", "fourths", "fifths", "sixths", "sevenths", "eighths", "ninths", "tenths"} {
+		if got, _ := wordFractions("TWO " + strings.ToUpper(part)); len(got) != 1 {
+			t.Errorf("two %s read as %v", part, got)
+		}
+	}
+}
+
 func TestSharesAreReadFromEveryFormAClaimUses(t *testing.T) {
 	for text, want := range map[string]float64{
 		"68.1% of servers": .681, "81 of 119 servers": 81. / 119, "2/3 of them": 2. / 3,

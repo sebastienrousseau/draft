@@ -45,16 +45,16 @@ func misplacedFigures(article string, records []claims.Record, derived []string)
 	// attribution skips as structure, and they state the headline figures.
 	plain := tagPat.ReplaceAllString(article, "")
 	before, sofar := "", map[string]bool{}
-	for _, s := range provenance.Attribute(plain, nil).Sentences {
+	for _, s := range provenance.Sentences(plain) {
 		// A figure repeated from the sentence before, or pointed back to
 		// ("the 34%"), was judged where it was stated with its subject.
-		stray := slices.DeleteFunc(strayFigures(s.Text, evidence, computed), func(f string) bool {
-			return statedIn(before, f) || sofar[f] && pointsBack(s.Text, f)
+		stray := slices.DeleteFunc(strayFigures(s, evidence, computed), func(f string) bool {
+			return statedIn(before, f) || sofar[f] && pointsBack(s, f)
 		})
-		before = s.Text
-		maps.Copy(sofar, claims.Numbers(s.Text))
+		before = s
+		maps.Copy(sofar, claims.Numbers(s))
 		if len(stray) > 0 {
-			warnings = append(warnings, "no claim about the same thing states "+strings.Join(stray, ", ")+": \""+s.Text+"\"")
+			warnings = append(warnings, "no claim about the same thing states "+strings.Join(stray, ", ")+": \""+s+"\"")
 		}
 	}
 	return dedupeStrings(warnings)
@@ -192,6 +192,9 @@ func hasShare(shares []float64, want float64) bool {
 // them: their words would make any two sentences about a third of something
 // look like one subject.
 func wordFractions(text string) (out []fraction, rest string) {
+	if !mayHoldFraction(text) {
+		return nil, text
+	}
 	var b strings.Builder
 	from := 0
 	for _, at := range fractionPat.FindAllStringIndex(text, -1) {
@@ -207,6 +210,15 @@ func wordFractions(text string) (out []fraction, rest string) {
 	}
 	return out, b.String() + text[from:]
 }
+
+// mayHoldFraction rules out most sentences before fractionPat, the slowest
+// pattern here, reads them: every fraction it matches holds one of these.
+func mayHoldFraction(text string) bool {
+	lowered := strings.ToLower(text)
+	return slices.ContainsFunc(fractionSigns, func(sign string) bool { return strings.Contains(lowered, sign) })
+}
+
+var fractionSigns = []string{"hal", "third", "quarter", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", " in ", " out of "}
 
 // fractionValue is the value of a fractionPat match, or 0 for half of a
 // sequence ("the second half of"), which is a place and not a share.

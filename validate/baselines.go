@@ -39,11 +39,12 @@ func baselines(att *attribution) []string {
 }
 
 func missingBaselines(att *attribution) []string {
-	// Only a claim that makes a comparison has a baseline to drop.
-	byID := map[string]claims.Record{}
+	// Only a claim that makes a comparison has a baseline to drop. Each is
+	// read once here, not again for every sentence.
+	byID := map[string]comparison{}
 	for _, rec := range att.records {
-		if _, ok := comparisonOf(rec.Claim); ok {
-			byID[provenance.ClaimID(rec)] = rec
+		if c, ok := comparisonOf(rec.Claim); ok {
+			byID[provenance.ClaimID(rec)] = c
 		}
 	}
 	if len(byID) == 0 {
@@ -70,10 +71,10 @@ func missingBaselines(att *attribution) []string {
 // droppedBaseline returns the baseline of the first claim whose comparative
 // number the sentence states while it, and the sentence before, name none
 // of that baseline.
-func droppedBaseline(s provenance.Sentence, context map[string]bool, byID map[string]claims.Record) (string, bool) {
+func droppedBaseline(s provenance.Sentence, context map[string]bool, byID map[string]comparison) (string, bool) {
 	stated := claims.Numbers(s.Text)
 	for _, id := range s.Claims {
-		c, ok := comparisonOf(byID[id].Claim)
+		c, ok := byID[id]
 		if ok && sharesNumber(c.nums, stated) && disjoint(baselineTokens(c.base), context) {
 			return c.base, true
 		}

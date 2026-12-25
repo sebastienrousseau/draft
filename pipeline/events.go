@@ -26,6 +26,11 @@ type (
 	// existing consumers keep compiling, and so a script can filter on the
 	// type it already type-switches over.
 	WarnEvent string
+	// UnsupportedEvent is a sentence of the saved article that rests on no
+	// claim, in full. An article can hold a hundred, so it is a type of its
+	// own: a view that keeps only its latest lines would otherwise lose its
+	// warnings to them.
+	UnsupportedEvent string
 	// TokenEvent is a chunk of the article as it streams in.
 	TokenEvent string
 	// EngineEvent reports which backend is now doing the work.

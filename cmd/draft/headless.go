@@ -60,6 +60,8 @@ func printEvents(ctx context.Context, events <-chan pipeline.Event, stdout, stde
 		switch ev := e.(type) {
 		case pipeline.LogEvent:
 			fmt.Fprintln(stderr, "  ·", string(ev))
+		case pipeline.UnsupportedEvent:
+			fmt.Fprintln(stderr, "  ?", string(ev))
 		case pipeline.WarnEvent:
 			fmt.Fprintln(stderr, "  !", string(ev))
 		case pipeline.EngineEvent:
@@ -236,6 +238,8 @@ func runHeadlessJSON(ctx context.Context, cfg config.Config, runner *pipeline.Ru
 			switch ev := e.(type) {
 			case pipeline.LogEvent:
 				fmt.Fprintln(stderr, "  ·", string(ev))
+			case pipeline.UnsupportedEvent:
+				fmt.Fprintln(stderr, "  ?", string(ev))
 			case pipeline.WarnEvent:
 				fmt.Fprintln(stderr, "  !", string(ev))
 				rec.Warnings = append(rec.Warnings, string(ev))

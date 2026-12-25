@@ -331,6 +331,24 @@ func TestVersionDerivedFromBuildInfo(t *testing.T) {
 	}
 }
 
+// An article can hold a false statement no check catches, so every sentence
+// that rests on no claim is listed, and never on stdout, which scripts read.
+func TestUnsupportedSentencesAreListed(t *testing.T) {
+	for name, run := range map[string]func(context.Context, config.Config, *pipeline.Runner, []pipeline.Job, io.Writer, io.Writer) int{
+		"text": runHeadless, "json": runHeadlessJSON,
+	} {
+		cfg, full := tmpSource(t, "paper.txt")
+		var out, errOut strings.Builder
+		run(context.Background(), cfg, pipeline.NewRunner(cfg, []engine.Engine{stubEngine{}}, nil), []pipeline.Job{{Sources: []string{full}}}, &out, &errOut)
+		if !strings.Contains(errOut.String(), "\n  ? ") {
+			t.Errorf("%s: no sentence listed in %q", name, errOut.String())
+		}
+		if strings.Contains(out.String(), "  ? ") {
+			t.Errorf("%s: a sentence was listed on stdout", name)
+		}
+	}
+}
+
 func TestRunHeadlessJSON(t *testing.T) {
 	cfg, full := tmpSource(t, "paper.txt")
 	jobs := []pipeline.Job{{Sources: []string{full}}}
