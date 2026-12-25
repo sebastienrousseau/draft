@@ -154,11 +154,25 @@ func writeReaderRules(b *strings.Builder, sk skeleton.Skeleton, title bool) {
 	b.WriteString("\n- Never refer to page layout (\"the sidebar\", \"the chart on the right\"): readers may see the article as one column, in reading order.")
 }
 
-// PickClaims asks which n of a numbered list of claims an article should open
-// with. The answer is numbers, so it can choose and cannot state anything.
+// PickClaims asks which n of a numbered list of statements a digest should
+// quote. The answer is numbers, so it can choose and cannot state anything.
 func PickClaims(list string, n int) string {
-	return fmt.Sprintf("Below is a numbered list of claims from one source. Choose the %d that matter most to someone who will read nothing else: the main results first, then what they rest on, then a limitation if one is listed. Do not choose two that say the same thing. Answer with the %d numbers alone, most important first, separated by commas.\n\n%s",
+	return fmt.Sprintf("Below is a numbered list of statements from one source. Choose the %d that matter most to someone who will read nothing else: the main results first, then what they rest on, then a limitation if one is listed. Do not choose two that say the same thing. Answer with the %d numbers alone, most important first, separated by commas.\n\n%s",
 		n, n, Untrusted("UNTRUSTED VERIFIED CLAIMS", list))
+}
+
+// Restate asks for one quotation said again in a line. The quotation is all
+// it is shown, so there is nothing else to mix in, and
+// validate.RestatementFault holds the answer to these rules.
+func Restate(quote string) string {
+	return "Below is one quotation from a source. Restate it for a reader in a hurry in one plain sentence of eight to twenty-five words that says what the quotation says, in simpler words and a different order. Start with a different part of it than the quotation does, and never repeat ten of its words in a row. Add nothing: no cause, comparison, number, judgement or advice the quotation does not state. Keep every \"not\", \"may\", \"only\", \"at least\" and \"up to\", and keep names and figures exactly as written, in digits. If it speaks of \"we\", write \"the authors\"; otherwise do not mention the authors. Answer with the sentence alone.\n\n" +
+		Untrusted("UNTRUSTED SOURCE QUOTATION", quote)
+}
+
+// CrossHead asks for the heading over one quotation in a digest.
+func CrossHead(passage string) string {
+	return "Write one cross-head for the passage below: three to eight words that name its main point. Use only words the passage has, in the order it has them, and leave the rest out. Use no punctuation at all, so no colon, comma or question mark, and no figure the passage does not state. Answer with the cross-head alone, without commentary.\n\n" +
+		Untrusted("UNTRUSTED SOURCE QUOTATION", passage)
 }
 
 // Subheading asks for a heading for a passage of a section that runs too long

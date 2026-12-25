@@ -13,13 +13,16 @@ series until `0.0.999`.
   what Ollama or `api:local` writes is saved with `draft_review: "needs
   review"` in its frontmatter, a warning in the log and `"needs_review":
   true` in `--json`. `--attest` turns the field into `"reviewed"`.
-- **`DRAFT_WRITE_MODE=claims` builds an article from its claims.** A trial:
-  the model writes no sentence. Each one is a verified claim, in the source's
-  order, without those that need words around them or repeat another. The
-  model chooses which lead and names the headings, whose words must come from
-  the claims below them. On four papers one sentence in about 160 was false
-  and three were garbled, but four in five of the longer ones kept twelve
-  words in a row of the source, so the run warns to quote or reword them.
+- **`--skeleton digest` writes a digest of quotations.** Each finding is a
+  verbatim sentence of the source, in quotation marks, with its page, what the
+  source says shortly before it and its evidence status, under a headline,
+  key points and byline, and above a table of restated figures and a note of
+  where it came from. The model picks the sentences, words the headings and
+  says single sentences again; a line that drifts from its sentence or copies
+  twelve words of it in a row is left out. `DRAFT_SITE_DISCLOSURE` fills the
+  disclosure line, which otherwise says that none was stated.
+- **A PDF's own title and authors name it**, read with Poppler's `pdfinfo`
+  and used only where the first page says the same.
 - **`draft check` reports a reference whose details are wrong.** The new
   `REF-DETAILS` warning names a work that exists while the entry gives it
   another year (two or more apart), a reworded title or fewer authors, and

@@ -3,7 +3,12 @@
 
 package provenance
 
-import "strings"
+import (
+	"regexp"
+	"strings"
+
+	"github.com/sebastienrousseau/draft/rules"
+)
 
 // span is a sentence with its position in the body.
 type span struct {
@@ -63,8 +68,13 @@ func lineProse(line string) (string, bool) {
 	case '#', '<', '|':
 		return "", false
 	}
-	return rest, !strings.HasPrefix(t, "**Executive Summary**")
+	return rest, !strings.HasPrefix(t, "**"+rules.ExecSummaryMarker+"**") && !digestFurniture.MatchString(t)
 }
+
+// digestFurniture is a line of a digest that says what the page is and where
+// a quotation is from, not what the source found: its dates and page numbers
+// are no claim's (pipeline/digest_render.go).
+var digestFurniture = regexp.MustCompile(`^(?:\*\*[^*]+\*\* · \*Content Type: |(?:By .+ · )?Published .+ min read$|\*(?:Source|Disclosure):\* |— \*\*|\*\*(?:Key Points|Evidence status:|Primary source:|Verification note:|Corrections:)\*\*)`)
 
 // splitSentences appends the sentences of line, whose first byte is at base
 // in the body.

@@ -16,6 +16,56 @@ type sourceInfo struct {
 	Title, Author, Year string
 	// DOI is the identifier its first page gives, if any (see ownDOI).
 	DOI string
+	// Alone says the source names one author, so "et al." would be wrong.
+	Alone bool
+	// head is the start of the text the rest was read from.
+	head string
+}
+
+// recorded is s with the title and authors a PDF's own record gives, each
+// taken only when the first page says it too: a record is as often a file
+// name or a template's title, left by whatever made the file.
+func (s sourceInfo) recorded(title, authors string) sourceInfo {
+	page := strings.ToLower(s.head)
+	onPage := func(text string) bool {
+		ws := strings.Fields(strings.ToLower(text))
+		for _, w := range ws {
+			if !strings.Contains(page, strings.Trim(w, ".,:;")) {
+				return false
+			}
+		}
+		return len(ws) > 0
+	}
+	if len(strings.Fields(title)) > 1 && onPage(title) {
+		s.Title = strings.Join(strings.Fields(title), " ")
+	}
+	names := authorBreak.Split(strings.TrimSpace(authors), -1)
+	first := strings.Fields(names[0])
+	if len(first) > 1 && onPage(first[len(first)-1]) {
+		s.Author, s.Alone = first[len(first)-1], len(names) == 1
+	}
+	return s
+}
+
+// known reports a title that is the source's: the text's first lines alone
+// can be a journal's banner, so they count only above a line of authors.
+func (s sourceInfo) known() bool { return s.Title != "" && s.Author != "" }
+
+// by is the source's authors as a digest names them.
+func (s sourceInfo) by() string {
+	if s.Alone {
+		return s.Author
+	}
+	return s.Author + " et al."
+}
+
+// link is a permanent address for the source, or "". A DOI that is not
+// arXiv's own may be a cited work's, so only a stamped preprint has one.
+func (s sourceInfo) link() string {
+	if id, ok := strings.CutPrefix(s.DOI, arxivDOI); ok {
+		return "https://arxiv.org/abs/" + id
+	}
+	return ""
 }
 
 var (
@@ -24,7 +74,9 @@ var (
 	authorLine = regexp.MustCompile(`^\p{Lu}[\p{Ll}'’-]+(?:\s\p{Lu}\.)?\s(\p{Lu}[\p{L}'’-]+)\p{N}*\s*(?:[,†*∗\p{N}]|and\b|$)`)
 	// arxivStamp is the line arXiv prints down a preprint's margin.
 	arxivStamp = regexp.MustCompile(`arXiv:\S+\s+\[[^\]]+\]\s+\d{1,2}\s+\p{L}{3}\s+((?:19|20)\d{2})`)
-	firstYear  = regexp.MustCompile(`\b((?:19|20)\d{2})\b`)
+	// authorBreak parts the names in a PDF's author record.
+	authorBreak = regexp.MustCompile(`\s*[;,]\s*|\s+and\s+`)
+	firstYear   = regexp.MustCompile(`\b((?:19|20)\d{2})\b`)
 )
 
 // readSourceInfo reads a source's first page: the title is its first
@@ -37,7 +89,7 @@ func readSourceInfo(text string) sourceInfo {
 		head = head[:3000]
 	}
 	lines := strings.Split(strings.TrimSpace(head), "\n")
-	var info sourceInfo
+	info := sourceInfo{head: head}
 	var title []string
 	for i, l := range lines {
 		l = strings.TrimSpace(l)

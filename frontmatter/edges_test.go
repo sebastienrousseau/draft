@@ -14,13 +14,13 @@ func TestSiteOverrideSetsEveryKeyInItsField(t *testing.T) {
 	file := map[string]string{
 		"base-url": "https://example.org", "cdn": "https://cdn.example.org", "name": "Example",
 		"short-name": "Ex", "email": "ed@example.org", "twitter": "@ex",
-		"location": "London", "measurement-id": "G-1",
+		"location": "London", "disclosure": "Independent", "measurement-id": "G-1",
 	}
 	got := Site{}.Override(func(k string) string { return file[k] })
 	want := Site{
 		BaseURL: "https://example.org", CDN: "https://cdn.example.org", Name: "Example",
 		ShortName: "Ex", Email: "ed@example.org", TwitterHandle: "@ex",
-		Location: "London", MeasurementID: "G-1",
+		Location: "London", Disclosure: "Independent", MeasurementID: "G-1",
 	}
 	if got != want {
 		t.Errorf("Override = %+v, want %+v", got, want)

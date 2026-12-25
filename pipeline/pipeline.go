@@ -343,7 +343,7 @@ func (r *Runner) run(ctx context.Context, job Job) error {
 		return err
 	}
 
-	if records, err = r.buildable(records); err != nil {
+	if records, err = r.digestible(records, sections); err != nil {
 		return err
 	}
 

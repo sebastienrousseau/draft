@@ -4,8 +4,12 @@
 package validate
 
 import (
+	"fmt"
+	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/sebastienrousseau/draft/claims"
 )
 
 // stemLen is how much of a word must agree for two forms of it to count as
@@ -13,16 +17,40 @@ import (
 const stemLen = 5
 
 // KeepsToPassage reports that every word of a heading that says something is
-// also in the passage it heads, in some form. A heading the model reached
-// for its own words in is where it overstates: "The Vulnerable Foundation of
-// Modern Cryptography" headed a passage on one scheme's proof (2607.18538,
-// 2026-12-25). It checks words, not what the heading makes of them.
+// also in the passage it heads, in some form and in the same order, and that
+// a "not", "all" or "may" there is not lost. A heading the model reached for
+// its own words in is where it overstates: "The Vulnerable Foundation of
+// Modern Cryptography" headed a passage on one scheme's proof. In another
+// order the right words can say something else: "where LLMs have advanced
+// fastest" came back as "Cryptanalysis advances fastest with LLMs"
+// (2607.18538, 2026-12-25).
+//
+// It must keep to one sentence: "Full-strength breaks. Across the five
+// models, 14 schemes were broken" made "Full-strength breaks five models".
 func KeepsToPassage(heading, passage string) bool {
-	in := paraWordPat.FindAllString(strings.ToLower(passage), -1)
-	return !slices.ContainsFunc(paraWordPat.FindAllString(strings.ToLower(heading), -1), func(w string) bool {
-		return !linkWords[w] && !slices.ContainsFunc(in, func(o string) bool { return sameStem(w, o) })
-	})
+	return slices.ContainsFunc(strings.SplitAfter(passage, ". "), func(s string) bool { return keepsTo(heading, s) })
 }
+
+func keepsTo(heading, sentence string) bool {
+	h, p := strings.ToLower(heading), strings.ToLower(sentence)
+	if turnedRound(h, p) || lostWhole(h, p) != "" || (hedges.MatchString(p) && !hedges.MatchString(h)) {
+		return false
+	}
+	in := paraWordPat.FindAllString(p, -1)
+	for _, w := range paraWordPat.FindAllString(h, -1) {
+		if linkWords[w] {
+			continue
+		}
+		at := slices.IndexFunc(in, func(o string) bool { return sameStem(w, o) })
+		if at < 0 {
+			return false
+		}
+		in = in[at+1:]
+	}
+	return true
+}
+
+var hedges = regexp.MustCompile(`\b(?:may|might|could)\b`)
 
 // linkWords carry no fact of their own.
 var linkWords = map[string]bool{
@@ -32,4 +60,215 @@ var linkWords = map[string]bool{
 
 func sameStem(a, b string) bool {
 	return a == b || (len(a) >= stemLen && len(b) >= stemLen && a[:stemLen] == b[:stemLen])
+}
+
+// The length, in words, of a restatement.
+const minRestatedWords, maxRestatedWords = 5, 30
+
+// qualifiers are words that limit a statement. One the quotation has and its
+// said drops makes it say more: "at least as good as" became
+// "outperforms", and "essentially correct" "correct" (2026-12-25).
+var qualifiers = regexp.MustCompile(`\b(?:at least|at most|up to|only|about|around|roughly|approximately|nearly|almost|essentially|typically|generally|usually|often|sometimes|some|most|may|might|can|likely|partly|partially|mainly|except|excluding|unless)\b`)
+
+// wholes say that a statement holds for each of its subjects: "solved by all
+// five models" came back as "five models solve them together".
+var wholes = regexp.MustCompile(`\b(?:all|any|both|each|every)\b`)
+
+// lostWhole is the "all" of q that t leaves out, or "".
+func lostWhole(t, q string) string {
+	if wholes.MatchString(t) {
+		return ""
+	}
+	return wholes.FindString(q)
+}
+
+// comparator stands between the two things a sentence compares.
+var comparator = regexp.MustCompile(`\b(?:as [a-z]+ as|than|ahead of|behind|outperform\w*|exceeds?|surpass\w*)\b`)
+
+// turnsComparison reports that t puts a word on the other side of q's
+// comparison, or has none: "Greedy is at least as good as the proposed agent"
+// came back as "The proposed agent is at least as good as greedy".
+func turnsComparison(t, q string) bool {
+	a, b := comparator.FindStringIndex(t), comparator.FindStringIndex(q)
+	if b == nil {
+		return false
+	}
+	if a == nil {
+		return true
+	}
+	before, after := paraWordPat.FindAllString(q[:b[0]], -1), paraWordPat.FindAllString(q[b[1]:], -1)
+	return crosses(t[:a[0]], after, before) || crosses(t[a[1]:], before, after)
+}
+
+// crosses reports a word of side that is in there and not in here.
+func crosses(side string, there, here []string) bool {
+	has := func(in []string, w string) bool {
+		return slices.ContainsFunc(in, func(o string) bool { return sameStem(w, o) })
+	}
+	return slices.ContainsFunc(paraWordPat.FindAllString(side, -1), func(w string) bool {
+		return !linkWords[w] && has(there, w) && !has(here, w)
+	})
+}
+
+// judgements are comparisons and numbers written out. One the quotation does
+// not have is the model's own.
+var judgements = regexp.MustCompile(`\b(?:higher|lower|better|worse|best|worst|greater|smaller|larger|fewer|faster|slower|stronger|weaker|more|less|highest|lowest|outperform\w*|because|proves?|always|never|every|everywhere|all|none|must|should|\w+teen|(?:twen|thir|for|fif|six|seven|eigh|nine)ty(?:-\w+)?|hundred|thousand|million|half|double|twice)\b`)
+
+// denials are the ways to say no. One more or one fewer than the quotation has
+// turns it round: "far from saturated" came back as "not far from saturated".
+var denials = regexp.MustCompile(`\b(?:no|not|cannot|never|none|nobody|nothing|neither|nor|without|unable|hardly|barely|rarely|seldom|far from|fail(?:s|ed|ing)?|lack(?:s|ed|ing)?)\b|n['’]t\b`)
+
+// turnedRound reports that one of t and q says no and the other does not, or
+// that one has a denial more, which cancels another.
+func turnedRound(t, q string) bool {
+	a, b := len(denials.FindAllString(t, -1)), len(denials.FindAllString(q, -1))
+	return (a == 0) != (b == 0) || a%2 != b%2
+}
+
+var (
+	speaksOfAuthors = regexp.MustCompile(`\bauthors?\b`)
+	speaksAsSource  = regexp.MustCompile(`\b(?:we|our|ours|us)\b`)
+	speaksOfText    = regexp.MustCompile(`\bthe (?:text|passage|quote|quotation|statement|sentence)\b`)
+	firstPerson     = regexp.MustCompile(`\b(?:we|our|ours|us|authors?)\b`)
+)
+
+// maxNewWords is the share of a restatement's words, link words aside, that may
+// be in no form in its quotation.
+const maxNewWords = 1.0 / 3
+
+// RestatementFault is what is wrong with said as a restatement of quote, or "".
+// It reads words, not meaning, so one that passes can still be false.
+func RestatementFault(said, quote string) string {
+	t, q := strings.ToLower(said), strings.ToLower(quote)
+	for _, fault := range []string{shapeFault(said), voiceFault(t, q), wordFault(t, q), figureFault(said, quote)} {
+		if fault != "" {
+			return fault
+		}
+	}
+	if ok, why := claims.Verify(claims.Record{Claim: said, SourceQuote: quote}, quote); !ok {
+		return "fails the claim check (" + why + ")"
+	}
+	if turnedRound(t, q) {
+		return "says no where its quotation does not, or the other way round"
+	}
+	return ""
+}
+
+func shapeFault(said string) string {
+	n := len(strings.Fields(said))
+	if n < minRestatedWords || n > maxRestatedWords || strings.Contains(said, "\n") || sentenceCount(said) != 1 {
+		return "is not one short sentence"
+	}
+	return ""
+}
+
+// voiceFault is what is wrong with who speaks in t, or of what, q being lowered too.
+func voiceFault(t, q string) string {
+	switch {
+	case speaksAsSource.MatchString(t):
+		return "speaks as the source's authors"
+	case speaksOfText.MatchString(t):
+		return "speaks of the quotation, not of what it says"
+	case speaksOfAuthors.MatchString(t) && !firstPerson.MatchString(q):
+		return "brings in the authors"
+	}
+	return ""
+}
+
+// wordFault is what is wrong with the words t keeps, drops and adds.
+func wordFault(t, q string) string {
+	if strings.Contains(joinWords(q), joinWords(t)) || longestRun(t, q) >= copiedRun {
+		return "only repeats its quotation"
+	}
+	if w := missingFrom(qualifiers.FindAllString(q, -1), t); w != "" {
+		return fmt.Sprintf("drops %q", w)
+	}
+	if w := lostWhole(t, q); w != "" {
+		return fmt.Sprintf("drops %q", w)
+	}
+	if turnsComparison(t, q) {
+		return "changes which of two things is compared with the other"
+	}
+	if w := missingFrom(judgements.FindAllString(t, -1), q); w != "" {
+		return fmt.Sprintf("adds %q", w)
+	}
+	if newWords(t, q) > maxNewWords {
+		return "is mostly words its quotation lacks"
+	}
+	return ""
+}
+
+func figureFault(said, quote string) string {
+	stated := claims.Numbers(quote)
+	for f := range claims.Numbers(said) {
+		if !stated[f] {
+			return "adds the figure " + f
+		}
+	}
+	wholesOf := outOf.FindAllStringSubmatch(quote, -1)
+	for _, m := range outOf.FindAllStringSubmatch(said, -1) {
+		if !slices.ContainsFunc(wholesOf, func(o []string) bool { return o[1] == m[1] }) {
+			return "takes a share of " + m[1] + ", which its quotation does not"
+		}
+	}
+	return ""
+}
+
+// outOf is what a share is a share of. "102 of 119 servers (85.7%)" came
+// back as "85.7% of the 102 servers": each figure right, and the claim not.
+var outOf = regexp.MustCompile(`\bof (?:the |all |its |these )?(\d[\d,.]*\d|\d)`)
+
+// joinWords is lowered text as its words alone, spaced, with one at each end
+// so that a word is only ever found whole.
+func joinWords(lowered string) string {
+	return " " + strings.Join(paraWordPat.FindAllString(lowered, -1), " ") + " "
+}
+
+// copiedRun is how many of its sentence's words in a row make a restatement a
+// quotation without its marks.
+const copiedRun = 12
+
+// longestRun is the most words in a row that t and q share.
+func longestRun(t, q string) int {
+	a, b := paraWordPat.FindAllString(t, -1), paraWordPat.FindAllString(q, -1)
+	longest := 0
+	runs := make([]int, len(b)+1) // runs[j+1]: the run that ends at b[j]
+	for _, w := range a {
+		for j := len(b) - 1; j >= 0; j-- {
+			if b[j] != w {
+				runs[j+1] = 0
+				continue
+			}
+			runs[j+1] = runs[j] + 1
+			longest = max(longest, runs[j+1])
+		}
+	}
+	return longest
+}
+
+// missingFrom is the first of words that lowered text does not have, or "".
+func missingFrom(words []string, lowered string) string {
+	in := joinWords(lowered)
+	for _, w := range words {
+		if !strings.Contains(in, joinWords(w)) {
+			return w
+		}
+	}
+	return ""
+}
+
+// newWords is the share of t's words, link words aside, that q has in no form.
+func newWords(t, q string) float64 {
+	in := paraWordPat.FindAllString(q, -1)
+	said, added := 0, 0
+	for _, w := range paraWordPat.FindAllString(t, -1) {
+		if linkWords[w] {
+			continue
+		}
+		said++
+		if !slices.ContainsFunc(in, func(o string) bool { return sameStem(w, o) }) {
+			added++
+		}
+	}
+	return float64(added) / float64(max(said, 1))
 }

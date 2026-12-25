@@ -3,22 +3,219 @@
 
 package validate
 
-import "testing"
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/sebastienrousseau/draft/rules"
+	"github.com/sebastienrousseau/draft/skeleton"
+)
 
 func TestKeepsToPassage(t *testing.T) {
-	const passage = "Remote servers have no mandatory authentication, and 40 percent of them log keys."
+	const passage = "Remote servers share mandatory authentication, and 40 percent of them log keys."
 	for heading, want := range map[string]bool{
-		"Authenticating the Remote Servers": true,
-		"What Servers Log":                  true,
-		"40 percent log keys":               true,
-		"A Crisis of Remote Servers":        false,
-		"Remote Servers at Risk":            false,
-		"Logs of keys":                      false, // too short to be a form of "log"
-		"Serve the keys":                    true,
-		"The Authority of Servers":          false, // four letters of "authentication"
+		"Remote Servers Authenticate":   true,
+		"What Servers Log":              true,
+		"40 percent log keys":           true,
+		"A Crisis of Remote Servers":    false,
+		"Remote Servers at Risk":        false,
+		"Keys log":                      false, // another order can say another thing
+		"Logs of keys":                  false, // too short to be a form of "log"
+		"Serve the keys":                true,
+		"The Authority of Servers":      false, // four letters of "authentication"
+		"Remote servers never log keys": false,
+		"Servers log servers":           false, // each word is used up
 	} {
 		if got := KeepsToPassage(heading, passage); got != want {
 			t.Errorf("%q: %v", heading, got)
 		}
+	}
+	for _, c := range []struct {
+		heading, passage string
+		want             bool
+	}{
+		{"Cryptanalysis advances fastest with LLMs", "Cryptanalysis sits where LLMs have advanced fastest", false},
+		{"Keys are checked", "Keys are not checked", false}, {"Keys are not checked", "Keys are not checked", true},
+		{"Models solve three tasks", "All models solve three tasks", false}, {"All models solve tasks", "All models solve three tasks", true},
+		{"Keys leak", "Keys may leak", false}, {"Keys may leak", "Keys may leak", true},
+	} {
+		if got := KeepsToPassage(c.heading, c.passage); got != c.want {
+			t.Errorf("%q for %q: %v", c.heading, c.passage, got)
+		}
+	}
+}
+
+func TestAHeadingKeepsToOneSentence(t *testing.T) {
+	const passage = "Full-strength breaks. Across the five models, 14 distinct schemes were broken."
+	for heading, want := range map[string]bool{"Full-strength breaks five models": false, "Full-strength breaks": true, "14 schemes were broken": true} {
+		if KeepsToPassage(heading, passage) != want {
+			t.Errorf("%q: want %v", heading, want)
+		}
+	}
+}
+
+func TestAShareKeepsItsWhole(t *testing.T) {
+	const quote = "102 of 119 servers (85.7%) exhibited at least one C3 flaw."
+	for said, want := range map[string]string{
+		"85.7% of the 102 servers showed at least one C3 flaw.":           "takes a share of 102, which its quotation does not",
+		"At least one C3 flaw was found in 102 of the 119 servers.":       "",
+		"At least one C3 flaw was exhibited by 85.7% of the 119 servers.": "",
+		"At least one C3 flaw was found in 102 servers.":                  "",
+	} {
+		if got := RestatementFault(said, quote); got != want {
+			t.Errorf("%q: %q, want %q", said, got, want)
+		}
+	}
+}
+
+func TestTurnsComparison(t *testing.T) {
+	const quote = "greedy is at least as good as the proposed agent on all three metrics"
+	for said, want := range map[string]bool{
+		"the proposed agent is at least as good as greedy on all three metrics": true,
+		"on speed the agent is as good as others":                               true,
+		"it is as good as greedy":                                               true,
+		"greedy is as good as the agent on every metric":                        false,
+		"greedy is good": true, // the comparison is gone
+	} {
+		if turnsComparison(said, quote) != want {
+			t.Errorf("%q: want %v", said, want)
+		}
+	}
+	if turnsComparison("greedy is better than all", "greedy is good") {
+		t.Error("a quotation that compares nothing has nothing to turn round")
+	}
+	// A word on both sides of the quotation's comparison can go on either.
+	if turnsComparison("the agent is slower than its twin agent", "the first agent is slower than the second agent") {
+		t.Error("a shared word counts as turned")
+	}
+	if got := RestatementFault("The proposed agent is at least as good as greedy on all metrics.", "Greedy is at least as good as the proposed agent on all three metrics (0.848 s)."); !strings.HasPrefix(got, "changes which") {
+		t.Errorf("%q", got)
+	}
+}
+
+func TestRestatementFault(t *testing.T) {
+	const quote = "At least 97 of the 119 servers, essentially remote ones, accept keys that are not checked in the first exchange"
+	for said, want := range map[string]string{
+		"In the first exchange, at least 97 of 119 servers essentially accept unchecked keys not checked.": "",
+		"At least 97 servers.": "is not one short sentence",
+		"At least 97 of the 119 servers, essentially remote ones, accept keys that are not checked.":                      "only repeats its quotation",
+		"At least 97 servers essentially accept keys. They are not checked.":                                              "is not one short sentence",
+		"At least 97 servers essentially accept keys\nnot checked at first":                                               "is not one short sentence",
+		"The authors say at least 97 servers essentially accept keys not checked.":                                        "brings in the authors",
+		"We saw at least 97 servers essentially accept keys not checked.":                                                 "speaks as the source's authors",
+		"The text says at least 97 servers essentially accept keys not checked.":                                          "speaks of the quotation, not of what it says",
+		"Remote servers, 97 of 119, essentially accept keys not checked.":                                                 `drops "at least"`,
+		"Remote servers, at least 97 of 119, accept keys not checked.":                                                    `drops "essentially"`,
+		"At least 97 of 119 servers essentially accept more keys not checked.":                                            `adds "more"`,
+		"At least ninety-seven of 119 servers essentially accept keys not checked.":                                       `adds "ninety-seven"`,
+		"At least 98 of 119 servers essentially accept keys not checked.":                                                 "adds the figure 98",
+		"At least 97 servers essentially accept passwords lacking an administrator signature during nightly maintenance.": "is mostly words its quotation lacks",
+	} {
+		if got := RestatementFault(said, quote); got != want {
+			t.Errorf("%q: %q, want %q", said, got, want)
+		}
+	}
+	for _, c := range []struct{ said, quote, want string }{
+		{"The authors found keys on remote servers.", "We found that remote servers hold keys", ""},
+		{"Keys do not protect the remote servers.", "Remote servers are protected by keys", "fails the claim check (claim denies something its source sentence does not)"},
+		{"In winter, servers only hold keys.", "Servers hold only keys in winter", ""},
+	} {
+		if got := RestatementFault(c.said, c.quote); got != c.want {
+			t.Errorf("%q: %q, want %q", c.said, got, c.want)
+		}
+	}
+	word := func(n int) string { return "Keys" + strings.Repeat(" keys", n-1) + "." }
+	for n, want := range map[int]string{4: "is not one short sentence", 5: "", 30: "", 31: "is not one short sentence"} {
+		if got := RestatementFault(word(n), "Many servers hold a key, or keys"); got != want {
+			t.Errorf("%d words: %q", n, got)
+		}
+	}
+}
+
+func TestARestatementKeepsItsBounds(t *testing.T) {
+	for _, c := range []struct{ said, quote, want string }{
+		{"Five models solve twenty-four tasks together.", "Twenty-four tasks are solved by all five models.", `drops "all"`},
+		{"Each of five models solves twenty-four tasks.", "Twenty-four tasks are solved by all five models.", ""},
+		{"Failure rates rise to between 12% and 52%.", "Failure rates rise to between 12% and 37%, excluding the last at 52%", `drops "excluding"`},
+	} {
+		if got := RestatementFault(c.said, c.quote); got != c.want {
+			t.Errorf("%q: %q, want %q", c.said, got, c.want)
+		}
+	}
+}
+
+func TestTurnedRound(t *testing.T) {
+	for _, c := range []struct {
+		said, quote string
+		want        bool
+	}{
+		{"it is still not far from being saturated", "it remains far from saturated", true},
+		{"it is far from saturated", "it remains far from saturated", false},
+		{"no model solves three", "three are solved by no model", false},
+		{"three are not solved", "three are solved by no model", false},
+		{"it isn’t safe", "it is safe", true}, {"it isn't safe", "it is unable to be safe", false},
+		{"it fails", "it works", true}, {"it lacks a key", "it holds a key", true}, {"it is far", "it is near", false},
+		{"it can neither read nor write", "it can read and write", true},
+	} {
+		if turnedRound(c.said, c.quote) != c.want {
+			t.Errorf("%q for %q: want %v", c.said, c.quote, c.want)
+		}
+	}
+	const quote = "Tier 2 and the challenge set remain far from saturated"
+	if got := RestatementFault("Tier 2 and the challenge set are still not far from being saturated.", quote); !strings.HasPrefix(got, "says no") {
+		t.Errorf("%q", got)
+	}
+	if got := RestatementFault("Keys can neither open nor close the servers.", "Servers can open and close the keys"); got == "" {
+		t.Error("a denial of two parts passed")
+	}
+}
+
+func TestLongestRun(t *testing.T) {
+	for said, want := range map[string]int{
+		"one two three": 3, "zero one two four": 2, "three two one": 1, "none": 0, "one two two three": 2, "two three one two three four": 4,
+	} {
+		if got := longestRun(said, "one two three four five"); got != want {
+			t.Errorf("%q: %d", said, got)
+		}
+	}
+	const twelve = "one two three four five six seven eight nine ten eleven twelve"
+	if got := RestatementFault("Now "+twelve+".", twelve+" pumps now"); got != "only repeats its quotation" {
+		t.Errorf("twelve words in a row: %q", got)
+	}
+	if got := RestatementFault("Now two three four five six seven eight nine ten eleven twelve.", twelve+" pumps now"); got != "" {
+		t.Errorf("eleven words in a row: %q", got)
+	}
+}
+
+// A third of the words, link words aside, may be new.
+func TestNewWords(t *testing.T) {
+	for said, want := range map[string]float64{"the pump cools rooms": 1.0 / 3, "the pump cools": 0, "the of and": 0, "a fan": 1} {
+		if got := newWords(said, "a pump cooled the hall cools"); got != want {
+			t.Errorf("%q: %v", said, got)
+		}
+	}
+	if got := RestatementFault("In winter one pump dries halls.", "One pump warms the halls in winter"); got != "" {
+		t.Errorf("one new word in five: %q", got)
+	}
+}
+
+// The topic line of a digest, and nothing else, may stand above the H1.
+func TestBelowKicker(t *testing.T) {
+	const kicker = "**AI** · " + rules.ContentType + "Briefing*"
+	for md, want := range map[string]string{
+		kicker + "\n\n# T\n\nBody": "# T\n\nBody", "Intro\n\n# T": "Intro\n\n# T", "Intro\n" + kicker + "\n# T": "Intro\n" + kicker + "\n# T", kicker: kicker,
+	} {
+		if got := belowKicker(md); got != want {
+			t.Errorf("%q: %q", md, got)
+		}
+	}
+	const noH1 = "body-only mode must start with a Markdown H1"
+	style := rules.DefaultStyle()
+	if errs := ErrorsWithSkeleton(kicker+"\n\n# T\n\nBody.", style, skeleton.Skeleton{Digest: true}); slices.Contains(errs, noH1) {
+		t.Errorf("a digest's topic line is refused: %q", errs)
+	}
+	if errs := ErrorsWithSkeleton(kicker+"\n\n# T\n\nBody.", style, skeleton.Skeleton{}); !slices.Contains(errs, noH1) {
+		t.Errorf("an article may have one: %q", errs)
 	}
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/sebastienrousseau/draft/claims"
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/prompt"
+	"github.com/sebastienrousseau/draft/provenance"
 	"github.com/sebastienrousseau/draft/rules"
 	"github.com/sebastienrousseau/draft/skeleton"
 	"github.com/sebastienrousseau/draft/validate"
@@ -32,8 +33,8 @@ func (r *Runner) compose(ctx context.Context, records []claims.Record, ledger st
 	r.phase(PhaseWrite, "running")
 	r.journal = r.openJournal()
 	minWords, maxWords := writeBudget(len(records), r.cfg.Style)
-	if r.builtFromClaims() {
-		minWords = r.cfg.Style.MinWords
+	if r.digests() {
+		minWords, maxWords = r.cfg.Style.MinWords, r.cfg.Style.MaxWords
 	}
 	r.writeTokens = writeNumPredict(maxWords, r.cfg.PredictLength)
 	if r.engineName == "ollama" {
@@ -51,8 +52,8 @@ func (r *Runner) compose(ctx context.Context, records []claims.Record, ledger st
 	writePrompt = prompt.WritingWithSkeleton(templates, ledger, aimed, r.cfg.Skeleton)
 	r.instructions = prompt.Instructions(writePrompt)
 	switch {
-	case r.builtFromClaims():
-		markdown, err = r.buildFromClaims(ctx, records)
+	case r.digests():
+		markdown, err = r.writeDigest(ctx, records)
 	case r.sectioned():
 		markdown, err = r.writeSections(ctx, records, templates, aimed, aimed.MaxWords)
 	default:
@@ -193,8 +194,8 @@ func (r *Runner) validateWithRetry(ctx context.Context, basePrompt, markdown str
 	var errs []string
 	var failed string
 	retries := r.cfg.WriteRetries
-	if r.builtFromClaims() {
-		retries = 0 // a retry has the model write sentences, which this mode rules out
+	if r.digests() {
+		retries = 0 // a retry has the model write the article, quotations and all
 	}
 	for attempt := 0; attempt <= retries; attempt++ {
 		if attempt > 0 {
@@ -216,7 +217,7 @@ func (r *Runner) validateWithRetry(ctx context.Context, basePrompt, markdown str
 		failed = markdown
 		found := r.inspect(markdown, records, style, r.cfg.Skeleton)
 		markdown = found.markdown
-		limErrs, limWarnings := validate.LimitationRetention(found.prose, writerLedger(records))
+		limErrs, limWarnings := r.limitations(found.prose, records)
 		warnings := slices.Concat(found.warnings, limWarnings)
 		r.runLog.validation(attempt, ruleCounts{
 			style: len(found.style), facts: len(found.facts), limitations: len(limErrs),
@@ -231,6 +232,17 @@ func (r *Runner) validateWithRetry(ctx context.Context, basePrompt, markdown str
 	}
 	r.discardJournal()
 	return markdown, fmt.Errorf("article failed the rules after %d retr(y/ies):\n- %s", retries, strings.Join(errs, "\n- "))
+}
+
+// limitations is what is wrong with how prose carries its source's limits. A
+// digest without one is warned of and saved: it tries one early, but no
+// restatement of it may have kept to its sentence.
+func (r *Runner) limitations(prose string, records []claims.Record) (errs, warnings []string) {
+	errs, warnings = validate.LimitationRetention(prose, writerLedger(records))
+	if r.digests() {
+		return nil, errs
+	}
+	return errs, warnings
 }
 
 func (r *Runner) warnEach(prefix string, messages []string) {
@@ -263,7 +275,11 @@ func (r *Runner) inspect(markdown string, records []claims.Record, style rules.S
 	if s := validate.CopiedSentence(f.prose, r.instructions); s != "" {
 		f.style = append(f.style, fmt.Sprintf("repeats its instructions (%q); write only the article", s))
 	}
-	f.facts, f.warnings = validate.FaithfulnessWithOptions(f.prose, records, r.validateOptions())
+	stated := f.prose
+	if sk.Digest {
+		stated = strings.Join(provenance.Sentences(f.prose), "\n\n") // not its dates and page numbers
+	}
+	f.facts, f.warnings = validate.FaithfulnessWithOptions(stated, records, r.validateOptions())
 	f.citations = r.checkCitations(f.markdown)
 	return f
 }

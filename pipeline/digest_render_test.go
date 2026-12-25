@@ -1,0 +1,144 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+package pipeline
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/sebastienrousseau/draft/claims"
+)
+
+func TestStatusOf(t *testing.T) {
+	for _, c := range []struct{ quote, kind, strength, want string }{
+		{"Servers MUST refuse the key", "definition", "demonstrated", statusRule},
+		{"Servers must refuse the key", "definition", "demonstrated", statusDescription},
+		{"We recommend that servers refuse 3 keys", "result", "demonstrated", statusOpinion},
+		{"An attacker may read 3 keys", "result", "demonstrated", statusHypothesis},
+		{"An attacker reads 3 keys", "result", "hedged", statusHypothesis},
+		{"An attacker reads 3 keys", "result", "demonstrated", statusFinding},
+		{"An attacker reads 3 keys", "limitation", "demonstrated", statusFinding},
+		{"We found that attackers read keys", "result", "demonstrated", statusFinding},
+		{"An attacker reads 3 keys", "method", "demonstrated", statusDescription},
+		{"An attacker reads keys", "result", "demonstrated", statusDescription},
+	} {
+		if got := statusOf(claims.Record{SourceQuote: c.quote, Type: c.kind, Strength: c.strength}); got != c.want {
+			t.Errorf("%q (%s, %s): %s, want %s", c.quote, c.kind, c.strength, got, c.want)
+		}
+	}
+}
+
+func TestKeyPoint(t *testing.T) {
+	for _, c := range []struct{ quote, kind, want string }{
+		{"It is so", "result", "**Finding:** L."}, {"It is so", "metric", "**Finding:** L."},
+		{"It is so", "limitation", "**Limitation:** L."}, {"It is so", "method", "**Scope:** L."},
+		{"It may be about 3", "result", "**Finding:** L. (hypothesis)"}, {"It is about 3", "result", "**Finding:** L. (estimate)"},
+	} {
+		rec := claims.Record{SourceQuote: c.quote, Type: c.kind, Strength: "demonstrated"}
+		if got := keyPoint(restated{rec, "L."}); got != c.want {
+			t.Errorf("%q: %q", c.quote, got)
+		}
+		if got, hedged := checkedAs(rec), strings.Contains(c.quote, "may"); (got == "Hypothesis") != hedged || (got == "Verified") == hedged {
+			t.Errorf("%q checked as %s", c.quote, got)
+		}
+	}
+}
+
+func TestContextLine(t *testing.T) {
+	for _, c := range []struct {
+		at, before int
+		want       string
+	}{{4, 4, "Earlier on the same page"}, {4, 3, "On the page before"}, {4, 2, "Shortly before this"}, {0, 0, "Shortly before this"}} {
+		f := finding{restated: restated{rec: claims.Record{Page: c.at}}, context: restated{claims.Record{Page: c.before}, "L."}}
+		if got := contextLine(f); got != c.want+", the source says: L." {
+			t.Errorf("%d after %d: %q", c.at, c.before, got)
+		}
+	}
+}
+
+// What is known of the source is given, and nothing is made up for the rest.
+func TestADigestNamesItsSource(t *testing.T) {
+	r := digestRunner(t, &quoter{})
+	r.started = time.Date(2026, 12, 25, 0, 0, 0, 0, time.UTC)
+	r.publishDate = time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)
+	records := siteRecords(2)
+	found := []finding{{restated: restated{records[0], "One."}, heading: "A"}, {restated: restated{records[1], "Two."}, heading: "B"}}
+	lead := []restated{found[0].restated, found[1].restated}
+
+	bare := r.renderDigest("", lead, found, nil)
+	for _, want := range []string{
+		"\n# What the Source Reports\n", "\nPublished 05 Dec 2026 · Updated 05 Dec 2026 · 1 min read  \n", "\n*Source:* trial.pdf  \n",
+		"\n*Disclosure:* Not stated by the publisher\n", "\n> — **trial.pdf** · p. 1\n", "* **Primary source:** *trial.pdf*\n",
+		"accessed 25 Dec 2026.", "* **Corrections:** None recorded.",
+	} {
+		if !strings.Contains(bare, want) {
+			t.Errorf("no %q in:\n%s", want, bare)
+		}
+	}
+	if strings.Contains(bare, "Data Points") || strings.Contains(bare, "By ") {
+		t.Errorf("an empty part is shown:\n%s", bare)
+	}
+
+	r.sources = map[string]sourceInfo{"trial.pdf": {Title: "Pumps *in* Winter: A Trial", Author: "Lee", Year: "2026", DOI: arxivDOI + "2601.00001"}}
+	r.cfg.Site.Name, r.cfg.Site.Disclosure = "The Desk", "Independent"
+	full := r.renderDigest("", lead, found, lead[:1])
+	for _, want := range []string{
+		"\n# A digest of Pumps in Winter: A Trial\n", "\nBy The Desk · Published", "\n*Source:* Pumps in Winter: A Trial, Lee et al. (<https://arxiv.org/abs/2601.00001>)  \n",
+		"\n*Disclosure:* Independent\n", "\n> — **Lee et al.**, *Pumps in Winter: A Trial* · p. 1\n", "\n| One. | Lee et al. | p. 1 | Verified |",
+		"* **Primary source:** Lee et al. (2026), *Pumps in Winter: A Trial*, <https://arxiv.org/abs/2601.00001>\n",
+	} {
+		if !strings.Contains(full, want) {
+			t.Errorf("no %q in:\n%s", want, full)
+		}
+	}
+	r.sourceDigests = []SourceDigest{{Path: "/x/trial.pdf", URL: "https://example.org/trial"}, {Path: "/x/other.pdf", URL: "https://example.org/other"}, {Path: "/y/trial.pdf"}}
+	if got := r.sourceNamed("trial.pdf").url; got != "https://example.org/trial" {
+		t.Errorf("the address it was fetched from: %q", got)
+	}
+}
+
+func TestTheTableSaysWhenThereIsNoPage(t *testing.T) {
+	r := digestRunner(t, &quoter{})
+	if got := r.dataTable([]restated{{claims.Record{Section: "a.md section 1"}, "One."}}); !strings.Contains(got, "\n| One. | a.md | no page given | Hypothesis |") {
+		t.Errorf("%s", got)
+	}
+}
+
+func TestSeveralSourcesAreEachNamed(t *testing.T) {
+	r := digestRunner(t, &quoter{})
+	at := func(section string) finding { return finding{restated: restated{rec: claims.Record{Section: section}}} }
+	names := sourceNames([]finding{at("b.pdf section 1"), at("a.pdf section 1"), at("b.pdf section 2")})
+	if got := r.sourceLine(names); got != "b.pdf; a.pdf" {
+		t.Errorf("%q", got)
+	}
+}
+
+func TestReadingTimeRoundsUp(t *testing.T) {
+	r := digestRunner(t, &quoter{})
+	for words, want := range map[int]string{200: " 1 min read", 201: " 2 min read"} {
+		if got := r.masthead("T", "S", strings.Repeat("pump ", words), nil); !strings.Contains(got, want) {
+			t.Errorf("%d words: %s", words, got)
+		}
+	}
+}
+
+func TestPlainTitle(t *testing.T) {
+	r := digestRunner(t, &quoter{})
+	rec := siteRecords(1)[0]
+	for _, c := range []struct {
+		title string
+		limit int
+		want  string
+	}{
+		{"Pumps: A Trial", 26, "A digest of Pumps: A Trial"}, {"Pumps: A Trial", 25, "A digest of Pumps"},
+		{"Pumps: A Trial", 16, "What the Source Reports"}, {"Pumps: A Trial", 0, "A digest of Pumps: A Trial"},
+	} {
+		r.sources = map[string]sourceInfo{"trial.pdf": {Title: c.title, Author: "Lee"}}
+		r.cfg.Skeleton.MaxTitleChars = c.limit
+		if got := r.plainTitle(rec); got != c.want {
+			t.Errorf("%q within %d: %q", c.title, c.limit, got)
+		}
+	}
+}

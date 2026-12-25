@@ -179,7 +179,7 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.BoolVar(&o.flags.SecondGate, "second-gate", false, "run an opt-in semantic second pass; drop verified claims a local model finds unsupported by their quote")
 	fs.BoolVar(&o.flags.ResolveRefs, "resolve-refs", false, "check cited references with arXiv, Crossref and OpenAlex, sending their entries, so the article can cite them")
 	fs.BoolVar(&o.flags.AllowUncheckedRefs, "allow-unchecked-refs", false, "let the article cite references that could not be checked")
-	fs.StringVar(&o.flags.Skeleton, "skeleton", "", "article shape: article (default), landscape, related-work, brief, explainer, or a .json file")
+	fs.StringVar(&o.flags.Skeleton, "skeleton", "", "article shape: article (default), landscape, related-work, brief, explainer, digest, or a .json file")
 	fs.StringVar(&o.flags.Bib, "bib", "", "BibTeX file you vouch for, which resolves the references it describes offline")
 	fs.StringVar(&o.flags.Zotero, "zotero", "", "Zotero data folder whose library resolves references offline")
 	fs.IntVar(&o.flags.Discover, "discover", 0, "also read up to N of the works the verified claims cite, or that cite the source, through their own verified claims (needs --resolve-refs, --bib or --zotero)")

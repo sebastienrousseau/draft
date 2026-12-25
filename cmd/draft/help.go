@@ -70,7 +70,7 @@ var flagHelp = [][2]string{
 	{"--no-fallback", "stop at the first engine's failure; never fall back"},
 	{"--offline", "no network: Ollama on loopback, every helper sandboxed; refuses anything else"},
 	{"--allow-unchecked-refs", "let the article cite references that could not be checked"},
-	{"--skeleton <name>", "article shape: article, landscape, related-work, brief, explainer, or a .json file"},
+	{"--skeleton <name>", "article shape: article, landscape, related-work, brief, explainer, digest, or a .json file"},
 	{"--bib <file>", "BibTeX file you vouch for; resolves its references offline"},
 	{"--zotero <dir>", "Zotero data folder; its library resolves references offline"},
 	{"--check-citations", "check each cited work says what the citing claim says"},

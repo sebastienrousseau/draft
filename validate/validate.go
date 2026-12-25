@@ -67,6 +67,9 @@ var articleSkeleton = skeleton.Article()
 // style. The "article" skeleton holds a draft to what ErrorsWithStyle always
 // did.
 func ErrorsWithSkeleton(md string, style rules.Style, sk skeleton.Skeleton) []string {
+	if sk.Digest {
+		md = belowKicker(md)
+	}
 	errs := append(structureErrors(md, sk), readerErrors(md, sk)...)
 	if e := lengthError(md, style); e != "" {
 		errs = append(errs, e)
@@ -84,6 +87,14 @@ func ErrorsWithSkeleton(md string, style rules.Style, sk skeleton.Skeleton) []st
 		errs = append(errs, "contains unsafe markup: "+strings.Join(unsafe, ", "))
 	}
 	return append(append(errs, RetoldFault(md)...), vocabularyErrors(md, style)...)
+}
+
+// belowKicker is md without the topic line a digest has above its H1.
+func belowKicker(md string) string {
+	if first, rest, ok := strings.Cut(md, "\n"); ok && strings.Contains(first, rules.ContentType) {
+		return strings.TrimLeft(rest, "\n")
+	}
+	return md
 }
 
 // emptySummary is a summary aside with its label and nothing after it. The

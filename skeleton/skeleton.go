@@ -8,7 +8,7 @@
 // writer is shown, the format rule and task it is given, the word band, and
 // the structural rules the draft is held to. The built-in "article" is the
 // shape every draft had before skeletons existed, word for word; "landscape",
-// "related-work", "brief" and "explainer" are the others. A file of the same
+// "related-work", "brief", "explainer" and "digest" are the others. A file of the same
 // name under ~/.config/draft/skeletons/ replaces a built-in, and a path to a
 // .json file names one of the user's own.
 package skeleton
@@ -57,6 +57,10 @@ type Skeleton struct {
 	MaxTitleChars         int `json:"max_title_chars,omitempty"`
 	MaxParagraphSentences int `json:"max_paragraph_sentences,omitempty"`
 	MaxWordsPerHeading    int `json:"max_words_per_heading,omitempty"`
+	// Digest has the pipeline lay the article out from quotations of the
+	// source, asking the writer for headings and takeaways alone, under a
+	// topic line that stands above the H1 (pipeline/digest.go).
+	Digest bool `json:"digest,omitempty"`
 }
 
 //go:embed builtin/*.json

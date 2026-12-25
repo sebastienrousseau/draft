@@ -172,7 +172,7 @@ func (r *Runner) readSource(ctx context.Context, src string) ([]pdf.Section, err
 	if r.sources == nil {
 		r.sources = map[string]sourceInfo{}
 	}
-	r.sources[filepath.Base(src)] = readSourceInfo(text)
+	r.sources[filepath.Base(src)] = readSourceInfo(text).recorded(pdf.Info(ctx, src))
 	r.citations.keepList(src, doc)
 	return doc.Sections, nil
 }
