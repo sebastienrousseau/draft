@@ -76,6 +76,9 @@ func ErrorsWithSkeleton(md string, style rules.Style, sk skeleton.Skeleton) []st
 	if note := WorkingNote(md); note != "" {
 		errs = append(errs, fmt.Sprintf("the model's working notes are in the text: %q; write only the article", note))
 	}
+	if echo := PromptEcho(md); echo != "" {
+		errs = append(errs, fmt.Sprintf("text from the writing prompt is in the article: %q; write only the article", echo))
+	}
 	if unsafe := UnsafeMarkup(md); len(unsafe) > 0 {
 		errs = append(errs, "contains unsafe markup: "+strings.Join(unsafe, ", "))
 	}

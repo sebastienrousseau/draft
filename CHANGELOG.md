@@ -157,6 +157,13 @@ series until `0.0.999`.
   run passed with them in. Every article is now checked for such lines,
   from any engine, and a revised section that holds them, or more than
   one section, is not taken: the section it was to replace stays.
+- **Text copied from the writing prompt is refused.** A 4B model put the
+  prompt's "GROUNDING" heading, the raw claims list and source labels such
+  as `[paper.pdf section 2]` into articles, and one passed with them in.
+  Every article is now checked for them, from any engine. A part written
+  by section that holds them, or working notes, is thrown away and written
+  once more, and a retry of such a part no longer shows the model its bad
+  draft. A shortening that comes back empty is no longer taken.
 - **The writing prompts show no made-up citation marker.** The rules
   gave `[r3f9a2b1c0d]` as an example, and a 4B model copied it into an
   article offline: the citation check refused it, but both retries kept

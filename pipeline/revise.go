@@ -69,7 +69,11 @@ func (r *Runner) reviseParts(ctx context.Context, parts []string, records []clai
 		} else {
 			base = prompt.SectionWriting(templates, ledger, style, r.cfg.Skeleton, limit, i == len(parts)-1)
 		}
-		text, err := r.writePart(ctx, prompt.RetryPart(base, parts[i], f, i == 0), limit)
+		again := prompt.RetryPart(base, parts[i], f, i == 0)
+		if !onlyArticle(parts[i]) {
+			again = prompt.Afresh(base) // a draft holding the claims list would be copied
+		}
+		text, err := r.writePart(ctx, again, limit)
 		if err != nil {
 			return "", err
 		}
@@ -85,13 +89,14 @@ func (r *Runner) reviseParts(ctx context.Context, parts []string, records []clai
 // samePart is a revision cut to the part asked for, and whether it is one:
 // an opening starts at the title and ends before the first section, and a
 // section is one heading and its text. An answer in which the model counts
-// its words or drafts twice is none: it would put the notes in the article.
+// its words, drafts twice or copies its prompt is none: that would go into
+// the article.
 func samePart(text string, opening bool) (string, bool) {
 	parts := splitParts(text)
 	if opening {
-		return parts[0], strings.HasPrefix(text, rules.H1Prefix) && validate.WorkingNote(parts[0]) == ""
+		return parts[0], strings.HasPrefix(text, rules.H1Prefix) && onlyArticle(parts[0])
 	}
-	return text, strings.HasPrefix(text, "## ") && len(parts) == 1 && validate.WorkingNote(text) == ""
+	return text, strings.HasPrefix(text, "## ") && len(parts) == 1 && onlyArticle(text)
 }
 
 // partFaults lists, for each part, the rules it breaks. What no part shows

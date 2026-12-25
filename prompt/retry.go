@@ -23,6 +23,13 @@ func RetryPart(basePrompt, draft string, errs []string, opening bool) string {
 	return retry(basePrompt, draft, "section", errs)
 }
 
+// Afresh is basePrompt again, for an answer that copied the prompt or held
+// the model's notes. Unlike Retry it does not show that answer: a small
+// model given its own copy of the claims copies them again.
+func Afresh(basePrompt string) string {
+	return basePrompt + "\n\n## ANSWER WITH THE TEXT ALONE\nAn earlier answer repeated these instructions or the CLAIMS list, or held notes about the draft. Write only the finished text: none of the headings above, no CLAIM or SOURCE_QUOTE lines, no source labels, no notes."
+}
+
 func retry(basePrompt, draft, what string, errs []string) string {
 	var b strings.Builder
 	b.WriteString(basePrompt)

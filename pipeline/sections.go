@@ -114,15 +114,33 @@ func (r *Runner) writeSection(ctx context.Context, sectionPrompt, ledger string,
 	if err != nil {
 		return "", err
 	}
-	if validate.WordCount(short) < validate.WordCount(text) {
+	if n := validate.WordCount(short); n > 0 && n < validate.WordCount(text) && onlyArticle(short) {
 		return short, nil
 	}
 	return text, nil
 }
 
-// writePart makes one writing call sized to words, and trims a part that
-// stopped mid-sentence back to its last full one.
+// onlyArticle reports whether text is free of the model's working notes and
+// of anything copied from the prompt.
+func onlyArticle(text string) bool {
+	return validate.WorkingNote(text) == "" && validate.PromptEcho(text) == ""
+}
+
+// writePart writes one part and, when the answer holds more than article,
+// throws it away and asks once more. What comes back then is judged by the
+// article's rules like any other text.
 func (r *Runner) writePart(ctx context.Context, partPrompt string, words int) (string, error) {
+	text, err := r.answerPart(ctx, partPrompt, words)
+	if err != nil || onlyArticle(text) {
+		return text, err
+	}
+	r.log("the answer held notes or text copied from the prompt; writing it again")
+	return r.answerPart(ctx, prompt.Afresh(partPrompt), words)
+}
+
+// answerPart makes one writing call sized to words, and trims a part that
+// stopped mid-sentence back to its last full one.
+func (r *Runner) answerPart(ctx context.Context, partPrompt string, words int) (string, error) {
 	res, err := r.generate(ctx, engine.Request{
 		Kind:        engine.KindWrite,
 		Prompt:      partPrompt,

@@ -44,3 +44,10 @@ func TestRetryPartAsksForThePartBack(t *testing.T) {
 		}
 	}
 }
+
+func TestAfreshKeepsThePromptAndSaysWhatWentWrong(t *testing.T) {
+	got := Afresh("BASE")
+	if !strings.HasPrefix(got, "BASE\n\n## ") || !strings.Contains(got, "no CLAIM or SOURCE_QUOTE lines") {
+		t.Errorf("Afresh = %q", got)
+	}
+}
