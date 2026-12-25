@@ -193,7 +193,8 @@ series until `0.0.999`.
   sentences an earlier section already states word for word, when there
   are three or more and the next sentence does not lean on them. Any
   sentence of eight words or more copied from draft's own instructions is
-  now refused, not only their headings. A heading left with no text under
+  now refused, not only their headings, and so is the prompt's name for
+  the claim ledger in a sentence. A heading left with no text under
   it is removed. An article with a code block is not edited this way. From
   any engine; changes articles.
 - **A failure rate no longer becomes a success rate.** An article gave a

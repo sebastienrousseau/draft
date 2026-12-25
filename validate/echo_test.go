@@ -21,6 +21,7 @@ func TestTextCopiedFromThePromptIsFound(t *testing.T) {
 		"The agent degrades least [s41598-026-81521-x.pdf section 2].",
 		"**CLAIMS**",
 		"STRENGTH: demonstrated",
+		"The compact verified claims confirm that SLH-DSA builds upon foundations.",
 	} {
 		if got := PromptEcho("## A\n\nProse.\n\n" + line + "\n\nMore."); got != line {
 			t.Errorf("%q: found %q", line, got)
@@ -39,6 +40,7 @@ func TestProseIsNotAPromptEcho(t *testing.T) {
 		"Claim: the scheme is safe.",
 		"The CLAIM: a phrase in mid-sentence.",
 		"## STYLE GUIDES COMPARED",
+		"Verified claims are compact in this format.",
 		"See section 2 of report.pdf.",
 		"SLH-DSA [SLH-DSA] is stateless, as section 10 of [RFC8554] says.",
 		"",
