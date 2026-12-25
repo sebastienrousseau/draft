@@ -289,6 +289,11 @@ series until `0.0.999`.
 
 ### Fixed
 
+- **A reference list of one or two numbered entries is read as a list.** It
+  was read as a single entry, so every citation of it was reported as
+  naming nothing.
+- **An arXiv link with an archive before its id is read.** A link such as
+  `astro-ph/1602.08745` gave no id, so the entry was never looked up by it.
 - **A stopped run no longer saves a half-checked claims ledger.** Ctrl+C
   during the second gate or `--discover` saved the ledger as it stood, and
   `--resume` took it as complete.

@@ -14,7 +14,7 @@ var (
 	doiPat = regexp.MustCompile(`\b10\.\d{4,9}/[^\s"<>]+`)
 	// arxivPat is a new-style id after "arXiv:" or in an arxiv.org link,
 	// or an old-style one ("hep-th/9711200").
-	arxivPat = regexp.MustCompile(`(?i)(?:arxiv[:\s]*|arxiv\.org/(?:abs|pdf)/)(\d{4}\.\d{4,5}(?:v\d+)?|[a-z-]+(?:\.[A-Z]{2})?/\d{7})`)
+	arxivPat = regexp.MustCompile(`(?i)(?:arxiv[:\s]*|arxiv\.org/(?:abs|pdf)/(?:[a-z-]+/)?)(\d{4}\.\d{4,5}(?:v\d+)?|[a-z-]+(?:\.[A-Z]{2})?/\d{7})`)
 	urlPat   = regexp.MustCompile(`https?://[^\s"<>]+`)
 	// accessed is a retrieval date, whose year is not the entry's.
 	accessed = regexp.MustCompile(`(?i)(?:accessed|retrieved|visited)(?: on)?:?\s*[^.;]*`)

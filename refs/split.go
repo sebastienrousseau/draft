@@ -120,7 +120,17 @@ func splitLabelled(lines []string, pat *regexp.Regexp) ([]entry, bool) {
 		}
 	}
 	flush()
-	return out, len(out) >= minListEntries
+	return out, len(out) >= minListEntries || opensAtOne(pat, lines)
+}
+
+// opensAtOne reports a list that begins with its entry 1: a numbered list
+// however short, where a stray label would come later or number otherwise.
+func opensAtOne(pat *regexp.Regexp, lines []string) bool {
+	if len(lines) == 0 {
+		return false
+	}
+	m := pat.FindStringSubmatch(lines[0])
+	return m != nil && m[1] == "1"
 }
 
 // opens reports whether line opens the next entry of a labelled list, and
