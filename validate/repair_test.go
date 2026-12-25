@@ -178,3 +178,53 @@ func TestASentenceToldThreeTimesIsReported(t *testing.T) {
 		}
 	}
 }
+
+func TestALongTitleLosesItsSubtitle(t *testing.T) {
+	const long = "# Mythos 5 Shatters Cryptographic Assumptions: The Limits of Automated Breaks"
+	for name, c := range map[string]struct {
+		md, want string
+		limit    int
+	}{
+		"over the limit":             {long + "\n\nLead.", "# Mythos 5 Shatters Cryptographic Assumptions\n\nLead.", 70},
+		"at the limit":               {long, long, 75},
+		"no limit":                   {long, long, 0},
+		"no subtitle":                {"# One two three four five six", "# One two three four five six", 10},
+		"the rest is still too long": {"# One two three: four", "# One two three: four", 12},
+		"too little is left":         {"# On rails: a survey of freight", "# On rails: a survey of freight", 20},
+		"three words are a title":    {"# On fast rails: a survey", "# On fast rails", 20},
+		"bold":                       {"# **On fast rails: a survey**", "# **On fast rails: a survey**", 20},
+		"no title":                   {"Text: one two three four five", "Text: one two three four five", 5},
+	} {
+		got, cut := DropSubtitle(c.md, c.limit)
+		if got != c.want || cut != (c.md != c.want) {
+			t.Errorf("%s: %q, %v", name, got, cut)
+		}
+	}
+}
+
+func TestAnEmptySummaryIsReported(t *testing.T) {
+	const lead = `<p class="post-lead-tldr"><strong>TL;DR.</strong>`
+	for md, want := range map[string]bool{
+		lead + "</p>":                   true,
+		lead + " </p>":                  true,
+		lead + " Rail beat road.</p>":   false,
+		"<p>TL;DR. Rail beat road.</p>": false,
+	} {
+		if got := strings.Contains(strings.Join(Errors(md), "\n"), "TL;DR is empty"); got != want {
+			t.Errorf("%q: reported %v", md, got)
+		}
+	}
+}
+
+func TestASummaryClosedTwiceIsReported(t *testing.T) {
+	const open, end = `<aside class="post-lead">`, "</aside>"
+	for md, want := range map[string]bool{
+		open + "TL;DR" + end + "takeaways" + end: true,
+		open + "TL;DR, takeaways" + end:          false,
+		"no aside":                               false,
+	} {
+		if got := strings.Contains(strings.Join(Errors(md), "\n"), "closed twice"); got != want {
+			t.Errorf("%q: reported %v", md, got)
+		}
+	}
+}

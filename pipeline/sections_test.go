@@ -219,3 +219,44 @@ func TestALongParagraphIsSplitWithoutARewrite(t *testing.T) {
 		t.Errorf("the paragraph was not split at a sentence end:\n%s", out[len(out)-120:])
 	}
 }
+
+// severalSections answers each section call with more than was asked for.
+type severalSections struct{ text string }
+
+func (severalSections) Name() string { return "fake" }
+
+func (e severalSections) Generate(context.Context, engine.Request) (engine.Result, error) {
+	return engine.Result{Text: e.text}, nil
+}
+
+func TestASectionCallYieldsOneSection(t *testing.T) {
+	const first = "## Rail\n\nRail carried more.\n\n### Why\n\nIt was cheaper."
+	const code = "## Rail\n\n```sh\n## b\n```\n\nDone."
+	for text, want := range map[string]string{
+		first + "\n\n## Rail again\n\nRail carried more, again.": first,
+		first: first,
+		code:  code,
+		"No heading.\n\n## Rail\n\nIt was cheaper.": "No heading.\n\n## Rail\n\nIt was cheaper.",
+	} {
+		r, log := loggingRunner(severalSections{text})
+		got, err := r.writeSection(t.Context(), "Write.", "", 400)
+		if err != nil || got != want {
+			t.Errorf("got %q, %v; want %q", got, err, want)
+		}
+		if logged := strings.Contains(log(), "kept the first of 2 sections"); logged != (text != want) {
+			t.Errorf("%q: logged %v", text, logged)
+		}
+	}
+}
+
+// A shortened section is held to one section too.
+func TestAShorterSectionIsOneSection(t *testing.T) {
+	w := &answers{texts: []string{
+		"## Rail\n\n" + strings.Repeat("Rail carried more freight. ", 20),
+		"## Rail\n\nRail carried more.\n\n## Again\n\nIt did.",
+	}}
+	got, err := partsRunner(w).writeSection(t.Context(), "Write.", "", 40)
+	if err != nil || got != "## Rail\n\nRail carried more." {
+		t.Errorf("got %q, %v", got, err)
+	}
+}

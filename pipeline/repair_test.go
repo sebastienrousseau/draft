@@ -207,3 +207,15 @@ func TestRepairsAreLogged(t *testing.T) {
 		t.Errorf("a refused heading was logged as added (%v)", err)
 	}
 }
+
+// An article with code is left to the rules, but its title is no code.
+func TestALongTitleIsCutInAnyArticle(t *testing.T) {
+	const head = "Mythos 5 Shatters Cryptographic Assumptions"
+	for _, body := range []string{"\n\n## A\n\nText.", "\n\n## A\n\n```sh\n## b\n```\n\nText."} {
+		r, log := loggingRunner(&answers{})
+		got, err := r.repair(context.Background(), "# "+head+": The Limits of Automated Breaks"+body, looseStyle())
+		if err != nil || got != "# "+head+body || log() != "cut the title's subtitle, which made it too long" {
+			t.Errorf("%q, %v", got, err)
+		}
+	}
+}

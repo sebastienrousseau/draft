@@ -21,6 +21,10 @@ import (
 // is the most expensive call in the run and a small model often returns the
 // same fault. Only the headings cost a call, and a short one.
 func (r *Runner) repair(ctx context.Context, markdown string, style rules.Style) (string, error) {
+	markdown, cut := validate.DropSubtitle(markdown, r.cfg.Skeleton.MaxTitleChars)
+	if cut {
+		r.log("cut the title's subtitle, which made it too long")
+	}
 	if holdsCode(markdown) {
 		return r.splitParagraphs(r.dedupe(markdown, style)), nil
 	}

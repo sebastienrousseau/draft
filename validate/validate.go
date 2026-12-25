@@ -86,6 +86,24 @@ func ErrorsWithSkeleton(md string, style rules.Style, sk skeleton.Skeleton) []st
 	return append(append(errs, RetoldFault(md)...), vocabularyErrors(md, style)...)
 }
 
+// emptySummary is a summary aside with its label and nothing after it. The
+// 2605.22333v1 article of 2026-12-25 opened with one, and so had five more
+// of 123 saved ones, since the aside itself was there.
+var emptySummary = regexp.MustCompile(`TL;DR\.?</strong>\s*</p>`)
+
+// summaryErrors reports a summary aside that is there but broken. One closed
+// after its TL;DR leaves the takeaways outside it: two of 137 saved articles.
+func summaryErrors(md string) []string {
+	var errs []string
+	if emptySummary.MatchString(md) {
+		errs = append(errs, "the TL;DR is empty; sum the article up in it")
+	}
+	if strings.Count(md, "</aside>") > strings.Count(md, "<aside") {
+		errs = append(errs, "the summary aside is closed twice; close it once, after the key takeaways")
+	}
+	return errs
+}
+
 // structureErrors reports the parts of the skeleton's shape that are
 // missing or left as placeholders.
 func structureErrors(md string, sk skeleton.Skeleton) []string {
@@ -96,6 +114,7 @@ func structureErrors(md string, sk skeleton.Skeleton) []string {
 	if sk.PostLead && !strings.Contains(md, rules.PostLeadAsideMarker) {
 		errs = append(errs, "missing post-lead aside")
 	}
+	errs = append(errs, summaryErrors(md)...)
 	if sk.ExecutiveSummary && !strings.Contains(md, rules.ExecSummaryMarker) {
 		errs = append(errs, "missing Executive Summary")
 	}

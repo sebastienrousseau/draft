@@ -120,6 +120,25 @@ func titleError(md string, limit int) string {
 	return ""
 }
 
+// minTitleFields is the fewest fields of a title line that may be left, the
+// "#" and three words: "On rails" alone names no subject.
+const minTitleFields = 4
+
+// DropSubtitle is md with its title cut at the colon, when the whole title is
+// over limit characters and what stands before the colon is within it. A
+// small model asked twice for a shorter title gave the same one back.
+func DropSubtitle(md string, limit int) (string, bool) {
+	if titleError(md, limit) == "" {
+		return md, false
+	}
+	line, _, _ := strings.Cut(md, "\n")
+	head, _, ok := strings.Cut(line, ": ")
+	if !ok || strings.Contains(head, "*") || len(strings.Fields(head)) < minTitleFields || titleError(head, limit) != "" {
+		return md, false
+	}
+	return strings.Replace(md, line, head, 1), true
+}
+
 // proseParagraph says whether a blank-line paragraph is prose: not a
 // heading, markup, a quote, a table or a list.
 func proseParagraph(p string) bool {

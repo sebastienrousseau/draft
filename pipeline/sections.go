@@ -111,11 +111,13 @@ func (r *Runner) writeSections(ctx context.Context, records []claims.Record, tem
 // for it shortened, keeping the shorter of the two.
 func (r *Runner) writeSection(ctx context.Context, sectionPrompt, ledger string, budget int) (string, error) {
 	text, err := r.writePart(ctx, sectionPrompt, budget)
+	text = r.firstSection(text)
 	if err != nil || validate.WordCount(text) <= budget {
 		return text, err
 	}
 	r.log(fmt.Sprintf("section ran to %d words against %d; shortening it", validate.WordCount(text), budget))
 	short, err := r.writePart(ctx, prompt.ShortenSection(text, ledger, budget), budget)
+	short = r.firstSection(short)
 	if err != nil {
 		return "", err
 	}
@@ -123,6 +125,19 @@ func (r *Runner) writeSection(ctx context.Context, sectionPrompt, ledger string,
 		return short, nil
 	}
 	return text, nil
+}
+
+// firstSection is a section call's answer up to its second "## " heading.
+// Every section of one answer is made from the same claims: that is how the
+// s41598-026-81521-x articles of 2026-12-25 told three results in three
+// sections each. A part left short is lengthened by its own retry.
+func (r *Runner) firstSection(text string) string {
+	parts := splitParts(text)
+	if len(parts) == 1 || !strings.HasPrefix(text, "## ") || holdsCode(text) {
+		return text
+	}
+	r.log(fmt.Sprintf("kept the first of %d sections, all written from the same claims", len(parts)))
+	return parts[0]
 }
 
 // onlyArticle reports whether text is free of the model's working notes and

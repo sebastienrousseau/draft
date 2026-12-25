@@ -296,6 +296,14 @@ series until `0.0.999`.
 
 ### Fixed
 
+- **An over-long title loses its subtitle, an empty TL;DR is refused, and a
+  section call yields one section.** On 2026-12-25 the 2607.18538 article
+  failed after two retries because its title stayed at 75 characters; draft
+  now cuts it at the colon. The 2605.22333v1 article passed with nothing
+  after "TL;DR.", as five of 123 saved ones had. In the s41598-026-81521-x
+  one, three sections told the same three results, because the model
+  answered one section call with several; draft keeps the first. A summary
+  aside closed twice, which leaves the takeaways outside it, is refused too.
 - **A paragraph or heading an article already has is taken out.** A
   paragraph made of sentences from two earlier ones passed both checks for
   repeats, and a section could carry one "###" heading twice.
