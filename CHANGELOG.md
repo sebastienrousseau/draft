@@ -233,6 +233,10 @@ series until `0.0.999`.
 
 ### Fixed
 
+- **draftbench outlasts a busy data host.** One HTTP 503 while fetching a
+  pinned input failed the whole campaign. A host that is busy, limiting its
+  callers or failing is now asked twice more, 5 and 20 seconds later; the
+  digest is checked as before.
 - **A lost Ollama model process no longer ends the run.** When the process
   holding the model dies during a call, as it can when memory runs out,
   Ollama answers 500 and starts another on the next request. draft gave up
