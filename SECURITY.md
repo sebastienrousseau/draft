@@ -47,6 +47,9 @@ requirements (Annex I, Part II) voluntarily: a contact for reports, coordinated
 disclosure, published advisories, free security updates, signed releases and a
 machine-readable SBOM for every release archive.
 
+A paid edition would take on those obligations from its first sale. The
+[paid launch checklist](docs/PAID-LAUNCH.md) is what must be true before one.
+
 ## Security Design
 
 `draft` is a local CLI that orchestrates other tools. Its posture:

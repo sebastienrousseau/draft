@@ -8,6 +8,9 @@ series until `0.0.999`.
 
 ### Added
 
+- **A paid launch checklist.** `docs/PAID-LAUNCH.md` lists what the EU Cyber
+  Resilience Act would ask of a paid edition from its first sale, and a test
+  holds it to its parts. Nothing changes for the free edition.
 - **A figure moved onto another subject is warned about, in digits or in
   words.** The number check asked only whether some claim holds a number,
   so 68.1% of servers could become 68.1% of alerts, and it read digits, so
