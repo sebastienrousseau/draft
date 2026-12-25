@@ -277,6 +277,8 @@ a `pipeline.PhaseEvent` as it starts and finishes.
   by a 10 MB binary. See [Performance](#performance).
 - **A dashboard worth watching.** The article streams in token by token,
   beside a pipeline view, a per-run log, and a focus timer.
+  It follows the terminal's size: two panels side by side from 80 columns,
+  one under the other below that.
 - **Four readers, one switch.** `pdftotext` by default: a 62-page paper in
   ~110 ms, text only. `--reader docling` when the tables matter: a layout
   model that keeps tables and headings, reads DOCX on every platform, and

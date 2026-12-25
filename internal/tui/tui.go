@@ -335,11 +335,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
-		if msg.Width > 24 {
-			m.progress.SetWidth(min(56, msg.Width-24))
-		}
+		m.keepScroll()
 	case tea.KeyPressMsg:
 		return m.handleKey(msg)
+	case tea.PasteMsg:
+		return m.toInput(msg)
 	case tea.MouseWheelMsg:
 		m.wheel(msg)
 		return m, nil
@@ -368,6 +368,7 @@ func (m *Model) wheel(msg tea.MouseWheelMsg) {
 	case tea.MouseWheelUp:
 		m.scroll = max(0, m.scroll-3)
 	}
+	m.keepScroll()
 }
 
 // setPhase records a phase's status, and when writing starts, for the focus

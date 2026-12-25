@@ -308,6 +308,17 @@ series until `0.0.999`.
 
 ### Fixed
 
+- **The dashboard and `draft review --tui` fit any terminal.** Both were
+  drawn for 80 columns or more, so in a half, a third or a quarter of a
+  screen lines were cut or wrapped out of place. Below 80 columns the panels
+  now go one under the other. Paths, errors, file names and log lines are
+  wrapped, where they were cut short. What does not fit is reached by
+  scrolling, in the review's evidence too (`pgup`/`pgdn`), and the engine
+  picker keeps the chosen engine in view. Resizing a scrolled view no longer
+  leaves it past its end.
+- **Any path can be typed or pasted once a run is done.** In the box for
+  another source, `j`, `k`, `b` and the space bar scrolled the page, `q` quit
+  draft, and a paste did nothing. `q` now quits from an empty box only.
 - **An over-long title loses its subtitle, an empty TL;DR is refused, and a
   section call yields one section.** On 2026-12-25 the 2607.18538 article
   failed after two retries because its title stayed at 75 characters; draft

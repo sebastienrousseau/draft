@@ -58,60 +58,62 @@ func (m Model) View() tea.View {
 	return v
 }
 
-// render draws the whole dashboard as text.
+// render draws the whole dashboard as text, no wider or taller than the
+// terminal.
 func (m Model) render() string {
+	m = m.sized()
+	body := m.body()
+	if m.selectingEngine {
+		m.scroll = m.scrollToCursor(body)
+	}
+	return clipLines(m.scrollView(body), m.width)
+}
+
+// sized is m with the size to draw at before the terminal has said its own.
+func (m Model) sized() Model {
 	if m.width == 0 {
 		m.width = 100
 	}
 	if m.height == 0 {
 		m.height = 30
 	}
-	contentWidth := clamp(m.width-4, 78, 136)
+	return m
+}
 
-	var b strings.Builder
-	b.WriteString(m.renderHeader(contentWidth))
-	b.WriteString("\n")
-
-	if m.selectingEngine {
-		return m.renderEngineSelectView(contentWidth)
+// body is the whole screen, however tall: render shows the part of it that
+// fits.
+func (m Model) body() string {
+	width := m.contentWidth()
+	switch {
+	case m.selectingEngine:
+		return m.renderEngineSelectView(width)
+	case m.allDone:
+		return m.renderHeader(width) + "\n" + m.renderSummary(width) + "\n\n" + m.renderFooter(width)
 	}
-
-	if m.allDone {
-		b.WriteString(m.renderSummary(contentWidth))
-		b.WriteString("\n\n" + m.renderFooter(contentWidth))
-		return m.scrollView(b.String())
-	}
-
-	// Budget the panels against everything else on screen: the header, the
-	// blank line under it, the chrome below (shortcut bar and footer, each
-	// preceded by a blank unless tight), and the row scrollView reserves.
-	chromeHeight := 4
-	if m.tight() {
-		chromeHeight = 2
-	}
-	panelHeight := clamp(m.height-m.headerHeight()-chromeHeight-2, 6, 22)
-	leftWidth := clamp(contentWidth/2-2, 34, 52)
-	rightWidth := contentWidth - leftWidth - 6
-	left := m.renderControlPanel(leftWidth, panelHeight)
-	right := m.renderPreviewPanel(rightWidth, panelHeight)
-	b.WriteString(lipgloss.JoinHorizontal(lipgloss.Top, "  ", left, "    ", right))
 	chrome := "\n\n"
 	if m.tight() {
 		chrome = "\n"
 	}
-	b.WriteString(chrome + shortcutBar([][2]string{
+	below := chrome + shortcutBar([][2]string{
 		{"[q]", "quit"}, {"[j/k]", "up/down"}, {"[pgup/pgdn]", "page"},
-	}))
-	b.WriteString(chrome + m.renderFooter(contentWidth))
-	return m.scrollView(b.String())
+	}, width) + chrome + m.renderFooter(width)
+	// What the panels may fill: the terminal less the header, the blank line
+	// under it, the lines below and the row scrollView keeps.
+	room := m.height - m.headerHeight() - strings.Count(below, "\n") - 2
+	return m.renderHeader(width) + "\n" + m.renderPanels(width, room) + below
 }
 
 // showLogo reports whether the gradient logo header fits this run. The block
 // costs 11 rows, so a standard 24-row terminal is exactly the floor at which
 // it can appear without crowding out the queue and pipeline; anything shorter
-// falls back to the one-line masthead. DRAFT_SHOW_LOGO=0 opts out entirely.
+// falls back to the one-line masthead. With one panel under the other there
+// is twice as much to fit. DRAFT_SHOW_LOGO=0 opts out entirely.
 func (m Model) showLogo() bool {
-	return brand.ShowLogo() && m.height >= 24
+	least := 24
+	if !m.twoColumns() {
+		least = 60
+	}
+	return brand.ShowLogo() && m.height >= least && m.width >= lipgloss.Width(styledLogo(m.compactLogo()))
 }
 
 // compactLogo reports whether the logo block drops its tagline line and
@@ -134,17 +136,15 @@ func (m Model) headerHeight() int {
 // activity line when there is room, or a single wordmark line when there is
 // not. Both end in a thin divider, and no line may exceed width.
 func (m Model) renderHeader(width int) string {
-	divider := "  " + ruleStyle.Render(strings.Repeat("─", clamp(width-4, 20, 58)))
+	divider := "  " + ruleStyle.Render(strings.Repeat("─", clamp(width-2, 1, 58)))
 	activity := m.activityLine(width - 6)
 
 	if m.showLogo() {
 		return styledLogo(m.compactLogo()) + "  " + subtleStyle.Render("⧇ "+activity) + "\n" + divider + "\n"
 	}
 
+	activity = m.activityLine(width - lipgloss.Width(brand.Wordmark) - 4)
 	line := "  " + accentStyle.Render(brand.Wordmark) + "  " + subtleStyle.Render(activity)
-	if lipgloss.Width(line) > width {
-		line = "  " + accentStyle.Render(brand.Wordmark)
-	}
 	return line + "\n" + divider + "\n"
 }
 
@@ -163,7 +163,7 @@ func (m Model) activityLine(budget int) string {
 		status,
 	}
 	for _, c := range candidates {
-		if len([]rune(c)) <= budget {
+		if lipgloss.Width(c) <= budget {
 			return c
 		}
 	}
@@ -197,67 +197,6 @@ func (m Model) section(title string, width int) string {
 	return titleStyle.Render(title) + "\n" + ruleStyle.Render(strings.Repeat("─", clamp(width, 8, 58))) + "\n"
 }
 
-func (m Model) renderControlPanel(width, height int) string {
-	gap := "\n"
-	if m.tight() {
-		gap = ""
-	}
-
-	var b strings.Builder
-	b.WriteString(m.section("Queue", width-4))
-	for i, res := range m.results {
-		b.WriteString(m.queueLine(i, res, width-6))
-	}
-	b.WriteString(gap)
-	b.WriteString(m.section("Pipeline", width-4))
-	for i, name := range pipeline.PhaseNames {
-		b.WriteString(m.phaseLine(m.phases[i], name))
-	}
-	// Spend the remaining lines on the focus timer and the log, in that
-	// order, and only when they genuinely fit — a half-drawn section is
-	// worse than none.
-	used := lineCount(b.String())
-	if !m.genStarted.IsZero() && height-used >= 4 {
-		b.WriteString(gap)
-		b.WriteString(m.focusView(time.Since(m.genStarted), width-6))
-		b.WriteString("\n")
-		used = lineCount(b.String())
-	}
-	if room := height - used - 1; len(m.logs) > 0 && room >= 2 {
-		b.WriteString(gap)
-		b.WriteString(m.section("Log", width-4))
-		logs := m.logs
-		if len(logs) > room-1 {
-			logs = logs[len(logs)-(room-1):]
-		}
-		for _, entry := range logs {
-			b.WriteString(logStyle.Render("· "+truncate(entry, width-8)) + "\n")
-		}
-	}
-	return lipgloss.NewStyle().Width(width).MaxHeight(height).Render(strings.TrimRight(b.String(), "\n"))
-}
-
-// lineCount counts rendered lines in s, ignoring a single trailing newline.
-func lineCount(s string) int {
-	return len(strings.Split(strings.TrimRight(s, "\n"), "\n"))
-}
-
-func (m Model) renderPreviewPanel(width, height int) string {
-	var b strings.Builder
-	b.WriteString(m.section("Live Draft", width-4))
-	b.WriteString(m.spinner.View() + " " + helpStyle.Render(m.statusText()) + "\n")
-	pct := generationPercent(m.article())
-	m.progress.SetWidth(clamp(width-13, 12, 48)) // leave room for the appended " 100%"
-	bar := m.progress.ViewAs(pct)
-	b.WriteString(bar + accentStyle.Render(fmt.Sprintf(" %3.0f%%", pct*100)) + "\n\n")
-	preview := strings.TrimSpace(m.preview)
-	if preview == "" {
-		preview = helpStyle.Render("Waiting for the first Markdown lines.")
-	}
-	body := b.String() + preview
-	return lipgloss.NewStyle().Width(width).MaxHeight(height).Render(body)
-}
-
 func (m Model) renderSummary(width int) string {
 	var b strings.Builder
 	done, failed := 0, 0
@@ -274,50 +213,45 @@ func (m Model) renderSummary(width int) string {
 		head = errStyle.Render("✗ Finished with failures.")
 	}
 	head += valueStyle.Render(fmt.Sprintf(" Drafted %d, failed %d.", done, failed))
-	b.WriteString("  " + head + "\n\n")
+	b.WriteString(indent(wrap(head, width), "  ") + "\n\n")
 	for _, r := range m.results {
-		switch r.state {
-		case stateDone:
-			b.WriteString("  " + okStyle.Render("✓") + " " + valueStyle.Render(r.label) +
-				subtleStyle.Render(fmt.Sprintf("  %d words · %s", r.words, r.engine)) + "\n")
-			b.WriteString(helpStyle.Render("     "+r.outputPath) + "\n")
-		case stateFailed:
-			b.WriteString("  " + errStyle.Render("✗") + " " + valueStyle.Render(r.label) + "\n")
-			b.WriteString(helpStyle.Render("     "+firstLine(display(r.errText))) + "\n")
-		}
+		b.WriteString(resultLines(r, width))
 	}
 	b.WriteString("\n  " + titleStyle.Render("Next") + "\n")
 	b.WriteString("  " + ruleStyle.Render(strings.Repeat("─", clamp(width-8, 8, 58))) + "\n")
 	in := m.input
-	if width > 30 {
-		in.SetWidth(width - 12)
-	}
+	in.SetWidth(clamp(width-4, 8, 120)) // the prompt and the cursor take the rest
 	b.WriteString("  " + in.View() + "\n\n")
 	b.WriteString(shortcutBar([][2]string{
 		{"[enter]", "queue another"}, {"[q]", "quit"},
-	}))
+	}, width))
 	return b.String()
 }
 
-// shortcutBar renders corral-style key hints: coral keys, gray descriptions,
-// dotted separators.
-func shortcutBar(pairs [][2]string) string {
-	parts := make([]string, 0, len(pairs))
-	for _, p := range pairs {
-		parts = append(parts, accentStyle.Render(p[0])+" "+helpStyle.Render(p[1]))
+// resultLines is how one finished job went, its path or its error in full.
+func resultLines(r jobResult, width int) string {
+	mark, about, detail := okStyle.Render("✓ "), subtleStyle.Render(fmt.Sprintf("  %d words · %s", r.words, r.engine)), r.outputPath
+	switch r.state {
+	case stateFailed:
+		mark, about, detail = errStyle.Render("✗ "), "", firstLine(display(r.errText))
+	case stateDone:
+	default:
+		return ""
 	}
-	return "  " + strings.Join(parts, sepStyle.Render(" • "))
+	return indent(hang(mark, valueStyle.Render(r.label)+about, width), "  ") + "\n" +
+		indent(helpStyle.Render(wrap(detail, width-3)), "     ") + "\n"
 }
 
-// renderFooter right-aligns the signature line under the whole view.
+// renderFooter right-aligns the signature line under the whole view, in as
+// much of it as fits on the line.
 func (m Model) renderFooter(width int) string {
-	left := " " + m.engineFootnote()
-	right := fmt.Sprintf("Made with ❤️ in London, UK (v%s)", Version)
-	gap := width - lipgloss.Width(left) - len([]rune(right))
-	if gap < 2 {
-		gap = 2
+	left := "  " + m.engineFootnote()
+	for _, right := range []string{fmt.Sprintf("Made with ❤️ in London, UK (v%s)", Version), "v" + Version} {
+		if gap := width + 2 - lipgloss.Width(left) - lipgloss.Width(right); gap >= 2 {
+			return helpStyle.Render(left + strings.Repeat(" ", gap) + right)
+		}
 	}
-	return helpStyle.Render(" " + left + strings.Repeat(" ", gap) + right)
+	return helpStyle.Render(left)
 }
 
 func (m Model) engineFootnote() string {
@@ -328,21 +262,17 @@ func (m Model) engineFootnote() string {
 }
 
 func (m Model) queueLine(i int, res jobResult, width int) string {
-	marker := mutedStyle.Render("·")
-	name := subtleStyle.Render(truncate(res.label, width))
+	marker, name := mutedStyle.Render("·"), subtleStyle
 	switch res.state {
 	case stateRunning:
-		marker = accentStyle.Render(m.spinner.View())
-		name = valueStyle.Render(truncate(res.label, width))
+		marker, name = accentStyle.Render(m.spinner.View()), valueStyle
 	case stateDone:
-		marker = okStyle.Render("✓")
-		name = valueStyle.Render(truncate(res.label, width))
+		marker, name = okStyle.Render("✓"), valueStyle
 	case stateFailed:
-		marker = errStyle.Render("✗")
-		name = errStyle.Render(truncate(res.label, width))
+		marker, name = errStyle.Render("✗"), errStyle
 	}
 	counter := mutedStyle.Render(fmt.Sprintf("[%d/%d] ", i+1, len(m.results)))
-	return counter + marker + " " + name + "\n"
+	return hang(counter+marker+" ", name.Render(res.label), width) + "\n"
 }
 
 func (m Model) phaseLine(status, name string) string {
@@ -379,21 +309,45 @@ func (m Model) statusText() string {
 	return "queued"
 }
 
+// scrollView is the part of s that fits the terminal, over a line that says
+// where in it that is; all of s when it fits.
 func (m Model) scrollView(s string) string {
-	if m.height <= 0 {
+	last := maxScroll(s, m.height)
+	if last == 0 {
 		return s
 	}
 	lines := strings.Split(s, "\n")
-	visible := max(1, m.height-1)
-	maxScroll := max(0, len(lines)-visible)
-	scroll := clamp(m.scroll, 0, maxScroll)
-	if maxScroll == 0 {
-		return strings.Join(lines, "\n")
+	scroll := clamp(m.scroll, 0, last)
+	footer := ruleStyle.Render(fmt.Sprintf("  scroll %d/%d", scroll, last))
+	// The shortcut bar may be off the screen, so this line keeps the way out.
+	for _, keys := range []string{"j/k · arrows · pgup/pgdn · wheel · q quit", "j/k · pgup/pgdn · q quit", "j/k · q quit"} {
+		if lipgloss.Width(footer)+3+lipgloss.Width(keys) <= m.width {
+			footer += sepStyle.Render(" • ") + helpStyle.Render(keys)
+			break
+		}
 	}
-	end := min(len(lines), scroll+visible)
-	footer := ruleStyle.Render(fmt.Sprintf("  scroll %d/%d", scroll, maxScroll)) +
-		sepStyle.Render(" • ") + helpStyle.Render("j/k · arrows · pgup/pgdn · wheel")
-	return strings.Join(lines[scroll:end], "\n") + "\n" + footer
+	return strings.Join(append(lines[scroll:scroll+visibleRows(m.height):scroll+visibleRows(m.height)], footer), "\n")
+}
+
+// visibleRows is the lines of a scrolled view above the line that says where
+// it is.
+func visibleRows(height int) int { return max(1, height-1) }
+
+// maxScroll is how far down s goes past a terminal of height rows; 0 when it
+// fits, or when the height is not known.
+func maxScroll(s string, height int) int {
+	if height <= 0 {
+		return 0
+	}
+	return max(0, strings.Count(s, "\n")+1-visibleRows(height))
+}
+
+// keepScroll holds the scroll to what there is to show. Past the end, each
+// line scrolled too far would be a press of "up" that does nothing, and a
+// terminal made taller would leave it there.
+func (m *Model) keepScroll() {
+	s := m.sized()
+	m.scroll = clamp(m.scroll, 0, maxScroll(s.body(), s.height))
 }
 
 func (m Model) focusView(elapsed time.Duration, width int) string {
@@ -405,7 +359,7 @@ func (m Model) focusView(elapsed time.Duration, width int) string {
 	} else {
 		line = fmt.Sprintf("%s / 25:00", clock(elapsed))
 	}
-	barWidth := clamp(width-6, 16, 32)
+	barWidth := clamp(width, 8, 32)
 	pct := float64(elapsed) / float64(config.FocusBlock)
 	if pct > 1 {
 		pct = 1
@@ -442,17 +396,6 @@ func clock(d time.Duration) string {
 	}
 	total := int(d.Seconds())
 	return fmt.Sprintf("%02d:%02d", total/60, total%60)
-}
-
-func truncate(s string, width int) string {
-	if width <= 1 {
-		return ""
-	}
-	r := []rune(s)
-	if len(r) <= width {
-		return s
-	}
-	return string(r[:width-1]) + "…"
 }
 
 func firstLine(s string) string {
