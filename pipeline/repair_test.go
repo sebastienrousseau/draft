@@ -84,14 +84,14 @@ func TestAnUnfitSubheadingIsRefused(t *testing.T) {
 // costs one short call and no retry.
 func TestRepairComesBeforeARetry(t *testing.T) {
 	const again = " Rail carried more freight than road in every year. Canals carried the coal that the northern mills burned. Ports on the eastern coast handled most of the grain."
-	md := validArticle("\n\n## Long\n\nIt held [1]." + again + "\n\n" + distinct(200, "a") + ".\n\nNew." + again + "\n\n" + distinct(200, "b") + ".")
+	md := validArticle("\n\n## Long\n\nIt held [1]." + again + "\n\n" + distinct(200, "a") + ".\n\nNew." + again + "\n\n" + distinct(200, "b") + ".\n\n### Left empty")
 	eng := &answers{texts: []string{"What the second half holds"}}
 	r := NewRunner(config.Config{Skeleton: skeleton.Article()}, []engine.Engine{eng}, nil)
 	out, err := r.validateWithRetry(context.Background(), "base", md, nil, looseStyle())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, "### What the second half holds") || strings.Contains(out, "[1]") || strings.Count(out, again) != 1 || len(eng.prompts) != 1 {
+	if !strings.Contains(out, "### What the second half holds") || strings.Contains(out, "[1]") || strings.Contains(out, "Left empty") || strings.Count(out, again) != 1 || len(eng.prompts) != 1 {
 		t.Errorf("after %d calls:\n%s", len(eng.prompts), out)
 	}
 	if _, err := NewRunner(config.Config{Skeleton: skeleton.Article()}, []engine.Engine{&answers{}}, nil).validateWithRetry(context.Background(), "base", md, nil, looseStyle()); err == nil {
@@ -138,6 +138,18 @@ func TestAWriteKnowsItsOwnInstructions(t *testing.T) {
 			if got := strings.Contains(r.instructions, told); got != (whole || mode == "sections") {
 				t.Errorf("%s: knows %q: %v", mode, told, got)
 			}
+		}
+	}
+}
+
+// "## " opens a comment in a shell script: a saved article of 2026-08-01 has
+// three in a row, which read as headings with nothing under them.
+func TestCodeIsNotRepaired(t *testing.T) {
+	for _, fence := range []string{"```", "~~~"} {
+		md := "# T\n\n## A\n\nText [1].\n\n" + fence + "sh\n## re-runs when:\n##   a.sh\n##   b.sh\n" + fence + "\n\n" + longSection()
+		got, err := partsRunner(&answers{}).repair(context.Background(), md, looseStyle())
+		if err != nil || got != md {
+			t.Errorf("%s: %v, changed to\n%.200s", fence, err, got)
 		}
 	}
 }

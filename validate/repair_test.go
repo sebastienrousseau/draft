@@ -116,3 +116,19 @@ func TestAHeadingGapEndsWhereTheNextStarts(t *testing.T) {
 		t.Errorf("gaps = %+v", gaps)
 	}
 }
+
+func TestDropEmptyHeadings(t *testing.T) {
+	for in, want := range map[string]string{
+		"# T\n\n## A\n\nText.\n\n### B\n\n## C\n\nText.\n": "# T\n\n## A\n\nText.\n\n## C\n\nText.\n",
+		"# T\n\n## A\n\nText.\n\n### B":                    "# T\n\n## A\n\nText.\n\n",
+		"# T\n\n## A\n\n### B\n\n### C\n\nText.":           "# T\n\n## A\n\n### C\n\nText.",
+		"# T\n\n## A\n\n### B\n\n## C\n\nText.":            "# T\n\n## C\n\nText.",
+		"# T\n\n## A\n\n### B\n\nText.":                    "# T\n\n## A\n\n### B\n\nText.",
+		"# T\n\nText.\n#hashtag":                           "# T\n\nText.\n#hashtag",
+	} {
+		got, n := DropEmptyHeadings(in)
+		if got != want || (n > 0) != (in != want) {
+			t.Errorf("%q: removed %d, left %q", in, n, got)
+		}
+	}
+}

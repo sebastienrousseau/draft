@@ -93,3 +93,38 @@ func passageStarts(paras []paragraphAt, limit int) []int {
 	}
 	return starts
 }
+
+// DropEmptyHeadings removes each "##" to "######" heading with nothing under
+// it: the next heading is of its own level or above, or the article ends. A
+// repeated passage that is taken out leaves its heading behind, and an
+// article passed on 2026-12-25 with one as its section's last line.
+func DropEmptyHeadings(md string) (string, int) {
+	lines := strings.SplitAfter(md, "\n")
+	const ends = 1 // the article's end closes every heading, as a title would
+	next, removed := ends, 0
+	for i, line := range slices.Backward(lines) {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		level := headingLevel(line)
+		if level > 0 && next > 0 && next <= level {
+			lines[i] = ""
+			if i+1 < len(lines) && strings.TrimSpace(lines[i+1]) == "" {
+				lines[i+1] = ""
+			}
+			removed++
+			continue
+		}
+		next = level
+	}
+	return strings.Join(lines, ""), removed
+}
+
+// headingLevel is how many "#" open a section heading, 0 for other text.
+func headingLevel(line string) int {
+	line = strings.TrimRight(line, "\n")
+	if _, ok := sectionHeading(line); !ok {
+		return 0
+	}
+	return len(line) - len(strings.TrimLeft(line, "#"))
+}

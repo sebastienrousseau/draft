@@ -187,8 +187,15 @@ series until `0.0.999`.
   sentences an earlier section already states word for word, when there
   are three or more and the next sentence does not lean on them. Any
   sentence of eight words or more copied from draft's own instructions is
-  now refused, not only their headings. From any engine; changes
-  articles.
+  now refused, not only their headings. A heading left with no text under
+  it is removed. An article with a code block is not edited this way. From
+  any engine; changes articles.
+- **A failure rate no longer becomes a success rate.** An article gave a
+  paper's failure rates of 23.3% and 20.1% as success rates, and passed:
+  both numbers were in the ledger, beside their own subject. A sentence
+  that states a claim's percentage as the opposite rate (success and
+  failure, acceptance and rejection) is now sent back. On 59 saved
+  articles it fired on that sentence only.
 - **The writing prompts show no made-up citation marker.** The rules
   gave `[r3f9a2b1c0d]` as an example, and a 4B model copied it into an
   article offline: the citation check refused it, but both retries kept

@@ -21,14 +21,27 @@ import (
 // is the most expensive call in the run and a small model often returns the
 // same fault. Only the headings cost a call, and a short one.
 func (r *Runner) repair(ctx context.Context, markdown string, style rules.Style) (string, error) {
+	if holdsCode(markdown) {
+		return r.splitParagraphs(r.dedupe(markdown, style)), nil
+	}
 	markdown = r.dropOwnCitations(markdown)
 	markdown, n := validate.DropRepeatedSentences(markdown)
 	if n > 0 {
 		r.log(fmt.Sprintf("removed %d sentence(s) an earlier section already states", n))
 	}
 	markdown = r.dedupe(markdown, style)
-	markdown = r.splitParagraphs(markdown)
-	return r.addSubheadings(ctx, markdown)
+	markdown, n = validate.DropEmptyHeadings(markdown)
+	if n > 0 {
+		r.log(fmt.Sprintf("removed %d heading(s) with no text under them", n))
+	}
+	return r.addSubheadings(ctx, r.splitParagraphs(markdown))
+}
+
+// holdsCode says whether an article has a fenced code block. The edits here
+// read lines as Markdown, and "## " opens a comment in a shell script, so
+// such an article is left to the rules.
+func holdsCode(markdown string) bool {
+	return strings.Contains(markdown, "\n```") || strings.Contains(markdown, "\n~~~")
 }
 
 // ownCitation is one or more numbered citations and the space before them.
