@@ -50,11 +50,11 @@ func TestBibFlagNeedsAFileThatExists(t *testing.T) {
 
 func TestSupportCheckAndLibrariesAreOptIn(t *testing.T) {
 	t.Setenv("DRAFT_NO_CONFIG", "1")
-	for _, k := range []string{"DRAFT_CHECK_CITATIONS", "DRAFT_ZOTERO", "SEMANTIC_SCHOLAR_API_KEY", "DRAFT_RESOLVE_REFS"} {
+	for _, k := range []string{"DRAFT_CHECK_CITATIONS", "DRAFT_ZOTERO", "SEMANTIC_SCHOLAR_API_KEY", "OPENALEX_API_KEY", "DRAFT_RESOLVE_REFS"} {
 		t.Setenv(k, "")
 	}
 	c := Load(Flags{})
-	if rc := c.References; rc.CheckSupport || rc.ZoteroDir != "" || rc.SemanticScholarKey != "" {
+	if rc := c.References; rc.CheckSupport || rc.ZoteroDir != "" || rc.SemanticScholarKey != "" || rc.OpenAlexKey != "" {
 		t.Errorf("defaults = %+v", rc)
 	}
 	c = Load(Flags{CheckCitations: true})
@@ -82,7 +82,8 @@ func TestSupportCheckAndLibrariesAreOptIn(t *testing.T) {
 	}
 	t.Setenv("DRAFT_CHECK_CITATIONS", "1")
 	t.Setenv("SEMANTIC_SCHOLAR_API_KEY", " key ")
-	if rc := Load(Flags{}).References; !rc.CheckSupport || rc.SemanticScholarKey != "key" {
+	t.Setenv("OPENALEX_API_KEY", " open ")
+	if rc := Load(Flags{}).References; !rc.CheckSupport || rc.SemanticScholarKey != "key" || rc.OpenAlexKey != "open" {
 		t.Errorf("environment = %+v", rc)
 	}
 }

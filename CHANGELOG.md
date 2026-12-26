@@ -17,6 +17,10 @@ series until `0.0.999`.
   when Crossref holds the named journal for that year and no work there has a
   title like it. It asks Crossref up to three more questions for such an entry.
   A year inside a title is no longer read as the year of publication.
+- **An OpenAlex key is optional.** `OPENALEX_API_KEY` raises the number of
+  questions OpenAlex answers a day. It goes to OpenAlex only, and is not logged
+  or saved. Once a day's allowance is used up the report says so, and draft no
+  longer waits to ask again.
 - **BREAKING: `--offline` writes a quoting digest unless another shape is
   named.** Every article `qwen3.5:4b` wrote offline held false statements in
   the sentences linking its claims, which no check catches. A digest prints

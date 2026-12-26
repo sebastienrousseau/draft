@@ -20,8 +20,49 @@ import (
 	"github.com/sebastienrousseau/draft/refs/resolve"
 )
 
-// A Semantic Scholar key is the one credential a check sends, and only to
-// Semantic Scholar: without it the service is not asked at all.
+// An OpenAlex key goes to OpenAlex and to no other service, and is in neither
+// the report, the log nor a saved answer.
+func TestCheckSendsTheOpenAlexKeyToOpenAlexOnly(t *testing.T) {
+	const key = "open-secret"
+	var keyed, elsewhere atomic.Int32
+	transport := answering{}
+	for host, f := range services {
+		transport[host] = func(r *http.Request) (int, string) {
+			sent := r.Header.Get("Authorization") == "Bearer "+key
+			if sent && host == "api.openalex.org" {
+				keyed.Add(1)
+			}
+			if host != "api.openalex.org" && r.Header.Get("Authorization") != "" || strings.Contains(r.URL.String(), key) {
+				elsewhere.Add(1)
+			}
+			return f(r)
+		}
+	}
+	path := checkEnv(t, transport)
+	t.Setenv("OPENALEX_API_KEY", key)
+	var out, errOut bytes.Buffer
+	if code := run([]string{"check", "--no-support", path}, &out, &errOut); code != check.ExitFindings {
+		t.Fatalf("exit %d\n%s%s", code, out.String(), errOut.String())
+	}
+	if keyed.Load() == 0 || elsewhere.Load() != 0 {
+		t.Errorf("OpenAlex had the key %d times, others or an address %d times", keyed.Load(), elsewhere.Load())
+	}
+	saved := out.String() + errOut.String()
+	err := filepath.WalkDir(os.Getenv("DRAFT_CACHE_DIR"), func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, err := os.ReadFile(p)
+		saved += p + string(b)
+		return err
+	})
+	if err != nil || strings.Contains(saved, key) {
+		t.Errorf("the key was written down (%v)", err)
+	}
+}
+
+// A Semantic Scholar key goes only to Semantic Scholar: without it the
+// service is not asked at all.
 func TestCheckSendsTheSemanticScholarKeyToSemanticScholar(t *testing.T) {
 	var keyed atomic.Int32
 	transport := answering{"api.semanticscholar.org": func(r *http.Request) (int, string) {

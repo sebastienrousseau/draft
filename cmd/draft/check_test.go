@@ -44,6 +44,7 @@ func checkEnv(t *testing.T, transport http.RoundTripper) string {
 	t.Setenv("DRAFT_NO_CONFIG", "1")
 	t.Setenv("DRAFT_CACHE_DIR", t.TempDir())
 	t.Setenv("SEMANTIC_SCHOLAR_API_KEY", "")
+	t.Setenv("OPENALEX_API_KEY", "")
 	old, oldAttempts := checkHTTP, checkAttempts
 	checkHTTP, checkAttempts = &http.Client{Transport: transport}, 1
 	t.Cleanup(func() { checkHTTP, checkAttempts = old, oldAttempts })

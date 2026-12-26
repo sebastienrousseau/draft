@@ -249,7 +249,7 @@ func (r *Runner) onlineLookups() []resolve.Lookup {
 	lookups := []resolve.Lookup{
 		&resolve.ArXiv{Fetcher: r.fetcher("arxiv", 3*time.Second, nil)},
 		&resolve.Crossref{Fetcher: r.fetcher("crossref", time.Second, nil), Mailto: rc.CrossrefMailto},
-		&resolve.OpenAlex{Fetcher: r.fetcher("openalex", 200*time.Millisecond, nil)},
+		&resolve.OpenAlex{Fetcher: r.fetcher("openalex", 200*time.Millisecond, resolve.OpenAlexHeader(rc.OpenAlexKey))},
 	}
 	if rc.SemanticScholarKey != "" {
 		lookups = append(lookups, &resolve.SemanticScholar{

@@ -1026,8 +1026,10 @@ cited reference entry, and nothing else from the document, goes to
 with a `draft/<version>` User-Agent. With `--check-citations` it also
 downloads the cited works' open-access PDFs from where those records point.
 Set `DRAFT_CROSSREF_MAILTO` to send Crossref a contact address; nothing else
-does. Responses and full texts are cached with the extractions, and matched
-afresh every time.
+does. OpenAlex answers a limited number of questions a day; a free key in
+`OPENALEX_API_KEY` raises that, and goes to `api.openalex.org` only, in a
+header that is never logged. Responses and full texts are cached with the
+extractions, and matched afresh every time.
 
 ```sh
 draft --resolve-refs paper.pdf
@@ -1108,7 +1110,8 @@ looked up and `--offline` was not given: an incomplete check is never
 reported clean. Without `--offline` it sends each reference entry, and
 nothing else from the manuscript, to arXiv, Crossref, OpenAlex and
 `doi.org` (and Semantic Scholar with `SEMANTIC_SCHOLAR_API_KEY`), and
-downloads the open-access PDFs of the works it checks. The report format
+downloads the open-access PDFs of the works it checks. When OpenAlex's daily
+allowance is used up, the report says so; `OPENALEX_API_KEY` raises it. The report format
 is described in [docs/check-report.md](docs/check-report.md).
 
 The [pinned external measurements][citation-measurements] cover 80 task cases.
@@ -1534,6 +1537,7 @@ module, no TOML library.
 | `DRAFT_SKELETON`            | `article`; offline `digest`         | Article shape (`--skeleton`)                                       |
 | `DRAFT_CHECK_CITATIONS`     | none                                | `1` to check cited works support their claims                      |
 | `SEMANTIC_SCHOLAR_API_KEY`  | none                                | Lets `--resolve-refs` ask Semantic Scholar too                     |
+| `OPENALEX_API_KEY`          | none                                | Raises the daily OpenAlex allowance; sent to OpenAlex only         |
 | `DRAFT_C2PA_CERT`           | none                                | PEM certificate chain for signing the C2PA credential              |
 | `DRAFT_C2PA_KEY`            | none                                | PEM private key paired with `DRAFT_C2PA_CERT`                      |
 | `DRAFT_C2PA_ALG`            | `es256`                             | Signature algorithm when signing is configured                     |

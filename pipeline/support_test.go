@@ -367,7 +367,7 @@ func TestEditIdentityNamesTheActiveEditEngine(t *testing.T) {
 func TestLookupsAreBuiltOnceWithTheirOwnRates(t *testing.T) {
 	events := make(chan Event, 16)
 	r := &Runner{events: events}
-	r.cfg.References = config.ReferenceConfig{Resolve: true, SemanticScholarKey: "k", ZoteroDir: t.TempDir()}
+	r.cfg.References = config.ReferenceConfig{Resolve: true, SemanticScholarKey: "k", OpenAlexKey: "o", ZoteroDir: t.TempDir()}
 	first := r.activeLookups(context.Background())
 	var names []string
 	for _, l := range first {
@@ -381,6 +381,12 @@ func TestLookupsAreBuiltOnceWithTheirOwnRates(t *testing.T) {
 	}
 	if f := r.citations.fetchers["semanticscholar"]; f.Header["x-api-key"] != "k" || f.Interval <= time.Second {
 		t.Errorf("Semantic Scholar fetcher %+v", f)
+	}
+	if got := r.citations.fetchers["openalex"].Header["Authorization"]; got != "Bearer o" {
+		t.Errorf("OpenAlex is sent %q", got)
+	}
+	if len(r.citations.fetchers["crossref"].Header)+len(r.citations.fetchers["arxiv"].Header) != 0 {
+		t.Error("another service is sent a key")
 	}
 	if r.fetcher("arxiv", 0, nil) != r.citations.fetchers["arxiv"] {
 		t.Error("the arXiv fetcher is not shared")

@@ -138,7 +138,7 @@ func checkSetup(ctx context.Context, cfg config.Config, o checkOptions) (check.O
 		}
 		crossref := &resolve.Crossref{Fetcher: f(time.Second, nil), Mailto: cfg.References.CrossrefMailto}
 		opts.Lookups = append(opts.Lookups, &resolve.ArXiv{Fetcher: f(3*time.Second, nil)}, crossref,
-			&resolve.OpenAlex{Fetcher: f(200*time.Millisecond, nil)})
+			&resolve.OpenAlex{Fetcher: f(200*time.Millisecond, resolve.OpenAlexHeader(cfg.References.OpenAlexKey))})
 		if key := cfg.References.SemanticScholarKey; key != "" {
 			opts.Lookups = append(opts.Lookups, &resolve.SemanticScholar{Fetcher: f(1100*time.Millisecond, map[string]string{"x-api-key": key})})
 		}
