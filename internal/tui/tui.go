@@ -356,6 +356,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, cmd
 	case ollamaStatusMsg:
 		return m.handleOllamaStatus(msg)
+	case eventMsg:
+		return m.handleEvent(msg.event)
 	}
 	return m.handlePipeline(msg)
 }
@@ -424,10 +426,25 @@ func (m Model) finishJob(res jobResult) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+// eventMsg is an event from the running job, told apart from the terminal's
+// own messages so that listening goes on after one the dashboard does not
+// show.
+type eventMsg struct{ event pipeline.Event }
+
 func waitForEvent(ch <-chan pipeline.Event) tea.Cmd {
 	return func() tea.Msg {
-		return <-ch
+		return eventMsg{<-ch}
 	}
+}
+
+// handleEvent reflects one event and listens for the next, until the last
+// job has ended.
+func (m Model) handleEvent(e pipeline.Event) (tea.Model, tea.Cmd) {
+	next, cmd := m.handlePipeline(e)
+	if cmd == nil && !next.(Model).allDone {
+		cmd = waitForEvent(m.events)
+	}
+	return next, cmd
 }
 
 func progressTick() tea.Cmd {

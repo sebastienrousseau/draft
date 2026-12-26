@@ -228,12 +228,27 @@ func (m Model) renderSummary(width int) string {
 	return b.String()
 }
 
+// failureReason is an error in one line: its first, and, when that only
+// introduces a list, the list's first item and how many follow.
+func failureReason(s string) string {
+	head, rest, _ := strings.Cut(s, "\n")
+	if !strings.HasSuffix(head, ":") || rest == "" {
+		return head
+	}
+	items := strings.Split(rest, "\n")
+	head += " " + strings.TrimPrefix(items[0], "- ")
+	if more := len(items) - 1; more > 0 {
+		head += fmt.Sprintf(" (and %d more)", more)
+	}
+	return head
+}
+
 // resultLines is how one finished job went, its path or its error in full.
 func resultLines(r jobResult, width int) string {
 	mark, about, detail := okStyle.Render("✓ "), subtleStyle.Render(fmt.Sprintf("  %d words · %s", r.words, r.engine)), r.outputPath
 	switch r.state {
 	case stateFailed:
-		mark, about, detail = errStyle.Render("✗ "), "", firstLine(display(r.errText))
+		mark, about, detail = errStyle.Render("✗ "), "", display(failureReason(r.errText))
 	case stateDone:
 	default:
 		return ""
@@ -396,13 +411,6 @@ func clock(d time.Duration) string {
 	}
 	total := int(d.Seconds())
 	return fmt.Sprintf("%02d:%02d", total/60, total%60)
-}
-
-func firstLine(s string) string {
-	if i := strings.IndexByte(s, '\n'); i >= 0 {
-		return s[:i]
-	}
-	return s
 }
 
 func clamp(v, lo, hi int) int {
