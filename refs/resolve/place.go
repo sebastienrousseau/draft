@@ -12,11 +12,11 @@ import (
 	"github.com/sebastienrousseau/draft/refs"
 )
 
-// conferences are the venues an entry and a record name in more than one way:
+// venues are those an entry and a record name in more than one way:
 // "ICLR" for one is "International Conference on Learning Representations" for
 // the other. Two venues are told apart only when both are in this list, since
 // a journal's name is shortened in ways no rule can follow.
-var conferences = map[string]*regexp.Regexp{
+var venues = map[string]*regexp.Regexp{
 	"AAAI":        regexp.MustCompile(`\bAAAI\b`),
 	"ACL":         regexp.MustCompile(`\bACL\b|Annual Meeting of the Association for Computational Linguistics`),
 	"COLING":      regexp.MustCompile(`\bCOLING\b|International Conference on Computational Linguistics`),
@@ -34,12 +34,20 @@ var conferences = map[string]*regexp.Regexp{
 	"NAACL":       regexp.MustCompile(`\bNAACL\b|North American Chapter of the Association for Computational Linguistics`),
 	"NeurIPS":     regexp.MustCompile(`\bNeurIPS\b|\bNIPS\b|Neural Information Processing Systems`),
 	"SIGIR":       regexp.MustCompile(`\bSIGIR\b`),
-	"WWW":         regexp.MustCompile(`\bWWW\b|World Wide Web|ACM Web Conference`),
+	// Journals a conference paper is wrongly placed in. The name must stand
+	// alone: "Nature Communications" is another journal.
+	"Nature":  regexp.MustCompile(`^\W*Nature\W*(?:\d|$)`),
+	"Science": regexp.MustCompile(`^\W*Science\W*(?:\d|$)`),
+	"WWW":     regexp.MustCompile(`\bWWW\b|World Wide Web|ACM Web Conference`),
 }
 
-func conferencesIn(text string) []string {
+// atConference is a record's venue held at a conference, whose papers are cited
+// by the conference's name: "BlackboxNLP@EMNLP".
+var atConference = regexp.MustCompile(`(?i)\bworkshops?\b|\bcompanion\b`)
+
+func venuesIn(text string) []string {
 	var out []string
-	for name, pat := range conferences {
+	for name, pat := range venues {
 		if pat.MatchString(text) {
 			out = append(out, name)
 		}
@@ -107,16 +115,24 @@ func placeDifferences(ref refs.Reference, w Work) []string {
 		return nil
 	}
 	text := afterTitle(ref)
-	ours, theirs := conferencesIn(text), conferencesIn(w.Venue)
-	if len(ours) > 0 && !share(ours, theirs) && (len(theirs) > 0 || startsAt(text, w)) {
+	ours, theirs := venuesIn(text), venuesIn(w.Venue)
+	same := share(ours, theirs)
+	if len(ours) > 0 && !same && elsewhere(text, theirs, w) {
 		return []string{fmt.Sprintf("the record's venue is %q", w.Venue)}
 	}
 	// A paper can have a conference version and a journal version, so volume
 	// and pages are compared only within one venue or one identifier.
-	if sameID(ref, w) || share(ours, theirs) || titleShare(w.Venue, text) >= MinTitleShare {
+	if sameID(ref, w) || same || titleShare(w.Venue, text) >= MinTitleShare {
 		return numberDifferences(text, w)
 	}
 	return nil
+}
+
+// elsewhere reports a record, not of the venue an entry names, that is no
+// other version of the work: its venue is known too, or its first page is the
+// entry's.
+func elsewhere(text string, theirs []string, w Work) bool {
+	return !atConference.MatchString(w.Venue) && (len(theirs) > 0 || startsAt(text, w))
 }
 
 // startsAt reports an entry that gives the record's first page: the same

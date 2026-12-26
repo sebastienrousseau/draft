@@ -30,11 +30,15 @@ func TestAnotherConference(t *testing.T) {
 	checkPlaced(t, []placed{
 		{"same, shortened", tidesBy + "EMNLP. 2019. 292-305", emnlp, "", "292-305", ""},
 		{"another", tidesBy + "ICLR. 2019. 292-305", emnlp, "", "292-305", other},
+		{"a journal in its place", tidesBy + "Science. 2019. 292-305", emnlp, "", "292-305", other},
+		{"another journal in its place", tidesBy + "Nature, 2019.", emnlp, "", "292-305", other},
+		{"a journal whose name only starts so", tidesBy + "Nature Communications. 2019. 11-15", emnlp, "", "292-305", ""},
 		{"another, no pages", tidesBy + "ICLR. 2019", emnlp, "", "292-305", other},
 		{"journal record, same page", tidesBy + "ICLR. 2019. 292-305", "Ocean Letters", "", "292-305", `the record's venue is "Ocean Letters"`},
 		{"journal version of a conference paper", tidesBy + "ICLR. 2019. 1-9", "Ocean Letters", "4", "292-305", ""},
 		{"conference in the title", strings.Replace(tidesBy, "Sensors", "Sensors at ICLR", 1) + "Ocean Letters, 2019.", emnlp, "", "292", ""},
 		{"preprint record", tidesBy + "ICLR. 2019. 292-305", "arXiv", "", "", ""},
+		{"a workshop at the conference", tidesBy + "TideNLP@EMNLP. 2019. 292-305", "Proceedings of the Fourth TideNLP Workshop", "", "292-305", ""},
 		{"no venue in the record", tidesBy + "ICLR. 2019. 292-305", "", "7", "8", ""},
 	})
 }
