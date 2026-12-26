@@ -197,7 +197,7 @@ func (r *Runner) validateWithRetry(ctx context.Context, basePrompt, markdown str
 	if r.digests() {
 		retries = 0 // a retry has the model write the article, quotations and all
 	}
-	for attempt := 0; attempt <= retries; attempt++ {
+	for attempt := range retries + 1 {
 		if attempt > 0 {
 			// One line per rule, so a run that needed retries says why.
 			r.warnEach(fmt.Sprintf("write retry %d: ", attempt), errs)

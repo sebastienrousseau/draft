@@ -4,6 +4,7 @@
 package resolve
 
 import (
+	"cmp"
 	"fmt"
 	"regexp"
 	"slices"
@@ -47,10 +48,7 @@ func isClose(ref refs.Reference, w Work) bool {
 // a preprint and a published record.
 func nearer(ref refs.Reference, a, b Work) bool {
 	sa, sb := titleShare(a.Title, ref.Raw), titleShare(b.Title, ref.Raw)
-	if sa != sb {
-		return sa > sb
-	}
-	return abs(ref.Year-a.Year) < abs(ref.Year-b.Year)
+	return cmp.Or(cmp.Compare(sa, sb), cmp.Compare(abs(ref.Year-b.Year), abs(ref.Year-a.Year))) > 0
 }
 
 // Differences says how an entry differs from the record of its work, in

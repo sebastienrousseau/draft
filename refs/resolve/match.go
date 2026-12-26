@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/sebastienrousseau/draft/refs"
 )
@@ -134,7 +135,7 @@ var accents = strings.NewReplacer(
 // "LLM-as-a-Judge" agree, and punctuation PDFs move does not count.
 func words(s string) []string {
 	s = strings.ToLower(s)
-	if strings.ContainsFunc(s, func(r rune) bool { return r > unicode.MaxASCII }) {
+	if utf8.RuneCountInString(s) != len(s) { // not all ASCII
 		s = accents.Replace(ligatures.Replace(s))
 	}
 	return strings.FieldsFunc(s, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.Is(unicode.N, r) })

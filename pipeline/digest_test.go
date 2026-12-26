@@ -30,6 +30,7 @@ type quoter struct {
 	head   []string
 	failAt int // the call that fails, from 1
 	calls  int
+	list   string // the claims it was shown to pick from
 }
 
 func (q *quoter) Name() string { return "ollama" }
@@ -40,6 +41,7 @@ func (q *quoter) Generate(_ context.Context, req engine.Request) (engine.Result,
 		return engine.Result{}, errors.New("the model stopped")
 	}
 	if strings.Contains(req.Prompt, "numbered list of statements") {
+		q.list = req.Prompt
 		return engine.Result{Text: q.pick}, nil
 	}
 	m := sitePat.FindStringSubmatch(req.Prompt)
@@ -510,9 +512,22 @@ func TestTheTableIsOfFiguresInOrder(t *testing.T) {
 func TestResultsAreTriedNext(t *testing.T) {
 	records := siteRecords(4)
 	records[0].Type, records[1].Type = "definition", "method"
-	got, err := digestRunner(t, &quoter{pick: "2"}).rankClaims(context.Background(), records)
+	model := &quoter{pick: "2"}
+	got, err := digestRunner(t, model).rankClaims(context.Background(), records)
 	if err != nil || !slices.Equal(got, []claims.Record{records[1], records[2], records[3], records[0]}) {
 		t.Errorf("%v, %v", got, err)
+	}
+	// The number a claim is shown under is the one its answer is read by.
+	for i, rec := range records {
+		if line := fmt.Sprintf("\n%d. %s\n", i+1, quoteOf(rec)); !strings.Contains(model.list, line) {
+			t.Errorf("the model was not shown %q", line)
+		}
+	}
+}
+
+func TestNumbered(t *testing.T) {
+	if got := numbered("0, 5, 1 and 6", 5); !slices.Equal(got, []int{4, 0}) {
+		t.Errorf("places %v", got)
 	}
 }
 

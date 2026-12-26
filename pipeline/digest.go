@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/sebastienrousseau/draft/claims"
 	"github.com/sebastienrousseau/draft/engine"
@@ -90,7 +91,7 @@ func quotable(rec claims.Record) bool {
 		return false
 	}
 	// A letter from the mathematical planes is a formula the reader flattened.
-	if strings.ContainsFunc(q, func(c rune) bool { return c > 0xffff }) {
+	if strings.ContainsFunc(q, func(c rune) bool { return utf8.RuneLen(c) == utf8.UTFMax }) {
 		return false
 	}
 	first := []rune(q)[0]

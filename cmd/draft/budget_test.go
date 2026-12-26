@@ -25,6 +25,7 @@ func TestABudgetTheRunCannotKeepIsRefused(t *testing.T) {
 		{cached, options{budget: time.Minute, headless: true}, ""},
 		{cached, options{budget: time.Minute, jsonOut: true}, ""},
 		{cached, options{budget: -time.Minute, headless: true}, "above zero"},
+		{config.Config{}, options{}, ""},
 		{cached, options{budget: time.Minute}, "--print or --json"},
 		{config.Config{}, options{budget: time.Minute, headless: true}, "--no-cache"},
 	} {

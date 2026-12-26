@@ -15,14 +15,16 @@ import (
 // checkBudget refuses a --budget the run could not keep: the interactive
 // view has no slices, and with no cache there is nothing to carry on from.
 func checkBudget(cfg config.Config, o options) error {
-	switch {
-	case o.budget == 0:
-		return nil
-	case o.budget < 0:
+	if o.budget < 0 {
 		return errors.New("--budget needs a time above zero, such as 20m")
-	case !o.headless && !o.jsonOut:
+	}
+	if o.budget == 0 {
+		return nil
+	}
+	if !o.headless && !o.jsonOut {
 		return errors.New("--budget needs --print or --json")
-	case cfg.CacheDir == "":
+	}
+	if cfg.CacheDir == "" {
 		return errors.New("--budget keeps finished work in the cache; drop --no-cache")
 	}
 	return nil

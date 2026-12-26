@@ -10,9 +10,6 @@ import (
 	"time"
 )
 
-// infoTimeout bounds pdfinfo, which reads a file's trailer and no pages.
-const infoTimeout = 20 * time.Second
-
 // Info is the title and authors a PDF records about itself, by the pdfinfo
 // that comes with pdftotext. Either is "" when there is none, when path is
 // not a PDF or when pdfinfo is missing: it is a courtesy to the reader, never
@@ -22,7 +19,8 @@ func Info(ctx context.Context, path string) (title, authors string) {
 	if err != nil || !strings.EqualFold(filepath.Ext(path), ".pdf") {
 		return "", ""
 	}
-	out, err := runTool(ctx, infoTimeout, "pdfinfo", "-enc", "UTF-8", abs)
+	// Short, since pdfinfo reads a file's trailer and no pages.
+	out, err := runTool(ctx, 20*time.Second, "pdfinfo", "-enc", "UTF-8", abs)
 	if err != nil {
 		return "", ""
 	}

@@ -72,6 +72,7 @@ func TestAPDFsOwnRecord(t *testing.T) {
 		{"Pumps in Winter: A Trial", "Ann Lee and Bo Ek", "Pumps in Winter: A Trial", "Lee et al."},
 		{"Microsoft Word - final.docx", "Ann Lee, Bo Ek", "Journal of Pumps ARTICLE", "Lee et al."},
 		{"Pumps", "admin", "Journal of Pumps ARTICLE", " et al."},
+		{"", "Ann", "Journal of Pumps ARTICLE", " et al."}, // a forename or a surname: it does not say
 		{"", "Cy Oz", "Journal of Pumps ARTICLE", " et al."},
 	} {
 		if got := page.recorded(c.title, c.authors); got.Title != c.want || got.by() != c.by || got.known() != (got.Author != "") {

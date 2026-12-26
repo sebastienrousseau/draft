@@ -41,14 +41,16 @@ var (
 // something observed is called a description, the lesser of the two.
 func statusOf(rec claims.Record) string {
 	q := rec.SourceQuote
-	switch {
-	case mandates.MatchString(q):
+	if mandates.MatchString(q) {
 		return statusRule
-	case opinion.MatchString(q):
+	}
+	if opinion.MatchString(q) {
 		return statusOpinion
-	case rec.Strength != "demonstrated" || tentative.MatchString(q):
+	}
+	if rec.Strength != "demonstrated" || tentative.MatchString(q) {
 		return statusHypothesis
-	case (rec.Type == "result" || rec.Type == "limitation") && observed.MatchString(q):
+	}
+	if (rec.Type == "result" || rec.Type == "limitation") && observed.MatchString(q) {
 		return statusFinding
 	}
 	return statusDescription
@@ -65,11 +67,11 @@ func keyPoint(l restated) string {
 		label = "Limitation"
 	}
 	line := "**" + label + ":** " + l.line
-	switch {
-	case statusOf(l.rec) == statusHypothesis:
-		line += " (hypothesis)"
-	case estimate.MatchString(l.rec.SourceQuote):
-		line += " (estimate)"
+	if statusOf(l.rec) == statusHypothesis {
+		return line + " (hypothesis)"
+	}
+	if estimate.MatchString(l.rec.SourceQuote) {
+		return line + " (estimate)"
 	}
 	return line
 }
@@ -153,11 +155,11 @@ func (r *Runner) renderDigest(title string, lead []restated, found []finding, da
 	if title == "" {
 		title = r.plainTitle(found[0].rec)
 	}
-	points := make([]string, len(lead)-1)
-	for i, l := range lead[1:] {
-		points[i] = "\n> * " + keyPoint(l)
+	points := "> **Key Points**\n>"
+	for _, l := range lead[1:] {
+		points += "\n> * " + keyPoint(l)
 	}
-	parts := []string{"> **Key Points**\n>" + strings.Join(points, "")}
+	parts := []string{points}
 	for _, f := range found {
 		parts = append(parts, "## "+f.heading+"\n\n> \""+quoteOf(f.rec)+"\"\n>\n> — "+r.credit(f.rec)+"\n\n"+
 			"* **Context:** "+contextLine(f)+"\n* **Evidence status:** "+statusOf(f.rec))
@@ -180,10 +182,11 @@ func contextLine(f finding) string {
 	}
 	where := "Shortly before this"
 	if p := f.rec.Page; p > 0 {
-		switch f.context.rec.Page {
-		case p:
+		back := p - f.context.rec.Page
+		if back == 0 {
 			where = "Earlier on the same page"
-		case p - 1:
+		}
+		if back == 1 {
 			where = "On the page before"
 		}
 	}

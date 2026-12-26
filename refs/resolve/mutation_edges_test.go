@@ -51,6 +51,38 @@ func TestMatchingAtTheTitleAndYearBoundaries(t *testing.T) {
 	}
 }
 
+func TestClosenessAtItsBoundaries(t *testing.T) {
+	twenty := "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty"
+	seventeen := strings.Join(strings.Fields(twenty)[:17], " ")
+	pair := []string{"Smith", "Kane"}
+	for _, c := range []struct {
+		name, raw string
+		work      Work
+		want      bool
+	}{
+		{"a 16-letter title", "Smith abcdefgh ijklmnop", Work{Title: "abcdefgh ijklmnop", Authors: pair}, true},
+		{"a 15-letter title", "Smith abcdefgh ijklmno", Work{Title: "abcdefgh ijklmno", Authors: pair}, false},
+		{"85% of the title, one author of two", "Smith " + seventeen, Work{Title: twenty, Authors: pair}, true},
+		{"60% of the title, both authors, a year apart", "Smith Kane coastal tides pressure", Work{Title: "coastal tides pressure sensors measured", Authors: pair, Year: 2020}, true},
+		{"60% of the title, both authors, two years apart", "Smith Kane coastal tides pressure", Work{Title: "coastal tides pressure sensors measured", Authors: pair, Year: 2021}, false},
+		{"60% of the title, the only author", "Smith coastal tides pressure", Work{Title: "coastal tides pressure sensors measured", Authors: pair[:1], Year: 2019}, false},
+	} {
+		if got := isClose(refs.Reference{Raw: c.raw, Year: 2019}, c.work); got != c.want {
+			t.Errorf("%s: close = %v", c.name, got)
+		}
+	}
+	same := []Work{{Title: "abcdefgh ijklmnop", Authors: pair, DOI: "10.1/first"}, {Title: "abcdefgh ijklmnop", Authors: pair, DOI: "10.1/second"}}
+	if got := Closest(refs.Reference{Raw: "Smith abcdefgh ijklmnop"}, same); got != &same[0] {
+		t.Errorf("of two records as close, the later was taken: %+v", got)
+	}
+	if laterVersion(refs.Reference{Year: 2020}, Work{ArXiv: "2001.00001", Year: 2020}) {
+		t.Error("a preprint of the entry's own year was taken for an earlier version")
+	}
+	if !names([]string{"by", "kane"}, []string{"kane"}) {
+		t.Error("a name that ends the entry was not found")
+	}
+}
+
 func TestSourceRecordsAtEmptyAndExactBoundaries(t *testing.T) {
 	if clip("four", 4) != "four" {
 		t.Error("exact-length query changed")

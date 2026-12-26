@@ -28,13 +28,12 @@ type sourceInfo struct {
 func (s sourceInfo) recorded(title, authors string) sourceInfo {
 	page := strings.ToLower(s.head)
 	onPage := func(text string) bool {
-		ws := strings.Fields(strings.ToLower(text))
-		for _, w := range ws {
+		for _, w := range strings.Fields(strings.ToLower(text)) {
 			if !strings.Contains(page, strings.Trim(w, ".,:;")) {
 				return false
 			}
 		}
-		return len(ws) > 0
+		return true
 	}
 	if len(strings.Fields(title)) > 1 && onPage(title) {
 		s.Title = strings.Join(strings.Fields(title), " ")
