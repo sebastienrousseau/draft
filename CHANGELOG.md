@@ -344,6 +344,9 @@ series until `0.0.999`.
 
 ### Fixed
 
+- **No provider is given `SEMANTIC_SCHOLAR_API_KEY`.** crush, goose and qwen,
+  which run only when named, are given every model API key, and this one matched
+  by its name. `OPENALEX_API_KEY` is withheld from them too.
 - **A name two sources share no longer fails an article.** The comparison rule
   took one mention of a shared lead author, or a shared first word of a title,
   as naming both sources, and asked for a claim from each.

@@ -116,7 +116,9 @@ asks it only for text. What that agent can do depends on the provider:
 Each runs in an empty temporary directory. Its environment loses `draft`'s own
 `DRAFT_*` settings and every credential but its own: variables ending
 `_TOKEN`, `_API_KEY`, `_SECRET`, `_PASSWORD` and the like, `AWS_*`, `GH_*` and
-`SSH_AUTH_SOCK` are withheld unless the provider signs in with them. That list
+`SSH_AUTH_SOCK` are withheld unless the provider signs in with them. The keys
+`draft` itself uses, `OPENALEX_API_KEY` and `SEMANTIC_SCHOLAR_API_KEY`, are
+withheld from every provider. That list
 is matched by name, so a secret under a name it does not cover still gets
 through.
 [ADR 0004](docs/adr/0004-no-tools-granted-to-providers.md) records what is

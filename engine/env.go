@@ -26,9 +26,13 @@ var credentialPatterns = []string{
 	"SSH_AUTH_SOCK",
 }
 
+// ownKeys are the keys to services draft itself asks. No provider signs in with
+// one, so even one that keeps every model API key is not given them.
+var ownKeys = []string{"OPENALEX_API_KEY", "SEMANTIC_SCHOLAR_API_KEY"}
+
 // sessionEnv is the environment handed to a provider subprocess: environ
-// without draft's own configuration and without any credential except those
-// matching keep, the provider's own.
+// without draft's own configuration and keys, and without any credential
+// except those matching keep, the provider's own.
 //
 // DRAFT_* names steer draft, and letting them reach an agent that reads its
 // own environment lets one tool's settings silently redirect another's.
@@ -38,7 +42,7 @@ func sessionEnv(environ, keep []string) []string {
 	for _, kv := range environ {
 		name, _, _ := strings.Cut(kv, "=")
 		name = strings.ToUpper(name)
-		if strings.HasPrefix(name, "DRAFT_") {
+		if strings.HasPrefix(name, "DRAFT_") || matchesAny(name, ownKeys) {
 			continue
 		}
 		if matchesAny(name, credentialPatterns) && !matchesAny(name, keep) {
