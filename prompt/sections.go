@@ -175,6 +175,13 @@ func CrossHead(passage string) string {
 		Untrusted("UNTRUSTED SOURCE QUOTATION", passage)
 }
 
+// Topic asks for the topic of one quotation, for a heading over it where no
+// cross-head fits. validate.TopicIn holds the answer to these rules.
+func Topic(quote string) string {
+	return "Name the topic of the quotation below in two to six words, for the heading above it. Copy the words from the quotation exactly as they stand next to each other there. Name a thing, not what happens to it: no verb, no figure and no whole sentence. Answer with those words alone.\n\n" +
+		Untrusted("UNTRUSTED SOURCE QUOTATION", quote)
+}
+
 // Subheading asks for a heading for a passage of a section that runs too long
 // without one: a few words, where a retry would write the section again.
 func Subheading(passage string) string {

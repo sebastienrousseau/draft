@@ -83,7 +83,7 @@ func TestADigestNamesItsSource(t *testing.T) {
 
 	r.sources = map[string]sourceInfo{"trial.pdf": {Title: "Pumps *in* Winter: A Trial", Author: "Lee", Year: "2026", DOI: arxivDOI + "2601.00001"}}
 	r.cfg.Site.Name, r.cfg.Site.Disclosure = "The Desk", "Independent"
-	full := r.renderDigest("", lead, found, lead[:1])
+	full := r.renderDigest(r.sourceTitle(siteRecords(1)[0]), lead, found, lead[:1])
 	for _, want := range []string{
 		"\n# A digest of Pumps in Winter: A Trial\n", "\nBy The Desk · Published", "\n*Source:* Pumps in Winter: A Trial, Lee et al. (<https://arxiv.org/abs/2601.00001>)  \n",
 		"\n*Disclosure:* Independent\n", "\n> — **Lee et al.**, *Pumps in Winter: A Trial* · p. 1\n", "\n| One. | Lee et al. | p. 1 | Verified |",
@@ -124,7 +124,7 @@ func TestReadingTimeRoundsUp(t *testing.T) {
 	}
 }
 
-func TestPlainTitle(t *testing.T) {
+func TestSourceTitle(t *testing.T) {
 	r := digestRunner(t, &quoter{})
 	rec := siteRecords(1)[0]
 	for _, c := range []struct {
@@ -133,12 +133,22 @@ func TestPlainTitle(t *testing.T) {
 		want  string
 	}{
 		{"Pumps: A Trial", 26, "A digest of Pumps: A Trial"}, {"Pumps: A Trial", 25, "A digest of Pumps"},
-		{"Pumps: A Trial", 16, "What the Source Reports"}, {"Pumps: A Trial", 0, "A digest of Pumps: A Trial"},
+		{"Pumps: A Trial", 16, ""}, {"Pumps: A Trial", 0, "A digest of Pumps: A Trial"},
+		{"The cooling of pumps for homes in winter", 60, "A digest of the cooling of pumps for homes in winter"},
+		{"The cooling of pumps for homes in winter", 43, "A digest of the cooling of pumps for homes"},
+		{"The cooling of pumps for homes in winter", 33, "A digest of the cooling of pumps"},
+		{"The cooling of pumps for homes in winter", 31, ""},
+		{"Pump cooling in winter", 24, "A digest of Pump cooling"},
+		{"Pumps in winter storms", 20, ""}, // one word is no title
 	} {
 		r.sources = map[string]sourceInfo{"trial.pdf": {Title: c.title, Author: "Lee"}}
 		r.cfg.Skeleton.MaxTitleChars = c.limit
-		if got := r.plainTitle(rec); got != c.want {
+		if got := r.sourceTitle(rec); got != c.want {
 			t.Errorf("%q within %d: %q", c.title, c.limit, got)
 		}
+	}
+	r.sources["other.pdf"] = sourceInfo{Title: "Fans", Author: "Ek"}
+	if got := r.sourceTitle(rec); got != "" {
+		t.Errorf("one of two sources names the digest: %q", got)
 	}
 }

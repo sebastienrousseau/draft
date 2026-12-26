@@ -34,7 +34,7 @@ func KeepsToPassage(heading, passage string) bool {
 func keepsTo(heading, sentence string) bool {
 	h, p := strings.ToLower(heading), strings.ToLower(sentence)
 	if turnedRound(h, p) || lostWhole(h, p) != "" || lostField(h, p) != "" ||
-		dropsAny(hedges, h, p) || dropsAny(exceptions, h, p) {
+		dropsAny(hedges, h, p) || dropsAny(tries, h, p) || dropsAny(exceptions, h, p) {
 		return false
 	}
 	in := paraWordPat.FindAllString(p, -1)
@@ -48,12 +48,28 @@ func keepsTo(heading, sentence string) bool {
 		}
 		in = in[at+1:]
 	}
-	return true
+	return !cutShort(h, in)
+}
+
+// goesOn is a word that a statement needs what follows of: its object,
+// its condition or what it is a part of.
+var goesOn = map[string]bool{"a": true, "an": true, "the": true, "if": true, "when": true, "unless": true, "that": true, "of": true}
+
+// cutShort reports that h stops before its statement does, rest being what
+// its sentence goes on with: "Task is counted as broken" left out "if the
+// agent produces a working attack" (2607.18538, 2026-12-25).
+func cutShort(h string, rest []string) bool {
+	words := paraWordPat.FindAllString(h, -1)
+	return (len(rest) > 0 && goesOn[rest[0]]) || (len(words) > 0 && (goesOn[words[len(words)-1]] || hedges.MatchString(words[len(words)-1])))
 }
 
 var (
-	hedges     = regexp.MustCompile(`\b(?:may|might|could)\b`)
-	exceptions = regexp.MustCompile(`\b(?:except|unless)\b`)
+	hedges = regexp.MustCompile(`\b(?:may|might|could|potential(?:ly)?|possibl[ey]|likely)\b`)
+	// tries is something set out to be done, which is not yet done: "must
+	// attempt to break it" was headed "An agent breaks algorithm" (2607.18538,
+	// 2026-12-26).
+	tries      = regexp.MustCompile(`\b(?:must|should|attempt(?:s|ed|ing)? to|tr(?:y|ies|ied|ying) to|aims? to|plans? to)\b`)
+	exceptions = regexp.MustCompile(`\b(?:except|unless|if|at the (?:cost|expense))\b`)
 )
 
 // dropsAny reports that p has a word of limit and h has none.

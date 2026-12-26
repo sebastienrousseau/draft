@@ -102,6 +102,9 @@ func readSourceInfo(text string) sourceInfo {
 		title = append(title, l)
 	}
 	info.Title = strings.Join(title, " ")
+	if t, a := underBanner(lines); t != "" {
+		info.Title, info.Author = t, a
+	}
 	info.DOI = ownDOI(head)
 	if m := arxivStamp.FindStringSubmatch(head); m != nil {
 		info.Year = m[1]
@@ -109,6 +112,34 @@ func readSourceInfo(text string) sourceInfo {
 		info.Year = m[1]
 	}
 	return info
+}
+
+// dottedNames is a line of authors as Springer Nature sets it, the first one's
+// surname kept: "Ojonukpe Sylvester Egwuche · Japie Greeff".
+var dottedNames = regexp.MustCompile(`^\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+){0,3}\s(\p{Lu}[\p{L}'’-]+)[\p{N},]*\s+·\s+\p{Lu}[\p{L}.'’-]*\s\p{L}`)
+
+// bannerWords are in a journal's own lines, which have dots too.
+var bannerWords = regexp.MustCompile(`(?i)\b(?:access|article|journal|reports?|research|review|volume|published)\b`)
+
+// underBanner is the title and lead author of a page that opens with its
+// journal's banner: the title is the lines right above the dotted names, and
+// is not the page's first block, which is where the banner is.
+func underBanner(lines []string) (title, author string) {
+	for i, l := range lines {
+		m := dottedNames.FindStringSubmatch(strings.TrimSpace(l))
+		if m == nil || bannerWords.MatchString(l) {
+			continue
+		}
+		from := i
+		for from > 0 && i-from < 3 && strings.TrimSpace(lines[from-1]) != "" {
+			from--
+		}
+		if from == 0 || from == i {
+			return "", ""
+		}
+		return strings.Join(strings.Fields(strings.Join(lines[from:i], " ")), " "), m[1]
+	}
+	return "", ""
 }
 
 // names are the words that name the source in prose: the lead author's

@@ -24,6 +24,9 @@ func TestReadSourceInfoFromAFirstPage(t *testing.T) {
 			"AUTO S YNTHESIS: An agentic system for automated meta-analysis", "Taherinezhad", "2026", "Taherinezhad"},
 		{"Towards Efficient Routing\n\nA report, 2023.", "Towards Efficient Routing", "", "2023", ""},
 		{"Scaling Laws\nJohn Smith and Ann Lee\nno year here", "Scaling Laws", "Smith", "", "Smith"},
+		{"Journal of Pumps\nARTICLE | In Press\n\nPump cooling for cold\nand hot sites\nAnn Mary Lee1 · Bo Ek2\nReceived 2026", "Pump cooling for cold and hot sites", "Lee", "2026", "Lee"},
+		{"Journal of Pumps\n\nOpen Access · Research Article\n2026", "Journal of Pumps", "", "2026", "Journal"},
+		{"Journal of Pumps\n\nAnn Lee · Bo Ek\n2026", "Journal of Pumps", "", "2026", "Journal"},
 		{"", "", "", "", ""},
 	}
 	for _, c := range cases {
@@ -39,6 +42,21 @@ func TestReadSourceInfoFromAFirstPage(t *testing.T) {
 	four := readSourceInfo("One\nTwo\nThree\nFour\n")
 	if four.Title != "One Two Three" {
 		t.Errorf("title %q", four.Title)
+	}
+}
+
+func TestUnderBanner(t *testing.T) {
+	const names = "Ann Mary Lee · Bo Ek"
+	for _, c := range []struct {
+		page, title string
+	}{
+		{"Pump cooling\n" + names, ""}, // the first block may be the banner
+		{"Banner\n\nOne\nTwo\nThree\nFour\n" + names, "Two Three Four"},
+		{"Banner\n\n" + names, ""},
+	} {
+		if title, _ := underBanner(strings.Split(c.page, "\n")); title != c.title {
+			t.Errorf("%q: %q", c.page, title)
+		}
 	}
 }
 
@@ -65,7 +83,7 @@ func TestTheComparisonRuleGetsNamesOnlyForSeveralSources(t *testing.T) {
 
 // A PDF's own record is used where the first page bears it out.
 func TestAPDFsOwnRecord(t *testing.T) {
-	page := readSourceInfo("Journal of Pumps\nARTICLE\n\nPumps in Winter: A Trial\nAnn Lee · Bo Ek\n2026")
+	page := readSourceInfo("Journal of Pumps\nARTICLE\n\nPumps in Winter: A Trial\nAnn Lee & Bo Ek\n2026")
 	for _, c := range []struct{ title, authors, want, by string }{
 		{"Pumps in  Winter: A Trial", "Ann Lee; Bo Ek", "Pumps in Winter: A Trial", "Lee et al."},
 		{"Pumps in Winter: A Trial", "Ann Lee", "Pumps in Winter: A Trial", "Lee"},

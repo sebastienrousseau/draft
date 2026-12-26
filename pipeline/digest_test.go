@@ -28,7 +28,8 @@ type quoter struct {
 	pick   string
 	drifts string // the site it says something else about
 	head   []string
-	failAt int // the call that fails, from 1
+	topic  string // its answer when asked for a topic
+	failAt int    // the call that fails, from 1
 	calls  int
 	list   string // the claims it was shown to pick from
 }
@@ -43,6 +44,9 @@ func (q *quoter) Generate(_ context.Context, req engine.Request) (engine.Result,
 	if strings.Contains(req.Prompt, "numbered list of statements") {
 		q.list = req.Prompt
 		return engine.Result{Text: q.pick}, nil
+	}
+	if strings.Contains(req.Prompt, "Name the topic") {
+		return engine.Result{Text: q.topic}, nil
 	}
 	m := sitePat.FindStringSubmatch(req.Prompt)
 	if strings.Contains(req.Prompt, "Restate it") {
@@ -354,6 +358,18 @@ func TestTheHeadlineIsNotTheStandfirst(t *testing.T) {
 	}
 }
 
+// One finding names a whole paper badly, so the paper's own title comes first.
+func TestADigestIsNamedForItsSource(t *testing.T) {
+	r := digestRunner(t, &quoter{pick: "1", head: []string{"Pump trial recorded faults"}})
+	for title, want := range map[string]string{"Pumps in Winter": "A digest of Pumps in Winter", "": "Pump trial recorded faults"} {
+		r.sources = map[string]sourceInfo{"trial.pdf": {Title: title, Author: "Lee"}}
+		md, err := r.writeDigest(context.Background(), siteRecords(8))
+		if err != nil || !strings.Contains(md, "\n# "+want+"\n") {
+			t.Errorf("%q: %v\n%.300s", title, err, md)
+		}
+	}
+}
+
 // A headline that claims a first place says among what, or is not used.
 func TestAHeadlineKeepsWhatItIsFirstAmong(t *testing.T) {
 	const line = "Under nominal conditions, the proposed agent reaches the lowest mean latency at 1.027 s among learning methods."
@@ -475,6 +491,29 @@ func TestCrossHeads(t *testing.T) {
 	for h, want := range map[string]bool{"GLM-5.2 fails 3.5% of the servers’ tests and/or trials": false, "Is it so?": true, "One. Two": true, "One, two": true} {
 		if punctuated.MatchString(h) != want {
 			t.Errorf("%q: want %v", h, want)
+		}
+	}
+}
+
+// A cross-head that does not fit gives way to a topic, in the source's words.
+func TestAFindingIsHeadedByItsTopic(t *testing.T) {
+	records := siteRecords(2)
+	lead := []restated{{records[0], "x"}, {records[1], "x"}}
+	r := digestRunner(t, &quoter{head: []string{"A crisis"}, topic: "pump trial"})
+	found, err := r.placeFindings(context.Background(), lead, nil)
+	if err != nil || found[0].heading != "Pump trial" || found[1].heading != "Finding 2" {
+		t.Errorf("%v: %q %q", err, found[0].heading, found[1].heading)
+	}
+	r = digestRunner(t, &quoter{head: []string{"A crisis"}, topic: "pump trial", failAt: 3})
+	if _, err := r.placeFindings(context.Background(), lead, nil); err == nil {
+		t.Error("a model that stopped went unnoticed")
+	}
+}
+
+func TestCapitalised(t *testing.T) {
+	for in, want := range map[string]string{"pump": "Pump", "été chaud": "Été chaud"} {
+		if got := capitalised(in); got != want {
+			t.Errorf("%q: %q", in, got)
 		}
 	}
 }

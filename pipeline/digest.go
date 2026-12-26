@@ -229,13 +229,24 @@ func (r *Runner) writeDigest(ctx context.Context, records []claims.Record) (stri
 		return "", err
 	}
 	bySource(records, data)
-	title, err := r.nameOf(ctx, prompt.CrossHead(lead[0].line), lead[0].line, "", func(h string) bool {
-		return r.fitsTitle(h) && !strings.EqualFold(h, strings.TrimRight(lead[0].line, ".")) // the standfirst is right below
-	})
+	title, err := r.titleFor(ctx, lead[0])
 	if err != nil {
 		return "", err
 	}
 	return r.renderDigest(title, lead, found, data), nil
+}
+
+// titleFor is the title of a digest: its source's, or a headline from its
+// first finding when the source's is not known or too long. One finding names
+// a whole paper badly: a study of server authentication was headed "Detection
+// framework runs as Burp plugin" (2605.22333, 2026-12-26).
+func (r *Runner) titleFor(ctx context.Context, first restated) (string, error) {
+	if t := r.sourceTitle(first.rec); t != "" {
+		return t, nil
+	}
+	return r.nameOf(ctx, prompt.CrossHead(first.line), first.line, "", func(h string) bool {
+		return r.fitsTitle(h) && !strings.EqualFold(h, strings.TrimRight(first.line, ".")) // the standfirst is right below
+	})
 }
 
 // restateFirst is the first n of order that can be restated and give no exact
@@ -299,8 +310,8 @@ func (r *Runner) placeFindings(ctx context.Context, lead []restated, records []c
 			taken = append(taken, before)
 		}
 		quote := quoteOf(p.rec)
-		h, err := r.nameOf(ctx, prompt.CrossHead(quote), quote, p.line, func(h string) bool {
-			return !punctuated.MatchString(h) && !slices.ContainsFunc(used, func(u string) bool { return strings.EqualFold(u, h) })
+		h, err := r.headingOver(ctx, quote, p.line, func(h string) bool {
+			return !punctuated.MatchString(h) && !validate.JoinsList(h, quote) && !slices.ContainsFunc(used, func(u string) bool { return strings.EqualFold(u, h) })
 		})
 		if err != nil {
 			return nil, err
@@ -312,6 +323,34 @@ func (r *Runner) placeFindings(ctx context.Context, lead []restated, records []c
 		found[i] = finding{restated: p, heading: h, context: before}
 	}
 	return found, nil
+}
+
+func capitalised(s string) string {
+	first, n := utf8.DecodeRuneInString(s)
+	return string(unicode.ToUpper(first)) + s[n:]
+}
+
+// headingOver is a cross-head for quote, or its topic when no cross-head
+// keeps to it or to line, which says the same, or "".
+func (r *Runner) headingOver(ctx context.Context, quote, line string, fits func(string) bool) (string, error) {
+	h, err := r.nameOf(ctx, prompt.CrossHead(quote), quote, line, fits)
+	if err != nil || h != "" {
+		return h, err
+	}
+	res, err := r.generate(ctx, engine.Request{
+		Kind: engine.KindWrite, Prompt: prompt.Topic(quote),
+		Temperature: writeTemperature, NumPredict: subheadingTokens,
+	})
+	if err != nil {
+		return "", fmt.Errorf("generation failed: %w", err)
+	}
+	for _, topic := range validate.TopicsIn(r.finalize(res.Text), quote) {
+		if fits(topic) {
+			return capitalised(topic), nil
+		}
+	}
+	r.log(fmt.Sprintf("a topic is not a phrase of its quotation: %q", clipText(strings.TrimSpace(res.Text), 100)))
+	return "", nil
 }
 
 // contextOf is the closest claim of the same source before rec that is not
@@ -430,7 +469,7 @@ func (r *Runner) nameOf(ctx context.Context, ask, passage, orIn string, fits fun
 		}
 		h, ok := r.subheading(r.finalize(res.Text), passage+" "+orIn)
 		if ok && (validate.KeepsToPassage(h, passage) || validate.KeepsToPassage(h, orIn)) && !asAuthor.MatchString(h) && !unsetChange(h) && fits(h) {
-			return strings.ToUpper(h[:1]) + h[1:], nil
+			return capitalised(h), nil
 		}
 		r.log(fmt.Sprintf("a heading does not keep to its quotation: %q", clipText(strings.TrimSpace(res.Text), 100)))
 	}

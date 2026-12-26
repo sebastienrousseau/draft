@@ -6,6 +6,7 @@ package pipeline
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/sebastienrousseau/draft/claims"
@@ -153,7 +154,7 @@ func sourceNames(found []finding) []string {
 // could not name.
 func (r *Runner) renderDigest(title string, lead []restated, found []finding, data []restated) string {
 	if title == "" {
-		title = r.plainTitle(found[0].rec)
+		title = "What the Source Reports"
 	}
 	points := "> **Key Points**\n>"
 	for _, l := range lead[1:] {
@@ -277,17 +278,42 @@ func (r *Runner) sourceLine(names []string) string {
 	return strings.Join(out, "; ")
 }
 
-// plainTitle is the title of a digest the model gave none: its source's.
-func (r *Runner) plainTitle(rec claims.Record) string {
-	limit := r.cfg.Skeleton.MaxTitleChars
-	if s := r.sources[sourceOf(rec.Section)]; s.known() {
-		whole := "A digest of " + unmarked(s.Title)
-		head, _, _ := strings.Cut(whole, ": ")
-		for _, t := range []string{whole, head} {
-			if limit == 0 || len([]rune(t)) <= limit {
-				return t
-			}
+// titlePart opens a part a title can do without: "for edge computing".
+var titlePart = regexp.MustCompile(` (?:for|in|on|with|from|via|using|by|to) `)
+
+// shorterTitles is title, then what is left of it as its subtitle and its last
+// parts are taken off, while it still has two words after an article.
+func shorterTitles(title string) []string {
+	if first, rest, _ := strings.Cut(title, " "); slices.Contains([]string{"A", "An", "The"}, first) {
+		title = strings.ToLower(first) + " " + rest
+	}
+	out := []string{title}
+	head, _, _ := strings.Cut(title, ": ")
+	out = append(out, head)
+	for {
+		at := titlePart.FindAllStringIndex(head, -1)
+		if len(at) == 0 {
+			return out
+		}
+		head = head[:at[len(at)-1][0]]
+		if len(strings.Fields(head)) < 2 {
+			return out
+		}
+		out = append(out, head)
+	}
+}
+
+// sourceTitle is the title of a digest of the one source it was made from, or
+// "" when that is not known, does not fit or is one of several.
+func (r *Runner) sourceTitle(rec claims.Record) string {
+	s := r.sources[sourceOf(rec.Section)]
+	if !s.known() || len(r.sources) > 1 {
+		return ""
+	}
+	for _, t := range shorterTitles(unmarked(s.Title)) {
+		if t = "A digest of " + t; r.fitsTitle(t) {
+			return t
 		}
 	}
-	return "What the Source Reports"
+	return ""
 }

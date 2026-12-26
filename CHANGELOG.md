@@ -27,16 +27,20 @@ series until `0.0.999`.
   true` in `--json`. `--attest` turns the field into `"reviewed"`.
 - **`--skeleton digest` writes a digest of quotations.** Each finding is a
   verbatim sentence of the source, in quotation marks, with its page, what the
-  source says shortly before it (quoted as well) and its evidence status, under a headline,
-  key points and byline, and above a table of restated figures and a note of
-  where it came from. The model picks the sentences, words the headings and
-  says single sentences again, choosing from the 24 draft ranks first; a line
-  that drifts from its sentence, cuts an identifier down to its number, says a
-  value rises or falls to a figure but not when, or copies twelve words in a
-  row is left out. So is a figure that shares the setting of such a change. A
-  title, heading or line that calls something the lowest or the best keeps
-  what it is that among, or is not used. `DRAFT_SITE_DISCLOSURE` fills the
-  disclosure line, which otherwise says that none was stated.
+  source says shortly before it (quoted as well) and its evidence status, under
+  a headline, key points and byline, and above a table of restated figures and
+  a note of where it came from. The model picks the sentences, words the
+  headings and says single sentences again, choosing from the 24 draft ranks
+  first; a line that drifts from its sentence, cuts an identifier down to its
+  number, says a value rises or falls to a figure but not when, or copies
+  twelve words in a row is left out. So is a figure that shares the setting of
+  such a change. A title, heading or line that calls something the lowest or
+  the best keeps what it is that among, or is not used. The title is the
+  source's own when draft knows it. A finding whose heading does not fit is
+  headed by its topic, a phrase copied from the quotation, and by its number
+  only when there is none; a heading that stops before its object or drops its
+  "if" does not fit. `DRAFT_SITE_DISCLOSURE` fills the disclosure line, which
+  otherwise says that none was stated.
 - **A PDF's own title and authors name it**, read with Poppler's `pdfinfo`
   and used only where the first page says the same.
 - **`draft check` reports a reference whose details are wrong.** The new
