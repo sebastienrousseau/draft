@@ -831,9 +831,11 @@ them), the context (what the source says shortly before the quotation), and
 the table. Each is compared with its sentence and left out when it adds a
 figure, a comparison or a number in words, drops a limit such as "at least",
 "all" or "may", turns a "not" or a comparison round, uses mostly other words,
-or copies twelve words in a row. A heading may only use the source's words,
-in the source's order. That reads words, not meaning, so a wrong line can still
-pass: read them against the source.
+or copies twelve words in a row. A title or heading may only use its
+sentence's words, in that order, and keeps its "not", "may" and "except".
+None of them may call something the lowest or the best and leave out what it
+is that among. That reads words, not
+meaning, so a wrong line can still pass: read them against the source.
 
 | On the page          | What it means                                                                                                                                                                 |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -38,6 +38,8 @@ func TestKeepsToPassage(t *testing.T) {
 		{"Cryptanalysis advances fastest with LLMs", "Cryptanalysis sits where LLMs have advanced fastest", false},
 		{"Keys are checked", "Keys are not checked", false}, {"Keys are not checked", "Keys are not checked", true},
 		{"Models solve three tasks", "All models solve three tasks", false}, {"All models solve tasks", "All models solve three tasks", true},
+		{"Greedy remains ahead", "Greedy remains ahead except at the lowest bandwidth", false},
+		{"Greedy remains ahead except at lowest bandwidth", "Greedy remains ahead except at the lowest bandwidth", true},
 		{"Keys leak", "Keys may leak", false}, {"Keys may leak", "Keys may leak", true},
 	} {
 		if got := KeepsToPassage(c.heading, c.passage); got != c.want {
@@ -51,6 +53,44 @@ func TestAHeadingKeepsToOneSentence(t *testing.T) {
 	for heading, want := range map[string]bool{"Full-strength breaks five models": false, "Full-strength breaks": true, "14 schemes were broken": true} {
 		if KeepsToPassage(heading, passage) != want {
 			t.Errorf("%q: want %v", heading, want)
+		}
+	}
+}
+
+// "Proposed agent reaches lowest mean latency" headed a digest of a paper
+// where a heuristic was faster (s41598-026-81521-x, 2026-12-26).
+func TestAFirstPlaceKeepsItsField(t *testing.T) {
+	const (
+		latency = "Under nominal conditions, the proposed agent reaches the lowest mean latency at 1.027 s among learning methods."
+		policy  = "R1 attains the lowest latency of the learned policies (0.980 s)."
+		opening = "Among the five learners, the agent degrades least, and DQN logs at least 2 faults."
+	)
+	for _, c := range []struct {
+		heading, passage string
+		want             bool
+	}{
+		{"Proposed agent reaches lowest mean latency", latency, false},
+		{"Lowest mean latency among learning methods", latency, true},
+		{"Lowest latency among methods", latency, true},
+		{"Proposed agent reaches mean latency", latency, true}, // claims no first place
+		{"R1 attains the lowest latency", policy, false},
+		{"R1 attains the lowest latency of learned policies", policy, true},
+		{"Agent degrades least", opening, false},
+		{"Among learners the agent degrades least", opening, true},
+		{"DQN logs at least 2 faults", opening, true},
+		{"The lowest latency", "The cost of the pump set the lowest latency.", true}, // no field is named
+		{"Most faults are in Leeds", "Most faults are in Leeds.", true},
+	} {
+		if got := KeepsToPassage(c.heading, c.passage); got != c.want {
+			t.Errorf("%q for %q: %v", c.heading, c.passage, got)
+		}
+	}
+	for said, want := range map[string]string{
+		"The proposed agent has the lowest mean latency, 1.027 s, under nominal conditions.":                        `drops what "lowest" is measured among`,
+		"At 1.027 s, the proposed agent has the lowest mean latency of the learning methods in nominal conditions.": "",
+	} {
+		if got := RestatementFault(said, latency); got != want {
+			t.Errorf("%q: %q, want %q", said, got, want)
 		}
 	}
 }

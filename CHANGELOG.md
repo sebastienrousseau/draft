@@ -19,8 +19,10 @@ series until `0.0.999`.
   key points and byline, and above a table of restated figures and a note of
   where it came from. The model picks the sentences, words the headings and
   says single sentences again; a line that drifts from its sentence or copies
-  twelve words of it in a row is left out. `DRAFT_SITE_DISCLOSURE` fills the
-  disclosure line, which otherwise says that none was stated.
+  twelve words of it in a row is left out. A title, heading or line that calls
+  something the lowest or the best keeps what it is that among, or is not
+  used. `DRAFT_SITE_DISCLOSURE` fills the disclosure line, which otherwise
+  says that none was stated.
 - **A PDF's own title and authors name it**, read with Poppler's `pdfinfo`
   and used only where the first page says the same.
 - **`draft check` reports a reference whose details are wrong.** The new

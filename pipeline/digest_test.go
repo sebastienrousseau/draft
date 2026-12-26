@@ -345,6 +345,16 @@ func TestTheHeadlineIsNotTheStandfirst(t *testing.T) {
 	}
 }
 
+// A headline that claims a first place says among what, or is not used.
+func TestAHeadlineKeepsWhatItIsFirstAmong(t *testing.T) {
+	const line = "Under nominal conditions, the proposed agent reaches the lowest mean latency at 1.027 s among learning methods."
+	r := digestRunner(t, &quoter{head: []string{"Proposed agent reaches lowest mean latency", "Lowest mean latency among learning methods"}})
+	got, err := r.nameOf(context.Background(), "", line, "", r.fitsTitle)
+	if err != nil || got != "Lowest mean latency among learning methods" {
+		t.Errorf("%q, %v", got, err)
+	}
+}
+
 func TestRestatable(t *testing.T) {
 	words := func(n int) string { return strings.TrimSpace(strings.Repeat("pump ", n)) }
 	for quote, want := range map[string]bool{

@@ -18,12 +18,12 @@ const stemLen = 5
 
 // KeepsToPassage reports that every word of a heading that says something is
 // also in the passage it heads, in some form and in the same order, and that
-// a "not", "all" or "may" there is not lost. A heading the model reached for
-// its own words in is where it overstates: "The Vulnerable Foundation of
-// Modern Cryptography" headed a passage on one scheme's proof. In another
-// order the right words can say something else: "where LLMs have advanced
-// fastest" came back as "Cryptanalysis advances fastest with LLMs"
-// (2607.18538, 2026-12-25).
+// a "not", "all", "may" or "except" there, or what a "lowest" is measured
+// among, is not lost. A heading the model reached for its own words in is
+// where it overstates: "The Vulnerable Foundation of Modern Cryptography"
+// headed a passage on one scheme's proof. In another order the right words
+// can say something else: "where LLMs have advanced fastest" came back as
+// "Cryptanalysis advances fastest with LLMs" (2607.18538, 2026-12-25).
 //
 // It must keep to one sentence: "Full-strength breaks. Across the five
 // models, 14 schemes were broken" made "Full-strength breaks five models".
@@ -33,7 +33,8 @@ func KeepsToPassage(heading, passage string) bool {
 
 func keepsTo(heading, sentence string) bool {
 	h, p := strings.ToLower(heading), strings.ToLower(sentence)
-	if turnedRound(h, p) || lostWhole(h, p) != "" || (hedges.MatchString(p) && !hedges.MatchString(h)) {
+	if turnedRound(h, p) || lostWhole(h, p) != "" || lostField(h, p) != "" ||
+		dropsAny(hedges, h, p) || dropsAny(exceptions, h, p) {
 		return false
 	}
 	in := paraWordPat.FindAllString(p, -1)
@@ -50,7 +51,15 @@ func keepsTo(heading, sentence string) bool {
 	return true
 }
 
-var hedges = regexp.MustCompile(`\b(?:may|might|could)\b`)
+var (
+	hedges     = regexp.MustCompile(`\b(?:may|might|could)\b`)
+	exceptions = regexp.MustCompile(`\b(?:except|unless)\b`)
+)
+
+// dropsAny reports that p has a word of limit and h has none.
+func dropsAny(limit *regexp.Regexp, h, p string) bool {
+	return limit.MatchString(p) && !limit.MatchString(h)
+}
 
 // linkWords carry no fact of their own.
 var linkWords = map[string]bool{
@@ -185,6 +194,9 @@ func wordFault(t, q string) string {
 	}
 	if w := lostWhole(t, q); w != "" {
 		return fmt.Sprintf("drops %q", w)
+	}
+	if w := lostField(t, q); w != "" {
+		return fmt.Sprintf("drops what %q is measured among", w)
 	}
 	if turnsComparison(t, q) {
 		return "changes which of two things is compared with the other"
