@@ -31,11 +31,12 @@ series until `0.0.999`.
   key points and byline, and above a table of restated figures and a note of
   where it came from. The model picks the sentences, words the headings and
   says single sentences again, choosing from the 24 draft ranks first; a line
-  that drifts from its sentence, cuts an identifier down to its number or
-  copies twelve words in a row is left out. A title, heading or line that calls
-  something the lowest or the best keeps what it is that among, or is not
-  used. `DRAFT_SITE_DISCLOSURE` fills the disclosure line, which otherwise
-  says that none was stated.
+  that drifts from its sentence, cuts an identifier down to its number, says a
+  value rises or falls to a figure but not when, or copies twelve words in a
+  row is left out. So is a figure that shares the setting of such a change. A
+  title, heading or line that calls something the lowest or the best keeps
+  what it is that among, or is not used. `DRAFT_SITE_DISCLOSURE` fills the
+  disclosure line, which otherwise says that none was stated.
 - **A PDF's own title and authors name it**, read with Poppler's `pdfinfo`
   and used only where the first page says the same.
 - **`draft check` reports a reference whose details are wrong.** The new

@@ -74,7 +74,7 @@ func (r *Runner) digests() bool { return r.cfg.Skeleton.Digest }
 // for something said before it, points back at it, or names a part of the
 // source the reader does not have. It is wide, because a paper gives many
 // times the quotations a digest has room for.
-var leansOn = regexp.MustCompile(`(?i)^(?:as a result|that|it|its|they|their|such|here|but|and|yet|so|however|also|then|both|he|she|furthermore|moreover|finally|additionally|similarly|consequently|crucially|in addition|in contrast|among them)\b|\b(?:in (?:that|each|such) \w+|this|therefore|thus|hence|instead|the former|the latter|the following|as follows|these|those|(?:do(?:es)?|did) so|it alone|(?:both|each|all|either) cases?)\b|\b(?:section|figure|fig\.|table|appendix|equation|algorithm|line) ?\(?(?:\d|[A-Z]\b)|\b(?:tables?|figures?|lists?|examples?|shown|listed|given|described|reported|discussed) (?:below|above)\b`)
+var leansOn = regexp.MustCompile(`(?i)^(?:as a result|that|it|its|they|their|such|here|but|and|yet|so|however|also|then|both|he|she|furthermore|moreover|finally|additionally|similarly|consequently|crucially|in addition|in contrast|among them)\b|\b(?:in (?:that|each|such) \w+|this|therefore|thus|hence|instead|the former|the latter|a similar|the corresponding|the following|as follows|these|those|(?:do(?:es)?|did) so|it alone|(?:both|each|all|either) cases?)\b|\b(?:section|figure|fig\.|table|appendix|equation|algorithm|line) ?\(?(?:\d|[A-Z]\b)|\b(?:tables?|figures?|lists?|examples?|shown|listed|given|described|reported|discussed) (?:below|above)\b`)
 
 // lostRaise is a raised figure the PDF's text put on the line: "up to 2 to the
 // 64th messages" is read as "up to 264 messages", and a note's number sticks
@@ -101,7 +101,7 @@ func quotable(rec claims.Record) bool {
 		return false
 	}
 	first := []rune(q)[0]
-	return (unicode.IsUpper(first) || unicode.IsDigit(first)) && !leansOn.MatchString(q) && !lostRaise.MatchString(q)
+	return (unicode.IsUpper(first) || unicode.IsDigit(first)) && !leansOn.MatchString(q) && !lostRaise.MatchString(q) && !unsetChange(q)
 }
 
 // closesSentence reports that quote runs to the end of a sentence in body, and
@@ -160,7 +160,8 @@ func (r *Runner) digestible(records []claims.Record, sections []pdf.Section) ([]
 	var kept []claims.Record
 	hyphened := joinedHyphens(sections)
 	for _, rec := range records {
-		if quotable(rec) && closesSentence(rec.SourceQuote, bodies[rec.Section]) && !lostHyphen(rec.SourceQuote, hyphened) &&
+		if quotable(rec) && closesSentence(rec.SourceQuote, bodies[rec.Section]) &&
+			!sharesUnsetChange(rec.SourceQuote, bodies[rec.Section]) && !lostHyphen(rec.SourceQuote, hyphened) &&
 			!slices.ContainsFunc(kept, func(k claims.Record) bool { return saysAgain(rec, k) }) {
 			kept = append(kept, rec)
 		}
@@ -384,6 +385,10 @@ func (r *Runner) restate(ctx context.Context, quote string) (string, error) {
 		r.log(fmt.Sprintf("a restatement %s: %q", fault, clipText(line, 120)))
 		return "", nil
 	}
+	if unsetChange(line) {
+		r.log(fmt.Sprintf("a restatement does not say when its change happens: %q", clipText(line, 120)))
+		return "", nil
+	}
 	if strings.ContainsAny(line, markup) || !r.onlyArticle(line) {
 		return "", nil
 	}
@@ -424,7 +429,7 @@ func (r *Runner) nameOf(ctx context.Context, ask, passage, orIn string, fits fun
 			return "", fmt.Errorf("generation failed: %w", err)
 		}
 		h, ok := r.subheading(r.finalize(res.Text), passage+" "+orIn)
-		if ok && (validate.KeepsToPassage(h, passage) || validate.KeepsToPassage(h, orIn)) && !asAuthor.MatchString(h) && fits(h) {
+		if ok && (validate.KeepsToPassage(h, passage) || validate.KeepsToPassage(h, orIn)) && !asAuthor.MatchString(h) && !unsetChange(h) && fits(h) {
 			return strings.ToUpper(h[:1]) + h[1:], nil
 		}
 		r.log(fmt.Sprintf("a heading does not keep to its quotation: %q", clipText(strings.TrimSpace(res.Text), 100)))

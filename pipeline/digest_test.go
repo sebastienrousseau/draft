@@ -212,11 +212,13 @@ func TestQuotable(t *testing.T) {
 		"Mythos 5 does so on roughly eight of the ciphers":                          false,
 		// Seen in four digests on 2026-12-26: 2 to the 64th, a note's number,
 		// and a sentence about a table the reader does not have.
-		"The scheme can sign up to 264 messages with one key pair":        false,
-		"The authors in4 noted that the pump cools the air in winter":     false,
-		"The table below provides the sizes of the keys for each of them": false,
-		"The scheme can sign up to 200 messages with one SHA3 key pair":   true,
-		"The pump\ncools the   air in summer and winter too":              true,
+		"The scheme can sign up to 264 messages with one key pair":           false,
+		"The authors in4 noted that the pump cools the air in winter":        false,
+		"The table below provides the sizes of the keys for each of them":    false,
+		"The corresponding rates for the other learners are 20.3% and 33.1%": false,
+		"Standard DDPG shows a similar failure rate of about 23% here":       false,
+		"The scheme can sign up to 200 messages with one SHA3 key pair":      true,
+		"The pump\ncools the   air in summer and winter too":                 true,
 	} {
 		if got := quotable(claims.Record{SourceQuote: quote}); got != want {
 			t.Errorf("%q: %v", quote, got)

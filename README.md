@@ -931,7 +931,8 @@ Two kinds of line are not quotations, and each says one sentence of the
 source again: the standfirst and key points (the sentences quoted below
 them), and the table. Each is compared with its sentence and left out when it
 adds a figure, a comparison or a number in words, cuts a name such as
-"CVE-2025-61510" down to its number, drops a limit such as "at least", "all"
+"CVE-2025-61510" down to its number, says a value rises or falls to a figure
+but not when, drops a limit such as "at least", "all"
 or "may", turns a "not" or a comparison round, uses mostly other words, or
 copies twelve words in a row. A title or heading may only use its
 sentence's words, in that order, and keeps its "not", "may" and "except".

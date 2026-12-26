@@ -54,7 +54,10 @@ one false statement each, one of them advice the source argues against.
   and an article a local model wrote is still marked as needing review.
 - A quotation can need the sentence before it. "The proposed agent's mean
   latency rises to about 15 s" is word for word, and holds only for the
-  smallest of the topologies the paper tried, which it does not say.
+  smallest of the topologies the paper tried. A sentence, restated line or
+  heading that moves a value to a figure without saying when is now refused,
+  and so are the figures after it, up to a sentence that names a condition.
+  A setting given in any other way is not noticed.
 - A digest has no argument of its own. It shows what a source says and where.
 - A sentence with a formula, brackets or a long list is not quoted or not
   restated, so a digest can miss a source's main table.
