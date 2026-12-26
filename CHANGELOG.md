@@ -6,6 +6,8 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+## [0.0.61] - 2026-12-26
+
 ### Added
 
 - **BREAKING: `--offline` writes a quoting digest unless another shape is
