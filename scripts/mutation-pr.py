@@ -207,6 +207,9 @@ def main():
     full = allowed if args.full else subprocess.check_output(
         ["make", "--no-print-directory", "mutation-full-packages"], text=True).split()
     args.out.mkdir(parents=True, exist_ok=True)
+    # A package that fails must not hide the next one: each hidden failure
+    # costs another push to find.
+    failed = []
     for package in selected:
         report = args.out / (package[2:].replace("/", "-") + ".json")
         # gremlins v0.6.0 tests every mutant of a package the diff does
@@ -217,7 +220,10 @@ def main():
             continue
         base = campaign_base(package, paths, args.base, full)
         if run_package(package, report, base, whole=package in full):
-            return 1
+            failed.append(package)
+    if failed:
+        print(f"mutation: failed in {', '.join(failed)}")
+        return 1
     return 0
 
 

@@ -154,6 +154,22 @@ class ReportTest(unittest.TestCase):
         self.assertIn("--diff", calls[0])
 
 
+    def test_every_package_runs_before_a_failure_is_reported(self):
+        packages, ran = ["./claims", "./refs", "./check"], []
+
+        def run(package, *_args, **_kwargs):
+            ran.append(package)
+            return int(package == "./claims")
+
+        with tempfile.TemporaryDirectory() as folder, \
+                patch.object(mp.subprocess, "check_output", return_value="\n".join(packages)), \
+                patch.object(mp, "run_package", side_effect=run), \
+                patch("sys.argv", ["mutation-pr.py", "--full", "--out", folder]), \
+                patch("builtins.print") as said:
+            self.assertEqual(mp.main(), 1)
+        self.assertEqual(ran, packages)
+        self.assertIn("failed in ./claims", said.call_args.args[0])
+
     def test_timeout_retries_are_bounded_and_cannot_pass(self):
         with tempfile.TemporaryDirectory() as directory:
             report = Path(directory) / "result.json"
