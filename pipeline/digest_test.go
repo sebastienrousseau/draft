@@ -123,8 +123,9 @@ func TestADigestQuotesItsSource(t *testing.T) {
 	if n := strings.Count(md, "\n## "); n != 6 {
 		t.Errorf("%d sections", n)
 	}
-	// Bristol follows Aberdeen, which drifted; Dundee's two before are quoted.
-	for _, want := range []string{"The source gives this as one of its results.", "On the page before, the source says: During winter, pump trial 205"} {
+	// Aberdeen drifted when it was said again, and is Bristol's context: that
+	// is quoted, so it cannot drift. Dundee's two before are findings.
+	for _, want := range []string{"Earlier on the same page, the source says: \"The Aberdeen site", "The source gives this as one of its results.", "On the page before, the source says: \"The Falmouth site"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("no context %q in:\n%s", want, body)
 		}
@@ -209,7 +210,13 @@ func TestQuotable(t *testing.T) {
 		"The informed heuristics do not reach this region by far":                   false,
 		"As a result the pump cools the air in winter too":                          false,
 		"Mythos 5 does so on roughly eight of the ciphers":                          false,
-		"The pump\ncools the   air in summer and winter too":                        true,
+		// Seen in four digests on 2026-12-26: 2 to the 64th, a note's number,
+		// and a sentence about a table the reader does not have.
+		"The scheme can sign up to 264 messages with one key pair":        false,
+		"The authors in4 noted that the pump cools the air in winter":     false,
+		"The table below provides the sizes of the keys for each of them": false,
+		"The scheme can sign up to 200 messages with one SHA3 key pair":   true,
+		"The pump\ncools the   air in summer and winter too":              true,
 	} {
 		if got := quotable(claims.Record{SourceQuote: quote}); got != want {
 			t.Errorf("%q: %v", quote, got)
@@ -396,7 +403,6 @@ func TestRestateRefusesWhatCannotBePrinted(t *testing.T) {
 func TestContextOf(t *testing.T) {
 	records := siteRecords(6)
 	records[2].Section = "other.pdf section 1"
-	r := digestRunner(t, &quoter{})
 	for _, c := range []struct {
 		of    int
 		taken []claims.Record
@@ -404,9 +410,9 @@ func TestContextOf(t *testing.T) {
 	}{
 		{5, nil, "trial 204 "}, {5, records[4:5], "trial 203 "}, {5, records[3:5], ""}, {4, records[3:4], ""}, {1, nil, "trial 200 "}, {0, nil, ""},
 	} {
-		got, err := r.contextOf(context.Background(), records[c.of], records, c.taken)
-		if err != nil || !strings.Contains(got.line, c.want) || (c.want == "") != (got.line == "") {
-			t.Errorf("before %d without %d: %q, %v", c.of, len(c.taken), got.line, err)
+		got, ok := contextOf(records[c.of], records, c.taken)
+		if ok != (c.want != "") || !strings.Contains(got.SourceQuote, c.want) {
+			t.Errorf("before %d without %d: %q, %v", c.of, len(c.taken), got.SourceQuote, ok)
 		}
 	}
 }
@@ -518,17 +524,18 @@ func TestTheTableIsOfFiguresInOrder(t *testing.T) {
 	}
 }
 
-// Results come before the claims the model did not pick.
+// What the model picks is tried first, then the rest by weight: a result
+// before a method.
 func TestResultsAreTriedNext(t *testing.T) {
 	records := siteRecords(4)
 	records[0].Type, records[1].Type = "definition", "method"
-	model := &quoter{pick: "2"}
+	model := &quoter{pick: "4"}
 	got, err := digestRunner(t, model).rankClaims(context.Background(), records)
 	if err != nil || !slices.Equal(got, []claims.Record{records[1], records[2], records[3], records[0]}) {
 		t.Errorf("%v, %v", got, err)
 	}
 	// The number a claim is shown under is the one its answer is read by.
-	for i, rec := range records {
+	for i, rec := range []claims.Record{records[2], records[3], records[0], records[1]} {
 		if line := fmt.Sprintf("\n%d. %s\n", i+1, quoteOf(rec)); !strings.Contains(model.list, line) {
 			t.Errorf("the model was not shown %q", line)
 		}
@@ -545,7 +552,7 @@ func TestNumbered(t *testing.T) {
 func TestAContextIsUsedOnce(t *testing.T) {
 	records := siteRecords(4)
 	found, err := digestRunner(t, &quoter{}).placeFindings(context.Background(), []restated{{records[3], "x"}, {records[2], "x"}}, records)
-	if err != nil || !strings.Contains(found[0].context.line, "trial 201 ") || found[1].context.line != "" {
+	if err != nil || !strings.Contains(found[0].context.SourceQuote, "trial 201 ") || found[1].context.SourceQuote != "" {
 		t.Errorf("%v: %v", err, found)
 	}
 }

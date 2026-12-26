@@ -157,6 +157,10 @@ func TestRestatementFault(t *testing.T) {
 		}
 	}
 	for _, c := range []struct{ said, quote, want string }{
+		// From a digest of 2605.22333v1, and two that are right.
+		{"The authors reported the issue and obtained CVE ID 61510.", "We reported the issue to the affected party and obtained a CVE ID (CVE-2025-61510)", "cuts short CVE-2025-61510"},
+		{"After a report the authors obtained CVE-2025-61510 from the party.", "We reported the issue to the affected party and obtained a CVE ID (CVE-2025-61510)", ""},
+		{"The keys of 256 users were kept under AES-256 there.", "Under AES-256 the server kept keys of 256 users there", ""},
 		{"The authors found keys on remote servers.", "We found that remote servers hold keys", ""},
 		{"Keys do not protect the remote servers.", "Remote servers are protected by keys", "fails the claim check (claim denies something its source sentence does not)"},
 		{"In winter, servers only hold keys.", "Servers hold only keys in winter", ""},

@@ -210,7 +210,36 @@ func wordFault(t, q string) string {
 	return ""
 }
 
+// identifier is a name with a number in it: "CVE-2025-61510", "AES-256".
+var identifier = regexp.MustCompile(`\b\p{L}[\p{L}\p{N}]*(?:-[\p{L}\p{N}]+)*-\p{N}[\p{L}\p{N}-]*`)
+
+// digits is one run of them.
+var digits = regexp.MustCompile(`\d+`)
+
+// cutIdentifier is an identifier of quote that said gives only the number of,
+// or "": "CVE-2025-61510" came back as "CVE ID 61510", which names nothing.
+func cutIdentifier(said, quote string) string {
+	elsewhere := digits.FindAllString(identifier.ReplaceAllString(quote, " "), -1)
+	left := said
+	names := identifier.FindAllString(quote, -1)
+	for _, name := range names {
+		left = strings.ReplaceAll(left, name, " ")
+	}
+	for _, d := range digits.FindAllString(left, -1) {
+		if slices.Contains(elsewhere, d) {
+			continue
+		}
+		if i := slices.IndexFunc(names, func(name string) bool { return slices.Contains(digits.FindAllString(name, -1), d) }); i >= 0 {
+			return names[i]
+		}
+	}
+	return ""
+}
+
 func figureFault(said, quote string) string {
+	if name := cutIdentifier(said, quote); name != "" {
+		return "cuts short " + name
+	}
 	stated := claims.Numbers(quote)
 	for f := range claims.Numbers(said) {
 		if !stated[f] {

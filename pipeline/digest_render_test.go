@@ -51,8 +51,8 @@ func TestContextLine(t *testing.T) {
 		at, before int
 		want       string
 	}{{4, 4, "Earlier on the same page"}, {4, 3, "On the page before"}, {4, 2, "Shortly before this"}, {0, 0, "Shortly before this"}} {
-		f := finding{restated: restated{rec: claims.Record{Page: c.at}}, context: restated{claims.Record{Page: c.before}, "L."}}
-		if got := contextLine(f); got != c.want+", the source says: L." {
+		f := finding{restated: restated{rec: claims.Record{Page: c.at}}, context: claims.Record{Page: c.before, SourceQuote: "It is\nso."}}
+		if got := contextLine(f); got != c.want+", the source says: \"It is so.\"" {
 			t.Errorf("%d after %d: %q", c.at, c.before, got)
 		}
 	}

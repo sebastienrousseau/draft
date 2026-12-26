@@ -172,17 +172,17 @@ func (r *Runner) renderDigest(title string, lead []restated, found []finding, da
 	return r.masthead(title, lead[0].line, body, found) + "\n\n---\n\n" + body
 }
 
-// contextLine is what the source says just before a finding, or what kind of
-// statement the finding is when no sentence before it could be used. It says
+// contextLine quotes what the source says just before a finding, or says what
+// kind of statement the finding is when it has no sentence before it. It says
 // how far back in words: a page number here would read as a figure no claim
 // states.
 func contextLine(f finding) string {
-	if f.context.line == "" {
+	if f.context.SourceQuote == "" {
 		return "The source gives this as one of its " + f.rec.Type + "s."
 	}
 	where := "Shortly before this"
 	if p := f.rec.Page; p > 0 {
-		back := p - f.context.rec.Page
+		back := p - f.context.Page
 		if back == 0 {
 			where = "Earlier on the same page"
 		}
@@ -190,7 +190,7 @@ func contextLine(f finding) string {
 			where = "On the page before"
 		}
 	}
-	return where + ", the source says: " + f.context.line
+	return where + ", the source says: \"" + quoteOf(f.context) + "\""
 }
 
 // dataTable is the restated figures a digest has no section for.

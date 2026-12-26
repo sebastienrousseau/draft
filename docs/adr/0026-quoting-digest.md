@@ -26,13 +26,23 @@ is compared with it by `validate.RestatementFault`, and is left out when it
 drifts. draft lays the page out; the model picks sentences by number, words
 headings and restates.
 
+On 2026-12-26 the maintainer made it the default shape of an `--offline` run
+that names none. Four more articles by the same model that day held at least
+one false statement each, one of them advice the source argues against.
+
 ## Alternatives considered
 
 - **Print the claims as prose, with a warning.** Built and dropped the same
   day: a reader cannot tell whose words they are.
 - **Let the model write each quotation's context.** It is the line a reader
   can least check, and the one it got wrong most. The context is instead the
-  source's own preceding sentence, restated.
+  source's own preceding sentence. It was restated at first; three of four
+  wrong lines in four digests on 2026-12-26 were contexts, one of them made
+  only of its sentence's own words, so it is now quoted.
+- **Let the model choose from every sentence.** Given all of RFC 9958's it led
+  on who funds quantum computing. It now chooses from the 24 that draft ranks
+  first, by wording and place. The next RFC digest led on what Shor's
+  algorithm breaks, and still quoted the funding sentence.
 - **Call evidence "verified" without saying what was.** draft checks that a
   sentence is in the source, not that its result holds, so the page says so.
 - **Fill in the disclosure.** Whether a publisher is independent is not
@@ -42,6 +52,9 @@ headings and restates.
 
 - The check compares words, not meaning. A restated line can still be wrong,
   and an article a local model wrote is still marked as needing review.
+- A quotation can need the sentence before it. "The proposed agent's mean
+  latency rises to about 15 s" is word for word, and holds only for the
+  smallest of the topologies the paper tried, which it does not say.
 - A digest has no argument of its own. It shows what a source says and where.
 - A sentence with a formula, brackets or a long list is not quoted or not
   restated, so a digest can miss a source's main table.

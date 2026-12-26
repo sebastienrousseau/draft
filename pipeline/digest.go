@@ -64,7 +64,7 @@ type restated struct {
 type finding struct {
 	restated
 	heading string
-	context restated
+	context claims.Record // its zero value when there is none
 }
 
 // digests says whether this run writes a quoting digest.
@@ -74,7 +74,13 @@ func (r *Runner) digests() bool { return r.cfg.Skeleton.Digest }
 // for something said before it, points back at it, or names a part of the
 // source the reader does not have. It is wide, because a paper gives many
 // times the quotations a digest has room for.
-var leansOn = regexp.MustCompile(`(?i)^(?:as a result|that|it|its|they|their|such|here|but|and|yet|so|however|also|then|both|he|she|furthermore|moreover|finally|additionally|similarly|consequently|crucially|in addition|in contrast|among them)\b|\b(?:in (?:that|each|such) \w+|this|therefore|thus|hence|instead|the former|the latter|the following|as follows|these|those|(?:do(?:es)?|did) so|it alone|(?:both|each|all|either) cases?)\b|\b(?:section|figure|fig\.|table|appendix|equation|algorithm|line) ?\(?(?:\d|[A-Z]\b)`)
+var leansOn = regexp.MustCompile(`(?i)^(?:as a result|that|it|its|they|their|such|here|but|and|yet|so|however|also|then|both|he|she|furthermore|moreover|finally|additionally|similarly|consequently|crucially|in addition|in contrast|among them)\b|\b(?:in (?:that|each|such) \w+|this|therefore|thus|hence|instead|the former|the latter|the following|as follows|these|those|(?:do(?:es)?|did) so|it alone|(?:both|each|all|either) cases?)\b|\b(?:section|figure|fig\.|table|appendix|equation|algorithm|line) ?\(?(?:\d|[A-Z]\b)|\b(?:tables?|figures?|lists?|examples?|shown|listed|given|described|reported|discussed) (?:below|above)\b`)
+
+// lostRaise is a raised figure the PDF's text put on the line: "up to 2 to the
+// 64th messages" is read as "up to 264 messages", and a note's number sticks
+// to its word ("noted in4"). The power is told by its size alone, so an honest
+// 264 is passed over too; a source has many more sentences to quote.
+var lostRaise = regexp.MustCompile(`\b2(?:6\d|80|96|112|128|160|192|256|384|512)\b|\b\p{Ll}{2,}\d+\b`)
 
 // markup holds the characters Markdown or HTML would read as something else,
 // and the marks that would end the quotation early.
@@ -95,7 +101,7 @@ func quotable(rec claims.Record) bool {
 		return false
 	}
 	first := []rune(q)[0]
-	return (unicode.IsUpper(first) || unicode.IsDigit(first)) && !leansOn.MatchString(q)
+	return (unicode.IsUpper(first) || unicode.IsDigit(first)) && !leansOn.MatchString(q) && !lostRaise.MatchString(q)
 }
 
 // closesSentence reports that quote runs to the end of a sentence in body, and
@@ -191,12 +197,12 @@ func lostHyphen(quote string, hyphened map[string]bool) bool {
 }
 
 func tooFewFindings(n int) error {
-	return fmt.Errorf("only %d finding(s) can be quoted on their own; a digest needs %d", n, minFindings)
+	return fmt.Errorf("only %d finding(s) can be quoted on their own; a digest needs %d (--skeleton article writes an article instead)", n, minFindings)
 }
 
 // writeDigest is the digest of records, which digestible passed.
 func (r *Runner) writeDigest(ctx context.Context, records []claims.Record) (string, error) {
-	order, err := r.rankClaims(ctx, writerLedger(records))
+	order, err := r.rankClaims(ctx, records)
 	if err != nil {
 		return "", err
 	}
@@ -215,7 +221,7 @@ func (r *Runner) writeDigest(ctx context.Context, records []claims.Record) (stri
 		return "", err
 	}
 	for _, f := range found {
-		rest = slices.DeleteFunc(rest, func(rec claims.Record) bool { return rec == f.context.rec })
+		rest = slices.DeleteFunc(rest, func(rec claims.Record) bool { return rec == f.context })
 	}
 	data, _, err := r.restateFirst(ctx, withFigures(rest), maxDataPoints)
 	if err != nil {
@@ -231,12 +237,15 @@ func (r *Runner) writeDigest(ctx context.Context, records []claims.Record) (stri
 	return r.renderDigest(title, lead, found, data), nil
 }
 
-// restateFirst is the first n of order that can be restated, and the claims
-// after them.
+// restateFirst is the first n of order that can be restated and give no exact
+// figure an earlier one gave, and the claims after them.
 func (r *Runner) restateFirst(ctx context.Context, order []claims.Record, n int) (out []restated, rest []claims.Record, err error) {
 	for i, rec := range order {
 		if len(out) == n {
 			return out, order[i:], nil
+		}
+		if slices.ContainsFunc(out, func(o restated) bool { return sameFigure(o.rec, rec) }) {
+			continue
 		}
 		line, err := r.restate(ctx, quoteOf(rec))
 		if err != nil {
@@ -284,11 +293,10 @@ func (r *Runner) placeFindings(ctx context.Context, lead []restated, records []c
 	found := make([]finding, len(placed))
 	var used []string
 	for i, p := range placed {
-		before, err := r.contextOf(ctx, p.rec, records, taken)
-		if err != nil {
-			return nil, err
+		before, ok := contextOf(p.rec, records, taken)
+		if ok {
+			taken = append(taken, before)
 		}
-		taken = append(taken, before.rec)
 		quote := quoteOf(p.rec)
 		h, err := r.nameOf(ctx, prompt.CrossHead(quote), quote, p.line, func(h string) bool {
 			return !punctuated.MatchString(h) && !slices.ContainsFunc(used, func(u string) bool { return strings.EqualFold(u, h) })
@@ -306,20 +314,18 @@ func (r *Runner) placeFindings(ctx context.Context, lead []restated, records []c
 }
 
 // contextOf is the closest claim of the same source before rec that is not
-// taken, restated. Its line is "" when there is none.
-func (r *Runner) contextOf(ctx context.Context, rec claims.Record, records, taken []claims.Record) (restated, error) {
+// taken, or none. It is printed as the source wrote it: said again, three of
+// four wrong lines in four digests were contexts, one of them built wholly
+// from its sentence's own words in their order, so no check on words could
+// tell (rfc9958, 2026-12-26).
+func contextOf(rec claims.Record, records, taken []claims.Record) (before claims.Record, ok bool) {
 	at := slices.Index(records, rec)
 	for i := at - 1; i >= max(0, at-contextReach); i-- {
-		before := records[i]
-		if slices.Contains(taken, before) || sourceOf(before.Section) != sourceOf(rec.Section) {
-			continue
-		}
-		line, err := r.restate(ctx, quoteOf(before))
-		if err != nil || line != "" {
-			return restated{before, line}, err
+		if !slices.Contains(taken, records[i]) && sourceOf(records[i].Section) == sourceOf(rec.Section) {
+			return records[i], true
 		}
 	}
-	return restated{}, nil
+	return claims.Record{}, false
 }
 
 // bySource sorts lines into the order of records, which is the source's.
@@ -340,43 +346,6 @@ func withFigures(order []claims.Record) []claims.Record {
 		}
 	}
 	return out
-}
-
-// rankClaims is shown with the claims a digest should try first: those the
-// model names by number, then results, then whatever is left. An answer can
-// choose badly here but cannot state anything.
-func (r *Runner) rankClaims(ctx context.Context, shown []claims.Record) ([]claims.Record, error) {
-	var list strings.Builder
-	for i, rec := range shown {
-		fmt.Fprintf(&list, "%d. %s\n", i+1, quoteOf(rec))
-	}
-	res, err := r.generate(ctx, engine.Request{
-		Kind: engine.KindWrite, Prompt: prompt.PickClaims(list.String(), maxFindings),
-		Temperature: writeTemperature, NumPredict: subheadingTokens,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("generation failed: %w", err)
-	}
-	picked := numbered(res.Text, len(shown))
-	r.log(fmt.Sprintf("the model picked %d finding(s)", len(picked)))
-	var order []claims.Record
-	add := func(rec claims.Record) {
-		if !slices.Contains(order, rec) {
-			order = append(order, rec)
-		}
-	}
-	for _, i := range picked {
-		add(shown[i])
-	}
-	for _, rec := range shown {
-		if rec.Type == "result" {
-			add(rec)
-		}
-	}
-	for _, rec := range shown {
-		add(rec)
-	}
-	return order, nil
 }
 
 var wholeNumber = regexp.MustCompile(`\d+`)
