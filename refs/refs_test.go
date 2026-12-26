@@ -257,6 +257,29 @@ func TestTitlesTheVenueOrPagesHid(t *testing.T) {
 	}
 }
 
+func TestAVancouverListEndsBeforeTheTitle(t *testing.T) {
+	for entry, want := range map[string]string{
+		"[1] Lane PCR, Gobet F. Reproducible models of tides. Ocean Letters. 2003;144(1-2):251-263.":      "Reproducible models of tides",
+		"[1] de la Cruz M, Kane B, et al. Reproducible models of tides. Ocean Letters. 2003;14(2):25-63.": "Reproducible models of tides",
+		"[1] Constitutional AI. Harmlessness from feedback. 2022.":                                        "Harmlessness from feedback",
+	} {
+		if got := Parse(entry, "s")[0].Title; got != want {
+			t.Errorf("%s: title %q, want %q", entry, got, want)
+		}
+	}
+}
+
+func TestAYearInTheTitleIsNotTheEntrys(t *testing.T) {
+	for entry, want := range map[string]int{
+		"[1] Poole DA, Lindsay DS. Uses and abuses of Bull's (1995) data. American Psychologist. 1998;53(6):681-682.": 1998,
+		"[1] Kane, B. \"Coastal tides of 2019,\" Ocean Letters.":                                                      2019,
+	} {
+		if got := Parse(entry, "s")[0].Year; got != want {
+			t.Errorf("%s: year %d, want %d", entry, got, want)
+		}
+	}
+}
+
 func TestFirstAuthorForms(t *testing.T) {
 	cases := map[string]string{
 		"European Payments Council. 2021 SEPA Rulebook. Technical report, 2022.": "European Payments Council",

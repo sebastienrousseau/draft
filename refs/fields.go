@@ -24,7 +24,10 @@ var (
 		regexp.MustCompile(`\(((?:1[89]|20)\d{2})([a-z]?)\)`),
 		regexp.MustCompile(`\.\s((?:1[89]|20)\d{2})([a-z]?)\.(?:\s|$)`),
 	}
-	anyYear = regexp.MustCompile(`\b((?:1[89]|20)\d{2})([a-z]?)\b`)
+	// yearVolume is a year with its volume after it: "1998;53(6)", which is
+	// never part of a title.
+	yearVolume = regexp.MustCompile(`\b((?:1[89]|20)\d{2})([a-z]?);\s?\d`)
+	anyYear    = regexp.MustCompile(`\b((?:1[89]|20)\d{2})([a-z]?)\b`)
 	// quotedTitle is a title in quotation marks, as IEEE sets it.
 	quotedTitle = regexp.MustCompile(`[“"]([^”"]{8,300}?)[,.]?[”"]`)
 	// singleQuoted is a title in single quotation marks after a year, as
@@ -47,8 +50,8 @@ func fields(text string) Reference {
 		ArXiv: strings.TrimRight(firstMatch(arxivPat, text, 1), trailing),
 	}
 	ref.URL = firstLink(text)
-	ref.Year, ref.YearLetter = year(text)
 	ref.Title = title(text)
+	ref.Year, ref.YearLetter = yearOutside(ref.Title, text)
 	ref.FirstAuthor = firstAuthor(text)
 	return ref
 }
@@ -71,6 +74,16 @@ func firstLink(text string) string {
 	return ""
 }
 
+// yearOutside is the entry's year read past its title, which can carry one of
+// its own ("Uses and abuses of Bull's (1995) data"). The title's counts only
+// when the entry has no other.
+func yearOutside(title, text string) (int, string) {
+	if y, letter := year(strings.Replace(text, title, strings.Repeat(" ", len(title)), 1)); y != 0 {
+		return y, letter
+	}
+	return year(text)
+}
+
 // year is the entry's year of publication: where a style puts it, or else
 // the last year in the entry that is not part of an identifier, a link or
 // a retrieval date.
@@ -79,7 +92,7 @@ func firstLink(text string) string {
 // apart: "a" for "2025a".
 func year(text string) (int, string) {
 	plain := blank(text, doiPat, arxivPat, urlPat, accessed)
-	for _, pat := range yearIn {
+	for _, pat := range append([]*regexp.Regexp{yearVolume}, yearIn...) {
 		if m := pat.FindStringSubmatch(plain); m != nil {
 			return atoi(m[1]), m[2]
 		}
@@ -116,7 +129,7 @@ func title(text string) string {
 	if quoted := firstNonEmpty(firstMatch(quotedTitle, text, 1), firstMatch(singleQuoted, text, 1)); quoted != "" {
 		return strings.TrimSpace(quoted)
 	}
-	for _, at := range []func(string) int{afterPattern(yearIn[1]), afterPattern(yearIn[0]), afterPattern(lncsAuthors), afterPattern(corporateAuthor)} {
+	for _, at := range []func(string) int{afterPattern(vancouverAuthors), afterPattern(yearIn[1]), afterPattern(yearIn[0]), afterPattern(lncsAuthors), afterPattern(corporateAuthor)} {
 		if end := at(text); end != 0 {
 			if t := sentence(strings.TrimLeft(text[end:], ". ")); t != "" {
 				return t
@@ -142,6 +155,10 @@ func title(text string) string {
 var (
 	// lncsAuthors is an author list that ends in an initial and a colon.
 	lncsAuthors = regexp.MustCompile(`^[^:]{0,300}?\p{Lu}\.:\s`)
+	// vancouverAuthors is a list of two authors or more that gives initials
+	// last and without full stops, as medicine sets it: "Lane PCR, Gobet F.
+	// Title." One author alone reads like a title that ends in "AI".
+	vancouverAuthors = regexp.MustCompile(strings.Join([]string{`^(?:`, vancouverName, `,\s)+(?:`, vancouverName, `|et al)\.\s`}, ""))
 	// corporateAuthor is an organisation named before a colon, as in
 	// "Basel Committee on Banking Supervision: Basel III: ...".
 	corporateAuthor = regexp.MustCompile(`^\p{Lu}[^:.,()\d]{2,60}:\s`)
@@ -165,6 +182,9 @@ var (
 // initialsName is one author written "J. C. Polkinghorne", "S.-C. Dai" or
 // "R. de Joannis de Verclos".
 const initialsName = `\p{Lu}\.(?:\s?-?\p{Lu}\.)*\s(?:[\p{L}'’-]+\s){0,3}\p{Lu}[\p{L}'’-]+`
+
+// vancouverName is one author written "Lane PCR" or "de la Cruz M".
+const vancouverName = `(?:[\p{L}'’‐-]+\s){1,4}\p{Lu}{1,3}`
 
 // surnameName is one author written "Brown, T. B." or "Alam, M.S.".
 // A surname is one word, so a full name ("Waleed Hilal, S. Andrew
