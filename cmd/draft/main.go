@@ -25,7 +25,6 @@ import (
 
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
-	"github.com/sebastienrousseau/draft/frontmatter"
 	"github.com/sebastienrousseau/draft/internal/brand"
 	"github.com/sebastienrousseau/draft/internal/extractcache"
 	"github.com/sebastienrousseau/draft/internal/pdf"
@@ -90,7 +89,7 @@ func run(argv []string, stdout, stderr io.Writer) int {
 		return code
 	}
 
-	cfg := config.Load(o.flags)
+	cfg := o.config()
 	cfg.Version = version
 	if o.clearCache {
 		return runClearCache(stdout, stderr)
@@ -131,6 +130,10 @@ func checkRunnable(cfg config.Config, o options, stderr io.Writer) int {
 		usage(stderr)
 		return 2
 	}
+	if err := checkBudget(cfg, o); err != nil {
+		fmt.Fprintln(stderr, "draft:", err)
+		return 2
+	}
 	if err := engine.CheckInstalled(cfg); err != nil {
 		fmt.Fprintln(stderr, "draft:", err)
 		return 2
@@ -148,10 +151,18 @@ type options struct {
 	reviewPath, frontmatterPath, completionShell, verifyPath string
 	attestPath, reviewedBy, seoPath, format, role, trustList string
 	requireReviews, decisionsPath                            string
+	budget                                                   time.Duration
 	args                                                     []string
 	// decisions are the verdicts draft review --tui made, applied like a
 	// --decisions file.
 	decisions []byte
+}
+
+// config is the configuration o asks for. A review is told apart, because the
+// article it enhances keeps the article's rules offline too.
+func (o options) config() config.Config {
+	o.flags.Review = o.reviewPath != ""
+	return config.Load(o.flags)
 }
 
 // newFlagSet declares every flag, storing each into o.
@@ -162,26 +173,27 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	addProviderFlags(fs, &o.flags)
 	fs.StringVar(&o.flags.Style, "style", "", "JSON house-style file: word band, banned vocabulary, language")
 	fs.StringVar(&o.flags.Model, "claude-model", "", "deprecated alias for --model")
-	fs.IntVar(&o.flags.ContextLength, "num-ctx", 0, "Ollama context window (default 8192)")
+	fs.IntVar(&o.flags.ContextLength, "num-ctx", 0, "least Ollama context (default 8192); a call that needs more gets it")
 	fs.IntVar(&o.flags.PredictLength, "num-predict", 0, "Ollama max output tokens (default 6000)")
 	fs.StringVar(&o.flags.DraftsDir, "out", "", "directory to write drafts into (default ~/Drop/Drafts)")
 	fs.StringVar(&o.flags.SourcesDir, "sources-dir", "", "directory bare filenames resolve against (default ~/Drop/Drafts/Sources)")
 	fs.BoolVar(&o.flags.ForceNew, "force-new", false, "draft even if today's folder already has one")
 	fs.BoolVar(&o.flags.Merge, "merge", false, "combine all sources into one draft instead of queueing")
-	fs.BoolVar(&o.flags.Resume, "resume", false, "reuse a verified claim ledger from an earlier attempt")
+	fs.BoolVar(&o.flags.Resume, "resume", false, "carry on from an earlier attempt: its verified ledger and finished writing steps")
 	fs.BoolVar(&o.flags.KeepArtifacts, "keep-artifacts", false, "keep prompt/ledger files beside a successful draft")
 	fs.BoolVar(&o.flags.Experimental, "experimental", false, "let auto mode use experimental (unverified) providers")
 	fs.BoolVar(&o.flags.StrictNumbers, "strict-numbers", false, "fail a draft that contains a number found in no verified claim")
 	fs.BoolVar(&o.flags.SecondGate, "second-gate", false, "run an opt-in semantic second pass; drop verified claims a local model finds unsupported by their quote")
 	fs.BoolVar(&o.flags.ResolveRefs, "resolve-refs", false, "check cited references with arXiv, Crossref and OpenAlex, sending their entries, so the article can cite them")
 	fs.BoolVar(&o.flags.AllowUncheckedRefs, "allow-unchecked-refs", false, "let the article cite references that could not be checked")
-	fs.StringVar(&o.flags.Skeleton, "skeleton", "", "article shape: article (default), landscape, related-work, brief, explainer, or a .json file")
+	fs.StringVar(&o.flags.Skeleton, "skeleton", "", "article shape: article (default; digest with --offline), landscape, related-work, brief, explainer, digest, or a .json file")
 	fs.StringVar(&o.flags.Bib, "bib", "", "BibTeX file you vouch for, which resolves the references it describes offline")
 	fs.StringVar(&o.flags.Zotero, "zotero", "", "Zotero data folder whose library resolves references offline")
-	fs.IntVar(&o.flags.Discover, "discover", 0, "also read up to N of the works the verified claims cite, as sources, through their own verified claims (needs --resolve-refs, --bib or --zotero)")
+	fs.IntVar(&o.flags.Discover, "discover", 0, "also read up to N of the works the verified claims cite, or that cite the source, through their own verified claims (needs --resolve-refs, --bib or --zotero)")
 	fs.BoolVar(&o.flags.CheckCitations, "check-citations", false, "check that each cited work's text supports the claim citing it; remove a citation its full text does not")
 	fs.StringVar(&o.format, "format", "", "also write the article as html, docx and/or pdf, comma-separated, each bound to the manifest")
 	fs.BoolVar(&o.flags.NoCache, "no-cache", false, "ignore cached claim extractions and re-extract everything")
+	fs.BoolVar(&o.flags.NoPool, "no-pool", false, "draft from this run's claims only, not those earlier runs of the same sections found")
 	fs.BoolVar(&o.clearCache, "clear-cache", false, "delete every cached claim extraction and exit")
 	fs.StringVar(&o.reviewPath, "review", "", "enhance an existing draft with surgical edits grounded in the sources")
 	fs.StringVar(&o.frontmatterPath, "frontmatter", "", "generate/regenerate frontmatter and combined final article from a Markdown draft")
@@ -199,6 +211,7 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.StringVar(&o.role, "role", "", "with --attest: the role the reviewer answers for, such as editor or legal")
 	fs.StringVar(&o.decisionsPath, "decisions", "", "with --attest: apply a decisions file saved from draft review --html; refused while a sentence is flagged")
 	fs.StringVar(&o.completionShell, "completion", "", "print a shell completion script: bash, zsh, or fish")
+	fs.DurationVar(&o.budget, "budget", 0, "with --print or --json: stop between two model calls once this long has passed, such as 20m; --resume carries on")
 	fs.BoolVar(&o.dryRun, "dry-run", false, "report what a run would do, without calling a model")
 	fs.BoolVar(&o.doctor, "doctor", false, "check that this machine can run draft, and exit")
 	fs.BoolVar(&o.trustConfig, "trust-config", false, "trust ./draft.toml as it now stands, and exit")
@@ -251,28 +264,6 @@ func runOnFile(o options, stdout, stderr io.Writer) (code int, done bool) {
 	return 0, false
 }
 
-func runFrontmatter(o options, stdout, stderr io.Writer) int {
-	if o.reviewPath != "" {
-		fmt.Fprintln(stderr, "draft: --frontmatter cannot be combined with --review")
-		return 2
-	}
-	if len(o.args) > 0 {
-		fmt.Fprintln(stderr, "draft: --frontmatter takes no source arguments")
-		return 2
-	}
-	site := config.Load(o.flags).Site
-	bodyPath, fmPath, finalPath, err := frontmatter.ProcessFileWithSite(o.frontmatterPath, time.Now(), site)
-	if err != nil {
-		fmt.Fprintln(stderr, "draft:", err)
-		return 1
-	}
-	fmt.Fprintln(stdout, "Frontmatter regenerated successfully:")
-	fmt.Fprintln(stdout, "  Body file:       ", bodyPath)
-	fmt.Fprintln(stdout, "  Frontmatter file:", fmPath)
-	fmt.Fprintln(stdout, "  Final article:   ", finalPath)
-	return 0
-}
-
 func runClearCache(stdout, stderr io.Writer) int {
 	// Read the configured location before --no-cache can blank it, so
 	// `--clear-cache --no-cache` still clears the right directory.
@@ -307,14 +298,19 @@ func checkConfig(cfg config.Config, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "draft: --skeleton:", cfg.SkeletonErr)
 		return 2
 	}
-	return checkOffline(cfg, stderr)
+	if code := checkOffline(cfg, stderr); code != 0 {
+		return code
+	}
+	return checkMemoryBudget(cfg, stderr, liveProbe(cfg), engine.OllamaModelSizes)
 }
 
 // runJobs runs the queue in the mode the flags chose: a dry run, JSON or
 // plain headless output, or the TUI.
 func runJobs(o options, cfg config.Config, jobs []pipeline.Job, stdout, stderr io.Writer) int {
-	ctx, stop := jobContext(cfg)
+	ctx, stop := jobContext(cfg, stderr)
 	defer stop()
+	ctx, done := withBudget(ctx, cfg, o.budget, unloadOllama)
+	defer done()
 	// One Runner for the whole queue. Constructing one per job reset the
 	// fallback cursor every time, so a dead provider was retried — and
 	// re-reported — once per paper instead of once per run.

@@ -44,6 +44,27 @@ type Options struct {
 	Engine  string
 	Model   string
 	Version string
+	// Review says whether a person still has to read the article: NeedsReview
+	// for one a local model wrote, or "" for no field.
+	Review string
+}
+
+// The values of draft_review: what draft saves, and what a recorded review
+// makes of it.
+const (
+	NeedsReview = "needs review"
+	Reviewed    = "reviewed"
+)
+
+// MarkReviewed is document with a draft_review field that asks for a review
+// saying it had one. Only the frontmatter is read, and any other value is
+// the user's own and stays.
+func MarkReviewed(document string) string {
+	asks, had := "\ndraft_review: "+quoteYAML(NeedsReview)+"\n", "\ndraft_review: "+quoteYAML(Reviewed)+"\n"
+	if fm, _ := Split(document); !strings.Contains(fm, asks) {
+		return document
+	}
+	return strings.Replace(document, asks, had, 1)
 }
 
 // Generate constructs a YAML frontmatter string conforming to the standard schema.
@@ -185,6 +206,7 @@ func (g *generator) rss() {
 	g.optional("draft_engine", g.opts.Engine)
 	g.optional("draft_model", g.opts.Model)
 	g.optional("draft_version", g.opts.Version)
+	g.optional("draft_review", g.opts.Review)
 	g.field("item_description", meta.Description)
 	g.optional("item_guid", sf.rss)
 	g.optional("item_link", sf.rss)

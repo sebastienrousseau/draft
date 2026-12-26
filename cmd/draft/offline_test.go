@@ -5,6 +5,7 @@ package main
 
 import (
 	"errors"
+	"io"
 	"net/http"
 	"strings"
 	"testing"
@@ -103,7 +104,7 @@ func TestOfflineOffersNoEngineChoice(t *testing.T) {
 
 func TestJobContextIsOfflineForAnOfflineRun(t *testing.T) {
 	for _, offline := range []bool{false, true} {
-		ctx, stop := jobContext(config.Config{Offline: offline})
+		ctx, stop := jobContext(config.Config{Offline: offline}, io.Discard)
 		if sandbox.IsOffline(ctx) != offline {
 			t.Errorf("offline %v: context offline %v", offline, sandbox.IsOffline(ctx))
 		}
@@ -126,5 +127,15 @@ func TestDoctorReportsOfflineEnforcement(t *testing.T) {
 		if !strings.Contains(out.String(), c.want) {
 			t.Errorf("err %v: doctor output lacks %q:\n%s", c.err, c.want, out.String())
 		}
+	}
+}
+
+func TestAnOfflineReviewKeepsTheArticlesShape(t *testing.T) {
+	t.Setenv("DRAFT_NO_CONFIG", "1")
+	t.Setenv("DRAFT_SKELETON", "")
+	write := options{flags: config.Flags{Offline: true}}
+	review := options{flags: config.Flags{Offline: true}, reviewPath: "article.md"}
+	if w, r := write.config().Skeleton.Name, review.config().Skeleton.Name; w != "digest" || r != "article" {
+		t.Errorf("offline shapes: writing %q, reviewing %q, want digest and article", w, r)
 	}
 }

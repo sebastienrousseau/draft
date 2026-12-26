@@ -190,7 +190,7 @@ func WritingWithSkeleton(templates, ledger string, st rules.Style, sk skeleton.S
 	words, phrases := joinSorted(st.BannedWords), joinSorted(st.BannedPhrases)
 	var b strings.Builder
 	// The prompt's fixed text is about 5,150 bytes; the rest is its inputs.
-	b.Grow(writingFixedBytes + len(style) + len(claims) + len(words) + len(phrases) + len(sk.Format) + len(sk.Template) + len(sk.Task))
+	b.Grow(writingFixedBytes + readerRulesMaxBytes + len(style) + len(claims) + len(words) + len(phrases) + len(sk.Format) + len(sk.Template) + len(sk.Task))
 	fmt.Fprintf(&b, `You are writing an article from a fixed list of verified claims. The CLAIMS list below is the ONLY source of facts you may use. You are arranging and phrasing pre-verified facts, not researching or reasoning about the topic.
 
 ## SECURITY & TOPIC ISOLATION
@@ -243,10 +243,12 @@ const writingFixedBytes = 5200
 // It is written into one buffer rather than through Sprintf, whose boxing
 // of each skeleton field cost the prompt four allocations a call.
 func writeSkeletonPart(b *strings.Builder, sk skeleton.Skeleton, minWords, maxWords int, claims string) {
-	const placeholders = "\n- The OUTPUT SKELETON shows structure only. Every \"...\" and every \"Title\" in it is a placeholder: replace each with real, specific content. In particular, write a concrete, descriptive heading for each \"## ...\" section — never output \"...\" or a generic label like \"First analytical section\" as a heading.\n- Do not include image suggestions, banner comments, or placeholder metadata.\n\n## OUTPUT SKELETON\n"
+	const placeholders = "\n- The OUTPUT SKELETON shows structure only. Every \"...\" and every \"Title\" in it is a placeholder: replace each with real, specific content. In particular, write a concrete, descriptive heading for each \"## ...\" section — never output \"...\" or a generic label like \"First analytical section\" as a heading.\n- Do not include image suggestions, banner comments, or placeholder metadata."
 	task := sk.TaskFor(minWords, maxWords)
 	b.WriteString(sk.Format)
 	b.WriteString(placeholders)
+	writeReaderRules(b, sk, true)
+	b.WriteString("\n\n## OUTPUT SKELETON\n")
 	b.WriteString(sk.Template)
 	b.WriteString("\n\n## TASK\n")
 	b.WriteString(task)
@@ -268,7 +270,7 @@ const groundingRules = `- Every number, name, mechanism, metric, and result in y
   speculation-or-future-work -> frame as proposed or future. Never as achieved.
 - A CLAIM with TYPE: limitation is something the source says it does not show or cannot do. Carry the limitations into the article in the source's terms, beside the results they qualify; never leave them all out.
 - A CLAIM's SECTION names the part of the source it came from. Numbers from different SECTIONs that count different groups (banks in one, corporates in another) may come from separate surveys or studies: do not set them side by side as one comparison, and when you mention both, say they come from separate sources unless a CLAIM says they were measured together.
-- A CLAIM with CITES may be credited to the works it lists. Write each marker exactly as CITES gives it, such as [r3f9a2b1c0d], at the end of the sentence that states that claim, before its full stop. Cite nothing else: never write a citation of your own ("[12]", "(Smith et al., 2024)"), never use a marker that no CITES line gives, and never add a reference list; one is added from the verified references. The REFERENCES list says what each marker names; it is not a source of facts.`
+- A CLAIM with CITES may be credited to the works it lists. Write each marker exactly as CITES gives it, square brackets included, at the end of the sentence that states that claim, before its full stop. Cite nothing else: never write a citation of your own ("[12]", "(Smith et al., 2024)"), never use a marker that no CITES line gives, and never add a reference list; one is added from the verified references. The REFERENCES list says what each marker names; it is not a source of facts.`
 
 // deriveRules tells the writer how to state a number computed from two
 // data values, when the claims carry any; other prompts are unchanged.

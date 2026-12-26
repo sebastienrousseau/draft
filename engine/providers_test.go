@@ -6,6 +6,7 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -360,5 +361,39 @@ func TestOllamaModelsReportsFailures(t *testing.T) {
 	}
 	if _, err := OllamaModels("http://127.0.0.1:59999"); err == nil {
 		t.Error("unreachable host: want an error")
+	}
+}
+
+func TestOllamaModelSizesAndUnload(t *testing.T) {
+	var unloaded string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/tags":
+			_, _ = w.Write([]byte(`{"models":[{"name":"qwen3.5:4b","size":4000000000},{"name":"qwen3.5:0.8b","size":1300000000}]}`))
+		case "/api/generate":
+			b, _ := io.ReadAll(r.Body)
+			unloaded = string(b)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	sizes, err := OllamaModelSizes(srv.URL)
+	if err != nil || sizes["qwen3.5:4b"] != 4000000000 || sizes["qwen3.5:0.8b"] != 1300000000 {
+		t.Errorf("OllamaModelSizes = %v, %v", sizes, err)
+	}
+	if err := UnloadOllama(srv.URL, "qwen3.5:4b"); err != nil || unloaded != `{"keep_alive":0,"model":"qwen3.5:4b"}` {
+		t.Errorf("UnloadOllama sent %s, %v", unloaded, err)
+	}
+	if _, err := OllamaModelSizes("http://127.0.0.1:59999"); err == nil {
+		t.Error("unreachable host: want an error")
+	}
+	if err := UnloadOllama("http://127.0.0.1:59999", "m"); err == nil {
+		t.Error("unreachable host: want an error")
+	}
+	bad := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "x", http.StatusNotFound) }))
+	defer bad.Close()
+	if err := UnloadOllama(bad.URL, "m"); err == nil {
+		t.Error("a refused unload: want an error")
 	}
 }

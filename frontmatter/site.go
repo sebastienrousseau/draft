@@ -19,7 +19,8 @@ type Site struct {
 	TwitterHandle string
 	Location      string
 	MeasurementID string
-	CopyrightFrom int // first year of the copyright range
+	Disclosure    string // the publisher's interest in what it covers, e.g. Independent
+	CopyrightFrom int    // first year of the copyright range
 }
 
 // DefaultSite is the publisher identity used when Options.Site is nil. It is
@@ -43,6 +44,7 @@ var siteKeys = []struct {
 	{"twitter", func(s *Site) *string { return &s.TwitterHandle }},
 	{"location", func(s *Site) *string { return &s.Location }},
 	{"measurement-id", func(s *Site) *string { return &s.MeasurementID }},
+	{"disclosure", func(s *Site) *string { return &s.Disclosure }},
 }
 
 // copyrightFromKey is the one integer field, kept out of siteKeys.
@@ -50,7 +52,7 @@ const copyrightFromKey = "copyright-from"
 
 // Override returns s with every field that lookup reports set replaced.
 // lookup is asked for each key by its draft.toml name (base-url, cdn, name,
-// short-name, email, twitter, location, measurement-id, copyright-from) and
+// short-name, email, twitter, location, measurement-id, disclosure, copyright-from) and
 // returns "" for unset. A blank or malformed value keeps the field as it
 // was, so a partial override is always safe.
 func (s Site) Override(lookup func(key string) string) Site {

@@ -27,6 +27,7 @@ func healthyProbes() probes {
 		goos:       "darwin",
 		providerOK: func(string) bool { return true },
 		offline:    func() error { return nil },
+		memory:     func() (uint64, error) { return 8 << 30, nil },
 	}
 }
 

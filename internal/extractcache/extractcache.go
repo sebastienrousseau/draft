@@ -136,6 +136,18 @@ func (c *Cache) Put(key, text string) error {
 	return atomicfile.Write(path, data, 0o600)
 }
 
+// Remove deletes the entry under key; one that is not there is already
+// removed.
+func (c *Cache) Remove(key string) error {
+	if c == nil || c.dir == "" {
+		return nil
+	}
+	if err := os.Remove(c.path(key)); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return nil
+}
+
 // Clear removes every entry. It refuses a directory that does not look like a
 // cache, so a mistyped DRAFT_CACHE_DIR cannot delete something else.
 func Clear(dir string) error {
@@ -150,9 +162,10 @@ func Clear(dir string) error {
 		return err
 	}
 	for _, e := range entries {
-		// Shards are two hex characters; anything else was not put here by
-		// this package and is left alone.
-		if !e.IsDir() || len(e.Name()) != 2 || !isHex(e.Name()) {
+		// Shards are two hex characters, or "po" for the claim pool's
+		// "pool-" keys, which share this cache; anything else was not put
+		// here by this package and is left alone.
+		if !e.IsDir() || !isShard(e.Name()) {
 			continue
 		}
 		if err := os.RemoveAll(filepath.Join(dir, e.Name())); err != nil {
@@ -167,6 +180,16 @@ func Clear(dir string) error {
 func (c *Cache) path(key string) string {
 	return filepath.Join(c.dir, key[:2], key+".json")
 }
+
+// isShard reports whether name is a directory path() makes: the first two
+// characters of a key.
+func isShard(name string) bool {
+	return len(name) == 2 && (isHex(name) || name == poolShard)
+}
+
+// poolShard is where path() puts internal/claimpool's keys, which begin
+// "pool-".
+const poolShard = "po"
 
 func isHex(s string) bool {
 	for i := 0; i < len(s); i++ {

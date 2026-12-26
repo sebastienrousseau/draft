@@ -11,6 +11,7 @@ import (
 	"fmt"
 	bench "github.com/sebastienrousseau/draft/bench/check"
 	nativecheck "github.com/sebastienrousseau/draft/check"
+	"github.com/sebastienrousseau/draft/refs"
 	"math"
 	"os"
 	"path/filepath"
@@ -114,6 +115,21 @@ func TestCLIReportsInvalidArgumentsAndUnavailableInputs(t *testing.T) {
 	}
 	if _, err := registry(settings{registry: "synthetic"}, []bench.Case{{Source: "external@1"}}); err == nil {
 		t.Fatal("external gold measured on synthetic registry")
+	}
+	external := []bench.Case{{Source: "external@1"}}
+	if _, err := registry(settings{registry: "live", record: true}, external); err == nil || !strings.Contains(err.Error(), "-record needs -openalex") {
+		t.Fatalf("recording with nowhere to record: %v", err)
+	}
+	if _, err := registry(settings{registry: "synthetic", openAlex: t.TempDir()}, bench.Synthetic()[:1]); err == nil || !strings.Contains(err.Error(), "-registry live") {
+		t.Fatalf("OpenAlex recordings on the synthetic registry: %v", err)
+	}
+	options, err := registry(settings{registry: "live", openAlex: t.TempDir()}, external)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = options.Lookups[2].Find(context.Background(), refs.Reference{DOI: "10.1234/x"})
+	if err == nil || !strings.Contains(err.Error(), "not recorded") {
+		t.Fatalf("a live run with -openalex reached past its recordings: %v", err)
 	}
 }
 func TestCLIComparisonRejectsRealPredictionRegression(t *testing.T) {

@@ -207,3 +207,30 @@ func TestResumeKeepsTheStoredSectionWhenTheQuoteVerifiesThere(t *testing.T) {
 		}
 	}
 }
+
+// The ledger names the engine and model that found each claim, and a resumed
+// record does not take that back from the file: it is re-verified, and its
+// origin is whatever run uses it next.
+func TestJSONLedgerRecordsOriginButResumeDoesNotTrustIt(t *testing.T) {
+	recs := jsonLedgerRecords()
+	recs[0].Origin = "ollama/qwen3.5:4b"
+	data, err := RenderLedgerJSON(Ledger{Claims: recs})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(data, []byte(`"origin":"ollama/qwen3.5:4b"`)) {
+		t.Errorf("origin missing: %s", data)
+	}
+	if bytes.Count(data, []byte(`"origin"`)) != 1 {
+		t.Errorf("an unknown origin was written: %s", data)
+	}
+	back, _, err := ResumeLedger(data, jsonLedgerSections)
+	if err != nil || len(back) == 0 {
+		t.Fatalf("resume: %v, %d records", err, len(back))
+	}
+	for _, r := range back {
+		if r.Origin != "" {
+			t.Errorf("resumed record kept origin %q", r.Origin)
+		}
+	}
+}

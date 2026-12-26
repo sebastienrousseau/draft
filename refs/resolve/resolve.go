@@ -78,6 +78,10 @@ type Resolution struct {
 	// provenance record can name exactly what was relied on.
 	Digest    string `json:"digest,omitempty"`
 	Retrieved string `json:"retrieved,omitempty"`
+	// Failures are the lookups that could not be asked, as "name: error",
+	// so an unavailable reference says which service failed and how. Not
+	// serialised: an error is about this run, not about the reference.
+	Failures []string `json:"-"`
 }
 
 // Lookup asks one source of bibliographic records about a reference.
@@ -103,11 +107,11 @@ func (r *Resolver) Resolve(ctx context.Context, ref refs.Reference) Resolution {
 	if r == nil || len(r.Lookups) == 0 {
 		return Resolution{Status: Unchecked}
 	}
-	failed := false
+	var failures []string
 	for _, l := range r.Lookups {
 		works, body, err := l.Find(ctx, ref)
 		if err != nil {
-			failed = true
+			failures = append(failures, l.Name()+": "+err.Error())
 			continue
 		}
 		if res, ok := decide(ref, works); ok {
@@ -115,8 +119,8 @@ func (r *Resolver) Resolve(ctx context.Context, ref refs.Reference) Resolution {
 			return res
 		}
 	}
-	if failed {
-		return Resolution{Status: Unavailable}
+	if failures != nil {
+		return Resolution{Status: Unavailable, Failures: failures}
 	}
 	return Resolution{Status: NotFound}
 }

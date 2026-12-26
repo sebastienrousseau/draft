@@ -13,6 +13,7 @@ import (
 	"syscall"
 
 	"github.com/sebastienrousseau/draft/config"
+	"github.com/sebastienrousseau/draft/internal/memguard"
 	"github.com/sebastienrousseau/draft/internal/sandbox"
 )
 
@@ -42,13 +43,14 @@ func checkOffline(cfg config.Config, stderr io.Writer) int {
 
 // jobContext is cancelled by Ctrl+C or SIGTERM, so an in-flight helper or
 // Ollama request is stopped rather than orphaned, and is marked offline
-// for an offline run, so every helper the run starts is confined.
-func jobContext(cfg config.Config) (context.Context, context.CancelFunc) {
+// for an offline run, so every helper the run starts is confined. With a
+// DRAFT_MEMORY_BUDGET the memory guard also stops it, reporting to stderr.
+func jobContext(cfg config.Config, stderr io.Writer) (context.Context, context.CancelFunc) {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	if cfg.Offline {
 		ctx = sandbox.Offline(ctx)
 	}
-	return ctx, stop
+	return guardMemory(ctx, stop, cfg, stderr, liveProbe(cfg), unloadOllama, memguard.DefaultInterval)
 }
 
 // offersEngineChoice reports whether the TUI opens on its engine picker.

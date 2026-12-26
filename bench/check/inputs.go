@@ -10,6 +10,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -42,6 +43,8 @@ type InputCache struct {
 	bytes            int64
 	maxResourceBytes int64
 	maxCachedBytes   int64
+	// waits is how long to leave a busy host before each further try.
+	waits []time.Duration
 }
 
 // NewInputCache uses the product's network guard unless a caller supplies its
@@ -50,7 +53,7 @@ func NewInputCache(dir string, client *http.Client) *InputCache {
 	if client == nil {
 		client = fetch.Guarded()
 	}
-	return &InputCache{dir: dir, client: client, documents: map[string]*inputDocument{}, maxResourceBytes: 32 << 20, maxCachedBytes: 64 << 20}
+	return &InputCache{dir: dir, client: client, documents: map[string]*inputDocument{}, maxResourceBytes: 32 << 20, maxCachedBytes: 64 << 20, waits: []time.Duration{5 * time.Second, 20 * time.Second}}
 }
 
 // Read resolves json, jsonl or record selectors after verifying the resource.
@@ -121,7 +124,30 @@ func (c *InputCache) cached(digest string) ([]byte, error) {
 	return boundedRead(f, c.maxResourceBytes)
 }
 
+// errBusy is a refusal that says nothing about the resource: the host is
+// overloaded, limiting its callers, or broken for now.
+var errBusy = errors.New("the host is busy")
+
+// download fetches location, asking a busy host again after each of c.waits.
+// One 503 from a data host failed a whole campaign (2026-12-25). Any other
+// answer is final, and the caller still checks the digest of what arrives.
 func (c *InputCache) download(ctx context.Context, location string) ([]byte, error) {
+	data, err := c.request(ctx, location)
+	for _, wait := range c.waits {
+		if !errors.Is(err, errBusy) {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(wait):
+		}
+		data, err = c.request(ctx, location)
+	}
+	return data, err
+}
+
+func (c *InputCache) request(ctx context.Context, location string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, location, nil)
@@ -134,6 +160,9 @@ func (c *InputCache) download(ctx context.Context, location string) ([]byte, err
 		return nil, err
 	}
 	defer response.Body.Close()
+	if response.StatusCode == http.StatusTooManyRequests || response.StatusCode >= http.StatusInternalServerError {
+		return nil, fmt.Errorf("input request answered HTTP %d: %w", response.StatusCode, errBusy)
+	}
 	if response.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("input request answered HTTP %d", response.StatusCode)
 	}

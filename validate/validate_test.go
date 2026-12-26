@@ -74,9 +74,14 @@ func TestContainsEmoji(t *testing.T) {
 	}
 }
 
+// filler is n words with a "### " subheading every 250, the article
+// skeleton's Reader View shape.
 func filler(n int) string {
 	out := ""
 	for i := 0; i < n; i++ {
+		if i > 0 && i%250 == 0 {
+			out += "\n\n### More\n\n"
+		}
 		out += "word "
 	}
 	return out

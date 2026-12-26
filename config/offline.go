@@ -33,20 +33,25 @@ func (c Config) OfflineConflicts() error {
 		return nil
 	}
 	var errs []error
+	addrs := []struct{ setting, addr string }{
+		{"OLLAMA_HOST", c.OllamaHost},
+		{"DRAFT_OCR_URL", c.OCR.URL},
+	}
 	for _, s := range []struct{ setting, name string }{
 		{"--engine / DRAFT_ENGINE", c.Engine},
 		{"--extract-engine / DRAFT_EXTRACT_ENGINE", c.ExtractEngine},
 		{"--write-engine / DRAFT_WRITE_ENGINE", c.WriteEngine},
 		{"DRAFT_EDIT_ENGINE", c.EditEngine},
 	} {
-		if s.name != "" && s.name != EngineOllama {
-			errs = append(errs, fmt.Errorf("%s is %s, which is not local; an offline run uses Ollama", s.setting, s.name))
+		switch s.name {
+		case "", EngineOllama:
+		case EngineLocal:
+			addrs = append(addrs, struct{ setting, addr string }{"DRAFT_LOCAL_URL", c.LocalURL})
+		default:
+			errs = append(errs, fmt.Errorf("%s is %s, which is not local; an offline run uses Ollama or %s", s.setting, s.name, EngineLocal))
 		}
 	}
-	for _, s := range []struct{ setting, addr string }{
-		{"OLLAMA_HOST", c.OllamaHost},
-		{"DRAFT_OCR_URL", c.OCR.URL},
-	} {
+	for _, s := range addrs {
 		if !loopbackURL(s.addr) {
 			errs = append(errs, fmt.Errorf("%s %s is not loopback", s.setting, s.addr))
 		}

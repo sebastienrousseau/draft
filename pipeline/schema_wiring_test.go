@@ -106,8 +106,8 @@ func TestExtractionCacheKeyDependsOnThePromptVariant(t *testing.T) {
 	eng := &recordingEngine{name: "fake"}
 	r := NewRunner(cfg, []engine.Engine{eng}, nil)
 	body := cacheTestSections()[0].Body
-	text := r.extractKey(body, eng, extractRequest(body, &recordingEngine{name: "fake"}, true))
-	json := r.extractKey(body, eng, extractRequest(body, &recordingEngine{name: "fake", schema: true}, true))
+	text := r.extractKey(body, eng, newExtraction(body, &recordingEngine{name: "fake"}, config.Config{StructuredOutput: true}))
+	json := r.extractKey(body, eng, newExtraction(body, &recordingEngine{name: "fake", schema: true}, config.Config{StructuredOutput: true}))
 	if text == "" || json == "" || text == json {
 		t.Errorf("text and JSON extractions share a cache key: %q, %q", text, json)
 	}

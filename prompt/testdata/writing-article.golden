@@ -27,7 +27,7 @@ TEMPLATES
   speculation-or-future-work -> frame as proposed or future. Never as achieved.
 - A CLAIM with TYPE: limitation is something the source says it does not show or cannot do. Carry the limitations into the article in the source's terms, beside the results they qualify; never leave them all out.
 - A CLAIM's SECTION names the part of the source it came from. Numbers from different SECTIONs that count different groups (banks in one, corporates in another) may come from separate surveys or studies: do not set them side by side as one comparison, and when you mention both, say they come from separate sources unless a CLAIM says they were measured together.
-- A CLAIM with CITES may be credited to the works it lists. Write each marker exactly as CITES gives it, such as [r3f9a2b1c0d], at the end of the sentence that states that claim, before its full stop. Cite nothing else: never write a citation of your own ("[12]", "(Smith et al., 2024)"), never use a marker that no CITES line gives, and never add a reference list; one is added from the verified references. The REFERENCES list says what each marker names; it is not a source of facts.
+- A CLAIM with CITES may be credited to the works it lists. Write each marker exactly as CITES gives it, square brackets included, at the end of the sentence that states that claim, before its full stop. Cite nothing else: never write a citation of your own ("[12]", "(Smith et al., 2024)"), never use a marker that no CITES line gives, and never add a reference list; one is added from the verified references. The REFERENCES list says what each marker names; it is not a source of facts.
 
 ## STYLE
 - Output only the Markdown article. No commentary, no planning notes, no code fences.
@@ -70,6 +70,10 @@ TEMPLATES
 - Preserve this body format: H1, bold opening thesis, lead aside with TL;DR and key takeaways, Executive Summary blockquote, then deep analytical sections.
 - The OUTPUT SKELETON shows structure only. Every "..." and every "Title" in it is a placeholder: replace each with real, specific content. In particular, write a concrete, descriptive heading for each "## ..." section — never output "..." or a generic label like "First analytical section" as a heading.
 - Do not include image suggestions, banner comments, or placeholder metadata.
+- Keep the H1 title within 70 characters, so a search result shows it whole.
+- Write paragraphs of two to 4 sentences, and put the main point of each section in its first paragraph.
+- Inside a "## " section, add a "### " subheading at least every 300 words.
+- Never refer to page layout ("the sidebar", "the chart on the right"): readers may see the article as one column, in reading order.
 
 ## OUTPUT SKELETON
 # Title

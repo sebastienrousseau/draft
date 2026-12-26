@@ -24,7 +24,24 @@ func (demoEngine) Generate(_ context.Context, req engine.Request) (engine.Result
 	if req.Kind == engine.KindExtract {
 		return engine.Result{Text: "CLAIM: It used 5x fewer FLOPs\nSOURCE_QUOTE: \"used 5x fewer FLOPs\"\nTYPE: result\nSTRENGTH: demonstrated\n---"}, nil
 	}
-	body := strings.Repeat("The grounded result stands on its own and reads plainly. ", 55)
+	// Paragraphs of four sentences with a subheading every 240 words or
+	// so, as the article skeleton asks; each sentence has words of its own.
+	var b strings.Builder
+	for i := range 54 {
+		switch {
+		case i > 0 && i%24 == 0:
+			b.WriteString("\n\n### A closer look\n\n")
+		case i > 0 && i%4 == 0:
+			b.WriteString("\n\n")
+		}
+		b.WriteString("The result holds")
+		for j := range 6 {
+			k := i*6 + j
+			b.WriteString(" " + string(rune('a'+k%26)) + string(rune('a'+k/26%26)) + "ve")
+		}
+		b.WriteString(". ")
+	}
+	body := b.String()
 	return engine.Result{Text: "# Router-S Cuts Compute\n\n**One number tells the story.**\n\n" +
 		"<aside class=\"post-lead\"><p><strong>TL;DR.</strong> Fewer FLOPs.</p></aside>\n\n" +
 		"> **Executive Summary**\n>\n> - It used 5x fewer FLOPs.\n\n## What it shows\n\n" + body + "."}, nil

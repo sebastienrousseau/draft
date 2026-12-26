@@ -6,6 +6,7 @@ package check
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -166,6 +167,41 @@ func TestAmbiguousAndRetractedReferences(t *testing.T) {
 	}
 }
 
+// A work found with its details wrong is reported with what differs, whether
+// Match accepted it or not; one that agrees is not mentioned.
+func TestAReferenceWithWrongDetails(t *testing.T) {
+	work := resolve.Work{Title: "Measuring Coastal Tides with Cheap Pressure Sensors", Authors: []string{"Alvarez", "Kane"}, Year: 2019, DOI: "10.1/tides"}
+	for _, c := range []struct{ entry, reason string }{
+		{"A. Alvarez and B. Kane. Measuring Coastal Tides with Cheap Pressure Sensors. 2019.", ""},
+		{"A. Alvarez. Measuring Coastal Tides with Cheap Pressure Sensors. 2019.", "the entry leaves out Kane"},
+		{"A. Alvarez and B. Kane. Measuring Coastal Tides with Cheap Pressure Sensors. 2015.", "the entry gives the year 2015, the record 2019"},
+		{"B. Kane. Measuring Coastal Tides with Cheap Pressure Sensors. 2019.", "the entry leaves out Alvarez"},
+	} {
+		rep := Check(context.Background(), "p", "It holds [1, 2].\n\nReferences\n[1] "+c.entry+"\n[2] B. Lee. Other. 2020.\n", Options{Lookups: []resolve.Lookup{twoWorks{work}}})
+		var got []Finding
+		for _, f := range rep.Findings {
+			if strings.HasPrefix(f.Code, "REF-") && !strings.Contains(f.Reference, "Lee") {
+				got = append(got, f)
+			}
+		}
+		if c.reason == "" {
+			if len(got) != 0 {
+				t.Errorf("%s: %+v", c.entry, got)
+			}
+			continue
+		}
+		if len(got) != 1 || got[0].Code != RefDetails || got[0].Severity != Warn || got[0].Reason != c.reason || !strings.Contains(got[0].Evidence, "https://doi.org/10.1/tides") {
+			t.Errorf("%s: %+v", c.entry, got)
+		}
+		if rep.Exit(FailFabricated) != ExitClean {
+			t.Errorf("%s: a warning failed the default run", c.entry)
+		}
+	}
+	if _, ok := referenceFinding(checkedRef{res: resolve.Resolution{Status: resolve.Resolved}}); ok {
+		t.Error("a resolution without its record gave a finding")
+	}
+}
+
 type twoWorks []resolve.Work
 
 func (twoWorks) Name() string { return "two" }
@@ -179,6 +215,11 @@ func TestUnavailableLookupsAreNeverClean(t *testing.T) {
 	rep := Check(context.Background(), "p", text, Options{Lookups: []resolve.Lookup{down}})
 	if !rep.Unavailable || rep.Summary.Unavailable != 1 || rep.Exit(FailFabricated) != ExitUnavailable {
 		t.Errorf("unavailable %v %+v exit %d", rep.Unavailable, rep.Summary, rep.Exit(FailFabricated))
+	}
+	// The report says which lookup failed and how, so an incomplete check
+	// can be retried or reported without guessing.
+	if want := `reference "L. Zheng. Judging. NeurIPS, 2023. arXiv:2306.05685." not checked: fake: connection refused`; !slices.Contains(rep.Notes, want) {
+		t.Errorf("notes %q lack %q", rep.Notes, want)
 	}
 	rep = Check(context.Background(), "p", text, Options{Lookups: []resolve.Lookup{down}, Offline: true})
 	if rep.Unavailable || rep.Exit(FailFabricated) != ExitClean {

@@ -87,6 +87,28 @@ func TestBuildJobsError(t *testing.T) {
 	}
 }
 
+// stubBody is 54 sentences in paragraphs of four, a "### " subheading
+// every 24, each sentence with made-up words of its own: the article
+// skeleton's Reader View shape, with no paragraph a duplicate.
+var stubBody = func() string {
+	var b strings.Builder
+	for i := range 54 {
+		switch {
+		case i > 0 && i%24 == 0:
+			b.WriteString("\n\n### A closer look\n\n")
+		case i > 0 && i%4 == 0:
+			b.WriteString("\n\n")
+		}
+		b.WriteString("A clear grounded sentence")
+		for j := range 6 {
+			k := i*6 + j
+			b.WriteString(" " + string(rune('a'+k%26)) + string(rune('a'+k/26%26)) + "ve")
+		}
+		b.WriteString(". ")
+	}
+	return b.String()
+}()
+
 // stubEngine returns a fixed valid article so runHeadless completes.
 type stubEngine struct{}
 
@@ -95,8 +117,7 @@ func (stubEngine) Generate(_ context.Context, req engine.Request) (engine.Result
 	if req.Kind == engine.KindExtract {
 		return engine.Result{Text: "CLAIM: It scored 0.5 on the set\nSOURCE_QUOTE: \"scored 0.5 on the set\"\nTYPE: metric\nSTRENGTH: demonstrated\n---"}, nil
 	}
-	body := strings.Repeat("A clear grounded sentence that stands on its own. ", 55)
-	return engine.Result{Text: "# Title\n\n**Thesis.**\n\n<aside class=\"post-lead\"></aside>\n\n> **Executive Summary**\n>\n> - point\n\n## Section\n\n" + body + "."}, nil
+	return engine.Result{Text: "# Title\n\n**Thesis.**\n\n<aside class=\"post-lead\"></aside>\n\n> **Executive Summary**\n>\n> - point\n\n## Section\n\n" + stubBody + "."}, nil
 }
 
 func TestRunHeadless(t *testing.T) {
@@ -307,6 +328,24 @@ func TestVersionDerivedFromBuildInfo(t *testing.T) {
 	// than a stale hardcoded number.
 	if version != "dev" && !strings.HasPrefix(version, "v") && !strings.HasPrefix(version, "0.") {
 		t.Errorf("unexpected version form %q", version)
+	}
+}
+
+// An article can hold a false statement no check catches, so every sentence
+// that rests on no claim is listed, and never on stdout, which scripts read.
+func TestUnsupportedSentencesAreListed(t *testing.T) {
+	for name, run := range map[string]func(context.Context, config.Config, *pipeline.Runner, []pipeline.Job, io.Writer, io.Writer) int{
+		"text": runHeadless, "json": runHeadlessJSON,
+	} {
+		cfg, full := tmpSource(t, "paper.txt")
+		var out, errOut strings.Builder
+		run(context.Background(), cfg, pipeline.NewRunner(cfg, []engine.Engine{stubEngine{}}, nil), []pipeline.Job{{Sources: []string{full}}}, &out, &errOut)
+		if !strings.Contains(errOut.String(), "\n  ? ") {
+			t.Errorf("%s: no sentence listed in %q", name, errOut.String())
+		}
+		if strings.Contains(out.String(), "  ? ") {
+			t.Errorf("%s: a sentence was listed on stdout", name)
+		}
 	}
 }
 
@@ -695,5 +734,43 @@ func TestRunTrustConfigMakesTheProjectConfigApply(t *testing.T) {
 	}
 	if r := config.Load(config.Flags{}).Reader; r != "docling" {
 		t.Errorf("reader = %q after trusting, want docling", r)
+	}
+}
+
+// A run stopped by its context, as the memory guard stops one, can end
+// without a final event: emit drops events once the context is done. With
+// --print that was counted as a success and exited 0 (2026-12-22); a job
+// that ends without a draft is a failure, reported with why it stopped.
+func TestRunHeadlessCountsAStoppedRunAsAFailure(t *testing.T) {
+	cfg, full := tmpSource(t, "paper.txt")
+	jobs := []pipeline.Job{{Sources: []string{full}}}
+	ctx, cancel := context.WithCancelCause(context.Background())
+	cancel(errors.New("memory guard: past the budget"))
+	var errOut strings.Builder
+	if got := runHeadless(ctx, cfg, pipeline.NewRunner(cfg, []engine.Engine{stubEngine{}}, nil), jobs, io.Discard, &errOut); got != 1 {
+		t.Errorf("failures = %d, want 1", got)
+	}
+	if !strings.Contains(errOut.String(), "memory guard: past the budget") {
+		t.Errorf("stderr lacks the cause: %q", errOut.String())
+	}
+	var out strings.Builder
+	if runHeadlessJSON(ctx, cfg, pipeline.NewRunner(cfg, []engine.Engine{stubEngine{}}, nil), jobs, &out, io.Discard) != 1 || !strings.Contains(out.String(), "memory guard") {
+		t.Errorf("the JSON record lacks the cause: %s", out.String())
+	}
+}
+
+// The run that sends nothing at all, which emit's choice between sending
+// and a done context makes possible, is still reported and still failed.
+func TestAJobThatEndsSilentlyIsReportedAsStopped(t *testing.T) {
+	ctx, cancel := context.WithCancelCause(context.Background())
+	cancel(errors.New("memory guard: past the budget"))
+	events := make(chan pipeline.Event)
+	close(events)
+	var errOut strings.Builder
+	if printEvents(ctx, events, io.Discard, &errOut) {
+		t.Error("a job without a draft reported success")
+	}
+	if want := "the run ended without a draft: memory guard: past the budget"; !strings.Contains(errOut.String(), want) {
+		t.Errorf("stderr %q lacks %q", errOut.String(), want)
 	}
 }

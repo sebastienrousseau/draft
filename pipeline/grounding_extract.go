@@ -77,10 +77,12 @@ func (r *Runner) extractSequential(sections []pdf.Section, raw []string, extract
 func (r *Runner) assembleRecords(sections []pdf.Section, raw []string) ([]claims.Record, int) {
 	var records []claims.Record
 	dropped := 0
-	tableClaims := 0
+	tableClaims, pooled := 0, 0
 	for i, sec := range sections {
 		secRecords, secDropped := claims.Parse(raw[i], sec.Body)
-		records = append(records, withSection(secRecords, sec)...)
+		secRecords, added := r.pooledRecords(sec, withSection(secRecords, sec))
+		records = append(records, secRecords...)
+		pooled += added
 		dropped += secDropped
 		// A layout reader (Docling) preserves tables as Markdown, where the
 		// prose extraction cannot quote a cell. Mine those cells directly: the
@@ -99,6 +101,7 @@ func (r *Runner) assembleRecords(sections []pdf.Section, raw []string) ([]claims
 	if tableClaims > 0 {
 		r.log(fmt.Sprintf("mined %d claim(s) from tables", tableClaims))
 	}
+	r.logPooled(pooled)
 	return records, dropped
 }
 

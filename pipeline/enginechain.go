@@ -34,7 +34,22 @@ func (r *Runner) generateTextOn(ctx context.Context, req engine.Request, cs *cha
 func (r *Runner) addUsage(u engine.Usage) {
 	r.usageMu.Lock()
 	r.usage.Add(u)
+	r.calls++
 	r.usageMu.Unlock()
+}
+
+// logExtractionCost says what extraction cost in model calls and tokens:
+// input tokens are prefill, output tokens generation, so make
+// bench-offline can tell a slow prompt from a slow writer.
+func (r *Runner) logExtractionCost() {
+	r.usageMu.Lock()
+	calls, u := r.calls, r.usage
+	r.usageMu.Unlock()
+	if !u.Reported {
+		r.log(fmt.Sprintf("extraction: %d call(s), tokens not reported", calls))
+		return
+	}
+	r.log(fmt.Sprintf("extraction: %d call(s), %d input token(s), %d output token(s)", calls, u.InputTokens, u.OutputTokens))
 }
 
 // generate runs a request against the active engine, advancing along the chain
@@ -43,6 +58,9 @@ func (r *Runner) addUsage(u engine.Usage) {
 // fails the run does not return to it, so a queue of sections is not re-attempted
 // against a dead provider.
 func (r *Runner) generate(ctx context.Context, req engine.Request) (engine.Result, error) {
+	if req.Kind == engine.KindWrite {
+		return r.journaled(ctx, req)
+	}
 	return r.generateOn(ctx, req, r.chainFor(req.Kind))
 }
 
@@ -80,6 +98,9 @@ func (r *Runner) generateOn(ctx context.Context, req engine.Request, cs *chainSt
 		if errors.Is(err, engine.ErrRefused) {
 			return r.offerDeclined(ctx, cs, req, err)
 		}
+		if loopedOnSection(req, err) {
+			return engine.Result{}, err
+		}
 		lastErr = err
 		r.demote(cs, err)
 	}
@@ -89,10 +110,17 @@ func (r *Runner) generateOn(ctx context.Context, req engine.Request, cs *chainSt
 	return engine.Result{}, lastErr
 }
 
+// loopedOnSection reports a model that looped on one section's extraction,
+// which says nothing about the next: extractOne retries the section and
+// sectionExtractor.refused skips it, and the engine is kept.
+func loopedOnSection(req engine.Request, err error) bool {
+	return req.Kind == engine.KindExtract && errors.Is(err, engine.ErrRepeatAbort)
+}
+
 // tryEngine runs req on e and, when it answers, makes e the engine on show
 // and counts its usage.
 func (r *Runner) tryEngine(ctx context.Context, req engine.Request, e engine.Engine) (engine.Result, error) {
-	res, err := e.Generate(ctx, req)
+	res, err := call(ctx, e, req)
 	if err == nil && contentRefusal(req, res) {
 		// A provider with no typed stop reason declined in prose. Treat it
 		// exactly as a typed refusal so the routing below offers the prompt
@@ -167,7 +195,7 @@ func (r *Runner) tryAlternates(ctx context.Context, cs *chainState, from int, re
 		}
 		alt := cs.engines[j]
 		r.warn(fmt.Sprintf("%s declined this prompt; trying %s for it", declined.Name(), alt.Name()))
-		res, err := alt.Generate(ctx, req)
+		res, err := call(ctx, alt, req)
 		if err == nil && contentRefusal(req, res) {
 			err = fmt.Errorf("%s: %w", alt.Name(), engine.ErrRefused)
 		}

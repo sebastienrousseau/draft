@@ -30,21 +30,29 @@ const (
 	// EngineOllama selects the configured Ollama service without a session CLI.
 	// An explicit OLLAMA_HOST may select a remote service.
 	EngineOllama = "ollama"
+	// EngineLocal selects the OpenAI-compatible server at LocalURL, which
+	// must be on this machine: llama.cpp's llama-server, mlx_lm.server or
+	// oMLX. It is local like Ollama, so an offline run may use it.
+	EngineLocal = "api:local"
+	// LocalURL is DRAFT_LOCAL_URL's default: llama-server's and
+	// mlx_lm.server's default port.
+	LocalURL = "http://127.0.0.1:8080/v1"
 )
 
 // Defaults captured as constants so they are documented in one place.
 //
-// All three Ollama stages default to gemma3:4b. On a memory-constrained machine
-// a single shared model avoids loading another weight set between extraction
-// and writing. This choice does not certify a hardware profile or guarantee
+// All three Ollama stages default to qwen3.5:4b, the model P1.55 measured
+// best on an 8 GB machine (gemma3:4b failed one of two papers with a token
+// repeat limit). On a memory-constrained machine a single shared model avoids
+// loading another weight set between extraction and writing. This choice does not certify a hardware profile or guarantee
 // that the model follows the writing rules.
 const (
 	// DefaultReader is the fast plain-text reader; see internal/pdf.Readers.
 	DefaultReader = "pdftotext"
 
-	DefaultOllamaModel        = "gemma3:4b"
-	DefaultExtractModel       = "gemma3:4b"
-	DefaultEditModel          = "gemma3:4b"
+	DefaultOllamaModel        = "qwen3.5:4b"
+	DefaultExtractModel       = "qwen3.5:4b"
+	DefaultEditModel          = "qwen3.5:4b"
 	DefaultContextLen         = 8192
 	DefaultPredictLen         = 6000
 	DefaultWriteRetries       = 2
@@ -112,7 +120,7 @@ type Config struct {
 	ExtractConcurrency int // parallel claim-extraction workers (session engines only)
 	ForceNew           bool
 	Merge              bool // combine every input into one draft instead of queueing
-	Resume             bool // reuse a verified claim ledger from an earlier attempt
+	Resume             bool // carry on from an earlier attempt: its ledger and finished writing steps
 	KeepArtifacts      bool // keep prompt/ledger files beside a successful draft
 	Experimental       bool // let auto-selection consider experimental providers
 	// StrictNumbers blocks a save when the article carries a number that
@@ -127,16 +135,43 @@ type Config struct {
 	// process sandboxed, anything that needs the network refused
 	// (offline.go, ADR 0023). --offline or DRAFT_OFFLINE.
 	Offline bool
+	// LocalURL is the OpenAI-compatible base URL the api:local engine posts
+	// to, ending /v1 (DRAFT_LOCAL_URL); LocalModel is the model it asks
+	// for, or "" for the one the server loaded (DRAFT_LOCAL_MODEL).
+	LocalURL   string
+	LocalModel string
+	// MemoryBudget caps a local run's memory: the model server's footprint
+	// plus the swap added during the run, as a fraction of physical memory
+	// ("1/3") or a size ("2.6G"); "" sets none (internal/memguard).
+	// DRAFT_MEMORY_BUDGET. MemoryProcess is the pgrep -f pattern that finds
+	// the model server, "" for Ollama's runner; DRAFT_MEMORY_PROCESS.
+	MemoryBudget, MemoryProcess string
+	// WriteMode is how the article is written: "sections" (one call per
+	// section, then the opening), "whole" (one call), or "" for sections
+	// when the writer is local and whole otherwise (pipeline/sections.go).
+	// DRAFT_WRITE_MODE.
+	WriteMode string
+	// NoPool drafts from this run's own extraction only, instead of adding
+	// the verified claims every earlier run of the same section found
+	// (internal/claimpool). --no-pool or DRAFT_NO_POOL.
+	NoPool bool
 	// NoFallback stops at the first engine's failure instead of falling
 	// back to the next one, so a run that must come from one backend never
 	// comes from another. --no-fallback.
 	NoFallback bool
 	// StructuredOutput sends claim extraction to an engine that can hold its
 	// output to claims.Schema() as JSON under that schema, instead of the
-	// CLAIM: text records. Off by default: on gemma3:4b it dropped fewer
-	// records than text but answered [] for a section text found claims in,
-	// so it stays opt-in until a full-paper benchmark settles which is better.
+	// CLAIM: text records. On by default offline: on qwen3.5:4b on 8 GB it
+	// kept 131 verified claims against 72 and 306 against 218 on two full
+	// papers (P1.57). Online engines were not measured with it, so there it
+	// stays opt-in. DRAFT_STRUCTURED_OUTPUT overrides either default.
 	StructuredOutput bool
+	// SentencePicks has a schema-held extraction answer with the numbers of
+	// the sentences that state a finding, and draft copies them, instead of
+	// the model writing each claim and its quote (internal/picks). It
+	// needs StructuredOutput. On by default offline, where writing is what
+	// an extraction waits for. DRAFT_SENTENCE_PICKS overrides the default.
+	SentencePicks bool
 	// References is how the run treats the references its sources cite.
 	References ReferenceConfig
 
@@ -224,7 +259,6 @@ func Load(flags Flags) Config {
 	c.applyBackendFlags(flags)
 	c.OCR = resolveOCR(warn, c.OllamaHost, c.Reader)
 	c.Style, c.StylePath = resolveStyle(warn, firstNonEmpty(flags.Style, firstNonEmpty(os.Getenv("DRAFT_STYLE"), fc.get("style", ""))), home)
-	c.Skeleton, c.SkeletonErr = skeleton.Load(expandSkeleton(firstNonEmpty(flags.Skeleton, firstNonEmpty(os.Getenv("DRAFT_SKELETON"), fc.get("skeleton", ""))), home), skeletonDir())
 	c.ContextLength = flagInt(warn, "--num-ctx", flags.ContextLength, c.ContextLength, 512, maxContextLen)
 	c.PredictLength = flagInt(warn, "--num-predict", flags.PredictLength, c.PredictLength, 1024, maxPredictLen)
 	if d := strings.TrimSpace(flags.DraftsDir); d != "" {
@@ -234,6 +268,8 @@ func Load(flags Flags) Config {
 		c.SourcesDir = absDir(warn, "--sources-dir", expandHome(d, home))
 	}
 	c.applySwitches(flags)
+	named := firstNonEmpty(flags.Skeleton, firstNonEmpty(os.Getenv("DRAFT_SKELETON"), fc.get("skeleton", "")))
+	c.Skeleton, c.SkeletonErr = skeleton.Load(expandSkeleton(firstNonEmpty(named, c.defaultSkeleton(flags)), home), skeletonDir())
 	c.References = loadReferences(warn, flags, home)
 	c.applyOffline()
 	c.SignCert = env("DRAFT_C2PA_CERT", fc.get("c2pa-cert", ""))
@@ -271,9 +307,13 @@ func (c *Config) applySwitches(flags Flags) {
 	c.Experimental = flags.Experimental || envBool("DRAFT_EXPERIMENTAL")
 	c.StrictNumbers = flags.StrictNumbers || envBool("DRAFT_STRICT_NUMBERS")
 	c.SecondGate = flags.SecondGate || envBool("DRAFT_SECOND_GATE")
-	c.StructuredOutput = envBool("DRAFT_STRUCTURED_OUTPUT")
 	c.Offline = flags.Offline || envBool("DRAFT_OFFLINE")
+	c.StructuredOutput = envBoolDefault("DRAFT_STRUCTURED_OUTPUT", c.Offline)
+	c.SentencePicks = envBoolDefault("DRAFT_SENTENCE_PICKS", c.Offline)
 	c.NoFallback = flags.NoFallback
+	c.NoPool = flags.NoPool || envBool("DRAFT_NO_POOL")
+	c.WriteMode = strings.ToLower(env("DRAFT_WRITE_MODE", ""))
+	c.resolveLocal()
 	if flags.NoCache || envBool("DRAFT_NO_CACHE") {
 		c.CacheDir = ""
 	}
@@ -370,6 +410,8 @@ func resolveCallTimeout(warn func(string, ...any)) time.Duration {
 
 // Flags holds the raw command-line values before they are merged into a Config.
 type Flags struct {
+	// Review says the run enhances an existing article (--review).
+	Review        bool
 	Engine        string
 	ExtractEngine string
 	WriteEngine   string
@@ -390,6 +432,7 @@ type Flags struct {
 	Experimental  bool
 	StrictNumbers bool
 	NoCache       bool
+	NoPool        bool
 	SecondGate    bool
 	// ResolveRefs to Discover set ReferenceConfig (config/references.go).
 	ResolveRefs        bool

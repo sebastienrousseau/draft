@@ -58,7 +58,7 @@ func runBatch(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "draft run:", err)
 		return 2
 	}
-	ctx, stop := jobContext(cfg)
+	ctx, stop := jobContext(cfg, stderr)
 	defer stop()
 	runner := newBatchRunner(cfg, nil)
 	defer func() { _ = runner.Close() }()

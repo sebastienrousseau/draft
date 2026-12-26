@@ -252,3 +252,23 @@ func (r *recording) RoundTrip(req *http.Request) (*http.Response, error) {
 	r.url = req.URL.String()
 	return nil, errors.New("offline")
 }
+
+func TestOpenAlexCitedBy(t *testing.T) {
+	var asked string
+	answer := openAlexListJSON
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		asked = q.Get("filter") + "|" + q.Get("sort") + "|" + q.Get("per-page")
+		_, _ = w.Write([]byte(answer))
+	}))
+	defer srv.Close()
+	o := &OpenAlex{Fetcher: fetcher(nil), BaseURL: srv.URL}
+	works, err := o.CitedBy(context.Background(), "https://openalex.org/W42")
+	if err != nil || len(works) != 2 || asked != "cites:W42,open_access.is_oa:true|cited_by_count:desc|25" {
+		t.Errorf("%d works, %v, asked %q", len(works), err, asked)
+	}
+	answer = "{"
+	if _, err := o.CitedBy(context.Background(), "W43"); err == nil {
+		t.Error("an unreadable answer read")
+	}
+}

@@ -53,11 +53,14 @@ fuzz: ## Run each fuzz target briefly (FUZZTIME=30s make fuzz)
 	@go test ./pipeline/ -run FuzzParseSurgicalEdits -fuzz FuzzParseSurgicalEdits -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./factcheck/ -run FuzzCorrections -fuzz FuzzCorrections -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./validate/ -run FuzzUnsafeMarkup -fuzz FuzzUnsafeMarkup -fuzztime $(or $(FUZZTIME),20s)
+	@go test ./validate/ -run FuzzReaderScansMatchTheirRegexps -fuzz FuzzReaderScansMatchTheirRegexps -fuzztime $(or $(FUZZTIME),20s) -fuzzminimizetime=1s
 	@go test ./internal/runes/ -run FuzzStripInvisible -fuzz FuzzStripInvisible -fuzztime $(or $(FUZZTIME),20s)
+	@go test ./internal/picks/ -run FuzzPicksStayInTheSource -fuzz FuzzPicksStayInTheSource -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./bench/check/ -run FuzzLoad -fuzz FuzzLoad -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./bench/check/ -run FuzzInputSelectors -fuzz FuzzInputSelectors -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./bench/check/ -run FuzzSourceAdapters -fuzz FuzzSourceAdapters -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./refs/bibtex/ -run FuzzParse -fuzz FuzzParse -fuzztime $(or $(FUZZTIME),20s)
+	@go test ./internal/journal/ -run FuzzParse -fuzz FuzzParse -fuzztime $(or $(FUZZTIME),20s)
 
 .PHONY: corpus
 corpus: ## Run the grounding corpus against the recorded extractions
@@ -66,6 +69,17 @@ corpus: ## Run the grounding corpus against the recorded extractions
 .PHONY: corpus-live
 corpus-live: ## Measure live recall and injection on the corpora (needs a backend; costs a call per case)
 	DRAFT_CORPUS_LIVE=1 go test ./pipeline/ -run 'TestCorpusLive(Recall|Injection|MergedRetry)$$' -count=1 -v -timeout 40m
+
+.PHONY: bench-offline
+# PAPERS is the PDFs to extract from; CELLS picks settings from
+# scripts/bench-offline.py (default every offline cell, "online" sends the
+# papers to claude; "llamacpp", "mlxlm" and "omlx" use the api:local engine
+# against a server you start first, LOCAL_URL to move it). Hours on 8 GiB;
+# the table in docs/memory.md comes from
+# `python3 scripts/bench-offline.py --table .gen/bench-offline/results.jsonl`.
+bench-offline: build ## Time claim extraction per offline setting on PAPERS (needs Ollama; hours)
+	@test -n "$(PAPERS)" || { echo "set PAPERS to the PDFs to extract from"; exit 1; }
+	python3 scripts/bench-offline.py --draft bin/draft --out "$(or $(OUT),.gen/bench-offline)" $(if $(CELLS),--cells "$(CELLS)") $(if $(LOCAL_URL),--local-url "$(LOCAL_URL)") $(PAPERS)
 
 .PHONY: bench-readers
 # BENCH is olmOCR-Bench's bench_data directory; the scorer is AllenAI's
@@ -77,7 +91,7 @@ bench-readers: ## Score the readers on the pinned olmOCR-Bench subset (needs BEN
 	"$(or $(BENCH_PY),python3)" -m olmocr.bench.benchmark --dir "$(or $(OUT),.gen/bench-readers)"
 
 .PHONY: mutation
-MUTATION_PACKAGES := ./claims ./internal/datamark ./data ./refs ./refs/bibtex ./refs/resolve ./refs/support ./check ./skeleton ./factcheck ./provenance
+MUTATION_PACKAGES := ./claims ./internal/claimpool ./internal/journal ./internal/datamark ./internal/picks ./data ./refs ./refs/bibtex ./refs/resolve ./refs/support ./check ./skeleton ./factcheck ./provenance
 
 # A cached test result makes gremlins see a fraction of the mutants and still
 # report 100%, so the gate would pass having tested almost nothing.
@@ -151,6 +165,7 @@ docs-lint: ## Lint the documentation exactly as CI does (markdown, spelling, lin
 	python3 scripts/test_bench_gate.py
 	python3 scripts/test_cover_gate.py
 	python3 scripts/test_mutation_pr.py
+	python3 scripts/test_bench_offline.py
 	python3 scripts/package-agents.py --agent claude --check
 	$(MAKE) agent-cover
 	$(MAKE) action-cover
@@ -222,6 +237,18 @@ tidy: ## Tidy module dependencies
 .PHONY: check
 check: fmt vet test complexity perf-check docs-lint ## Format, vet, test, complexity, and lint the docs
 
+# The README's demo (AGENTS.md section 7.1.1) is rendered from a script, so
+# it shows what draft prints today. vhs needs ttyd and ffmpeg beside it.
+DEMO_BIN := $(CURDIR)/.gen/demo
+
+.PHONY: demo
+demo: ## Re-render .github/demo.gif from .github/demo.tape (needs vhs, ttyd and ffmpeg)
+	@for t in vhs ttyd ffmpeg; do command -v $$t >/dev/null || { echo "make demo needs $$t: see DEVELOPMENT.md"; exit 1; }; done
+	@mkdir -p $(DEMO_BIN)
+	go build -ldflags '$(LDFLAGS)' -o $(DEMO_BIN)/draft ./cmd/draft
+	go build -o $(DEMO_BIN)/dashboard ./examples/dashboard
+	DEMO_BIN=$(DEMO_BIN) vhs .github/demo.tape
+
 .PHONY: clean
 clean: ## Remove build artefacts
 	rm -rf $(BIN_DIR)
@@ -239,7 +266,21 @@ draftbench: ## Measure the native checker and reject drops over two percentage p
 	go run ./cmd/draftbench run -out .gen/draftbench/authored.json
 	go run ./cmd/draftbench compare -baseline bench/check/baselines/authored.json -current .gen/draftbench/authored.json
 	go run ./cmd/draftbench prepare -out .gen/draftbench/cases.jsonl
-	go run ./cmd/draftbench run -registry live -cases .gen/draftbench/cases.jsonl -out .gen/draftbench/external.json
+	go run ./cmd/draftbench run -registry live -openalex $(OPENALEX_RECORDINGS) -cases .gen/draftbench/cases.jsonl -out .gen/draftbench/external.json
+	go run ./cmd/draftbench compare -baseline bench/check/baselines/external.json -current .gen/draftbench/external.json
+
+# OpenAlex refused GitHub's shared runners with 429s, so draftbench replays
+# its recorded answers (CC0). Rerecord after the cases or lookups change.
+OPENALEX_RECORDINGS := bench/check/recordings/openalex
+
+.PHONY: draftbench-record
+# Answers already recorded are kept, so a run OpenAlex stopped resumes
+# where it was without spending its daily budget twice. Delete
+# $(OPENALEX_RECORDINGS) first for a fresh set.
+draftbench-record: ## Ask OpenAlex live and record its answers for draftbench
+	@mkdir -p .gen/draftbench
+	go run ./cmd/draftbench prepare -out .gen/draftbench/cases.jsonl
+	go run ./cmd/draftbench run -registry live -openalex $(OPENALEX_RECORDINGS) -record -cases .gen/draftbench/cases.jsonl -out .gen/draftbench/external.json
 	go run ./cmd/draftbench compare -baseline bench/check/baselines/external.json -current .gen/draftbench/external.json
 
 .PHONY: perf-record perf-table perf-check

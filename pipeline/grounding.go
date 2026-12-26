@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/sebastienrousseau/draft/claims"
+	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/data"
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/internal/extractcache"
@@ -89,8 +90,8 @@ func (r *Runner) resumeOrExtract(ctx context.Context, job Job, sections []pdf.Se
 
 // finishLedger is the end of the claims gate, shared by a fresh extraction and
 // a resume so the two cannot drift: de-duplication, the opt-in second gate,
-// then the ledger write. It cannot fail the run; a ledger that will not save
-// is a warning.
+// then the ledger write. A ledger that will not save is a warning; only a
+// stopped run fails, since --resume would take what it saved as complete.
 func (r *Runner) finishLedger(ctx context.Context, path string, records []claims.Record, dropped int) ([]claims.Record, int, error) {
 	if deduped := claims.Dedupe(records); len(deduped) != len(records) {
 		r.log(fmt.Sprintf("removed %d duplicate claim(s)", len(records)-len(deduped)))
@@ -100,6 +101,9 @@ func (r *Runner) finishLedger(ctx context.Context, path string, records []claims
 	// actually supports its claim. Off by default and fail-open, so it can only
 	// tighten the ledger, never weaken it.
 	records = r.secondGate(ctx, records)
+	if err := ctx.Err(); err != nil {
+		return nil, 0, err
+	}
 	r.saveLedger(path, records, dropped)
 	return records, dropped, nil
 }
@@ -168,7 +172,7 @@ func (r *Runner) readSource(ctx context.Context, src string) ([]pdf.Section, err
 	if r.sources == nil {
 		r.sources = map[string]sourceInfo{}
 	}
-	r.sources[filepath.Base(src)] = readSourceInfo(text)
+	r.sources[filepath.Base(src)] = readSourceInfo(text).recorded(pdf.Info(ctx, src))
 	r.citations.keepList(src, doc)
 	return doc.Sections, nil
 }
@@ -219,6 +223,18 @@ func (r *Runner) extractRecords(ctx context.Context, sections []pdf.Section, xch
 	return records, dropped, nil
 }
 
+// extractCall runs one extraction request on direct, or through the chain.
+func (r *Runner) extractCall(ctx context.Context, req engine.Request, direct engine.Engine, xchain *chainState) (string, error) {
+	if direct == nil {
+		return r.generateTextOn(ctx, req, xchain)
+	}
+	res, err := call(ctx, direct, req)
+	if err == nil {
+		r.addUsage(res.Usage)
+	}
+	return res.Text, err
+}
+
 // sectionExtractor extracts the sections of one call to extractRecords.
 type sectionExtractor struct {
 	r        *Runner
@@ -234,9 +250,9 @@ func (x sectionExtractor) extract(body string) (string, error) {
 // refused reports a declined section, which is a section with no claims.
 // The model has said it will not restate this text; the rest of the paper
 // is still there, and the ledger stays honest because nothing is invented
-// to fill the gap.
+// to fill the gap. A section the model looped on twice is treated the same.
 func (x sectionExtractor) refused(i int, err error) bool {
-	if !errors.Is(err, engine.ErrRefused) {
+	if !errors.Is(err, engine.ErrRefused) && !errors.Is(err, engine.ErrRepeatAbort) {
 		return false
 	}
 	x.r.warn(fmt.Sprintf("claim section %d/%d: %v; recorded as having no claims", i+1, len(x.sections), err))
@@ -293,6 +309,12 @@ func (r *Runner) extractConcurrency(xchain *chainState) int {
 			return limit
 		}
 	}
+	// A local server on an 8 GiB machine answers one call at a time; calls
+	// queued behind it spend their timeout waiting (2026-12-22: four
+	// queued against Ollama's /v1 answered nothing in ten minutes).
+	if extractor == config.EngineLocal {
+		return 1
+	}
 	return n
 }
 
@@ -311,25 +333,20 @@ func (r *Runner) extractOne(ctx context.Context, body string, direct engine.Engi
 	if serving == nil {
 		serving = xchain.active()
 	}
-	req := extractRequest(body, serving, r.cfg.StructuredOutput)
+	req := newExtraction(body, serving, r.cfg)
 	if key := r.extractKey(body, serving, req); key != "" {
 		if text, ok := r.cache.Get(key); ok {
 			r.cacheHits.Add(1)
+			r.remember(body, serving, text)
 			return text, nil
 		}
 	}
 
-	var text string
-	var err error
-	if direct != nil {
-		var res engine.Result
-		res, err = direct.Generate(ctx, req)
-		text = res.Text
-		if err == nil {
-			r.addUsage(res.Usage)
-		}
-	} else {
-		text, err = r.generateTextOn(ctx, req, xchain)
+	text, err := r.extractCall(ctx, req.Request, direct, xchain)
+	if errors.Is(err, engine.ErrRepeatAbort) {
+		// Sampling is not greedy, so a second try often gets past the loop.
+		r.warn(fmt.Sprintf("%s looped on a section (%v); trying it once more", serving.Name(), err))
+		text, err = r.extractCall(ctx, req.Request, direct, xchain)
 	}
 	if err != nil {
 		return "", err
@@ -339,9 +356,11 @@ func (r *Runner) extractOne(ctx context.Context, body string, direct engine.Engi
 	// worker detects the pinned engine's content refusal here and returns
 	// ErrRefused; the caller then routes it to the alternates like any other.
 	// The chain path (direct == nil) is handled inside generateOn(xchain).
-	if direct != nil && contentRefusal(req, engine.Result{Text: text}) {
+	if direct != nil && contentRefusal(req.Request, engine.Result{Text: text}) {
 		return "", fmt.Errorf("%s: %w", serving.Name(), engine.ErrRefused)
 	}
+
+	text = req.claims(text)
 
 	// Address the entry to the backend that actually served it: the chain may
 	// have failed over between the lookup above and this point, and storing
@@ -355,6 +374,7 @@ func (r *Runner) extractOne(ctx context.Context, body string, direct engine.Engi
 			r.warn("could not cache the extraction: " + putErr.Error())
 		}
 	}
+	r.remember(body, actual, text)
 	return text, nil
 }
 
@@ -417,27 +437,29 @@ func (r *Runner) extractAlternates(ctx context.Context, body string, refusal err
 	if cs == nil || cs.cur >= len(cs.engines) {
 		return "", refusal
 	}
-	req := extractRequest(body, cs.active(), r.cfg.StructuredOutput)
-	res, alt, ok := r.tryAlternates(ctx, cs, cs.cur, req)
+	req := newExtraction(body, cs.active(), r.cfg)
+	res, alt, ok := r.tryAlternates(ctx, cs, cs.cur, req.Request)
 	if !ok {
 		return "", refusal
 	}
+	res.Text = req.claims(res.Text)
 	if key := r.extractKey(body, alt, req); key != "" {
 		if putErr := r.cache.Put(key, res.Text); putErr != nil {
 			r.warn("could not cache the extraction: " + putErr.Error())
 		}
 	}
+	r.remember(body, alt, res.Text)
 	return res.Text, nil
 }
 
 // extractKey addresses one section's extraction against a specific backend
-// and the prompt variant req carried, since the text and JSON prompts
+// and the prompt variant x carried, since the text and JSON prompts
 // produce different output for the same section.
-func (r *Runner) extractKey(body string, e engine.Engine, req engine.Request) string {
+func (r *Runner) extractKey(body string, e engine.Engine, x extraction) string {
 	if e == nil || r.cache == nil {
 		return ""
 	}
-	return extractcache.Key(body, r.cfg.Reader, extractVersion(req), e.Name(), engine.ResolveModel(r.cfg, e))
+	return extractcache.Key(body, r.cfg.Reader, x.version(), e.Name(), engine.ResolveModel(r.cfg, e))
 }
 
 // claimSections is the sections as package claims verifies against them.

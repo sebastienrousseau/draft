@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/sebastienrousseau/draft/config"
+	"github.com/sebastienrousseau/draft/frontmatter"
 	"github.com/sebastienrousseau/draft/internal/atomicfile"
 	"github.com/sebastienrousseau/draft/internal/c2pa"
 	"github.com/sebastienrousseau/draft/internal/runes"
@@ -120,7 +121,34 @@ func attest(cfg config.Config, o options) (rv provenance.Review, signed bool, ma
 	if cred != nil {
 		files[sidecarPath(manifestPath)] = cred
 	}
+	if err := markReviewed(files, bodyPath); err != nil {
+		return rv, false, "", err
+	}
 	return rv, cred != nil, manifestPath, atomicfile.WriteSet(files, 0o644)
+}
+
+// markReviewed adds to files the set's frontmatter and final document, where
+// they ask for a review, saying they had one. The manifest does not cover
+// the frontmatter, so the review and its credential stand.
+func markReviewed(files map[string][]byte, bodyPath string) error {
+	stem := strings.TrimSuffix(filepath.Base(bodyPath), "-body.md")
+	day := filepath.Dir(filepath.Dir(bodyPath))
+	for _, path := range []string{
+		filepath.Join(day, "yaml", stem+"-frontmatter.yaml"),
+		filepath.Join(day, "final", stem+"-final.md"),
+	} {
+		b, err := os.ReadFile(path)
+		if errors.Is(err, os.ErrNotExist) {
+			continue // a set may be kept without them
+		}
+		if err != nil {
+			return fmt.Errorf("cannot record the review in the article: %w", err)
+		}
+		if marked := frontmatter.MarkReviewed(string(b)); marked != string(b) {
+			files[path] = []byte(marked)
+		}
+	}
+	return nil
 }
 
 // decisionsOf is the decisions o carries: those the review view made, or

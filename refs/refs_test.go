@@ -221,7 +221,7 @@ func TestAnEntryWithoutTextIsDropped(t *testing.T) {
 	}
 }
 
-func FuzzParse(f *testing.F) {
+func FuzzReferenceList(f *testing.F) {
 	f.Add("[1] A. Smith, “Routing,” 2021.\n[2] B. 2022.\n[3] C. 2023.")
 	f.Add("Aaronson, S. (2020). Counting. SIAM.\nKim, J. (2021). Control.")
 	f.Add("\\bibitem{a} A. 2021.\\bibitem{b} B.")
@@ -308,5 +308,41 @@ Karatzas, I., & Shreve, S. E. (1991). Brownian motion and stochastic calculus. S
 	}
 	if !strings.HasSuffix(got[0].Raw, "https://github.com/") || !strings.Contains(got[2].Raw, "In F. Delbaen") {
 		t.Errorf("raws %q / %q", got[0].Raw, got[2].Raw)
+	}
+}
+
+// People write new-style ids after an archive name, "astro-ph/1602.08745",
+// which arXiv never issued; the id is still the entry's.
+func TestAnArXivLinkWithAnArchiveBeforeItsID(t *testing.T) {
+	for link, want := range map[string]string{
+		"https://arxiv.org/pdf/astro-ph/1602.08745.pdf": "1602.08745",
+		"https://arxiv.org/abs/1602.08745v2":            "1602.08745v2",
+		"https://arxiv.org/abs/hep-th/9901001":          "hep-th/9901001",
+	} {
+		if got := Parse("[1] A. Smith. A paper. 2016. "+link, "t")[0].ArXiv; got != want {
+			t.Errorf("%s: %q, want %q", link, got, want)
+		}
+	}
+}
+
+// A list of one or two entries is still a list when it opens at entry 1; a
+// label further on in an unlabelled list is not one.
+func TestAShortNumberedListIsSplit(t *testing.T) {
+	for list, want := range map[string]string{
+		"[1] A. Smith. Routing. 2021.\n[2] B. Jones. Scaling. 2022.": "1 2",
+		"1. A. Smith. Routing. 2021.\n2. B. Jones. Scaling. 2022.":   "1 2",
+		"[1] A. Smith. Routing. 2021.":                               "1",
+		"":                                                           "",
+		"[3] Smith, A. Routing. 2021.\nJones, B. Scaling. 2022.":           " ",
+		"Smith, A. Routing. 2021. See\n[3] Jones, B. Scaling. 2022.":       "",
+		"Smith, A. Routing and\n[1] its uses. 2021.\nJones, B. Two. 2022.": " ",
+	} {
+		var labels []string
+		for _, r := range Parse(list, "p") {
+			labels = append(labels, r.Label)
+		}
+		if got := strings.Join(labels, " "); got != want {
+			t.Errorf("%q: labels %q, want %q", list, got, want)
+		}
 	}
 }

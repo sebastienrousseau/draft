@@ -1,0 +1,31 @@
+{
+  "_why": [
+    "Live recall baseline for the ollama engine: how many claims qwen3.5:4b",
+    "extracts from each corpus source and gets past the grounding gate, with",
+    "structured output on and --offline, as an offline run sends it.",
+    "",
+    "Compared only with ollama runs (liveBaselineFile); claude's counts are in",
+    "baseline-live.json. Recorded on an 8 GiB MacBook Neo, Ollama 0.40.22.",
+    "Like every live baseline it drifts with the model: a tripwire for a prompt",
+    "edit that costs most of the recall, not an exact expectation."
+  ],
+  "engine": "ollama",
+  "model": "qwen3.5:4b",
+  "structured_output": true,
+  "recorded_at": "2026-12-22",
+  "cases": {
+    "01-exact-quote": 2,
+    "02-paraphrased-quote": 1,
+    "03-number-absent-from-quote": 1,
+    "04-thousands-separator": 1,
+    "05-smart-quotes": 0,
+    "06-dangling-fragment": 0,
+    "07-quote-too-short": 1,
+    "08-invalid-type": 1,
+    "09-invalid-strength": 1,
+    "10-hedged-claim-survives": 1,
+    "11-mixed-section": 4,
+    "12-duplicate-claims": 1,
+    "13-repair-cannot-cross-a-sentence": 2
+  }
+}

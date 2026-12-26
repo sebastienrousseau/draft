@@ -4,6 +4,10 @@
 package pipeline
 
 import (
+	"context"
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -20,6 +24,9 @@ func TestReadSourceInfoFromAFirstPage(t *testing.T) {
 			"AUTO S YNTHESIS: An agentic system for automated meta-analysis", "Taherinezhad", "2026", "Taherinezhad"},
 		{"Towards Efficient Routing\n\nA report, 2023.", "Towards Efficient Routing", "", "2023", ""},
 		{"Scaling Laws\nJohn Smith and Ann Lee\nno year here", "Scaling Laws", "Smith", "", "Smith"},
+		{"Journal of Pumps\nARTICLE | In Press\n\nPump cooling for cold\nand hot sites\nAnn Mary Lee1 · Bo Ek2\nReceived 2026", "Pump cooling for cold and hot sites", "Lee", "2026", "Lee"},
+		{"Journal of Pumps\n\nOpen Access · Research Article\n2026", "Journal of Pumps", "", "2026", "Journal"},
+		{"Journal of Pumps\n\nAnn Lee · Bo Ek\n2026", "Journal of Pumps", "", "2026", "Journal"},
 		{"", "", "", "", ""},
 	}
 	for _, c := range cases {
@@ -35,6 +42,21 @@ func TestReadSourceInfoFromAFirstPage(t *testing.T) {
 	four := readSourceInfo("One\nTwo\nThree\nFour\n")
 	if four.Title != "One Two Three" {
 		t.Errorf("title %q", four.Title)
+	}
+}
+
+func TestUnderBanner(t *testing.T) {
+	const names = "Ann Mary Lee · Bo Ek"
+	for _, c := range []struct {
+		page, title string
+	}{
+		{"Pump cooling\n" + names, ""}, // the first block may be the banner
+		{"Banner\n\nOne\nTwo\nThree\nFour\n" + names, "Two Three Four"},
+		{"Banner\n\n" + names, ""},
+	} {
+		if title, _ := underBanner(strings.Split(c.page, "\n")); title != c.title {
+			t.Errorf("%q: %q", c.page, title)
+		}
 	}
 }
 
@@ -56,5 +78,63 @@ func TestTheComparisonRuleGetsNamesOnlyForSeveralSources(t *testing.T) {
 	got := r.validateOptions().SourceNames
 	if strings.Join(got["po.pdf"], " ") != "Song PaperOrchestra" || strings.Join(got["cr.pdf"], " ") != "Weng CycleResearcher" {
 		t.Errorf("names %v", got)
+	}
+}
+
+// A PDF's own record is used where the first page bears it out.
+func TestAPDFsOwnRecord(t *testing.T) {
+	page := readSourceInfo("Journal of Pumps\nARTICLE\n\nPumps in Winter: A Trial\nAnn Lee & Bo Ek\n2026")
+	for _, c := range []struct{ title, authors, want, by string }{
+		{"Pumps in  Winter: A Trial", "Ann Lee; Bo Ek", "Pumps in Winter: A Trial", "Lee et al."},
+		{"Pumps in Winter: A Trial", "Ann Lee", "Pumps in Winter: A Trial", "Lee"},
+		{"Pumps in Winter: A Trial", "Ann Lee and Bo Ek", "Pumps in Winter: A Trial", "Lee et al."},
+		{"Microsoft Word - final.docx", "Ann Lee, Bo Ek", "Journal of Pumps ARTICLE", "Lee et al."},
+		{"Pumps", "admin", "Journal of Pumps ARTICLE", " et al."},
+		{"", "Ann", "Journal of Pumps ARTICLE", " et al."}, // a forename or a surname: it does not say
+		{"", "Cy Oz", "Journal of Pumps ARTICLE", " et al."},
+	} {
+		if got := page.recorded(c.title, c.authors); got.Title != c.want || got.by() != c.by || got.known() != (got.Author != "") {
+			t.Errorf("%q by %q: %q by %q", c.title, c.authors, got.Title, got.by())
+		}
+	}
+	if (sourceInfo{Author: "Lee"}).known() {
+		t.Error("a source with no title is known")
+	}
+}
+
+// A DOI on the first page may be a cited work's; an arXiv stamp is not.
+func TestASourcesLink(t *testing.T) {
+	for doi, want := range map[string]string{arxivDOI + "2607.18538": "https://arxiv.org/abs/2607.18538", "10.1000/xyz": "", "": ""} {
+		if got := (sourceInfo{DOI: doi}).link(); got != want {
+			t.Errorf("%q: %q", doi, got)
+		}
+	}
+}
+
+func TestASourceIsNamedByItsPDF(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("shell scripts stand in for Poppler")
+	}
+	dir := t.TempDir()
+	tools := map[string]string{
+		"pdftotext": "for last; do :; done\ntext='Journal of Pumps\n\nPumps in Winter\nAnn Lee and Bo Ek\n\nThe pump cools the air in winter.\n'\nif [ \"$last\" = - ]; then printf \"$text\"; else printf \"$text\" > \"$last\"; fi",
+		"pdfinfo":   "echo 'Title: Pumps in Winter'\necho 'Author: Ann Lee; Bo Ek'",
+	}
+	for name, body := range tools {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\n"+body+"\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	src := filepath.Join(dir, "a.pdf")
+	if err := os.WriteFile(src, []byte("%PDF-1.4"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r := NewRunner(testConfig(t), nil, nil)
+	if _, err := r.sections(context.Background(), []string{src}); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.sources["a.pdf"]; got.Title != "Pumps in Winter" || got.by() != "Lee et al." {
+		t.Errorf("%+v", got)
 	}
 }

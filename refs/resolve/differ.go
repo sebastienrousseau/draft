@@ -1,0 +1,156 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+package resolve
+
+import (
+	"cmp"
+	"fmt"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/sebastienrousseau/draft/refs"
+)
+
+// minCloseShare is how much of a record's title an entry must hold for the
+// record to be the one it misquotes, when all of its authors are named too.
+const minCloseShare = 0.6
+
+// shortened is an author list that says it leaves names out.
+var shortened = regexp.MustCompile(`(?i)\bet\.? al\b|\band others\b|\bothers\b|\bu\. ?a\.|…|\.\.\.`)
+
+// Closest is the work an entry names with a detail wrong: one Match refused,
+// yet whose title is in the entry beside one of its authors, or most of its
+// title beside all of them. It is nil when no work is that close.
+func Closest(ref refs.Reference, works []Work) *Work {
+	var best *Work
+	for i := range works {
+		if w := &works[i]; isClose(ref, *w) && (best == nil || nearer(ref, *w, *best)) {
+			best = w
+		}
+	}
+	return best
+}
+
+func isClose(ref refs.Reference, w Work) bool {
+	share, named := titleShare(w.Title, ref.Raw), len(w.Authors)-len(unnamed(words(ref.Raw), w))
+	if len(squash(w.Title)) < minSquashed || named == 0 {
+		return false
+	}
+	if share >= MinTitleShare {
+		return true
+	}
+	return share >= minCloseShare && named >= 2 && named == len(w.Authors) && abs(ref.Year-w.Year) <= 1
+}
+
+// nearer prefers the fuller title, then the nearer year: one title can have
+// a preprint and a published record.
+func nearer(ref refs.Reference, a, b Work) bool {
+	sa, sb := titleShare(a.Title, ref.Raw), titleShare(b.Title, ref.Raw)
+	return cmp.Or(cmp.Compare(sa, sb), cmp.Compare(abs(ref.Year-b.Year), abs(ref.Year-a.Year))) > 0
+}
+
+// Differences says how an entry differs from the record of its work, in
+// words for a person to check. It reports only what cannot be a matter of
+// style: a year two or more apart, title words replaced by others, and
+// authors left out of a list that does not say it is shortened.
+func Differences(ref refs.Reference, w Work) []string {
+	var out []string
+	if ref.Year != 0 && w.Year != 0 && abs(ref.Year-w.Year) > 1 && !laterVersion(ref, w) {
+		out = append(out, fmt.Sprintf("the entry gives the year %d, the record %d", ref.Year, w.Year))
+	}
+	in := words(ref.Raw)
+	if replaced(in, ref.Title, w.Title) {
+		out = append(out, fmt.Sprintf("the record's title is %q", w.Title))
+	}
+	if left := unnamed(in, w); len(left) > 0 && len(left) < len(w.Authors) && !shortened.MatchString(ref.Raw) {
+		out = append(out, "the entry leaves out "+strings.Join(left, ", "))
+	}
+	return out
+}
+
+// laterVersion reports that the record is a preprint older than the entry,
+// which may name a published version the lookups do not have.
+func laterVersion(ref refs.Reference, w Work) bool {
+	return isPreprint(w) && w.Year < ref.Year
+}
+
+// replaced reports that the entry, whose words are in, has other words in
+// its title ours where the record's title theirs has its own. Words only
+// missing are a subtitle left out, and words only added are a title the
+// parser read too much into.
+func replaced(in []string, ours, theirs string) bool {
+	record := words(theirs)
+	return lacks(record, in) && lacks(words(ours), record)
+}
+
+// lacks reports that a word of ws is not in a text whose words are in,
+// however that splits or spells it: "infor- mation" holds "information",
+// "summarization" "summarisation". Most words are there as they are, so the
+// text is run together only for one that is not.
+func lacks(ws, in []string) bool {
+	run := ""
+	return slices.ContainsFunc(ws, func(w string) bool {
+		if slices.Contains(in, w) {
+			return false
+		}
+		if run == "" {
+			run = strings.Join(in, "")
+		}
+		return !strings.Contains(run, w) && !slices.ContainsFunc(in, func(o string) bool { return respelt(w, o) })
+	})
+}
+
+// respelt reports two spellings of one long word: of the same length, and
+// different in one letter.
+func respelt(a, b string) bool {
+	if len(a) != len(b) || len(a) < 6 {
+		return false
+	}
+	n := 0
+	for i := range len(a) {
+		if a[i] != b[i] {
+			n++
+		}
+	}
+	return n <= 1
+}
+
+// unnamed are the record's authors that in, an entry's words, does not name.
+func unnamed(in []string, w Work) []string {
+	var out []string
+	for _, a := range w.Authors {
+		if !names(in, words(a)) {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
+// names reports that the words of an entry hold a name as whole words, so
+// "Kane" is not in "ChavanKane". One word more than the name has is allowed,
+// for a name a PDF broke over a line: "Rous- seau".
+func names(in, name []string) bool {
+	want := strings.Join(name, "")
+	for i := range in {
+		for n := 1; n <= len(name)+1 && i+n <= len(in); n++ {
+			if spells(in[i:i+n], want) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// spells reports that ws run together are want.
+func spells(ws []string, want string) bool {
+	for _, w := range ws {
+		rest, ok := strings.CutPrefix(want, w)
+		if !ok {
+			return false
+		}
+		want = rest
+	}
+	return want == ""
+}

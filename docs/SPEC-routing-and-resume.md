@@ -171,7 +171,7 @@ including cross-kind stickiness. `NewRoutedRunner` gives each kind its own.
 - **`DoneEvent.Engine` becomes ambiguous** under routing. Resolved above: it
   reports the writer. `--json` consumers keying on it see no format change.
 - **Two backends warm at once** costs memory if both are Ollama models. Already
-  mitigated: all three Ollama stages default to the same `gemma3:4b`.
+  mitigated: all three Ollama stages default to the same `qwen3.5:4b`.
 
 ---
 

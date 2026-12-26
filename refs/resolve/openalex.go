@@ -35,10 +35,7 @@ func (o *OpenAlex) Name() string { return "openalex" }
 // Find returns the record for the entry's DOI, or the works a search for
 // its title, else its text, ranks first.
 func (o *OpenAlex) Find(ctx context.Context, ref refs.Reference) ([]Work, []byte, error) {
-	base := o.BaseURL
-	if base == "" {
-		base = OpenAlexAPI
-	}
+	base := o.base()
 	if ref.DOI != "" {
 		body, err := o.Fetcher.Get(ctx, base+"/works/doi:"+url.PathEscape(ref.DOI))
 		if errors.Is(err, ErrNotFound) {
@@ -53,8 +50,32 @@ func (o *OpenAlex) Find(ctx context.Context, ref refs.Reference) ([]Work, []byte
 		}
 		return []Work{it.work()}, body, nil
 	}
-	q := url.Values{"search": {clip(firstNonBlank(ref.Title, ref.Raw), maxQuery)}, "per-page": {strconv.Itoa(queryRows)}}
-	body, err := o.Fetcher.Get(ctx, base+"/works?"+q.Encode())
+	return o.list(ctx, url.Values{"search": {clip(firstNonBlank(ref.Title, ref.Raw), maxQuery)}, "per-page": {strconv.Itoa(queryRows)}})
+}
+
+// citingRows is how many citing works one request asks for: discovery reads
+// ten sources at most, and not every one can be read.
+const citingRows = 25
+
+// CitedBy returns the open-access works that cite the one Find returned
+// with this URL, most cited first.
+func (o *OpenAlex) CitedBy(ctx context.Context, workURL string) ([]Work, error) {
+	id := workURL[strings.LastIndexByte(workURL, '/')+1:]
+	works, _, err := o.list(ctx, url.Values{"filter": {"cites:" + id + ",open_access.is_oa:true"},
+		"sort": {"cited_by_count:desc"}, "per-page": {strconv.Itoa(citingRows)}})
+	return works, err
+}
+
+func (o *OpenAlex) base() string {
+	if o.BaseURL != "" {
+		return o.BaseURL
+	}
+	return OpenAlexAPI
+}
+
+// list asks for the works a query matches.
+func (o *OpenAlex) list(ctx context.Context, q url.Values) ([]Work, []byte, error) {
+	body, err := o.Fetcher.Get(ctx, o.base()+"/works?"+q.Encode())
 	if err != nil {
 		return nil, nil, err
 	}

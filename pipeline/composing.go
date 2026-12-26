@@ -6,12 +6,15 @@ package pipeline
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/sebastienrousseau/draft/claims"
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/prompt"
+	"github.com/sebastienrousseau/draft/provenance"
 	"github.com/sebastienrousseau/draft/rules"
+	"github.com/sebastienrousseau/draft/skeleton"
 	"github.com/sebastienrousseau/draft/validate"
 )
 
@@ -28,7 +31,11 @@ func (r *Runner) finalize(raw string) string {
 // costly retry. It returns the prompt and style validation needs.
 func (r *Runner) compose(ctx context.Context, records []claims.Record, ledger string) (markdown, writePrompt string, style rules.Style, err error) {
 	r.phase(PhaseWrite, "running")
+	r.journal = r.openJournal()
 	minWords, maxWords := writeBudget(len(records), r.cfg.Style)
+	if r.digests() {
+		minWords, maxWords = r.cfg.Style.MinWords, r.cfg.Style.MaxWords
+	}
 	r.writeTokens = writeNumPredict(maxWords, r.cfg.PredictLength)
 	if r.engineName == "ollama" {
 		r.log(fmt.Sprintf("target %d–%d words for %d claim(s) (cap %d tokens)", minWords, maxWords, len(records), r.writeTokens))
@@ -40,8 +47,18 @@ func (r *Runner) compose(ctx context.Context, records []claims.Record, ledger st
 	// The prompt aims below the limit; validation still enforces style.
 	aimed := style
 	aimed.MinWords, aimed.MaxWords = promptBudget(minWords, maxWords)
+	// The whole-article prompt is also what a retry revises against, so it
+	// is built either way.
 	writePrompt = prompt.WritingWithSkeleton(templates, ledger, aimed, r.cfg.Skeleton)
-	markdown, err = r.write(ctx, writePrompt, ledger)
+	r.instructions = prompt.Instructions(writePrompt)
+	switch {
+	case r.digests():
+		markdown, err = r.writeDigest(ctx, records)
+	case r.sectioned():
+		markdown, err = r.writeSections(ctx, records, templates, aimed, aimed.MaxWords)
+	default:
+		markdown, err = r.write(ctx, writePrompt, ledger)
+	}
 	if err != nil {
 		r.phase(PhaseWrite, "failed")
 		return "", "", style, err
@@ -176,46 +193,106 @@ func (r *Runner) validateWithRetry(ctx context.Context, basePrompt, markdown str
 	ledger := r.writerText(records)
 	var errs []string
 	var failed string
-	for attempt := 0; attempt <= r.cfg.WriteRetries; attempt++ {
+	retries := r.cfg.WriteRetries
+	if r.digests() {
+		retries = 0 // a retry has the model write the article, quotations and all
+	}
+	for attempt := range retries + 1 {
 		if attempt > 0 {
 			// One line per rule, so a run that needed retries says why.
-			for _, e := range errs {
-				r.warn(fmt.Sprintf("write retry %d: %s", attempt, e))
-			}
-			next, err := r.rewrite(ctx, basePrompt, failed, ledger, errs)
+			r.warnEach(fmt.Sprintf("write retry %d: ", attempt), errs)
+			next, err := r.retry(ctx, basePrompt, failed, ledger, errs, records, style)
 			if err != nil {
 				return markdown, err
 			}
 			markdown = next
 		}
-		markdown = r.dedupe(markdown, style)
+		repaired, err := r.repair(ctx, markdown, style)
+		if err != nil {
+			return markdown, err
+		}
+		markdown = repaired
 		// The draft as the model wrote it, derive markers and all, is what a
 		// retry revises: resolved, its markers would come back as bare numbers.
 		failed = markdown
-		var deriveErrs []string
-		markdown, r.derived, deriveErrs = resolveDerivations(markdown, values(writerLedger(records)))
-		// The checks read the article as prose, without citation or derive
-		// markers, whose hex digits would read as numbers no claim states.
-		prose := stripDerivations(stripCitations(markdown))
-		styleErrs := validate.ErrorsWithSkeleton(prose, style, r.cfg.Skeleton)
-		factErrs, warnings := validate.FaithfulnessWithOptions(prose, records, r.validateOptions())
-		limErrs, limWarnings := validate.LimitationRetention(prose, writerLedger(records))
-		warnings = append(warnings, limWarnings...)
-		citeErrs := r.checkCitations(markdown)
+		found := r.inspect(markdown, records, style, r.cfg.Skeleton)
+		markdown = found.markdown
+		limErrs, limWarnings := r.limitations(found.prose, records)
+		warnings := slices.Concat(found.warnings, limWarnings)
 		r.runLog.validation(attempt, ruleCounts{
-			style: len(styleErrs), facts: len(factErrs), limitations: len(limErrs),
-			citations: len(citeErrs), derivations: len(deriveErrs),
-			words: validate.WordCount(prose), minWords: style.MinWords, maxWords: style.MaxWords,
+			style: len(found.style), facts: len(found.facts), limitations: len(limErrs),
+			citations: len(found.citations), derivations: len(found.derivations),
+			words: validate.WordCount(found.prose), minWords: style.MinWords, maxWords: style.MaxWords,
 		})
-		errs = append(append(append(append(append([]string{}, styleErrs...), factErrs...), limErrs...), citeErrs...), deriveErrs...)
+		errs = append(found.errors(), limErrs...)
 		if len(errs) == 0 {
-			for _, w := range warnings {
-				r.warn("review: " + w)
-			}
+			r.warnEach("review: ", warnings)
 			return markdown, nil
 		}
 	}
-	return markdown, fmt.Errorf("article failed the rules after %d retr(y/ies):\n- %s", r.cfg.WriteRetries, strings.Join(errs, "\n- "))
+	r.discardJournal()
+	return markdown, fmt.Errorf("article failed the rules after %d retr(y/ies):\n- %s", retries, strings.Join(errs, "\n- "))
+}
+
+// limitations is what is wrong with how prose carries its source's limits. A
+// digest without one is warned of and saved: it tries one early, but no
+// restatement of it may have kept to its sentence.
+func (r *Runner) limitations(prose string, records []claims.Record) (errs, warnings []string) {
+	errs, warnings = validate.LimitationRetention(prose, writerLedger(records))
+	if r.digests() {
+		return nil, errs
+	}
+	return errs, warnings
+}
+
+func (r *Runner) warnEach(prefix string, messages []string) {
+	for _, m := range messages {
+		r.warn(prefix + m)
+	}
+}
+
+// findings is what the rules say about an article, or one part of it.
+type findings struct {
+	// markdown is the text with its derivations resolved, and prose that
+	// text as the checks read it: without citation or derive markers, whose
+	// hex digits would read as numbers no claim states.
+	markdown, prose                      string
+	style, facts, citations, derivations []string
+	warnings                             []string
+}
+
+func (f findings) errors() []string {
+	return slices.Concat(f.style, f.facts, f.citations, f.derivations)
+}
+
+// inspect resolves markdown's derivations and checks it by every rule that
+// can be read off one part of an article as well as a whole one.
+func (r *Runner) inspect(markdown string, records []claims.Record, style rules.Style, sk skeleton.Skeleton) findings {
+	var f findings
+	f.markdown, r.derived, f.derivations = resolveDerivations(markdown, values(writerLedger(records)))
+	f.prose = stripDerivations(stripCitations(f.markdown))
+	f.style = validate.ErrorsWithSkeleton(f.prose, style, sk)
+	if s := validate.CopiedSentence(f.prose, r.instructions); s != "" {
+		f.style = append(f.style, fmt.Sprintf("repeats its instructions (%q); write only the article", s))
+	}
+	stated := f.prose
+	if sk.Digest {
+		stated = strings.Join(provenance.Sentences(f.prose), "\n\n") // not its dates and page numbers
+	}
+	f.facts, f.warnings = validate.FaithfulnessWithOptions(stated, records, r.validateOptions())
+	f.citations = r.checkCitations(f.markdown)
+	return f
+}
+
+// retry has the failed draft revised: by part when it was written by
+// section, so no call is longer than the ones that wrote it, else whole.
+func (r *Runner) retry(ctx context.Context, basePrompt, failed, ledger string, errs []string, records []claims.Record, style rules.Style) (string, error) {
+	if r.sectioned() {
+		if parts := splitParts(failed); len(parts) > 1 {
+			return r.reviseParts(ctx, parts, records, style, errs)
+		}
+	}
+	return r.rewrite(ctx, basePrompt, failed, ledger, errs)
 }
 
 // rewrite asks for the failed draft back, revised just enough to clear its
@@ -250,6 +327,17 @@ func (r *Runner) dedupe(markdown string, style rules.Style) string {
 	}
 	r.log(fmt.Sprintf("removed %d near-duplicate paragraph(s) without regenerating", removed))
 	return repaired
+}
+
+// splitParagraphs splits paragraphs longer than the skeleton allows at
+// their sentence ends: the words are unchanged, and a rewrite to fix the
+// paragraphing alone would cost a whole generation.
+func (r *Runner) splitParagraphs(markdown string) string {
+	split, n := validate.SplitLongParagraphs(markdown, r.cfg.Skeleton.MaxParagraphSentences)
+	if n > 0 {
+		r.log(fmt.Sprintf("split %d long paragraph(s) at sentence ends", n))
+	}
+	return split
 }
 
 // promptBudget is the range the write prompt asks for. It ends a tenth below

@@ -15,6 +15,7 @@ import (
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/internal/brand"
+	"github.com/sebastienrousseau/draft/internal/memguard"
 	"github.com/sebastienrousseau/draft/internal/pdf"
 	"github.com/sebastienrousseau/draft/internal/sandbox"
 )
@@ -31,6 +32,8 @@ type probes struct {
 	providerOK   func(string) bool
 	ocrServed    func(pdf.OCRServer) error
 	offline      func() error
+	// memory is the machine's physical memory in bytes.
+	memory func() (uint64, error)
 }
 
 func defaultProbes() probes {
@@ -43,6 +46,10 @@ func defaultProbes() probes {
 		providerOK:   engine.IsAvailable,
 		ocrServed:    func(s pdf.OCRServer) error { return pdf.OCRModelServed(context.Background(), s) },
 		offline:      sandbox.Check,
+		memory: func() (uint64, error) {
+			n, err := memguard.Probe{GOOS: runtime.GOOS, Run: commandOutput, Read: os.ReadFile}.Total()
+			return uint64(n), err
+		},
 	}
 }
 
@@ -85,6 +92,7 @@ func runDoctor(cfg config.Config, p probes, w io.Writer) int {
 	fmt.Fprintf(w, "\n%s\n", head("BACKENDS"))
 	backendOK := doctorBackends(cfg, p, row)
 	doctorOffline(p, row)
+	doctorMemory(p.memory, row)
 
 	fmt.Fprintf(w, "\n%s\n", head("PATHS"))
 	pathsOK := doctorPaths(cfg, p, row)

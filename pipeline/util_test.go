@@ -225,7 +225,7 @@ func TestRepairDuplicatesStopsAtTheHouseMinimum(t *testing.T) {
 func TestValidateWithRetryRepairsDuplicatesInsteadOfRegenerating(t *testing.T) {
 	para := "The measured throughput reached twelve pages per second across the corpus, " +
 		"which is roughly five times the previous figure recorded on the same hardware. "
-	filler := strings.Repeat("Distinct sentence with entirely separate wording here. ", 90)
+	filler := readableProse(130, "Distinct wording")
 	md := "# Title\n\n<aside class=\"post-lead\">TL;DR</aside>\n\n" +
 		"Executive Summary\n\n## A section\n\n" + para + "\n\n" + filler + "\n\n" + para
 

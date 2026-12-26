@@ -31,6 +31,7 @@ import (
 
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
+	"github.com/sebastienrousseau/draft/examples/internal/sample"
 	"github.com/sebastienrousseau/draft/internal/tui"
 	"github.com/sebastienrousseau/draft/pipeline"
 )
@@ -47,13 +48,12 @@ func (demoEngine) Generate(ctx context.Context, req engine.Request) (engine.Resu
 		if err := pause(ctx, 900*time.Millisecond); err != nil {
 			return engine.Result{}, err
 		}
-		return engine.Result{Text: "CLAIM: Router-S used 5x fewer FLOPs\n" +
-			"SOURCE_QUOTE: \"used 5x fewer FLOPs\"\nTYPE: result\nSTRENGTH: demonstrated\n---"}, nil
+		return engine.Result{Text: sample.Claim}, nil
 	}
 
 	var sb strings.Builder
-	for _, word := range strings.Split(article(), " ") {
-		if err := pause(ctx, 6*time.Millisecond); err != nil {
+	for _, word := range strings.Split(sample.Article, " ") {
+		if err := pause(ctx, 12*time.Millisecond); err != nil {
 			return engine.Result{}, err
 		}
 		chunk := word + " "
@@ -76,16 +76,6 @@ func pause(ctx context.Context, d time.Duration) error {
 	}
 }
 
-func article() string {
-	body := strings.Repeat("The grounded result stands on its own and reads plainly. ", 110)
-	return "# Router-S Cuts Compute Without Cutting Accuracy\n\n" +
-		"**A single number carries the argument.**\n\n" +
-		"<aside class=\"post-lead\"><p><strong>TL;DR.</strong> Router-S matches the dense " +
-		"baseline with 5x fewer FLOPs.</p></aside>\n\n" +
-		"> **Executive Summary**\n>\n> - Router-S used 5x fewer FLOPs.\n\n" +
-		"## What the result shows\n\n" + body + "."
-}
-
 func main() {
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, "dashboard:", err)
@@ -105,7 +95,7 @@ func run() error {
 	var sources []string
 	for _, name := range []string{"router-s.txt", "follow-up-notes.txt"} {
 		p := filepath.Join(dir, name)
-		if err := os.WriteFile(p, []byte("Router-S used 5x fewer FLOPs than the dense baseline."), 0o644); err != nil {
+		if err := os.WriteFile(p, []byte(sample.Source), 0o644); err != nil {
 			return err
 		}
 		sources = append(sources, p)

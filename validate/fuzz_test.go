@@ -4,6 +4,7 @@
 package validate
 
 import (
+	"math"
 	"regexp"
 	"strings"
 	"testing"
@@ -23,6 +24,7 @@ func FuzzUnsafeMarkup(f *testing.F) {
 	f.Add(`<a title="unterminated`, 4)
 	f.Add(`<a href='&#106;ava&Tab;script:x'>`, 12)
 	f.Add("", 0)
+	f.Add("[a](<b>)", math.MinInt) // has no positive counterpart
 
 	f.Fuzz(func(t *testing.T, md string, at int) {
 		got := UnsafeMarkup(md)
@@ -36,14 +38,8 @@ func FuzzUnsafeMarkup(f *testing.F) {
 			}
 			seen[k] = true
 		}
-		if at < 0 {
-			at = -at
-		}
-		if len(md) > 0 {
-			at %= len(md) + 1
-		} else {
-			at = 0
-		}
+		// Unsigned, since the least int stays negative when it is negated.
+		at = int(uint(at) % uint(len(md)+1))
 		spliced := md[:at] + "<script>" + md[at:]
 		found := false
 		for _, k := range UnsafeMarkup(spliced) {

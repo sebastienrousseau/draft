@@ -22,6 +22,8 @@ type checkedRef struct {
 	// doiExists is whether the DOI system knows the entry's DOI, when it
 	// was asked.
 	doiExists *bool
+	// seen are the works the lookups returned, matched or not.
+	seen []resolve.Work
 }
 
 // DOIChecker asks whether a DOI was ever registered (resolve.Fetcher.DOIExists).
@@ -50,7 +52,7 @@ func resolveAll(ctx context.Context, list []refs.Reference, opts Options) []chec
 		for i, l := range opts.Lookups {
 			lookups[i] = seenLookup{l, &works}
 		}
-		c := checkedRef{ref: ref, res: (&resolve.Resolver{Lookups: lookups}).Resolve(ctx, ref)}
+		c := checkedRef{ref: ref, res: (&resolve.Resolver{Lookups: lookups}).Resolve(ctx, ref), seen: works}
 		if c.res.Status == resolve.NotFound {
 			c.atID = atIdentifier(ref, works)
 			c.doiExists = askDOI(ctx, ref, c.atID, opts.DOIExists)
@@ -115,12 +117,28 @@ func referenceFinding(c checkedRef) (Finding, bool) {
 		return Finding{Code: RefAmbiguous, Severity: Warn, Reason: "two records match the entry, so it cannot be told which work it names"}, true
 	}
 	if c.res.Status == resolve.Resolved {
-		return retracted(c)
+		if f, ok := retracted(c); ok {
+			return f, true
+		}
+		return details(c.ref, c.res.Work)
 	}
 	if c.res.Status == resolve.NotFound && looksLikeEntry(c.ref) {
 		return notFound(c), true
 	}
 	return Finding{}, false
+}
+
+// details is a finding when the entry gets the work's year, title or authors
+// wrong. It is a warning: the record can be the one that is wrong.
+func details(ref refs.Reference, w *resolve.Work) (Finding, bool) {
+	if w == nil {
+		return Finding{}, false
+	}
+	diff := resolve.Differences(ref, *w)
+	if len(diff) == 0 {
+		return Finding{}, false
+	}
+	return Finding{Code: RefDetails, Severity: Warn, Reason: strings.Join(diff, "; "), Evidence: fmt.Sprintf("%s: %q by %s", link(w), w.Title, strings.Join(w.Authors, ", "))}, true
 }
 
 func retracted(c checkedRef) (Finding, bool) {
@@ -147,6 +165,9 @@ func notFound(c checkedRef) Finding {
 	}
 	if c.ref.DOI == "" && c.ref.ArXiv != "" {
 		return Finding{Code: RefFabricated, Severity: Error, Reason: "arXiv has no paper with the entry's id", Evidence: resolve.ArXivPDF + c.ref.ArXiv}
+	}
+	if f, ok := details(c.ref, resolve.Closest(c.ref, c.seen)); ok {
+		return f
 	}
 	reason := "no lookup has a record of the entry; it may be a book, report or work they do not index"
 	if c.doiExists != nil {

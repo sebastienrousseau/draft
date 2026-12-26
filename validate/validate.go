@@ -9,6 +9,7 @@ package validate
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/sebastienrousseau/draft/internal/mdspan"
@@ -22,7 +23,6 @@ var (
 	mdNoisePat           = regexp.MustCompile("[#>*`_]+")
 	wordTokenPat         = regexp.MustCompile(`[a-z][a-z-]{4,}`)
 	paraWordPat          = regexp.MustCompile(`[a-z0-9]+`)
-	blankLinePat         = regexp.MustCompile(`\n\s*\n`)
 	defaultBannedScanner = newBannedScanner(bannedWordForms())
 	placeholderPat       = regexp.MustCompile(`(?mi)^(#{1,6}[ \t]*(\.{2,}|…)[ \t]*$|\*\*[ \t]*(\.{2,}|…)[ \t]*\*\*|\*\*opening thesis paragraph)`)
 )
@@ -67,17 +67,52 @@ var articleSkeleton = skeleton.Article()
 // style. The "article" skeleton holds a draft to what ErrorsWithStyle always
 // did.
 func ErrorsWithSkeleton(md string, style rules.Style, sk skeleton.Skeleton) []string {
-	errs := structureErrors(md, sk)
+	if sk.Digest {
+		md = belowKicker(md)
+	}
+	errs := append(structureErrors(md, sk), readerErrors(md, sk)...)
 	if e := lengthError(md, style); e != "" {
 		errs = append(errs, e)
 	}
 	if ContainsEmoji(md) {
 		errs = append(errs, "contains emoji")
 	}
+	if note := WorkingNote(md); note != "" {
+		errs = append(errs, fmt.Sprintf("the model's working notes are in the text: %q; write only the article", note))
+	}
+	if echo := PromptEcho(md); echo != "" {
+		errs = append(errs, fmt.Sprintf("text from the writing prompt is in the article: %q; write only the article", echo))
+	}
 	if unsafe := UnsafeMarkup(md); len(unsafe) > 0 {
 		errs = append(errs, "contains unsafe markup: "+strings.Join(unsafe, ", "))
 	}
-	return append(errs, vocabularyErrors(md, style)...)
+	return append(append(errs, RetoldFault(md)...), vocabularyErrors(md, style)...)
+}
+
+// belowKicker is md without the topic line a digest has above its H1.
+func belowKicker(md string) string {
+	if first, rest, ok := strings.Cut(md, "\n"); ok && strings.Contains(first, rules.ContentType) {
+		return strings.TrimLeft(rest, "\n")
+	}
+	return md
+}
+
+// emptySummary is a summary aside with its label and nothing after it. The
+// 2605.22333v1 article of 2026-12-25 opened with one, and so had five more
+// of 123 saved ones, since the aside itself was there.
+var emptySummary = regexp.MustCompile(`TL;DR\.?</strong>\s*</p>`)
+
+// summaryErrors reports a summary aside that is there but broken. One closed
+// after its TL;DR leaves the takeaways outside it: two of 137 saved articles.
+func summaryErrors(md string) []string {
+	var errs []string
+	if emptySummary.MatchString(md) {
+		errs = append(errs, "the TL;DR is empty; sum the article up in it")
+	}
+	if strings.Count(md, "</aside>") > strings.Count(md, "<aside") {
+		errs = append(errs, "the summary aside is closed twice; close it once, after the key takeaways")
+	}
+	return errs
 }
 
 // structureErrors reports the parts of the skeleton's shape that are
@@ -90,10 +125,14 @@ func structureErrors(md string, sk skeleton.Skeleton) []string {
 	if sk.PostLead && !strings.Contains(md, rules.PostLeadAsideMarker) {
 		errs = append(errs, "missing post-lead aside")
 	}
+	errs = append(errs, summaryErrors(md)...)
 	if sk.ExecutiveSummary && !strings.Contains(md, rules.ExecSummaryMarker) {
 		errs = append(errs, "missing Executive Summary")
 	}
 	errs = append(errs, sectionErrors(md, sk)...)
+	if h := RepeatedHeading(md); h != "" {
+		errs = append(errs, fmt.Sprintf("two sections are headed %q; each subject has one section", h))
+	}
 	if placeholderPat.MatchString(md) {
 		errs = append(errs, "contains an unfilled skeleton placeholder (title, heading, or thesis)")
 	}
@@ -125,6 +164,28 @@ func sectionErrors(md string, sk skeleton.Skeleton) []string {
 		}
 	}
 	return errs
+}
+
+// RepeatedHeading is the first "## " heading that an earlier section already
+// has, or "" when each has its own. A 4B model told to write only an opening
+// wrote every section in it too (2026-12-25), so the article told its subject
+// twice, in different enough words to pass the near-duplicate check.
+func RepeatedHeading(md string) string {
+	// Room for more sections than an article has, so this stays off the heap:
+	// every draft is read here, and most repeat nothing.
+	seen := make([]string, 0, 32)
+	for line := range strings.Lines(md) {
+		heading, ok := strings.CutPrefix(line, "## ")
+		if !ok {
+			continue
+		}
+		heading = strings.TrimSpace(heading)
+		if slices.ContainsFunc(seen, func(h string) bool { return strings.EqualFold(h, heading) }) {
+			return heading
+		}
+		seen = append(seen, heading)
+	}
+	return ""
 }
 
 func hasHeading(headings []string, want string) bool {
