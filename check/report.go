@@ -118,6 +118,11 @@ func (rep Report) verdict(level string) string {
 	case ExitUnavailable:
 		return "incomplete: some references could not be looked up; run again, or with --offline to check against local sources only"
 	}
+	if rep.Summary.Errors > 0 {
+		// An error the level lets pass is still listed below the verdict,
+		// where "clean" would contradict it.
+		return fmt.Sprintf("passes --fail-on %s, with %d error(s), %d warning(s)", level, rep.Summary.Errors, rep.Summary.Warnings)
+	}
 	if rep.Summary.Warnings > 0 {
 		return fmt.Sprintf("no errors at --fail-on %s, %d warning(s)", level, rep.Summary.Warnings)
 	}

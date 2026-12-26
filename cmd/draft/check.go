@@ -158,7 +158,9 @@ func checkSetup(ctx context.Context, cfg config.Config, o checkOptions) (check.O
 		if err != nil {
 			return opts, err
 		}
-		opts.Data = string(b)
+		if opts.Data, err = dataText(o.data, b); err != nil {
+			return opts, err
+		}
 	}
 	return opts, nil
 }
