@@ -202,6 +202,19 @@ func TestAReferenceWithWrongDetails(t *testing.T) {
 	}
 }
 
+// A real work cited with a DOI nobody issued: the work is found by its title,
+// so the entry is not fabricated, but the DOI in it is.
+func TestARealWorkWithAnInventedDOI(t *testing.T) {
+	work := resolve.Work{Title: "Measuring Coastal Tides with Cheap Pressure Sensors", Authors: []string{"Alvarez", "Kane"}, Year: 2019, DOI: "10.1000/tides"}
+	for doi, want := range map[string]int{"10.9999/invented": 1, "10.1000/tides": 0, "10.1000/preprint": 0} {
+		text := "It holds [1].\n\nReferences\n[1] A. Alvarez and B. Kane. Measuring Coastal Tides with Cheap Pressure Sensors. 2019. doi:" + doi + "\n"
+		rep := Check(context.Background(), "p", text, Options{Lookups: []resolve.Lookup{twoWorks{work}}, DOIExists: doiExists})
+		if got := codes(rep); got[RefDetails] != want || got[RefFabricated] != 0 {
+			t.Errorf("%s: %v, want %d %s", doi, got, want, RefDetails)
+		}
+	}
+}
+
 type twoWorks []resolve.Work
 
 func (twoWorks) Name() string { return "two" }

@@ -8,6 +8,10 @@ series until `0.0.999`.
 
 ### Added
 
+- **`draft check` compares more of a reference with its record.** `REF-DETAILS`
+  now also reports an added author, another conference, another volume or first
+  page, and a DOI nobody issued on a work that exists. A title in single
+  quotation marks is read as one.
 - **BREAKING: `--offline` writes a quoting digest unless another shape is
   named.** Every article `qwen3.5:4b` wrote offline held false statements in
   the sentences linking its claims, which no check catches. A digest prints

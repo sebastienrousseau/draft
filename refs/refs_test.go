@@ -245,6 +245,18 @@ func TestTitleEndsAtAQuestionMark(t *testing.T) {
 	}
 }
 
+func TestTitlesTheVenueOrPagesHid(t *testing.T) {
+	for entry, want := range map[string]string{
+		"[1] Goswami, P. K. and Deopa, T. (2018) 'Setting of the foreland basin, India', Island Arc, 32(2), pp. 101-118.": "Setting of the foreland basin, India",
+		"[1] Kane, B. (2018) ‘What the sailors’ logs say’, Ocean Letters, 3(1), pp. 1-9.":                                 "What the sailors’ logs say",
+		"[1] Ana Alvarez, Bo Kane. Measuring Tides in Harbours. ICLR. 2024. 2712-2727":                                    "Measuring Tides in Harbours",
+	} {
+		if got := Parse(entry, "s")[0].Title; got != want {
+			t.Errorf("title %q, want %q", got, want)
+		}
+	}
+}
+
 func TestFirstAuthorForms(t *testing.T) {
 	cases := map[string]string{
 		"European Payments Council. 2021 SEPA Rulebook. Technical report, 2022.": "European Payments Council",

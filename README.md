@@ -1070,7 +1070,7 @@ a book or a report they do not index.
 | `INJECTION`        | error    | Invisible characters, or text addressed to a model reading the paper   |
 | `CITE-UNSUPPORTED` | warn     | The model found no passage of the cited work stating it; check by hand |
 | `NUM-UNSOURCED`    | warn     | A number not in the cited work (an error with `--data`, against it)    |
-| `REF-DETAILS`      | warn     | The work's record has another title, year or more authors              |
+| `REF-DETAILS`      | warn     | The work's record has another title, year, authors, venue or pages     |
 | `REF-AMBIGUOUS`    | warn     | Two records match the entry                                            |
 | `REF-UNVERIFIABLE` | warn     | No lookup has a record of the entry                                    |
 | `REF-UNCITED`      | warn     | No citation names the entry                                            |

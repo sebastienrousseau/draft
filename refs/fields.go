@@ -27,8 +27,13 @@ var (
 	anyYear = regexp.MustCompile(`\b((?:1[89]|20)\d{2})([a-z]?)\b`)
 	// quotedTitle is a title in quotation marks, as IEEE sets it.
 	quotedTitle = regexp.MustCompile(`[“"]([^”"]{8,300}?)[,.]?[”"]`)
+	// singleQuoted is a title in single quotation marks after a year, as
+	// Harvard sets it: "(2018) 'Title', Journal". The closing mark comes
+	// before punctuation, so an apostrophe does not end the title.
+	singleQuoted = regexp.MustCompile(`\(\d{4}[a-z]?\)[.,]?\s['‘](.{8,300}?)[,.]?['’][,.]\s`)
 	// notATitle opens text that is a link, an identifier or punctuation.
-	notATitle = regexp.MustCompile(`(?i)^(?:url\b|https?:|doi\b|doi:|arxiv\b|[,;:.(\[])`)
+	// Pages after a year (". 2024. 2712-2727") are not one either.
+	notATitle = regexp.MustCompile(`(?i)^(?:url\b|https?:|doi\b|doi:|arxiv\b|[,;:.(\[]|[\d\s:.–-]+$)`)
 	// trailing is punctuation a regexp takes with an identifier or link
 	// that belongs to the sentence around it.
 	trailing = ".,;:)]}"
@@ -108,8 +113,8 @@ func atoi(s string) int {
 // ("D. He, J. Doe, Title, Venue"); or else the sentence after the authors. A candidate that opens with a link
 // or punctuation is the venue's tail, not a title.
 func title(text string) string {
-	if m := quotedTitle.FindStringSubmatch(text); m != nil {
-		return strings.TrimSpace(m[1])
+	if quoted := firstNonEmpty(firstMatch(quotedTitle, text, 1), firstMatch(singleQuoted, text, 1)); quoted != "" {
+		return strings.TrimSpace(quoted)
 	}
 	for _, at := range []func(string) int{afterPattern(yearIn[1]), afterPattern(yearIn[0]), afterPattern(lncsAuthors), afterPattern(corporateAuthor)} {
 		if end := at(text); end != 0 {

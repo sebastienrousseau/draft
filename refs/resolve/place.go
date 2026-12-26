@@ -1,0 +1,150 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+package resolve
+
+import (
+	"fmt"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/sebastienrousseau/draft/refs"
+)
+
+// conferences are the venues an entry and a record name in more than one way:
+// "ICLR" for one is "International Conference on Learning Representations" for
+// the other. Two venues are told apart only when both are in this list, since
+// a journal's name is shortened in ways no rule can follow.
+var conferences = map[string]*regexp.Regexp{
+	"AAAI":        regexp.MustCompile(`\bAAAI\b`),
+	"ACL":         regexp.MustCompile(`\bACL\b|Annual Meeting of the Association for Computational Linguistics`),
+	"COLING":      regexp.MustCompile(`\bCOLING\b|International Conference on Computational Linguistics`),
+	"CVPR":        regexp.MustCompile(`\bCVPR\b|Computer Vision and Pattern Recognition`),
+	"EACL":        regexp.MustCompile(`\bEACL\b|European Chapter of the Association for Computational Linguistics`),
+	"ECCV":        regexp.MustCompile(`\bECCV\b|European Conference on Computer Vision`),
+	"EMNLP":       regexp.MustCompile(`\bEMNLP\b|Empirical Methods in Natural Language Processing`),
+	"ICASSP":      regexp.MustCompile(`\bICASSP\b|Acoustics, Speech,? and Signal Processing`),
+	"ICCV":        regexp.MustCompile(`\bICCV\b|International Conference on Computer Vision`),
+	"ICLR":        regexp.MustCompile(`\bICLR\b|International Conference on Learning Representations`),
+	"ICML":        regexp.MustCompile(`\bICML\b|International Conference on Machine Learning`),
+	"IJCAI":       regexp.MustCompile(`\bIJCAI\b|International Joint Conferences? on Artificial Intelligence`),
+	"Interspeech": regexp.MustCompile(`(?i:\binterspeech\b)`),
+	"KDD":         regexp.MustCompile(`\bKDD\b|Knowledge Discovery (?:and|&) Data Mining`),
+	"NAACL":       regexp.MustCompile(`\bNAACL\b|North American Chapter of the Association for Computational Linguistics`),
+	"NeurIPS":     regexp.MustCompile(`\bNeurIPS\b|\bNIPS\b|Neural Information Processing Systems`),
+	"SIGIR":       regexp.MustCompile(`\bSIGIR\b`),
+	"WWW":         regexp.MustCompile(`\bWWW\b|World Wide Web|ACM Web Conference`),
+}
+
+func conferencesIn(text string) []string {
+	var out []string
+	for name, pat := range conferences {
+		if pat.MatchString(text) {
+			out = append(out, name)
+		}
+	}
+	return out
+}
+
+func share(a, b []string) bool {
+	return slices.ContainsFunc(a, func(s string) bool { return slices.Contains(b, s) })
+}
+
+var (
+	// addresses are links and identifiers, whose digits are no volume.
+	addresses = regexp.MustCompile(`(?i)https?://\S+|\b(?:doi:\s*)?10\.\d{4,9}/\S+|\barxiv[:\s]*\S+`)
+	// volumeIn are the places a volume sits: "vol. 36", "80(4)" and
+	// ". 34. 3430-3437". What follows is kept, to tell "Volume 1: Long
+	// Papers", a part of a conference, from a journal's volume.
+	volumeIn = []*regexp.Regexp{
+		regexp.MustCompile(`(?i)\bvol(?:ume|\.)?\s*(\d{1,4})\b(\s*:)?`),
+		regexp.MustCompile(`\b(\d{1,4})\s?\(\d{1,4}(?:[-–/]\d{1,4})?\)()`),
+		regexp.MustCompile(`\.\s(\d{1,4})\.\s\d+[-–]\d()`),
+	}
+	pagesIn  = regexp.MustCompile(`\b(\d{1,6})\s?[-–—‐]\s?\d{1,6}\b`)
+	yearLike = regexp.MustCompile(`^(?:1[89]|20)\d{2}$`)
+	number   = regexp.MustCompile(`^\d+$`)
+)
+
+// afterTitle is what an entry says after its title: a title can name a
+// conference or give a range of its own. It is the whole entry when the title
+// is not found, without links and identifiers.
+func afterTitle(ref refs.Reference) string {
+	text := ref.Raw
+	if _, after, found := strings.Cut(text, ref.Title); found {
+		text = after
+	}
+	return addresses.ReplaceAllString(text, " ")
+}
+
+func volumesIn(text string) []string {
+	var out []string
+	for _, pat := range volumeIn {
+		for _, m := range pat.FindAllStringSubmatch(text, -1) {
+			if m[2] == "" && !yearLike.MatchString(m[1]) {
+				out = append(out, m[1])
+			}
+		}
+	}
+	return out
+}
+
+func firstPagesIn(text string) []string {
+	var out []string
+	for _, m := range pagesIn.FindAllStringSubmatch(text, -1) {
+		if !yearLike.MatchString(m[1]) {
+			out = append(out, m[1])
+		}
+	}
+	return out
+}
+
+// placeDifferences says where an entry puts its work elsewhere than the record
+// does: another conference, volume or first page.
+func placeDifferences(ref refs.Reference, w Work) []string {
+	if isPreprint(w) || w.Venue == "" {
+		return nil
+	}
+	text := afterTitle(ref)
+	ours, theirs := conferencesIn(text), conferencesIn(w.Venue)
+	if len(ours) > 0 && !share(ours, theirs) && (len(theirs) > 0 || startsAt(text, w)) {
+		return []string{fmt.Sprintf("the record's venue is %q", w.Venue)}
+	}
+	// A paper can have a conference version and a journal version, so volume
+	// and pages are compared only within one venue or one identifier.
+	if sameID(ref, w) || share(ours, theirs) || titleShare(w.Venue, text) >= MinTitleShare {
+		return numberDifferences(text, w)
+	}
+	return nil
+}
+
+// startsAt reports an entry that gives the record's first page: the same
+// version of the work, whatever the entry calls its venue.
+func startsAt(text string, w Work) bool {
+	page := firstPage(w.Page)
+	return number.MatchString(page) && slices.Contains(firstPagesIn(text), page)
+}
+
+// numberDifferences compares the volume and the first page. A record that
+// starts at page 1 often numbers the article on its own, so it is passed over.
+func numberDifferences(text string, w Work) []string {
+	var out []string
+	if given, differs := otherNumber(text, volumesIn(text), w.Volume); differs {
+		out = append(out, fmt.Sprintf("the entry gives the volume %s, the record %s", given, w.Volume))
+	}
+	page := firstPage(w.Page)
+	if given, differs := otherNumber(text, firstPagesIn(text), page); differs && page != "1" {
+		out = append(out, fmt.Sprintf("the entry starts at page %s, the record at %s", given, page))
+	}
+	return out
+}
+
+// otherNumber is the number an entry gives where the record has another, when
+// the record's is nowhere in the entry.
+func otherNumber(text string, given []string, recorded string) (string, bool) {
+	if len(given) == 0 || !number.MatchString(recorded) || slices.Contains(words(text), recorded) {
+		return "", false
+	}
+	return given[0], true
+}

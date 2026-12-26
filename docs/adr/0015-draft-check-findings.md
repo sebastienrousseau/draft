@@ -34,7 +34,11 @@ work says with the author's view of it.
   others, or authors left out of a list without "et al.". It is a warning,
   since a record can be the one that is wrong, and says what differs so a
   person can check. A one-year gap (online and print dates), a subtitle left
-  out, accents and spelling are not reported.
+  out, accents and spelling are not reported. Since v0.0.62 it also covers
+  one or two authors the record does not have, another conference, a volume or
+  first page that differs within one venue, and a DOI that was never issued on
+  a work that exists. Volume and pages are not compared across venues, since a
+  paper can have a conference version and a journal version.
 - `CITE-UNSUPPORTED` is a warning, a list to check by hand, and fails a run
   only at `--fail-on unsupported`. Each one carries what the model answered:
   no passage found, or a quote the work does not contain.

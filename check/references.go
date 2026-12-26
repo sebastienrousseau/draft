@@ -53,6 +53,9 @@ func resolveAll(ctx context.Context, list []refs.Reference, opts Options) []chec
 			lookups[i] = seenLookup{l, &works}
 		}
 		c := checkedRef{ref: ref, res: (&resolve.Resolver{Lookups: lookups}).Resolve(ctx, ref), seen: works}
+		if c.res.Status == resolve.Resolved && !strings.EqualFold(c.res.Work.DOI, ref.DOI) {
+			c.doiExists = askDOI(ctx, ref, nil, opts.DOIExists)
+		}
 		if c.res.Status == resolve.NotFound {
 			c.atID = atIdentifier(ref, works)
 			c.doiExists = askDOI(ctx, ref, c.atID, opts.DOIExists)
@@ -119,6 +122,9 @@ func referenceFinding(c checkedRef) (Finding, bool) {
 	if c.res.Status == resolve.Resolved {
 		if f, ok := retracted(c); ok {
 			return f, true
+		}
+		if c.doiExists != nil && !*c.doiExists {
+			return Finding{Code: RefDetails, Severity: Warn, Reason: "no registration agency issued the entry's DOI, though the work exists", Evidence: link(c.res.Work)}, true
 		}
 		return details(c.ref, c.res.Work)
 	}
