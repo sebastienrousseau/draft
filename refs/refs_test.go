@@ -221,7 +221,7 @@ func TestAnEntryWithoutTextIsDropped(t *testing.T) {
 	}
 }
 
-func FuzzParse(f *testing.F) {
+func FuzzReferenceList(f *testing.F) {
 	f.Add("[1] A. Smith, “Routing,” 2021.\n[2] B. 2022.\n[3] C. 2023.")
 	f.Add("Aaronson, S. (2020). Counting. SIAM.\nKim, J. (2021). Control.")
 	f.Add("\\bibitem{a} A. 2021.\\bibitem{b} B.")
