@@ -344,6 +344,8 @@ series until `0.0.999`.
 
 ### Fixed
 
+- **A title after "et al.." is read.** With two full stops there, draft took the
+  conference or journal for the title, or found none, and asked about that.
 - **No provider is given `SEMANTIC_SCHOLAR_API_KEY`.** crush, goose and qwen,
   which run only when named, are given every model API key, and this one matched
   by its name. `OPENALEX_API_KEY` is withheld from them too.

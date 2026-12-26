@@ -34,6 +34,9 @@ var (
 	// Harvard sets it: "(2018) 'Title', Journal". The closing mark comes
 	// before punctuation, so an apostrophe does not end the title.
 	singleQuoted = regexp.MustCompile(`\(\d{4}[a-z]?\)[.,]?\s['‘](.{8,300}?)[,.]?['’][,.]\s`)
+	// doubleStop is the full stop of "et al." with the one that ends the
+	// author list after it. Read as two, the title after them is missed.
+	doubleStop = regexp.MustCompile(`(\bet al\.)\.\s`)
 	// notATitle opens text that is a link, an identifier or punctuation.
 	// Pages after a year (". 2024. 2712-2727") are not one either.
 	notATitle = regexp.MustCompile(`(?i)^(?:url\b|https?:|doi\b|doi:|arxiv\b|[,;:.(\[]|[\d\s:.–-]+$)`)
@@ -50,7 +53,7 @@ func fields(text string) Reference {
 		ArXiv: strings.TrimRight(firstMatch(arxivPat, text, 1), trailing),
 	}
 	ref.URL = firstLink(text)
-	ref.Title = title(text)
+	ref.Title = title(doubleStop.ReplaceAllString(text, "$1 "))
 	ref.Year, ref.YearLetter = yearOutside(ref.Title, text)
 	ref.FirstAuthor = firstAuthor(text)
 	return ref

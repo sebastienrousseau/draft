@@ -259,9 +259,11 @@ func TestTitlesTheVenueOrPagesHid(t *testing.T) {
 
 func TestAVancouverListEndsBeforeTheTitle(t *testing.T) {
 	for entry, want := range map[string]string{
-		"[1] Lane PCR, Gobet F. Reproducible models of tides. Ocean Letters. 2003;144(1-2):251-263.":      "Reproducible models of tides",
-		"[1] de la Cruz M, Kane B, et al. Reproducible models of tides. Ocean Letters. 2003;14(2):25-63.": "Reproducible models of tides",
-		"[1] Constitutional AI. Harmlessness from feedback. 2022.":                                        "Harmlessness from feedback",
+		"[1] Lane PCR, Gobet F. Reproducible models of tides. Ocean Letters. 2003;144(1-2):251-263.":       "Reproducible models of tides",
+		"[1] de la Cruz M, Kane B, et al. Reproducible models of tides. Ocean Letters. 2003;14(2):25-63.":  "Reproducible models of tides",
+		"[1] Ana Alvarez, Bo Kane, et al.. Reproducible models of tides. OceanConf. 2023. 407-427.":        "Reproducible models of tides",
+		"[1] Alvarez, A., Kane, B., et al.. Reproducible models of tides. TIDES@OceanConf. 2023. 407-427.": "Reproducible models of tides",
+		"[1] Constitutional AI. Harmlessness from feedback. 2022.":                                         "Harmlessness from feedback",
 	} {
 		if got := Parse(entry, "s")[0].Title; got != want {
 			t.Errorf("%s: title %q, want %q", entry, got, want)
