@@ -29,7 +29,8 @@ func LiveOptions(dir string, client *http.Client) nativecheck.Options {
 		return &resolve.Fetcher{Client: client, UserAgent: "draftbench/1", Interval: interval, Cache: cache, Attempts: 2, Timeout: 20 * time.Second}
 	}
 	doi := f(time.Second)
-	return nativecheck.Options{Lookups: []resolve.Lookup{&resolve.ArXiv{Fetcher: f(3 * time.Second)}, &resolve.Crossref{Fetcher: f(time.Second)}, &resolve.OpenAlex{Fetcher: f(200 * time.Millisecond)}}, DOIExists: func(ctx context.Context, d string) (bool, error) { return doi.DOIExists(ctx, "", d) }, Supporter: VerbatimProposer{}}
+	crossref := &resolve.Crossref{Fetcher: f(time.Second)}
+	return nativecheck.Options{Lookups: []resolve.Lookup{&resolve.ArXiv{Fetcher: f(3 * time.Second)}, crossref, &resolve.OpenAlex{Fetcher: f(200 * time.Millisecond)}}, DOIExists: func(ctx context.Context, d string) (bool, error) { return doi.DOIExists(ctx, "", d) }, MissingFrom: crossref.MissingFrom, Supporter: VerbatimProposer{}}
 }
 
 // EngineProposer uses one explicitly selected engine, with the same fenced

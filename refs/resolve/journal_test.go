@@ -1,0 +1,137 @@
+// SPDX-FileCopyrightText: 2026 Sebastien Rousseau
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+package resolve
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/sebastienrousseau/draft/refs"
+)
+
+const invented = "Kane, B. (2016) 'Rethinking coastal tides through adaptive governance', The Ocean and Coast Letters, 12(1), pp. 106-489."
+
+func journal(title string, years string) string {
+	return fmt.Sprintf(`{"title":%q,"ISSN":["1111-2222","3333-4444"],"breakdowns":{"dois-by-issued-year":[%s]}}`, title, years)
+}
+
+const heldYears = "[2017,30],[2016,20],[2015,1]"
+
+func journals(items ...string) string {
+	return `{"message":{"items":[` + strings.Join(items, ",") + `]}}`
+}
+
+func titled(titles ...string) string {
+	for i, t := range titles {
+		titles[i] = fmt.Sprintf(`{"title":[%q]}`, t)
+	}
+	return journals(titles...)
+}
+
+// crossrefWith answers the two journal routes, and keeps what was asked.
+func crossrefWith(t *testing.T, list, works string) (*Crossref, *[]string) {
+	t.Helper()
+	var asked []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.URL.Path+"?"+r.URL.Query().Encode())
+		answer := list
+		if strings.HasSuffix(r.URL.Path, "/works") {
+			answer = works
+		}
+		if answer == "" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = io.WriteString(w, answer)
+	}))
+	t.Cleanup(srv.Close)
+	return &Crossref{Fetcher: fetcher(nil), BaseURL: srv.URL}, &asked
+}
+
+func TestMissingFromAJournalCrossrefHolds(t *testing.T) {
+	c, asked := crossrefWith(t, journals(journal("Ocean Letters", heldYears), journal("Ocean & Coast Letters", heldYears)), titled("Salt marsh recovery after storms"))
+	got, err := c.MissingFrom(context.Background(), ref(invented))
+	if err != nil || got == nil || *got != (Holding{Journal: "Ocean & Coast Letters", Year: 2016, Works: 20}) {
+		t.Fatalf("holding %+v, %v", got, err)
+	}
+	want := []string{
+		"/journals?query=The+Ocean+and+Coast+Letters&rows=5",
+		"/journals/1111-2222/works?filter=from-pub-date%3A2015%2Cuntil-pub-date%3A2017&query.bibliographic=Rethinking+coastal+tides+through+adaptive+governance&rows=5",
+	}
+	if strings.Join(*asked, "\n") != strings.Join(want, "\n") {
+		t.Errorf("asked %q", *asked)
+	}
+}
+
+// Every answer short of evidence leaves the entry as it was.
+func TestMissingFromSaysNothingWithoutEvidence(t *testing.T) {
+	const name = "Ocean and Coast Letters"
+	other := titled("Salt marsh recovery after storms")
+	noISSN := `{"title":"Ocean and Coast Letters","breakdowns":{"dois-by-issued-year":[` + heldYears + `]}}`
+	for _, c := range []struct{ name, list, works string }{
+		{"no such journal", journals(journal("Ocean Letters", heldYears)), other},
+		{"two journals of the name", journals(journal(name, heldYears), journal(name, heldYears)), other},
+		{"no ISSN to ask by", journals(noISSN), other},
+		{"few works that year", journals(journal(name, "[2017,30],[2016,19],[2015,30]")), other},
+		{"none the year before", journals(journal(name, "[2017,30],[2016,30]")), other},
+		{"none the year after", journals(journal(name, "[2016,30],[2015,30]")), other},
+		{"a title like it", journals(journal(name, heldYears)), titled("Salt marsh recovery", "Rethinking coastal tides")},
+		{"three words of five in the entry", journals(journal(name, heldYears)), titled("Rethinking coastal tides, sands, dunes")},
+		{"no works at all", journals(journal(name, heldYears)), titled()},
+	} {
+		x, _ := crossrefWith(t, c.list, c.works)
+		if got, err := x.MissingFrom(context.Background(), ref(invented)); got != nil || err != nil {
+			t.Errorf("%s: %+v, %v", c.name, got, err)
+		}
+	}
+}
+
+func TestMissingFromReportsAFailedAnswer(t *testing.T) {
+	good := journals(journal("Ocean and Coast Letters", heldYears))
+	for _, c := range [][2]string{{"", ""}, {"not json", ""}, {good, ""}, {good, "not json"}} {
+		x, _ := crossrefWith(t, c[0], c[1])
+		if got, err := x.MissingFrom(context.Background(), ref(invented)); got != nil || err == nil {
+			t.Errorf("%q: %+v, %v", c, got, err)
+		}
+	}
+}
+
+func TestMissingFromAsksOnlyForAJournalAndAYear(t *testing.T) {
+	c, asked := crossrefWith(t, "", "")
+	undated, untitled := ref(invented), ref(invented)
+	undated.Year, untitled.Title = 0, ""
+	for _, e := range []refs.Reference{undated, untitled, ref("B. Kane. Coastal Tides Explained. Harbour Press, 2016."), ref("Kane, B. (2016). Coastal tides explained. PhD thesis, University of Oslo.")} {
+		if got, err := c.MissingFrom(context.Background(), e); got != nil || err != nil {
+			t.Errorf("%s: %+v, %v", e.Raw, got, err)
+		}
+	}
+	if len(*asked) != 0 {
+		t.Errorf("asked %q", *asked)
+	}
+}
+
+func TestTheContactAddressGoesWithJournalQuestions(t *testing.T) {
+	c := &Crossref{Mailto: "lab@example.org"}
+	if got := c.address("/journals", map[string][]string{}); got != CrossrefAPI+"/journals?mailto=lab%40example.org" {
+		t.Errorf("address %q", got)
+	}
+}
+
+func TestJournalOf(t *testing.T) {
+	for entry, want := range map[string]string{
+		"Kane, B. (2016). Rethinking coastal tides. Ocean Letters, 24(1), 211-514.":                        "Ocean Letters",
+		"Kane B, Voss E. Rethinking coastal tides. Ocean Letters. 1999;8(2):112-534.":                      "Ocean Letters",
+		"Kane, Bo, et al. \"Rethinking coastal tides.\" Ocean Letters, vol. 44, no. 2, 2008, pp. 192-518.": "Ocean Letters",
+		"Kane, B. (2016). Rethinking coastal tides. Harbour Press.":                                        "",
+	} {
+		if got := journalOf(ref(entry)); got != want {
+			t.Errorf("journalOf(%q) = %q, want %q", entry, got, want)
+		}
+	}
+}

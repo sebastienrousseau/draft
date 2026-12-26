@@ -136,14 +136,15 @@ func checkSetup(ctx context.Context, cfg config.Config, o checkOptions) (check.O
 		f := func(interval time.Duration, header map[string]string) *resolve.Fetcher {
 			return &resolve.Fetcher{Client: checkHTTP, UserAgent: "draft/" + version, Interval: interval, Cache: cache, Header: header, Attempts: checkAttempts}
 		}
-		opts.Lookups = append(opts.Lookups, &resolve.ArXiv{Fetcher: f(3*time.Second, nil)},
-			&resolve.Crossref{Fetcher: f(time.Second, nil), Mailto: cfg.References.CrossrefMailto},
+		crossref := &resolve.Crossref{Fetcher: f(time.Second, nil), Mailto: cfg.References.CrossrefMailto}
+		opts.Lookups = append(opts.Lookups, &resolve.ArXiv{Fetcher: f(3*time.Second, nil)}, crossref,
 			&resolve.OpenAlex{Fetcher: f(200*time.Millisecond, nil)})
 		if key := cfg.References.SemanticScholarKey; key != "" {
 			opts.Lookups = append(opts.Lookups, &resolve.SemanticScholar{Fetcher: f(1100*time.Millisecond, map[string]string{"x-api-key": key})})
 		}
 		doi := f(time.Second, nil)
 		opts.DOIExists = func(ctx context.Context, d string) (bool, error) { return doi.DOIExists(ctx, "", d) }
+		opts.MissingFrom = crossref.MissingFrom
 		texts.Download = downloader(&resolve.Fetcher{Client: checkDownloadHTTP, UserAgent: "draft/" + version, Interval: time.Second, MaxBody: 64 << 20, Attempts: checkAttempts})
 	}
 	opts.Texts = texts

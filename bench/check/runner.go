@@ -92,7 +92,7 @@ func referencePrediction(id string, report nativecheck.Report) Prediction {
 		case nativecheck.RefFabricated:
 			p.Fabricated = true
 			p.Incorrect = true
-		case nativecheck.RefMismatch, nativecheck.RefDetails:
+		case nativecheck.RefMismatch, nativecheck.RefDetails, nativecheck.RefNotInJournal:
 			p.Incorrect = true
 		case nativecheck.RefUnverifiable, nativecheck.RefAmbiguous:
 			p.Abstained = true

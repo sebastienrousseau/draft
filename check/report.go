@@ -31,6 +31,7 @@ var Rules = map[string]string{
 	RefFabricated:   "A reference whose own identifier is false: a DOI no registration agency issued, or an arXiv id with no paper",
 	RefMismatch:     "A reference whose DOI or arXiv id names a different work",
 	RefDetails:      "A reference whose title, authors or year differ from the record of the work",
+	RefNotInJournal: "A reference to a journal whose record for that year has no work with its title",
 	RefAmbiguous:    "A reference two records match",
 	RefRetracted:    "A reference to a retracted work",
 	RefUnverifiable: "A reference no lookup has a record of, without a false identifier",

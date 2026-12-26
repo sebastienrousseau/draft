@@ -4,6 +4,7 @@
 package resolve
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -42,16 +43,8 @@ func (c *Crossref) Name() string { return "crossref" }
 // Find returns the record for the entry's DOI, or the works a search for
 // its text ranks first.
 func (c *Crossref) Find(ctx context.Context, ref refs.Reference) ([]Work, []byte, error) {
-	base := c.BaseURL
-	if base == "" {
-		base = CrossrefAPI
-	}
-	q := url.Values{}
-	if c.Mailto != "" {
-		q.Set("mailto", c.Mailto)
-	}
 	if ref.DOI != "" {
-		body, err := c.Fetcher.Get(ctx, base+"/works/"+url.PathEscape(ref.DOI)+query(q))
+		body, err := c.Fetcher.Get(ctx, c.address("/works/"+url.PathEscape(ref.DOI), url.Values{}))
 		if errors.Is(err, ErrNotFound) {
 			return nil, nil, nil
 		}
@@ -61,14 +54,21 @@ func (c *Crossref) Find(ctx context.Context, ref refs.Reference) ([]Work, []byte
 		works, err := crossrefWork(body)
 		return works, body, err
 	}
-	q.Set("query.bibliographic", clip(ref.Raw, maxQuery))
-	q.Set("rows", strconv.Itoa(queryRows))
-	body, err := c.Fetcher.Get(ctx, base+"/works?"+q.Encode())
+	body, err := c.Fetcher.Get(ctx, c.address("/works", url.Values{"query.bibliographic": {clip(ref.Raw, maxQuery)}, "rows": {strconv.Itoa(queryRows)}}))
 	if err != nil {
 		return nil, nil, err
 	}
 	works, err := crossrefList(body)
 	return works, body, err
+}
+
+// address is a request to Crossref's API, with the user's contact address
+// when they set one.
+func (c *Crossref) address(path string, q url.Values) string {
+	if c.Mailto != "" {
+		q.Set("mailto", c.Mailto)
+	}
+	return cmp.Or(c.BaseURL, CrossrefAPI) + path + query(q)
 }
 
 func query(q url.Values) string {

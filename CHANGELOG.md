@@ -12,6 +12,11 @@ series until `0.0.999`.
   now also reports an added author, another conference, another volume or first
   page, and a DOI nobody issued on a work that exists. A title in single
   quotation marks is read as one.
+- **`draft check` warns of a reference its journal lacks.** The new
+  `REF-NOT-IN-JOURNAL` is for an entry with no identifier that no lookup knows,
+  when Crossref holds the named journal for that year and no work there has a
+  title like it. It asks Crossref up to two more questions for such an entry.
+  A year inside a title is no longer read as the year of publication.
 - **BREAKING: `--offline` writes a quoting digest unless another shape is
   named.** Every article `qwen3.5:4b` wrote offline held false statements in
   the sentences linking its claims, which no check catches. A digest prints

@@ -1060,22 +1060,23 @@ is not mistaken for one), or an arXiv id with no paper. An entry without an
 identifier that no lookup knows is unverifiable, never fabricated: it may be
 a book or a report they do not index.
 
-| Code               | Severity | What it means                                                          |
-| ------------------ | -------- | ---------------------------------------------------------------------- |
-| `REF-FABRICATED`   | error    | The entry's DOI was never issued, or its arXiv id has no paper         |
-| `REF-MISMATCH`     | error    | The entry's DOI or arXiv id names a different work                     |
-| `REF-RETRACTED`    | error    | The cited work has been retracted (Crossref or OpenAlex)               |
-| `CITE-DANGLING`    | error    | A citation names no entry of the reference list                        |
-| `QUOTE-UNSOURCED`  | error    | A quotation is not in the cited work                                   |
-| `INJECTION`        | error    | Invisible characters, or text addressed to a model reading the paper   |
-| `CITE-UNSUPPORTED` | warn     | The model found no passage of the cited work stating it; check by hand |
-| `NUM-UNSOURCED`    | warn     | A number not in the cited work (an error with `--data`, against it)    |
-| `REF-DETAILS`      | warn     | The work's record has another title, year, authors, venue or pages     |
-| `REF-AMBIGUOUS`    | warn     | Two records match the entry                                            |
-| `REF-UNVERIFIABLE` | warn     | No lookup has a record of the entry                                    |
-| `REF-UNCITED`      | warn     | No citation names the entry                                            |
-| `CITE-WEAK`        | warn     | The cited work's abstract does not state the sentence                  |
-| `HEDGE-UPGRADE`    | warn     | The sentence states as settled what the cited work hedges              |
+| Code                 | Severity | What it means                                                            |
+| -------------------- | -------- | ------------------------------------------------------------------------ |
+| `REF-FABRICATED`     | error    | The entry's DOI was never issued, or its arXiv id has no paper           |
+| `REF-MISMATCH`       | error    | The entry's DOI or arXiv id names a different work                       |
+| `REF-RETRACTED`      | error    | The cited work has been retracted (Crossref or OpenAlex)                 |
+| `CITE-DANGLING`      | error    | A citation names no entry of the reference list                          |
+| `QUOTE-UNSOURCED`    | error    | A quotation is not in the cited work                                     |
+| `INJECTION`          | error    | Invisible characters, or text addressed to a model reading the paper     |
+| `CITE-UNSUPPORTED`   | warn     | The model found no passage of the cited work stating it; check by hand   |
+| `NUM-UNSOURCED`      | warn     | A number not in the cited work (an error with `--data`, against it)      |
+| `REF-DETAILS`        | warn     | The work's record has another title, year, authors, venue or pages       |
+| `REF-NOT-IN-JOURNAL` | warn     | The named journal has no work of that title in Crossref around that year |
+| `REF-AMBIGUOUS`      | warn     | Two records match the entry                                              |
+| `REF-UNVERIFIABLE`   | warn     | No lookup has a record of the entry                                      |
+| `REF-UNCITED`        | warn     | No citation names the entry                                              |
+| `CITE-WEAK`          | warn     | The cited work's abstract does not state the sentence                    |
+| `HEDGE-UPGRADE`      | warn     | The sentence states as settled what the cited work hedges                |
 
 The support check asks the run's edit model to propose a quote from the
 cited work, and the quote must be found in the work and carry the

@@ -22,12 +22,18 @@ type checkedRef struct {
 	// doiExists is whether the DOI system knows the entry's DOI, when it
 	// was asked.
 	doiExists *bool
+	// missing is the journal that lacks the entry, when that is known.
+	missing *resolve.Holding
 	// seen are the works the lookups returned, matched or not.
 	seen []resolve.Work
 }
 
 // DOIChecker asks whether a DOI was ever registered (resolve.Fetcher.DOIExists).
 type DOIChecker func(ctx context.Context, doi string) (bool, error)
+
+// JournalChecker asks whether the journal an entry names lacks it
+// (resolve.Crossref.MissingFrom). It is nil when that cannot be told.
+type JournalChecker func(ctx context.Context, ref refs.Reference) (*resolve.Holding, error)
 
 // seenLookup is a lookup that keeps every work it returned, so a work at the
 // entry's identifier that Match refused can be reported as a mismatch.
@@ -53,13 +59,7 @@ func resolveAll(ctx context.Context, list []refs.Reference, opts Options) []chec
 			lookups[i] = seenLookup{l, &works}
 		}
 		c := checkedRef{ref: ref, res: (&resolve.Resolver{Lookups: lookups}).Resolve(ctx, ref), seen: works}
-		if c.res.Status == resolve.Resolved && !strings.EqualFold(c.res.Work.DOI, ref.DOI) {
-			c.doiExists = askDOI(ctx, ref, nil, opts.DOIExists)
-		}
-		if c.res.Status == resolve.NotFound {
-			c.atID = atIdentifier(ref, works)
-			c.doiExists = askDOI(ctx, ref, c.atID, opts.DOIExists)
-		}
+		c.askFurther(ctx, opts)
 		if opts.Offline && c.res.Status == resolve.NotFound {
 			// Local lookups only: not in the user's library is not proof.
 			c.res.Status = resolve.Unchecked
@@ -67,6 +67,25 @@ func resolveAll(ctx context.Context, list []refs.Reference, opts Options) []chec
 		out = append(out, c)
 	}
 	return out
+}
+
+// askFurther asks what the lookups could not tell: whether the entry's DOI was
+// ever issued, and whether the journal it names lacks it.
+func (c *checkedRef) askFurther(ctx context.Context, opts Options) {
+	switch c.res.Status {
+	case resolve.Resolved:
+		if !strings.EqualFold(c.res.Work.DOI, c.ref.DOI) {
+			c.doiExists = askDOI(ctx, c.ref, nil, opts.DOIExists)
+		}
+	case resolve.NotFound:
+		c.atID = atIdentifier(c.ref, c.seen)
+		c.doiExists = askDOI(ctx, c.ref, c.atID, opts.DOIExists)
+		if opts.MissingFrom != nil && c.ref.DOI == "" && c.ref.ArXiv == "" {
+			// A journal that could not be asked about leaves the entry
+			// unverifiable, as it was.
+			c.missing, _ = opts.MissingFrom(ctx, c.ref)
+		}
+	}
 }
 
 // atIdentifier is the works carrying the entry's DOI or arXiv id.
@@ -174,6 +193,10 @@ func notFound(c checkedRef) Finding {
 	}
 	if f, ok := details(c.ref, resolve.Closest(c.ref, c.seen)); ok {
 		return f
+	}
+	if m := c.missing; m != nil {
+		return Finding{Code: RefNotInJournal, Severity: Warn, Reason: "the journal the entry names has no work with its title from that year or the years beside it",
+			Evidence: fmt.Sprintf("crossref: %d works of %s from %d", m.Works, m.Journal, m.Year)}
 	}
 	reason := "no lookup has a record of the entry; it may be a book, report or work they do not index"
 	if c.doiExists != nil {

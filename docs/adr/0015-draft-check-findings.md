@@ -39,6 +39,12 @@ work says with the author's view of it.
   first page that differs within one venue, and a DOI that was never issued on
   a work that exists. Volume and pages are not compared across venues, since a
   paper can have a conference version and a journal version.
+- `REF-NOT-IN-JOURNAL` (added in v0.0.62) is an entry with no DOI or arXiv id
+  that no lookup knows and whose journal lacks it. Crossref must list exactly
+  one journal of that name, hold at least 20 of its works for the entry's year
+  and some for the years on both sides, and return no title near the entry's
+  from those years. It is a warning, not `REF-FABRICATED`: a title registered
+  in another language would look the same.
 - `CITE-UNSUPPORTED` is a warning, a list to check by hand, and fails a run
   only at `--fail-on unsupported`. Each one carries what the model answered:
   no passage found, or a quote the work does not contain.
