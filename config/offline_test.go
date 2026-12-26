@@ -38,6 +38,34 @@ func TestOfflineTurnsAutoIntoOllama(t *testing.T) {
 	}
 }
 
+// Every article qwen3.5:4b wrote offline held a false statement (2026-12-25
+// and 26), so offline the default shape is the one that quotes its source. A
+// shape the user names anywhere wins, and online runs keep the article.
+func TestOfflineDefaultsToTheDigest(t *testing.T) {
+	t.Setenv("DRAFT_NO_CONFIG", "1")
+	t.Setenv("DRAFT_OFFLINE", "")
+	for _, tc := range []struct {
+		flags     Flags
+		env, want string
+	}{
+		{Flags{}, "", "article"},
+		{Flags{Offline: true}, "", "digest"},
+		{Flags{Offline: true, Skeleton: "article"}, "", "article"},
+		{Flags{Offline: true, Review: true}, "", "article"},
+		{Flags{Offline: true}, "brief", "brief"},
+	} {
+		t.Setenv("DRAFT_SKELETON", tc.env)
+		if c := Load(tc.flags); c.SkeletonErr != nil || c.Skeleton.Name != tc.want {
+			t.Errorf("%+v, DRAFT_SKELETON=%q: %q, %v, want %q", tc.flags, tc.env, c.Skeleton.Name, c.SkeletonErr, tc.want)
+		}
+	}
+	t.Setenv("DRAFT_SKELETON", "")
+	t.Setenv("DRAFT_OFFLINE", "1")
+	if c := Load(Flags{}); c.Skeleton.Name != "digest" {
+		t.Errorf("DRAFT_OFFLINE=1: %q, want digest", c.Skeleton.Name)
+	}
+}
+
 func offline() Config {
 	return Config{Offline: true, Engine: EngineOllama, OllamaHost: OllamaHost, OCR: OCR{URL: OllamaHost + "/v1"}, LocalURL: LocalURL}
 }

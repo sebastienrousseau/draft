@@ -129,3 +129,13 @@ func TestDoctorReportsOfflineEnforcement(t *testing.T) {
 		}
 	}
 }
+
+func TestAnOfflineReviewKeepsTheArticlesShape(t *testing.T) {
+	t.Setenv("DRAFT_NO_CONFIG", "1")
+	t.Setenv("DRAFT_SKELETON", "")
+	write := options{flags: config.Flags{Offline: true}}
+	review := options{flags: config.Flags{Offline: true}, reviewPath: "article.md"}
+	if w, r := write.config().Skeleton.Name, review.config().Skeleton.Name; w != "digest" || r != "article" {
+		t.Errorf("offline shapes: writing %q, reviewing %q, want digest and article", w, r)
+	}
+}

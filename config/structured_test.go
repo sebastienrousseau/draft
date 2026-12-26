@@ -34,3 +34,20 @@ func TestStructuredOutputDefaultsOnOfflineOnly(t *testing.T) {
 		})
 	}
 }
+
+// Picking sentences follows the same default: writing out claims is what an
+// offline extraction waited for (P1.65), and online engines were not
+// measured without it.
+func TestSentencePicksDefaultOnOfflineOnly(t *testing.T) {
+	t.Setenv("DRAFT_NO_CONFIG", "1")
+	t.Setenv("DRAFT_OFFLINE", "")
+	for _, tc := range []struct {
+		env           string
+		offline, want bool
+	}{{"", false, false}, {"", true, true}, {"0", true, false}, {"1", false, true}} {
+		t.Setenv("DRAFT_SENTENCE_PICKS", tc.env)
+		if got := Load(Flags{Offline: tc.offline}).SentencePicks; got != tc.want {
+			t.Errorf("DRAFT_SENTENCE_PICKS=%q offline=%v: %v, want %v", tc.env, tc.offline, got, tc.want)
+		}
+	}
+}

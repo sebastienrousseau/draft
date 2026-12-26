@@ -8,6 +8,16 @@ series until `0.0.999`.
 
 ### Added
 
+- **BREAKING: `--offline` writes a quoting digest unless another shape is
+  named.** Every article `qwen3.5:4b` wrote offline held false statements in
+  the sentences linking its claims, which no check catches. A digest prints
+  the source's own sentences instead. `--skeleton article` writes the article,
+  and `--review` keeps the article's rules.
+- **BREAKING: offline, the model picks a section's findings by number.** draft
+  numbers the sentences and copies the ones picked, so a claim is the source's
+  own sentence and the model has a few numbers to write in place of every
+  claim and its quote. The gate is unchanged. Offline ledgers and articles
+  differ from 0.0.60's; `DRAFT_SENTENCE_PICKS=0` keeps the written form.
 - **Every fuzz target runs on each pull request**, through ClusterFuzzLite. The
   build finds the targets in the code, so none is left out.
 - **BREAKING: an article a local model wrote says it needs a review.** No
@@ -17,11 +27,12 @@ series until `0.0.999`.
   true` in `--json`. `--attest` turns the field into `"reviewed"`.
 - **`--skeleton digest` writes a digest of quotations.** Each finding is a
   verbatim sentence of the source, in quotation marks, with its page, what the
-  source says shortly before it and its evidence status, under a headline,
+  source says shortly before it (quoted as well) and its evidence status, under a headline,
   key points and byline, and above a table of restated figures and a note of
   where it came from. The model picks the sentences, words the headings and
-  says single sentences again; a line that drifts from its sentence or copies
-  twelve words of it in a row is left out. A title, heading or line that calls
+  says single sentences again, choosing from the 24 draft ranks first; a line
+  that drifts from its sentence, cuts an identifier down to its number or
+  copies twelve words in a row is left out. A title, heading or line that calls
   something the lowest or the best keeps what it is that among, or is not
   used. `DRAFT_SITE_DISCLOSURE` fills the disclosure line, which otherwise
   says that none was stated.

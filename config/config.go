@@ -166,6 +166,12 @@ type Config struct {
 	// papers (P1.57). Online engines were not measured with it, so there it
 	// stays opt-in. DRAFT_STRUCTURED_OUTPUT overrides either default.
 	StructuredOutput bool
+	// SentencePicks has a schema-held extraction answer with the numbers of
+	// the sentences that state a finding, and draft copies them, instead of
+	// the model writing each claim and its quote (internal/picks). It
+	// needs StructuredOutput. On by default offline, where writing is what
+	// an extraction waits for. DRAFT_SENTENCE_PICKS overrides the default.
+	SentencePicks bool
 	// References is how the run treats the references its sources cite.
 	References ReferenceConfig
 
@@ -253,7 +259,6 @@ func Load(flags Flags) Config {
 	c.applyBackendFlags(flags)
 	c.OCR = resolveOCR(warn, c.OllamaHost, c.Reader)
 	c.Style, c.StylePath = resolveStyle(warn, firstNonEmpty(flags.Style, firstNonEmpty(os.Getenv("DRAFT_STYLE"), fc.get("style", ""))), home)
-	c.Skeleton, c.SkeletonErr = skeleton.Load(expandSkeleton(firstNonEmpty(flags.Skeleton, firstNonEmpty(os.Getenv("DRAFT_SKELETON"), fc.get("skeleton", ""))), home), skeletonDir())
 	c.ContextLength = flagInt(warn, "--num-ctx", flags.ContextLength, c.ContextLength, 512, maxContextLen)
 	c.PredictLength = flagInt(warn, "--num-predict", flags.PredictLength, c.PredictLength, 1024, maxPredictLen)
 	if d := strings.TrimSpace(flags.DraftsDir); d != "" {
@@ -263,6 +268,8 @@ func Load(flags Flags) Config {
 		c.SourcesDir = absDir(warn, "--sources-dir", expandHome(d, home))
 	}
 	c.applySwitches(flags)
+	named := firstNonEmpty(flags.Skeleton, firstNonEmpty(os.Getenv("DRAFT_SKELETON"), fc.get("skeleton", "")))
+	c.Skeleton, c.SkeletonErr = skeleton.Load(expandSkeleton(firstNonEmpty(named, c.defaultSkeleton(flags)), home), skeletonDir())
 	c.References = loadReferences(warn, flags, home)
 	c.applyOffline()
 	c.SignCert = env("DRAFT_C2PA_CERT", fc.get("c2pa-cert", ""))
@@ -302,6 +309,7 @@ func (c *Config) applySwitches(flags Flags) {
 	c.SecondGate = flags.SecondGate || envBool("DRAFT_SECOND_GATE")
 	c.Offline = flags.Offline || envBool("DRAFT_OFFLINE")
 	c.StructuredOutput = envBoolDefault("DRAFT_STRUCTURED_OUTPUT", c.Offline)
+	c.SentencePicks = envBoolDefault("DRAFT_SENTENCE_PICKS", c.Offline)
 	c.NoFallback = flags.NoFallback
 	c.NoPool = flags.NoPool || envBool("DRAFT_NO_POOL")
 	c.WriteMode = strings.ToLower(env("DRAFT_WRITE_MODE", ""))
@@ -402,6 +410,8 @@ func resolveCallTimeout(warn func(string, ...any)) time.Duration {
 
 // Flags holds the raw command-line values before they are merged into a Config.
 type Flags struct {
+	// Review says the run enhances an existing article (--review).
+	Review        bool
 	Engine        string
 	ExtractEngine string
 	WriteEngine   string

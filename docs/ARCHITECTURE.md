@@ -57,6 +57,7 @@ cmd/draft ──────────► pipeline ──────► engin
 | `internal/mcp`          | Serve tools over MCP 2026-07-28 and 2025-11-25, on stdio or loopback HTTP   | n/a                   |
 | `internal/extractcache` | Content-addressed reuse of extraction output                                | `internal/atomicfile` |
 | `internal/journal`      | A run's finished writing steps, answered again under `--resume`             | none                  |
+| `internal/picks`        | Numbers a section's sentences, and copies those a model picked              | none                  |
 | `internal/mdspan`       | Locate code and quoted spans that must not be rewritten                     | n/a                   |
 | `internal/planted`      | Recognises text addressed to a model reading a document                     | n/a                   |
 | `internal/runes`        | UTF-8-safe cut points                                                       | n/a                   |

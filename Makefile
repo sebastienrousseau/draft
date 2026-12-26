@@ -55,6 +55,7 @@ fuzz: ## Run each fuzz target briefly (FUZZTIME=30s make fuzz)
 	@go test ./validate/ -run FuzzUnsafeMarkup -fuzz FuzzUnsafeMarkup -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./validate/ -run FuzzReaderScansMatchTheirRegexps -fuzz FuzzReaderScansMatchTheirRegexps -fuzztime $(or $(FUZZTIME),20s) -fuzzminimizetime=1s
 	@go test ./internal/runes/ -run FuzzStripInvisible -fuzz FuzzStripInvisible -fuzztime $(or $(FUZZTIME),20s)
+	@go test ./internal/picks/ -run FuzzPicksStayInTheSource -fuzz FuzzPicksStayInTheSource -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./bench/check/ -run FuzzLoad -fuzz FuzzLoad -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./bench/check/ -run FuzzInputSelectors -fuzz FuzzInputSelectors -fuzztime $(or $(FUZZTIME),20s)
 	@go test ./bench/check/ -run FuzzSourceAdapters -fuzz FuzzSourceAdapters -fuzztime $(or $(FUZZTIME),20s)
@@ -90,7 +91,7 @@ bench-readers: ## Score the readers on the pinned olmOCR-Bench subset (needs BEN
 	"$(or $(BENCH_PY),python3)" -m olmocr.bench.benchmark --dir "$(or $(OUT),.gen/bench-readers)"
 
 .PHONY: mutation
-MUTATION_PACKAGES := ./claims ./internal/claimpool ./internal/journal ./internal/datamark ./data ./refs ./refs/bibtex ./refs/resolve ./refs/support ./check ./skeleton ./factcheck ./provenance
+MUTATION_PACKAGES := ./claims ./internal/claimpool ./internal/journal ./internal/datamark ./internal/picks ./data ./refs ./refs/bibtex ./refs/resolve ./refs/support ./check ./skeleton ./factcheck ./provenance
 
 # A cached test result makes gremlins see a fraction of the mutants and still
 # report 100%, so the gate would pass having tested almost nothing.

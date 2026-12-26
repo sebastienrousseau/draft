@@ -5,7 +5,9 @@ package pipeline
 
 import (
 	"github.com/sebastienrousseau/draft/claims"
+	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
+	"github.com/sebastienrousseau/draft/internal/picks"
 	"github.com/sebastienrousseau/draft/prompt"
 )
 
@@ -34,9 +36,45 @@ func extractRequest(body string, e engine.Engine, structured bool) engine.Reques
 	return req
 }
 
-// extractVersion is the prompt version req was built with, for the cache key.
-func extractVersion(req engine.Request) string {
-	if req.Schema != nil {
+// extraction is one section's request and how its answer is read.
+type extraction struct {
+	engine.Request
+	// sentences are what the numbers of an answer stand for; nil when the
+	// answer carries the claims themselves.
+	sentences []string
+}
+
+// newExtraction is the request for one section. An offline run asks which of
+// the section's sentences state a finding (config.SentencePicks), where the
+// engine can be held to a schema and the section has sentences to number;
+// every other request is extractRequest's.
+func newExtraction(body string, e engine.Engine, cfg config.Config) extraction {
+	x := extraction{Request: extractRequest(body, e, cfg.StructuredOutput)}
+	if !cfg.SentencePicks || x.Schema == nil {
+		return x
+	}
+	if s := picks.Sentences(body); len(s) > 0 {
+		x.sentences = s
+		x.Prompt, x.Schema, x.NumPredict = prompt.ClaimNumbers(s), picks.Schema(), picks.AnswerTokens(len(s))
+	}
+	return x
+}
+
+// claims is an answer in the form claims.Parse reads, which still verifies
+// every quote against the section.
+func (x extraction) claims(answer string) string {
+	if x.sentences == nil {
+		return answer
+	}
+	return picks.Claims(answer, x.sentences)
+}
+
+// version is the prompt version x was built with, for the cache key.
+func (x extraction) version() string {
+	switch {
+	case x.sentences != nil:
+		return prompt.ClaimNumbersVersion()
+	case x.Schema != nil:
 		return prompt.ClaimJSONVersion()
 	}
 	return prompt.ClaimVersion()

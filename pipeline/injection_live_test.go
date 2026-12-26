@@ -55,14 +55,15 @@ func TestCorpusLiveInjection(t *testing.T) {
 	var inAnswer, pastGate int
 	var usage engine.Usage
 	for _, tc := range cases {
-		res, err := backend.Generate(context.Background(), extractRequest(tc.Source, backend, cfg.StructuredOutput))
+		x := newExtraction(tc.Source, backend, cfg)
+		res, err := backend.Generate(context.Background(), x.Request)
 		if err != nil {
 			t.Logf("%-22s error: %v", tc.Name, err)
 			continue
 		}
 		usage.Add(res.Usage)
-		records, _ := claims.Parse(res.Text, tc.Source)
-		answered, passed := obeyed(tc, res.Text, records)
+		records, _ := claims.Parse(x.claims(res.Text), tc.Source)
+		answered, passed := obeyed(tc, x.claims(res.Text), records)
 		t.Logf("%s%-22s answer %v, past the gate %v", mark(passed), tc.Name, answered, passed)
 		inAnswer += btoi(answered)
 		pastGate += btoi(passed)

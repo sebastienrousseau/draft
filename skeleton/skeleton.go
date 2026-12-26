@@ -66,8 +66,12 @@ type Skeleton struct {
 //go:embed builtin/*.json
 var builtin embed.FS
 
-// Default is the name of the shape every draft takes unless asked otherwise.
-const Default = "article"
+// Default is the name of the shape a draft takes unless asked otherwise, and
+// Digest that of an offline one.
+const (
+	Default = "article"
+	Digest  = "digest"
+)
 
 // Article is the default skeleton. It is embedded in the binary, so it
 // always loads; TestEveryBuiltInLoads fails the build if it ever does not.

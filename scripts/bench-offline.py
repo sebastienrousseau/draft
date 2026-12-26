@@ -43,7 +43,8 @@ from pathlib import Path
 LOCAL = {"DRAFT_ENGINE": "ollama", "DRAFT_MODEL": "qwen3.5:4b"}
 CELLS = {
     "baseline": dict(LOCAL, DRAFT_STRUCTURED_OUTPUT="0"),
-    "structured": dict(LOCAL, DRAFT_STRUCTURED_OUTPUT="1"),
+    "structured": dict(LOCAL, DRAFT_STRUCTURED_OUTPUT="1", DRAFT_SENTENCE_PICKS="0"),
+    "picks": dict(LOCAL, DRAFT_STRUCTURED_OUTPUT="1", DRAFT_SENTENCE_PICKS="1"),
     "qwen2b": dict(LOCAL, DRAFT_EXTRACT_MODEL="qwen3.5:2b", DRAFT_STRUCTURED_OUTPUT="0"),
     "ctx4096": dict(LOCAL, DRAFT_NUM_CTX="4096", DRAFT_STRUCTURED_OUTPUT="0"),
     "gemma4b": dict(LOCAL, DRAFT_EXTRACT_MODEL="gemma3:4b", DRAFT_STRUCTURED_OUTPUT="0"),

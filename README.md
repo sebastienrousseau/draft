@@ -552,8 +552,10 @@ frontmatter says `draft_review: "needs review"`, the log warns, and `--json`
 carries `"needs_review": true`. Recording a review with `--attest` turns the
 field into `"reviewed"`. The label is in the frontmatter, not in the text.
 
-To leave such sentences out, ask for a digest instead of an article:
-[`--skeleton digest`](#the-quoting-digest) quotes the source and says where.
+So `--offline` writes a [quoting digest](#the-quoting-digest) unless you name
+another shape: it quotes the source, says where, and leaves such sentences
+out. `--offline --skeleton article` writes the article. With Ollama and no
+`--offline`, ask for the digest with `--skeleton digest`.
 
 ### Usage
 
@@ -880,12 +882,13 @@ draft review --tui --reviewed-by "Ada Example" --role editor <file>
 #### Skeletons and merged sources
 
 An article's shape is a skeleton: the structure the writer is shown and the
-rules its draft is held to. `article`, the default, is the shape every draft
-has had: a thesis, a lead aside, an Executive Summary and analytical
+rules its draft is held to. `article`, the default online, is the shape every
+draft has had: a thesis, a lead aside, an Executive Summary and analytical
 sections. The others are `landscape` (themes across sources, ending in
 "Open questions"), `related-work` (an academic section, grouped by approach,
 that must cite the works it describes), `brief` (one page), `explainer` and
-`digest` (quotations, [below](#the-quoting-digest)).
+`digest` (quotations, [below](#the-quoting-digest), and the default with
+`--offline`).
 A skeleton is a JSON file; one of the same name in
 `~/.config/draft/skeletons/` replaces a built-in, and `--skeleton my.json`
 names your own.
@@ -919,13 +922,18 @@ came from. The model picks which sentences matter, words the headings, and
 says single sentences again in fewer words. It is never asked what a
 quotation means or how it fits the argument.
 
-Three kinds of line are not quotations, and each says one sentence of the
+The context is quoted too: it is what the source says shortly before the
+quotation. draft ranks the sentences by how they are worded and where they
+stand, results and the opening section first, and the model picks from the
+first 24. It can still pick a minor one.
+
+Two kinds of line are not quotations, and each says one sentence of the
 source again: the standfirst and key points (the sentences quoted below
-them), the context (what the source says shortly before the quotation), and
-the table. Each is compared with its sentence and left out when it adds a
-figure, a comparison or a number in words, drops a limit such as "at least",
-"all" or "may", turns a "not" or a comparison round, uses mostly other words,
-or copies twelve words in a row. A title or heading may only use its
+them), and the table. Each is compared with its sentence and left out when it
+adds a figure, a comparison or a number in words, cuts a name such as
+"CVE-2025-61510" down to its number, drops a limit such as "at least", "all"
+or "may", turns a "not" or a comparison round, uses mostly other words, or
+copies twelve words in a row. A title or heading may only use its
 sentence's words, in that order, and keeps its "not", "may" and "except".
 None of them may call something the lowest or the best and leave out what it
 is that among. That reads words, not
@@ -1516,11 +1524,12 @@ module, no TOML library.
 | `DRAFT_STRICT_NUMBERS`      | none                                | `1` to fail a draft carrying an ungrounded number                  |
 | `DRAFT_SECOND_GATE`         | none                                | `1` for an opt-in semantic second pass (see below)                 |
 | `DRAFT_STRUCTURED_OUTPUT`   | on with `--offline`, else off       | `1` or `0`: schema-held JSON extraction                            |
+| `DRAFT_SENTENCE_PICKS`      | on with `--offline`, else off       | `1` or `0`: the model picks sentences by number, draft copies them |
 | `DRAFT_RESOLVE_REFS`        | none                                | `1` to check cited references online (`--resolve-refs`)            |
 | `DRAFT_OFFLINE`             | none                                | `1` to run with no network (`--offline`)                           |
 | `DRAFT_CROSSREF_MAILTO`     | none                                | Contact address sent to Crossref when set, never else              |
 | `DRAFT_ZOTERO`              | none                                | Zotero data folder (`--zotero`)                                    |
-| `DRAFT_SKELETON`            | `article`                           | Article shape (`--skeleton`)                                       |
+| `DRAFT_SKELETON`            | `article`; offline `digest`         | Article shape (`--skeleton`)                                       |
 | `DRAFT_CHECK_CITATIONS`     | none                                | `1` to check cited works support their claims                      |
 | `SEMANTIC_SCHOLAR_API_KEY`  | none                                | Lets `--resolve-refs` ask Semantic Scholar too                     |
 | `DRAFT_C2PA_CERT`           | none                                | PEM certificate chain for signing the C2PA credential              |
@@ -1595,6 +1604,12 @@ and the limits of the measurements. There is no certified RAM-tier selector.
   server need not load a second model between those stages. This reduces the
   number of weight sets; it does not establish that a model fits the machine
   or meets the writing rules.
+- **Claims picked by number.** With `--offline`, draft numbers a section's
+  whole sentences, the model answers with the numbers of those that state a
+  finding, and draft copies them. Writing is what a local model is slow at,
+  and this leaves it a few numbers to write. Each copied sentence still passes
+  the gate ([ADR 0027](docs/adr/0027-pick-sentences-by-number.md));
+  `DRAFT_SENTENCE_PICKS=0` turns it off.
 - **Length scaled to the evidence.** The target word count derives from the
   number of verified claims, and the output-token limit is sized to match. A
   small ledger keeps the requested length close to its evidence band. The

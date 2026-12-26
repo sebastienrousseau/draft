@@ -83,6 +83,26 @@ whole host's, so other applications decide the close calls;
 model, and would have stopped none of its runs here (at most 2.2 GiB of
 model and 0.6 GiB of swap growth).
 
+## What 26 December 2026 measured
+
+`qwen3.5:4b` on Ollama 0.40.22, 8 GiB, `--offline`, after draft began giving
+the model numbered sentences to pick from:
+
+| Paper              | Claims phase | Whole article | Digest, claims cached |
+| ------------------ | ------------ | ------------- | --------------------- |
+| 2605.22333v1       | 353 s        | 1,073 s       | 106 s                 |
+| s41598-026-81521-x | 295 s        | 1,173 s       | 154 s                 |
+| 2607.18538         | 345 s        | 1,451 s       | 89 s                  |
+| rfc9958            | 536 s        | 1,337 s       | 87 s                  |
+
+The claims phase took 38 and 55 minutes on two such papers on 21 December.
+Memory did not improve: the model held 5.7 GB and free memory fell to 6%.
+
+The same model with a drafting head, `qwen3.5:4b-mtp-q4_K_M`, wrote 9.9 to
+11.5 tokens a second fully on the GPU, against 12.9 to 13.7 without it. It
+held 1.6 GB of ordinary process memory, but free memory fell to the same 6%,
+so it is not the default.
+
 ## What the 8 GiB host demonstrated
 
 The [16 December acceptance attempts][attempts] used the existing

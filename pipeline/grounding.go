@@ -333,7 +333,7 @@ func (r *Runner) extractOne(ctx context.Context, body string, direct engine.Engi
 	if serving == nil {
 		serving = xchain.active()
 	}
-	req := extractRequest(body, serving, r.cfg.StructuredOutput)
+	req := newExtraction(body, serving, r.cfg)
 	if key := r.extractKey(body, serving, req); key != "" {
 		if text, ok := r.cache.Get(key); ok {
 			r.cacheHits.Add(1)
@@ -342,11 +342,11 @@ func (r *Runner) extractOne(ctx context.Context, body string, direct engine.Engi
 		}
 	}
 
-	text, err := r.extractCall(ctx, req, direct, xchain)
+	text, err := r.extractCall(ctx, req.Request, direct, xchain)
 	if errors.Is(err, engine.ErrRepeatAbort) {
 		// Sampling is not greedy, so a second try often gets past the loop.
 		r.warn(fmt.Sprintf("%s looped on a section (%v); trying it once more", serving.Name(), err))
-		text, err = r.extractCall(ctx, req, direct, xchain)
+		text, err = r.extractCall(ctx, req.Request, direct, xchain)
 	}
 	if err != nil {
 		return "", err
@@ -356,9 +356,11 @@ func (r *Runner) extractOne(ctx context.Context, body string, direct engine.Engi
 	// worker detects the pinned engine's content refusal here and returns
 	// ErrRefused; the caller then routes it to the alternates like any other.
 	// The chain path (direct == nil) is handled inside generateOn(xchain).
-	if direct != nil && contentRefusal(req, engine.Result{Text: text}) {
+	if direct != nil && contentRefusal(req.Request, engine.Result{Text: text}) {
 		return "", fmt.Errorf("%s: %w", serving.Name(), engine.ErrRefused)
 	}
+
+	text = req.claims(text)
 
 	// Address the entry to the backend that actually served it: the chain may
 	// have failed over between the lookup above and this point, and storing
@@ -435,11 +437,12 @@ func (r *Runner) extractAlternates(ctx context.Context, body string, refusal err
 	if cs == nil || cs.cur >= len(cs.engines) {
 		return "", refusal
 	}
-	req := extractRequest(body, cs.active(), r.cfg.StructuredOutput)
-	res, alt, ok := r.tryAlternates(ctx, cs, cs.cur, req)
+	req := newExtraction(body, cs.active(), r.cfg)
+	res, alt, ok := r.tryAlternates(ctx, cs, cs.cur, req.Request)
 	if !ok {
 		return "", refusal
 	}
+	res.Text = req.claims(res.Text)
 	if key := r.extractKey(body, alt, req); key != "" {
 		if putErr := r.cache.Put(key, res.Text); putErr != nil {
 			r.warn("could not cache the extraction: " + putErr.Error())
@@ -450,13 +453,13 @@ func (r *Runner) extractAlternates(ctx context.Context, body string, refusal err
 }
 
 // extractKey addresses one section's extraction against a specific backend
-// and the prompt variant req carried, since the text and JSON prompts
+// and the prompt variant x carried, since the text and JSON prompts
 // produce different output for the same section.
-func (r *Runner) extractKey(body string, e engine.Engine, req engine.Request) string {
+func (r *Runner) extractKey(body string, e engine.Engine, x extraction) string {
 	if e == nil || r.cache == nil {
 		return ""
 	}
-	return extractcache.Key(body, r.cfg.Reader, extractVersion(req), e.Name(), engine.ResolveModel(r.cfg, e))
+	return extractcache.Key(body, r.cfg.Reader, x.version(), e.Name(), engine.ResolveModel(r.cfg, e))
 }
 
 // claimSections is the sections as package claims verifies against them.

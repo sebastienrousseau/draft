@@ -89,7 +89,7 @@ func run(argv []string, stdout, stderr io.Writer) int {
 		return code
 	}
 
-	cfg := config.Load(o.flags)
+	cfg := o.config()
 	cfg.Version = version
 	if o.clearCache {
 		return runClearCache(stdout, stderr)
@@ -158,6 +158,13 @@ type options struct {
 	decisions []byte
 }
 
+// config is the configuration o asks for. A review is told apart, because the
+// article it enhances keeps the article's rules offline too.
+func (o options) config() config.Config {
+	o.flags.Review = o.reviewPath != ""
+	return config.Load(o.flags)
+}
+
 // newFlagSet declares every flag, storing each into o.
 func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs := flag.NewFlagSet("draft", flag.ContinueOnError)
@@ -179,7 +186,7 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.BoolVar(&o.flags.SecondGate, "second-gate", false, "run an opt-in semantic second pass; drop verified claims a local model finds unsupported by their quote")
 	fs.BoolVar(&o.flags.ResolveRefs, "resolve-refs", false, "check cited references with arXiv, Crossref and OpenAlex, sending their entries, so the article can cite them")
 	fs.BoolVar(&o.flags.AllowUncheckedRefs, "allow-unchecked-refs", false, "let the article cite references that could not be checked")
-	fs.StringVar(&o.flags.Skeleton, "skeleton", "", "article shape: article (default), landscape, related-work, brief, explainer, digest, or a .json file")
+	fs.StringVar(&o.flags.Skeleton, "skeleton", "", "article shape: article (default; digest with --offline), landscape, related-work, brief, explainer, digest, or a .json file")
 	fs.StringVar(&o.flags.Bib, "bib", "", "BibTeX file you vouch for, which resolves the references it describes offline")
 	fs.StringVar(&o.flags.Zotero, "zotero", "", "Zotero data folder whose library resolves references offline")
 	fs.IntVar(&o.flags.Discover, "discover", 0, "also read up to N of the works the verified claims cite, or that cite the source, through their own verified claims (needs --resolve-refs, --bib or --zotero)")

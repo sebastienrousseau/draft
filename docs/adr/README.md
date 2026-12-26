@@ -35,6 +35,7 @@ Format: [MADR](https://adr.github.io/madr/)-flavoured, deliberately short.
 | [0024](0024-article-renditions.md)                            | Render HTML, DOCX and PDF from the article, bound by digest                  | Accepted |
 | [0025](0025-mcp-server.md)                                    | Serve the checks to agents over MCP, read-only and confined                  | Accepted |
 | [0026](0026-quoting-digest.md)                                | Quote the source in a digest, and hold each restated line to one sentence    | Accepted |
+| [0027](0027-pick-sentences-by-number.md)                      | Have an offline model pick sentences by number                               | Accepted |
 
 ## Writing a new one
 
