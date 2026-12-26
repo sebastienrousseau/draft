@@ -73,6 +73,13 @@ SPDX-License-Identifier = "MIT OR Apache-2.0"
 # DejaVu 2.34, copied unchanged from TeX Live 2026
 # (texmf-dist/fonts/truetype/public/dejavu); the licence is its LICENSE file.
 # The DejaVu changes are in the public domain, so carry no holder here.
+# The README demo and the results file it reads: a GIF and a CSV have no
+# comments. The paper they are about is invented.
+[[annotations]]
+path = [".github/demo.gif", ".github/demo/results.csv"]
+SPDX-FileCopyrightText = "2026 Sebastien Rousseau"
+SPDX-License-Identifier = "MIT OR Apache-2.0"
+
 [[annotations]]
 path = "internal/render/fonts/*.ttf"
 SPDX-FileCopyrightText = ["2003 Bitstream, Inc.", "2006 Tavmjong Bah"]

@@ -236,6 +236,18 @@ tidy: ## Tidy module dependencies
 .PHONY: check
 check: fmt vet test complexity perf-check docs-lint ## Format, vet, test, complexity, and lint the docs
 
+# The README's demo (AGENTS.md section 7.1.1) is rendered from a script, so
+# it shows what draft prints today. vhs needs ttyd and ffmpeg beside it.
+DEMO_BIN := $(CURDIR)/.gen/demo
+
+.PHONY: demo
+demo: ## Re-render .github/demo.gif from .github/demo.tape (needs vhs, ttyd and ffmpeg)
+	@for t in vhs ttyd ffmpeg; do command -v $$t >/dev/null || { echo "make demo needs $$t: see DEVELOPMENT.md"; exit 1; }; done
+	@mkdir -p $(DEMO_BIN)
+	go build -ldflags '$(LDFLAGS)' -o $(DEMO_BIN)/draft ./cmd/draft
+	go build -o $(DEMO_BIN)/dashboard ./examples/dashboard
+	DEMO_BIN=$(DEMO_BIN) vhs .github/demo.tape
+
 .PHONY: clean
 clean: ## Remove build artefacts
 	rm -rf $(BIN_DIR)

@@ -20,7 +20,7 @@ with one command, and where CI pins a version this file names the same pin.
 
 | Tool             | Version                                | Why this version                                                                                                                                                                                                                |
 | ---------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Go               | 1.26 minimum, latest stable to develop | 1.26 is the declared floor in `go.mod` and is built and tested by the `msrv` CI job. See the [minimum-Go policy](README.md#minimum-go-policy).                                                                                  |
+| Go               | 1.26 minimum, latest stable to develop | 1.26 is the declared floor in `go.mod` and is built and tested by the `msrv` CI job. See the [minimum-Go policy](docs/POLICIES.md#minimum-go-policy).                                                                           |
 | `golangci-lint`  | v2.13.2                                | Pinned **together with** Go 1.26 in `ci.yml`. The linter embeds `go/types` from the toolchain it was built against, so a pinned linter against a floating toolchain breaks on every Go release. Bump the pair, never one alone. |
 | Node (via `npx`) | any current                            | Only for `markdownlint-cli2`; fetched on demand.                                                                                                                                                                                |
 | Python 3         | 3.10+                                  | `codespell`, `scripts/check-links.py` and `scripts/check-dashes.py`.                                                                                                                                                            |
@@ -280,6 +280,18 @@ Worth knowing before optimising anything. On a 14-section paper:
 
 Micro-optimising the Go code has no product effect. The wins are in call
 count, caching and provider choice. See [`docs/AUDIT-2026-09.md`](docs/AUDIT-2026-09.md).
+
+## The README demo
+
+`make demo` renders `.github/demo.gif` from `.github/demo.tape` with
+[VHS](https://github.com/charmbracelet/vhs), which needs `vhs`, `ttyd` and
+`ffmpeg`. It builds `draft` from the checkout and runs it offline on the
+invented paper in `.github/demo`, then runs `examples/dashboard`; no model or
+network is used. Render it again in any change that alters what it shows.
+
+The README loads the image from cloudcdn.pro, where a published name never
+changes: copy the GIF to `clients/draft/v1/images/demo-<version>.gif` in
+`sebastienrousseau/cloudcdn.pro`, then point the README at the new name.
 
 ## The documentation site
 

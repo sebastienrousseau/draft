@@ -72,16 +72,16 @@ func TestEveryCheckFlagIsInTheReadmeTable(t *testing.T) {
 }
 
 // checkHeading opens the README section on `draft check`.
-const checkHeading = "\n## Checking a manuscript\n"
+const checkHeading = "\n### Checking a manuscript\n"
 
 // splitCheckSection is the README without its `draft check` section, and
-// that section, up to the next second-level heading.
+// that section, up to the next third-level heading.
 func splitCheckSection(readme string) (rest, section string) {
 	start := strings.Index(readme, checkHeading)
 	if start < 0 {
 		return readme, ""
 	}
-	end := strings.Index(readme[start+len(checkHeading):], "\n## ")
+	end := strings.Index(readme[start+len(checkHeading):], "\n### ")
 	if end < 0 {
 		return readme[:start], readme[start:]
 	}

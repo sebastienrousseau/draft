@@ -185,6 +185,10 @@ series until `0.0.999`.
 
 ### Changed
 
+- **The README follows the shared template**, opens with an animated demo that
+  `make demo` renders from `.github/demo.tape`, and loads its logo and demo
+  from cloudcdn.pro. Measurements moved to `docs/BENCHMARKS.md`, and the
+  minimum Go policy to `docs/POLICIES.md`.
 - **Mutation testing uses two workers outside CI, not four.** Set
   `MUTATION_WORKERS` to choose another number; CI keeps four. `AGENTS.md`
   now tells agents to leave whole campaigns to CI and test one package at
@@ -313,6 +317,20 @@ series until `0.0.999`.
 
 ### Fixed
 
+- **A name two sources share no longer fails an article.** The comparison rule
+  took one mention of a shared lead author, or a shared first word of a title,
+  as naming both sources, and asked for a claim from each.
+- **The dashboard says which rule a failed draft broke**, where it showed only
+  "article failed the rules after 0 retr(y/ies):".
+- **`draft check` no longer says "clean" above an error** that `--fail-on` lets
+  pass; it says the check passes at that level and counts what it found.
+- **The `dashboard` and `pipeline` examples end in an article again.** Their
+  article repeated one sentence, which draft now removes.
+- **`draft check --data` reads a results file cell by cell.** It read a CSV
+  row as text, so the cells `3.41,8.3` were one number and every true figure
+  beside another numeric column was reported as missing from the data, while
+  the cells `12,345` let a false 12345 through. CSV, TSV and JSON are now
+  parsed, and a file that does not parse is an input error (exit 2).
 - **The dashboard and `draft review --tui` fit any terminal.** Both were
   drawn for 80 columns or more, so in a half, a third or a quarter of a
   screen lines were cut or wrapped out of place. Below 80 columns the panels
