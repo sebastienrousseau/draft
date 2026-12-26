@@ -11,7 +11,8 @@ series until `0.0.999`.
 - **`draft check` compares more of a reference with its record.** `REF-DETAILS`
   now also reports an added author, another conference, another volume or first
   page, and a DOI nobody issued on a work that exists. A title in single
-  quotation marks is read as one.
+  quotation marks is read as one. A name one title shortens to its initials
+  ("LLMs") and the other spells out is the same name.
 - **`draft check` warns of a reference its journal lacks.** The new
   `REF-NOT-IN-JOURNAL` is for an entry with no identifier that no lookup knows,
   when Crossref holds the named journal for that year and no work there has a

@@ -103,3 +103,36 @@ func TestClosest(t *testing.T) {
 		}
 	}
 }
+
+// One title shortens a name the other spells out: the same title.
+func TestATitleMayShortenAName(t *testing.T) {
+	const by = "A. Alvarez, M. de Rijke, and B. Kane. "
+	for _, c := range []struct{ ours, record string }{
+		{"Safety of Large Tide Models", "Safety of LTMs"},
+		{"Safety of LTMs", "Safety of Large Tide Models"},
+		{"Graph Nets for RL", "Graph Nets for Reinforcement Learning"},
+		{"LTM and RL at Sea", "Large Tide Model and Reinforcement Learning at Sea"},
+		{"LTMs with Reinforcement Learning", "Large Tide Models with RL"},
+	} {
+		w := tides
+		w.Title = c.record
+		if got := Differences(entry(by+c.ours+". Ocean Letters, 2019."), w); got != nil {
+			t.Errorf("%q against %q: %q", c.ours, c.record, got)
+		}
+	}
+	for _, c := range []struct{ ours, record string }{
+		{"Safety of Large Tide Models", "Safety of GTMs"},
+		{"Safety of Large Tide Gauges", "Safety of LTMs"},
+		{"Security of Large Tide Models", "Safety of LTMs"},
+		{"Safety of Large Models", "Safety of LTMs"},
+		{"Safety of Large Tide Models", "Safety of ltms"},
+		{"Safety of Models Large", "Safety of LTMs"},
+		{"Safety of Large Tide Models Ashore", "Safety of LTMs Offshore"},
+	} {
+		w := tides
+		w.Title = c.record
+		if got := Differences(entry(by+c.ours+". Ocean Letters, 2019."), w); len(got) != 1 {
+			t.Errorf("%q against %q: %q, want one difference", c.ours, c.record, got)
+		}
+	}
+}

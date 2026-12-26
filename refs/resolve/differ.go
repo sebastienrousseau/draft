@@ -93,10 +93,11 @@ func laterVersion(ref refs.Reference, w Work) bool {
 // replaced reports that the entry, whose words are in, has other words in
 // its title ours where the record's title theirs has its own. Words only
 // missing are a subtitle left out, and words only added are a title the
-// parser read too much into.
+// parser read too much into. A name one of them shortens to its initials is
+// the same name.
 func replaced(in []string, ours, theirs string) bool {
-	record := words(theirs)
-	return lacks(record, in) && lacks(words(ours), record)
+	record := shortenedAs(ours, words(theirs))
+	return lacks(record, shortenedAs(theirs, in)) && lacks(shortenedAs(theirs, words(ours)), record)
 }
 
 // lacks reports that a word of ws is not in a text whose words are in,
