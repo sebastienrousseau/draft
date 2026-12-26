@@ -42,7 +42,12 @@ func crossrefWith(t *testing.T, list, works string) (*Crossref, *[]string) {
 		asked = append(asked, r.URL.Path+"?"+r.URL.Query().Encode())
 		answer := list
 		if strings.HasSuffix(r.URL.Path, "/works") {
-			answer = works
+			// The answer to a search without a title follows a line break.
+			if parts := strings.Split(works, "\n"); len(parts) == 2 && r.URL.Query().Get("query.bibliographic") == "" {
+				answer = parts[1]
+			} else {
+				answer = parts[0]
+			}
 		}
 		if answer == "" {
 			w.WriteHeader(http.StatusNotFound)
@@ -76,7 +81,7 @@ func TestMissingFromSaysNothingWithoutEvidence(t *testing.T) {
 	noISSN := `{"title":"Ocean and Coast Letters","breakdowns":{"dois-by-issued-year":[` + heldYears + `]}}`
 	for _, c := range []struct{ name, list, works string }{
 		{"no such journal", journals(journal("Ocean Letters", heldYears)), other},
-		{"two journals of the name", journals(journal(name, heldYears), journal(name, heldYears)), other},
+		{"two journals of the name", journals(journal(name, heldYears), strings.Replace(strings.Replace(journal(name, heldYears), "1111-2222", "5555-6666", 1), "3333-4444", "7777-8888", 1)), other},
 		{"no ISSN to ask by", journals(noISSN), other},
 		{"few works that year", journals(journal(name, "[2017,30],[2016,19],[2015,30]")), other},
 		{"none the year before", journals(journal(name, "[2017,30],[2016,30]")), other},
@@ -92,9 +97,29 @@ func TestMissingFromSaysNothingWithoutEvidence(t *testing.T) {
 	}
 }
 
+// Crossref lists some journals twice, and answers a search that matches no
+// word with nothing: neither hides that the journal lacks the entry.
+func TestMissingFromReadsCrossrefsHabits(t *testing.T) {
+	const name = "Ocean & Coast Letters"
+	again := strings.Replace(journal(name, heldYears), `"1111-2222",`, "", 1)
+	for _, c := range []struct{ name, list, works string }{
+		{"listed twice", journals(journal(name, heldYears), again), titled("Salt marsh recovery")},
+		{"no word in common", journals(journal(name, heldYears)), titled() + "\n" + titled("Salt marsh recovery")},
+	} {
+		x, asked := crossrefWith(t, c.list, c.works)
+		entry := ref(strings.Replace(invented, "Ocean and Coast", "Ocean & Coast", 1))
+		if got, err := x.MissingFrom(context.Background(), entry); got == nil || err != nil {
+			t.Errorf("%s: %+v, %v", c.name, got, err)
+		}
+		if (*asked)[0] != "/journals?query=The+Ocean+Coast+Letters&rows=5" {
+			t.Errorf("%s: asked %q", c.name, (*asked)[0])
+		}
+	}
+}
+
 func TestMissingFromReportsAFailedAnswer(t *testing.T) {
 	good := journals(journal("Ocean and Coast Letters", heldYears))
-	for _, c := range [][2]string{{"", ""}, {"not json", ""}, {good, ""}, {good, "not json"}} {
+	for _, c := range [][2]string{{"", ""}, {"not json", ""}, {good, ""}, {good, "not json"}, {good, titled() + "\nnot json"}} {
 		x, _ := crossrefWith(t, c[0], c[1])
 		if got, err := x.MissingFrom(context.Background(), ref(invented)); got != nil || err == nil {
 			t.Errorf("%q: %+v, %v", c, got, err)

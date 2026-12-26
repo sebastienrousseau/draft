@@ -15,7 +15,7 @@ series until `0.0.999`.
 - **`draft check` warns of a reference its journal lacks.** The new
   `REF-NOT-IN-JOURNAL` is for an entry with no identifier that no lookup knows,
   when Crossref holds the named journal for that year and no work there has a
-  title like it. It asks Crossref up to two more questions for such an entry.
+  title like it. It asks Crossref up to three more questions for such an entry.
   A year inside a title is no longer read as the year of publication.
 - **BREAKING: `--offline` writes a quoting digest unless another shape is
   named.** Every article `qwen3.5:4b` wrote offline held false statements in

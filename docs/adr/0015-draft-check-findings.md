@@ -43,8 +43,10 @@ work says with the author's view of it.
   that no lookup knows and whose journal lacks it. Crossref must list exactly
   one journal of that name, hold at least 20 of its works for the entry's year
   and some for the years on both sides, and return no title near the entry's
-  from those years. It is a warning, not `REF-FABRICATED`: a title registered
-  in another language would look the same.
+  from those years. When it returns nothing, it is asked again without the
+  title, to tell a journal it cannot search from a title it has no word of. It
+  is a warning, not `REF-FABRICATED`: a title registered in another language
+  would look the same.
 - `CITE-UNSUPPORTED` is a warning, a list to check by hand, and fails a run
   only at `--fail-on unsupported`. Each one carries what the model answered:
   no passage found, or a quote the work does not contain.

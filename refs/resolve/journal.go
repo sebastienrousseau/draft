@@ -6,6 +6,7 @@ package resolve
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/url"
 	"regexp"
 	"slices"
@@ -55,7 +56,8 @@ func (c *Crossref) MissingFrom(ctx context.Context, ref refs.Reference) (*Holdin
 	if name == "" || ref.Year == 0 {
 		return nil, nil
 	}
-	body, err := c.Fetcher.Get(ctx, c.address("/journals", url.Values{"query": {name}, "rows": {strconv.Itoa(journalRows)}}))
+	// Crossref's search finds no journal for a name with "&" in it.
+	body, err := c.Fetcher.Get(ctx, c.address("/journals", url.Values{"query": {strings.Join(strings.Fields(strings.ReplaceAll(name, "&", " ")), " ")}, "rows": {strconv.Itoa(journalRows)}}))
 	if err != nil {
 		return nil, err
 	}
@@ -63,19 +65,37 @@ func (c *Crossref) MissingFrom(ctx context.Context, ref refs.Reference) (*Holdin
 	if held == nil || err != nil {
 		return nil, err
 	}
-	body, err = c.Fetcher.Get(ctx, c.address("/journals/"+url.PathEscape(issn)+"/works", url.Values{
-		"query.bibliographic": {clip(ref.Title, maxQuery)}, "rows": {strconv.Itoa(journalRows)},
-		"filter": {"from-pub-date:" + strconv.Itoa(ref.Year-1) + ",until-pub-date:" + strconv.Itoa(ref.Year+1)},
-	}))
-	if err != nil {
-		return nil, err
-	}
-	works, err := crossrefList(body)
-	// No works at all is an answer about the journal, not about the entry.
-	if err != nil || len(works) == 0 || slices.ContainsFunc(works, func(w Work) bool { return titleShare(w.Title, ref.Raw) >= minCloseShare }) {
+	if lacks, err := c.lacks(ctx, issn, ref); !lacks || err != nil {
 		return nil, err
 	}
 	return held, nil
+}
+
+// lacks reports a journal with works around the entry's year, none of them
+// with a title near the entry's.
+func (c *Crossref) lacks(ctx context.Context, issn string, ref refs.Reference) (bool, error) {
+	works, err := c.worksIn(ctx, issn, ref.Title, ref.Year)
+	if err == nil && len(works) == 0 {
+		// No work shares a word with the title, or the journal cannot be
+		// searched by this ISSN. Only the first says anything of the entry.
+		works, err = c.worksIn(ctx, issn, "", ref.Year)
+	}
+	near := func(w Work) bool { return titleShare(w.Title, ref.Raw) >= minCloseShare }
+	return len(works) > 0 && !slices.ContainsFunc(works, near), err
+}
+
+// worksIn is the journal's works from year and the years beside it that best
+// match title, or any of them when title is "".
+func (c *Crossref) worksIn(ctx context.Context, issn, title string, year int) ([]Work, error) {
+	q := url.Values{"rows": {strconv.Itoa(journalRows)}, "filter": {fmt.Sprintf("from-pub-date:%d,until-pub-date:%d", year-1, year+1)}}
+	if title != "" {
+		q.Set("query.bibliographic", clip(title, maxQuery))
+	}
+	body, err := c.Fetcher.Get(ctx, c.address("/journals/"+url.PathEscape(issn)+"/works", q))
+	if err != nil {
+		return nil, err
+	}
+	return crossrefList(body)
 }
 
 type crossrefJournal struct {
@@ -99,18 +119,28 @@ func journalHeld(body []byte, name string, year int) (string, *Holding, error) {
 	if err := json.Unmarshal(body, &r); err != nil {
 		return "", nil, err
 	}
-	same := slices.DeleteFunc(r.Message.Items, func(j crossrefJournal) bool { return plainName(j.Title) != plainName(name) || len(j.ISSN) == 0 })
-	if len(same) != 1 {
+	j, ok := oneJournal(r.Message.Items, name)
+	if !ok {
 		return "", nil, nil
 	}
 	held := map[int]int{}
-	for _, y := range same[0].Breakdowns.ByYear {
+	for _, y := range j.Breakdowns.ByYear {
 		held[y[0]] = y[1]
 	}
 	if held[year] < minHeld || held[year-1] == 0 || held[year+1] == 0 {
 		return "", nil, nil
 	}
-	return same[0].ISSN[0], &Holding{Journal: same[0].Title, Year: year, Works: held[year]}, nil
+	return j.ISSN[0], &Holding{Journal: j.Title, Year: year, Works: held[year]}, nil
+}
+
+// oneJournal is the journal called name, when just one is. Crossref lists some
+// journals twice; two that only share a name share no ISSN.
+func oneJournal(items []crossrefJournal, name string) (crossrefJournal, bool) {
+	same := slices.DeleteFunc(items, func(j crossrefJournal) bool { return plainName(j.Title) != plainName(name) || len(j.ISSN) == 0 })
+	if len(same) == 0 || slices.ContainsFunc(same, func(j crossrefJournal) bool { return !share(j.ISSN, same[0].ISSN) }) {
+		return crossrefJournal{}, false
+	}
+	return same[0], true
 }
 
 // plainName is a journal's name without what entries and records differ in:
