@@ -18,7 +18,7 @@ The tasks have different gold:
 | Task | Positive gold | Product finding |
 | --- | --- | --- |
 | `fabrication` | The cited work does not exist | `REF-FABRICATED` |
-| `reference_error` | The reference contains an error | `REF-FABRICATED` or `REF-MISMATCH` |
+| `reference_error` | The reference contains an error | `REF-FABRICATED`, `REF-MISMATCH` or `REF-DETAILS` |
 | `support` | The supplied context does not support the claim | Rejection by the product support verifier |
 
 A metadata error is not proof that a work was invented. Binary support sets do

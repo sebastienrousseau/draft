@@ -15,10 +15,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
+	"github.com/sebastienrousseau/draft/examples/internal/sample"
 	"github.com/sebastienrousseau/draft/pipeline"
 )
 
@@ -30,12 +30,9 @@ func (demoEngine) Name() string { return "demo" }
 
 func (demoEngine) Generate(_ context.Context, req engine.Request) (engine.Result, error) {
 	if req.Kind == engine.KindExtract {
-		return engine.Result{Text: "CLAIM: Router-S used 5x fewer FLOPs\nSOURCE_QUOTE: \"used 5x fewer FLOPs\"\nTYPE: result\nSTRENGTH: demonstrated\n---"}, nil
+		return engine.Result{Text: sample.Claim}, nil
 	}
-	body := strings.Repeat("The grounded result stands on its own and reads plainly. ", 110)
-	return engine.Result{Text: "# Router-S Cuts Compute\n\n**One number tells the story.**\n\n" +
-		"<aside class=\"post-lead\"><p><strong>TL;DR.</strong> Fewer FLOPs.</p></aside>\n\n" +
-		"> **Executive Summary**\n>\n> - Router-S used 5x fewer FLOPs.\n\n## What it shows\n\n" + body + "."}, nil
+	return engine.Result{Text: sample.Article}, nil
 }
 
 func main() {
@@ -46,7 +43,7 @@ func main() {
 	defer os.RemoveAll(dir)
 
 	src := filepath.Join(dir, "router-s.txt")
-	_ = os.WriteFile(src, []byte("Router-S used 5x fewer FLOPs than the dense baseline."), 0o644)
+	_ = os.WriteFile(src, []byte(sample.Source), 0o644)
 	notes := filepath.Join(dir, "notes.txt")
 	_ = os.WriteFile(notes, []byte("The dense baseline was trained on the same token budget."), 0o644)
 

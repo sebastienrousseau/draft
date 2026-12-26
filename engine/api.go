@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -42,6 +43,9 @@ type apiProvider struct {
 	// parse reads the response body into text, whether the output was cut at
 	// the token limit, and the usage the provider reported.
 	parse func(body []byte) (text string, truncated bool, usage Usage, err error)
+	// local marks a keyless server that must be on this machine, whose
+	// endpoint and model come from DRAFT_LOCAL_URL and DRAFT_LOCAL_MODEL.
+	local bool
 }
 
 // apiProviders is the registry of supported direct APIs, keyed by short name.
@@ -83,6 +87,66 @@ var apiProviders = map[string]apiProvider{
 		},
 		parse: parseOpenAI,
 	},
+	"local": {
+		name:      "local",
+		authorize: func(*http.Request, string) {},
+		build:     buildLocal,
+		parse:     parseLocal,
+		local:     true,
+	},
+}
+
+// buildLocal is an OpenAI request for a local server. It names a model only
+// when one is set, so the server answers with the one it loaded, and asks
+// the chat template to skip thinking, which a small model spends most of
+// its output on. Servers differ in which field they read: llama-server
+// reads chat_template_kwargs, Ollama's /v1 ignores it and reads
+// reasoning_effort "none" (measured 2026-12-22), so both are sent.
+func buildLocal(model, prompt string, temperature float64, maxTokens int) map[string]any {
+	body := map[string]any{
+		"temperature":          temperature,
+		"max_tokens":           maxTokens,
+		"messages":             []map[string]any{{"role": "user", "content": prompt}},
+		"chat_template_kwargs": map[string]any{"enable_thinking": false},
+		"reasoning_effort":     "none",
+	}
+	if model != "" {
+		body["model"] = model
+	}
+	return body
+}
+
+// parseLocal is parseOpenAI less any thinking the server returned anyway:
+// a claim-like line inside it is not the model's answer.
+func parseLocal(body []byte) (string, bool, Usage, error) {
+	text, truncated, usage, err := parseOpenAI(body)
+	if err != nil {
+		return "", false, Usage{}, err
+	}
+	if i := strings.LastIndex(text, "</think>"); i >= 0 {
+		text = text[i+len("</think>"):]
+	}
+	if strings.TrimSpace(text) == "" && reasoned(body) {
+		return "", truncated, usage, errors.New("the server answered with only reasoning: thinking was not turned off, so the answer never started")
+	}
+	return text, truncated, usage, nil
+}
+
+// reasoned says whether the first choice carries reasoning, in either of
+// the fields servers put it in.
+func reasoned(body []byte) bool {
+	// An array of one reads the first choice and leaves it empty when
+	// there is none, so no length check is needed.
+	var r struct {
+		Choices [1]struct {
+			Message struct {
+				Reasoning        string `json:"reasoning"`
+				ReasoningContent string `json:"reasoning_content"`
+			} `json:"message"`
+		} `json:"choices"`
+	}
+	_ = json.Unmarshal(body, &r) // parseOpenAI has read this body already
+	return r.Choices[0].Message.Reasoning+r.Choices[0].Message.ReasoningContent != ""
 }
 
 // apiDefaultMaxTokens caps output when a request does not size it. An article
@@ -132,14 +196,17 @@ func NewAPIEngine(name string, cfg config.Config) (*API, bool) {
 	if !ok {
 		return nil, false
 	}
-	model := strings.TrimSpace(cfg.Model)
+	model, endpoint := strings.TrimSpace(cfg.Model), p.endpoint
 	if model == "" {
 		model = p.defaultModel
+	}
+	if p.local {
+		model, endpoint = strings.TrimSpace(cfg.LocalModel), cfg.LocalURL+"/chat/completions"
 	}
 	return &API{
 		provider: p,
 		model:    model,
-		endpoint: p.endpoint,
+		endpoint: endpoint,
 		timeout:  cfg.CallTimeout,
 		client:   newAPIClient(),
 	}, true
@@ -200,9 +267,9 @@ func (a *API) Generate(ctx context.Context, req Request) (Result, error) {
 		ctx, cancel = context.WithTimeout(ctx, a.timeout)
 		defer cancel()
 	}
-	key := strings.TrimSpace(os.Getenv(a.provider.keyEnv))
-	if key == "" {
-		return Result{}, &signInError{msg: fmt.Sprintf("%s: %s is not set; export your API key or use an agent CLI (the keyless default)", a.Name(), a.provider.keyEnv)}
+	key, err := a.credentials()
+	if err != nil {
+		return Result{}, err
 	}
 
 	httpReq, err := a.newRequest(ctx, req, key)
@@ -229,6 +296,23 @@ func (a *API) Generate(ctx context.Context, req Request) (Result, error) {
 		return Result{}, fmt.Errorf("%s: %w", a.Name(), err)
 	}
 	return Result{Text: strings.TrimSpace(text), Truncated: truncated, Usage: usage}, nil
+}
+
+// credentials is the API key a call signs with: none for api:local, whose
+// server must instead be on this machine, and the provider's for a hosted
+// API, whose absence is a sign-in error.
+func (a *API) credentials() (string, error) {
+	if a.provider.local {
+		if !config.IsLoopbackURL(a.endpoint) {
+			return "", fmt.Errorf("%s: %s is not on this machine; api:local sends source text only to a loopback server (use api:openai for a hosted one)", a.Name(), a.endpoint)
+		}
+		return "", nil
+	}
+	key := strings.TrimSpace(os.Getenv(a.provider.keyEnv))
+	if key == "" {
+		return "", &signInError{msg: fmt.Sprintf("%s: %s is not set; export your API key or use an agent CLI (the keyless default)", a.Name(), a.provider.keyEnv)}
+	}
+	return key, nil
 }
 
 // newRequest builds the provider's signed request for req, its output

@@ -10,8 +10,14 @@ import (
 	"testing"
 )
 
+// BenchmarkErrors measures an article that passes, as v0.0.60's did: its
+// 800 words are under "### " subheadings, within the article skeleton's 300
+// words a heading. A draft that fails costs its messages too.
 func BenchmarkErrors(b *testing.B) {
-	md := "# Title\n\n<aside class=\"post-lead\"></aside>\n\nExecutive Summary\n\n## S\n\n" + strings.Repeat("word ", 800) + "."
+	md := "# Title\n\n<aside class=\"post-lead\"></aside>\n\nExecutive Summary\n\n## S\n\n" + strings.Repeat("word ", 290) + "\n\n### T\n\n" + strings.Repeat("word ", 290) + "\n\n### U\n\n" + strings.Repeat("word ", 220) + "."
+	if errs := Errors(md); len(errs) != 0 {
+		b.Fatalf("the benchmark article fails validation: %v", errs)
+	}
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {
 		_ = Errors(md)

@@ -42,9 +42,13 @@ type Ollama struct {
 	write   string
 	edit    string
 	numCtx  int
-	numPred int
-	timeout time.Duration
-	client  *http.Client
+	// raisedCtx is the largest context a call has needed, kept for the
+	// calls after it; see contextFor.
+	ctxMu     sync.Mutex
+	raisedCtx int
+	numPred   int
+	timeout   time.Duration
+	client    *http.Client
 }
 
 // newOllamaClient builds the HTTP client used for generation. It deliberately
@@ -140,13 +144,68 @@ func (o *Ollama) Generate(ctx context.Context, req Request) (Result, error) {
 	}()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		data, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrorBodyBytes))
-		he := newHTTPError("ollama", resp, strings.TrimSpace(string(data)))
-		if resp.StatusCode == http.StatusNotFound {
-			return Result{}, &ModelMissingError{Model: o.modelFor(req.Kind), Err: he}
-		}
-		return Result{}, he
+		return Result{}, o.statusError(req.Kind, newHTTPError("ollama", resp, strings.TrimSpace(string(data))))
 	}
 	return readOllamaStream(&cappedReader{r: resp.Body, left: providerOutputLimit}, req.OnChunk)
+}
+
+// statusError types the failed statuses that only Ollama gives a meaning.
+func (o *Ollama) statusError(kind Kind, he *HTTPError) error {
+	if he.StatusCode == http.StatusNotFound {
+		return &ModelMissingError{Model: o.modelFor(kind), Err: he}
+	}
+	if he.StatusCode == http.StatusInternalServerError && runnerLost(he.Body) {
+		return &runnerLostError{err: he}
+	}
+	return he
+}
+
+// runnerLost reports whether a 500's body says the connection to Ollama's
+// model process closed mid-call. Ollama passes on Go's own error for its
+// loopback request to that process, so the form is net/http's, not prose.
+// If a release changes it, the failure is Unclassified again, as before.
+func runnerLost(body string) bool {
+	var answer struct {
+		Error string `json:"error"`
+	}
+	if json.Unmarshal([]byte(body), &answer) != nil || !strings.HasPrefix(answer.Error, `Post "http://127.0.0.1:`) {
+		return false
+	}
+	return strings.HasSuffix(answer.Error, ": EOF") || strings.HasSuffix(answer.Error, ": connection reset by peer")
+}
+
+// Sizing the context per call. Ollama fits prompt and answer in num_ctx:
+// a prompt longer than it is refused, and an answer that meets its end is
+// cut short. The configured context is a floor; a call that needs more gets
+// it, so a long prompt is never cut to fit memory. Ollama reloads the model
+// when num_ctx changes, and the memory guard still bounds what that costs.
+const (
+	// charsPerTenTokens estimates a prompt's tokens from its bytes. The
+	// writing prompts measured 4.0 to 4.8 characters a token (2026-12-22,
+	// qwen3.5); 3.5 overestimates, so a call is given room, never short.
+	charsPerTenTokens = 35
+	// contextStep rounds a raised context up, so nearby sizes share one
+	// load of the model.
+	contextStep = 2048
+	// maxContext is the most a call is raised to; a context configured
+	// above it is kept.
+	maxContext = 32768
+)
+
+// contextFor is the num_ctx for a prompt and its answer budget: the
+// configured context, or the next contextStep that holds both. A context
+// once raised is kept, because each change reloads the model: dropping
+// back after every long prompt reloaded it seven times in one article
+// and grew swap by 0.8 GiB (2026-12-22).
+func (o *Ollama) contextFor(prompt string, numPred int) int {
+	need := len(prompt)*10/charsPerTenTokens + numPred
+	o.ctxMu.Lock()
+	defer o.ctxMu.Unlock()
+	if ctx := max(o.numCtx, o.raisedCtx); need <= ctx {
+		return ctx
+	}
+	o.raisedCtx = max(o.raisedCtx, min((need+contextStep-1)/contextStep*contextStep, maxContext))
+	return max(o.numCtx, o.raisedCtx)
 }
 
 // requestBody is the /api/generate payload for req.
@@ -157,7 +216,7 @@ func (o *Ollama) requestBody(req Request) ([]byte, error) {
 	}
 	options := map[string]any{
 		"temperature": req.Temperature,
-		"num_ctx":     o.numCtx,
+		"num_ctx":     o.contextFor(req.Prompt, numPred),
 		"num_predict": numPred,
 	}
 	payload := map[string]any{
@@ -196,6 +255,15 @@ func (o *Ollama) post(ctx context.Context, body []byte) (*http.Response, error) 
 	return resp, nil
 }
 
+// streamError is the error an Ollama stream ended with, typed when it is a
+// repeat abort.
+func streamError(msg string) error {
+	if strings.Contains(msg, "token repeat limit reached") {
+		return fmt.Errorf("%s: %w", msg, ErrRepeatAbort)
+	}
+	return errors.New(msg)
+}
+
 // readOllamaStream reads the streamed generate response, forwarding each chunk
 // to onChunk, and reports whether the model stopped on a length limit.
 func readOllamaStream(r io.Reader, onChunk func(string)) (Result, error) {
@@ -217,7 +285,7 @@ func readOllamaStream(r io.Reader, onChunk func(string)) (Result, error) {
 			return Result{Text: out.String()}, errors.Join(scanner.Err(), err)
 		}
 		if item.Error != "" {
-			return Result{Text: out.String()}, fmt.Errorf("%s", item.Error)
+			return Result{Text: out.String()}, streamError(item.Error)
 		}
 		if item.Response != "" {
 			out.WriteString(item.Response)

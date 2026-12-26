@@ -89,14 +89,12 @@ func measure(ctx context.Context, o settings) ([]byte, error) {
 	return encodeReport(report)
 }
 func registry(o settings, cases []bench.Case) (nativecheck.Options, error) {
+	if err := recordingFlags(o); err != nil {
+		return nativecheck.Options{}, err
+	}
 	switch o.registry {
 	case "live":
-		for _, c := range cases {
-			if strings.HasPrefix(c.Source, "synthetic@") {
-				return nativecheck.Options{}, fmt.Errorf("authored references must not be sent to public registries")
-			}
-		}
-		return bench.LiveOptions(filepath.Join(o.cache, "responses"), nil), nil
+		return liveRegistry(o, cases)
 	case "synthetic":
 		for _, c := range cases {
 			if !strings.HasPrefix(c.Source, "synthetic@") {
@@ -107,6 +105,32 @@ func registry(o settings, cases []bench.Case) (nativecheck.Options, error) {
 	default:
 		return nativecheck.Options{}, fmt.Errorf("unknown registry %q", o.registry)
 	}
+}
+
+// recordingFlags rejects -record and -openalex where they mean nothing.
+func recordingFlags(o settings) error {
+	if o.record && o.openAlex == "" {
+		return fmt.Errorf("-record needs -openalex, the directory to record into")
+	}
+	if o.openAlex != "" && o.registry != "live" {
+		return fmt.Errorf("-openalex replays the live registry; it needs -registry live")
+	}
+	return nil
+}
+
+// liveRegistry asks the public registries, OpenAlex from its recordings
+// when -openalex names them.
+func liveRegistry(o settings, cases []bench.Case) (nativecheck.Options, error) {
+	for _, c := range cases {
+		if strings.HasPrefix(c.Source, "synthetic@") {
+			return nativecheck.Options{}, fmt.Errorf("authored references must not be sent to public registries")
+		}
+	}
+	options := bench.LiveOptions(filepath.Join(o.cache, "responses"), nil)
+	if o.openAlex != "" {
+		options = bench.UseOpenAlexRecordings(options, bench.Recordings{Dir: o.openAlex}, o.record)
+	}
+	return options, nil
 }
 func setSupporter(options *nativecheck.Options, name string) (string, error) {
 	if name == "verbatim" {

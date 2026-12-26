@@ -25,20 +25,83 @@ var (
 // terminal: none of it may move the cursor or retitle the window.
 func safe(s string) string { return runes.TerminalSafe(s) }
 
-// View draws the header, the two panes and the key help.
-func (m Model) View() tea.View {
-	left := max(m.width*11/20, 20)
-	right := max(m.width-left-3, 20)
-	rows := max(m.height-6, 3)
-	panes := lipgloss.JoinHorizontal(lipgloss.Top,
-		lipgloss.NewStyle().Width(left).Render(m.sentencesPane(left, rows)),
-		brand.Sep.Render(" │ "),
-		lipgloss.NewStyle().Width(right).Render(m.evidencePane(right)),
-	)
-	return tea.NewView(m.header() + "\n\n" + panes + "\n\n" + m.footer())
+// twoColumnsFrom is the terminal width at which the evidence sits beside the
+// sentences. Below it, it goes under them.
+const twoColumnsFrom = 80
+
+// layout is where the panes go in a terminal of the model's size.
+type layout struct {
+	stacked                    bool
+	width                      int // of the whole view
+	left, right                int // widths of the panes
+	sentenceRows, evidenceRows int
 }
 
-func (m Model) header() string {
+func (m Model) layout() layout {
+	l := layout{width: max(m.width, 16), stacked: m.width < twoColumnsFrom}
+	rows := max(m.height-lipgloss.Height(m.header(l.width))-lipgloss.Height(m.footer(l.width))-2, 2)
+	if l.stacked {
+		l.left, l.right = l.width, l.width
+		l.sentenceRows = max(min(rows/3, len(m.verdict)), 1)
+		l.evidenceRows = max(rows-l.sentenceRows-1, 1)
+		return l
+	}
+	l.left = m.width * 11 / 20
+	l.right = m.width - l.left - 3
+	l.sentenceRows, l.evidenceRows = rows, rows
+	return l
+}
+
+// View draws the header, the two panes and the key help, no wider or taller
+// than the terminal.
+func (m Model) View() tea.View {
+	l := m.layout()
+	sentences := lipgloss.NewStyle().Width(l.left).Render(strings.TrimRight(m.sentencesPane(l.left, l.sentenceRows), "\n"))
+	evidence := m.evidenceShown(l)
+	panes := sentences + "\n" + brand.Sep.Render(strings.Repeat("─", l.width)) + "\n" + evidence
+	if !l.stacked {
+		panes = lipgloss.JoinHorizontal(lipgloss.Top, sentences, brand.Sep.Render(" │ "), evidence)
+	}
+	view := m.header(l.width) + "\n\n" + panes + "\n\n" + m.footer(l.width)
+	// A terminal too small for one line of each part shows the top of them.
+	v := tea.NewView(lipgloss.NewStyle().MaxWidth(max(m.width, 1)).MaxHeight(max(m.height, 1)).Render(view))
+	// Drawn among the shell's lines, a view the terminal reflows on a resize
+	// leaves its old lines behind.
+	v.AltScreen = true
+	return v
+}
+
+// evidenceShown is the part of the evidence scrolled to, over a line that
+// says there is more when it does not all fit.
+func (m Model) evidenceShown(l layout) string {
+	lines := m.evidenceLines(l)
+	if len(lines) <= l.evidenceRows {
+		return strings.Join(lines, "\n")
+	}
+	page := max(l.evidenceRows-1, 1)
+	from := min(m.offset, len(lines)-page)
+	more := brand.Help.Render(fmt.Sprintf("%d-%d of %d · pgup/pgdn", from+1, from+page, len(lines)))
+	return strings.Join(lines[from:from+page], "\n") + "\n" + more
+}
+
+func (m Model) evidenceLines(l layout) []string {
+	pane := lipgloss.NewStyle().Width(l.right).Render(strings.TrimRight(m.evidencePane(l.right), "\n"))
+	return strings.Split(pane, "\n")
+}
+
+// evidencePage is how far pgup and pgdn move the evidence.
+func (m Model) evidencePage() int { return max(m.layout().evidenceRows-1, 1) }
+
+// maxOffset is the offset that shows the end of the evidence.
+func (m Model) maxOffset() int {
+	l := m.layout()
+	if n := len(m.evidenceLines(l)); n > l.evidenceRows {
+		return n - m.evidencePage()
+	}
+	return 0
+}
+
+func (m Model) header(width int) string {
 	decided, flagged := 0, 0
 	for _, v := range m.verdict {
 		if v != "" {
@@ -53,7 +116,7 @@ func (m Model) header() string {
 	if m.text.Note != "" {
 		h += "\n" + brand.Help.Render(safe(m.text.Note))
 	}
-	return h
+	return lipgloss.NewStyle().Width(width).Render(h)
 }
 
 // sentencesPane lists the sentences around the cursor, each marked with its
@@ -65,8 +128,8 @@ func (m Model) sentencesPane(width, rows int) string {
 	for i := start; i < len(ss) && i < start+rows; i++ {
 		mark := map[string]string{"": "[ ]", "accept": "[✓]", "flag": "[!]"}[m.verdict[i]]
 		line := fmt.Sprintf("%s %s", mark, safe(ss[i].Text))
-		if len([]rune(line)) > width-2 {
-			line = string([]rune(line)[:width-3]) + "…"
+		if lipgloss.Width(line) > width-2 {
+			line = lipgloss.NewStyle().MaxWidth(width-3).Render(line) + "…"
 		}
 		cursor := "  "
 		if i == m.cursor {
@@ -119,13 +182,15 @@ func (m Model) evidencePane(width int) string {
 	return b.String()
 }
 
-func (m Model) footer() string {
+func (m Model) footer(width int) string {
+	wrap := lipgloss.NewStyle().Width(width)
 	if m.noting {
-		return brand.Help.Render("Flag with a note, then enter; esc to cancel") + "\n" + m.input.View()
+		m.input.SetWidth(max(width-4, 8)) // the prompt and the cursor take the rest
+		return wrap.Render(brand.Help.Render("Flag with a note, then enter; esc to cancel")) + "\n" + m.input.View()
 	}
 	f := brand.Help.Render("j/k move · a accept · f flag · u undo · e edit · s sign off · q quit")
 	if m.status != "" {
 		f += "\n" + brand.Accent.Render(safe(m.status))
 	}
-	return f
+	return wrap.Render(f)
 }

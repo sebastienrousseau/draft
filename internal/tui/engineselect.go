@@ -9,6 +9,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"github.com/sebastienrousseau/draft/engine"
 )
@@ -54,40 +55,58 @@ func (m Model) handleOllamaStatus(msg ollamaStatusMsg) (tea.Model, tea.Cmd) {
 // recheck is the probe the open picker schedules every ollamaRecheck.
 func (m Model) recheck(time.Time) tea.Msg { return probeOllama(m.cfg.OllamaHost)() }
 
+// engineCursorMark stands before the engine under the cursor.
+const engineCursorMark = "›"
+
 func (m Model) renderEngineSelectView(width int) string {
-	var b strings.Builder
-	b.WriteString(m.renderHeader(width))
-	b.WriteString("\n")
-
-	statusHeader := "Select LLM Provider / Model Engine:"
+	status := okStyle.Render("[Online]")
 	if !m.online {
-		statusHeader += "  " + errStyle.Render("[Offline - Zero Network]")
-	} else {
-		statusHeader += "  " + okStyle.Render("[Online]")
+		status = errStyle.Render("[Offline - Zero Network]")
 	}
-	b.WriteString("  " + titleStyle.Render(statusHeader) + "\n\n")
-
-	for i, choice := range m.engineChoices {
-		prefix, style := "    ", subtleStyle
-		if i == m.engineCursor {
-			prefix, style = "  › ", accentStyle
-		}
-		nameCol := style.Render(fmt.Sprintf("%-14s", choice.Name))
-		descCol := subtleStyle.Render(choice.Description)
-		fmt.Fprintf(&b, "%s%s  %s  %s\n", prefix, nameCol, descCol, m.engineBadge(choice))
-	}
-
-	b.WriteString("\n  " + helpStyle.Render("Press ") + accentStyle.Render("↑/↓") + helpStyle.Render(" or ") + accentStyle.Render("j/k") + helpStyle.Render(" to select an engine, then press ") + accentStyle.Render("Enter") + helpStyle.Render(" to begin.") + "\n")
-
+	accent, help := accentStyle.Render, helpStyle.Render
 	chrome := "\n\n"
 	if m.tight() {
 		chrome = "\n"
 	}
-	b.WriteString(chrome + shortcutBar([][2]string{
+	return m.renderHeader(width) + "\n" +
+		indent(wrap(titleStyle.Render("Select LLM Provider / Model Engine:")+"  "+status, width), "  ") + "\n\n" +
+		m.engineRows(width) + "\n" +
+		indent(wrap(help("Press ")+accent("↑/↓")+help(" or ")+accent("j/k")+help(" to select an engine, then press ")+accent("Enter")+help(" to begin."), width), "  ") + "\n" +
+		chrome + shortcutBar([][2]string{
 		{"[q]", "quit"}, {"[↑/↓]", "select LLM"}, {"[enter]", "confirm & start"},
-	}))
-	b.WriteString(chrome + m.renderFooter(width))
-	return m.scrollView(b.String())
+	}, width) + chrome + m.renderFooter(width)
+}
+
+// engineRows lists the engines, one to a line with what each is. Where that
+// is too wide, a line has the name alone and the engine under the cursor
+// says the rest below it.
+func (m Model) engineRows(width int) string {
+	full, short := make([]string, len(m.engineChoices)), make([]string, len(m.engineChoices))
+	fits := true
+	for i, c := range m.engineChoices {
+		mark, style := "    ", subtleStyle
+		if i == m.engineCursor {
+			mark, style = "  "+engineCursorMark+" ", accentStyle
+		}
+		about, badge := subtleStyle.Render(c.Description), m.engineBadge(c)
+		full[i] = mark + style.Render(fmt.Sprintf("%-14s", c.Name)) + "  " + about + "  " + badge
+		fits = fits && lipgloss.Width(full[i]) <= width+2
+		short[i] = mark + style.Render(c.Name)
+		if i == m.engineCursor {
+			short[i] += "\n" + indent(wrap(about+" "+badge, width-4), "      ")
+		}
+	}
+	if fits {
+		return strings.Join(full, "\n") + "\n"
+	}
+	return strings.Join(short, "\n") + "\n"
+}
+
+// scrollToCursor is the scroll that keeps the engine under the cursor on a
+// screen too short for the list, near its middle.
+func (m Model) scrollToCursor(body string) int {
+	before, _, _ := strings.Cut(body, "  "+engineCursorMark+" ")
+	return strings.Count(before, "\n") - visibleRows(m.height)/2
 }
 
 // engineBadge says whether an engine can run now: auto and the cloud

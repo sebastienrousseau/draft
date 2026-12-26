@@ -20,6 +20,18 @@ func envBool(name string) bool {
 	return false
 }
 
+// envBoolDefault is envBool for a switch whose default depends on the run:
+// unset or unrecognised keeps def, and only an explicit word changes it.
+func envBoolDefault(name string, def bool) bool {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv(name))) {
+	case "1", "true", "yes", "on":
+		return true
+	case "0", "false", "no", "off":
+		return false
+	}
+	return def
+}
+
 func env(name, fallback string) string {
 	if v := strings.TrimSpace(os.Getenv(name)); v != "" {
 		return v

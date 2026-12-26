@@ -12,7 +12,7 @@ import (
 
 func TestEveryBuiltInLoads(t *testing.T) {
 	names := Names()
-	if strings.Join(names, " ") != "article brief explainer landscape related-work" {
+	if strings.Join(names, " ") != "article brief digest explainer landscape related-work" {
 		t.Fatalf("built-ins %q", names)
 	}
 	for _, n := range names {

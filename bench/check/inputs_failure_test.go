@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 type failingReader struct{}
@@ -73,6 +74,57 @@ func TestInputCacheRejectsUnavailableInvalidOrUnboundedResources(t *testing.T) {
 		t.Fatal("write failure lost")
 	}
 }
+func TestABusyInputHostIsAskedAgain(t *testing.T) {
+	const data = "some input"
+	digest := fmt.Sprintf("%x", sha256.Sum256([]byte(data)))
+	for name, tc := range map[string]struct {
+		refusals, status, calls int
+		ok                      bool
+	}{
+		"busy twice":        {2, http.StatusServiceUnavailable, 3, true},
+		"rate limited":      {1, http.StatusTooManyRequests, 2, true},
+		"server error":      {1, http.StatusInternalServerError, 2, true},
+		"busy throughout":   {9, http.StatusServiceUnavailable, 3, false},
+		"gone is an answer": {9, http.StatusNotFound, 1, false},
+	} {
+		calls := 0
+		server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			if calls++; calls <= tc.refusals {
+				w.WriteHeader(tc.status)
+				return
+			}
+			fmt.Fprint(w, data)
+		}))
+		cache := NewInputCache("", server.Client())
+		cache.waits = []time.Duration{0, 0}
+		got, err := cache.Read(context.Background(), server.URL, digest)
+		server.Close()
+		if (err == nil) != tc.ok || (tc.ok && got != data) || calls != tc.calls {
+			t.Errorf("%s: %q, %v after %d calls, want %d", name, got, err, calls, tc.calls)
+		}
+		if !tc.ok && (err == nil || !strings.Contains(err.Error(), fmt.Sprint(tc.status))) {
+			t.Errorf("%s: %v does not name the status", name, err)
+		}
+	}
+}
+
+// busyThenCancelled answers 503 and ends the run it answers.
+type busyThenCancelled struct{ cancel context.CancelFunc }
+
+func (b busyThenCancelled) RoundTrip(*http.Request) (*http.Response, error) {
+	b.cancel()
+	return &http.Response{StatusCode: http.StatusServiceUnavailable, Body: http.NoBody}, nil
+}
+
+func TestACancelledRunDoesNotWaitForABusyHost(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cache := NewInputCache("", &http.Client{Transport: busyThenCancelled{cancel}})
+	cache.waits = []time.Duration{time.Hour}
+	if _, err := cache.Read(ctx, "https://example.org", strings.Repeat("a", 64)); !errors.Is(err, context.Canceled) {
+		t.Errorf("err = %v", err)
+	}
+}
+
 func TestSelectorsHandleJSONLRecordsAndMalformedDocuments(t *testing.T) {
 	doc := &inputDocument{raw: []byte("{\"text\":\"first\u2028line\"}\n\n{\"text\":\"second\"}\n")}
 	for _, selector := range []string{"jsonl=/0/text", "jsonl=/1/text", ""} {

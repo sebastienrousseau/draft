@@ -64,3 +64,23 @@ func hasError(errs []string, sub string) bool {
 	}
 	return false
 }
+
+// Two sources may share a lead author or the first word of a title. One
+// mention of it then read as naming both, so a sentence about either was a
+// comparison resting on no claim from the other, and the article failed.
+func TestANameTwoSourcesShareNamesNeither(t *testing.T) {
+	pats := namePatterns(map[string][]string{
+		"a.txt": {"Router-S", "Lee"},
+		"b.txt": {"Router-S", "Kim"},
+		"c.txt": {"Router-S"},
+	})
+	for text, want := range map[string]string{
+		"Router-S used fewer FLOPs than the baseline.": "",
+		"Lee reports fewer FLOPs than Kim.":            "a.txt b.txt",
+		"Kim reports fewer FLOPs than the baseline.":   "b.txt",
+	} {
+		if got := strings.Join(namedSources(text, pats), " "); got != want {
+			t.Errorf("%q names %q, want %q", text, got, want)
+		}
+	}
+}

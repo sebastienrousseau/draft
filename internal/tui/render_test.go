@@ -254,7 +254,7 @@ func TestViewTakesTheScreenAndTheMouse(t *testing.T) {
 // Bubble Tea v2 names the space bar "space"; v1 reported " ". The bar pages
 // the view down, and picks an engine.
 func TestSpacePagesAndChooses(t *testing.T) {
-	m := newModel(t, 1)
+	m := newModel(t, 5)
 	m = upd(m, tea.WindowSizeMsg{Width: 100, Height: 10})
 	if m = upd(m, press("space")); m.scroll != 6 {
 		t.Errorf("scroll after space = %d, want a page of 6", m.scroll)

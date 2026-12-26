@@ -20,7 +20,7 @@ with one command, and where CI pins a version this file names the same pin.
 
 | Tool             | Version                                | Why this version                                                                                                                                                                                                                |
 | ---------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Go               | 1.26 minimum, latest stable to develop | 1.26 is the declared floor in `go.mod` and is built and tested by the `msrv` CI job. See the [minimum-Go policy](README.md#minimum-go-policy).                                                                                  |
+| Go               | 1.26 minimum, latest stable to develop | 1.26 is the declared floor in `go.mod` and is built and tested by the `msrv` CI job. See the [minimum-Go policy](docs/POLICIES.md#minimum-go-policy).                                                                           |
 | `golangci-lint`  | v2.13.2                                | Pinned **together with** Go 1.26 in `ci.yml`. The linter embeds `go/types` from the toolchain it was built against, so a pinned linter against a floating toolchain breaks on every Go release. Bump the pair, never one alone. |
 | Node (via `npx`) | any current                            | Only for `markdownlint-cli2`; fetched on demand.                                                                                                                                                                                |
 | Python 3         | 3.10+                                  | `codespell`, `scripts/check-links.py` and `scripts/check-dashes.py`.                                                                                                                                                            |
@@ -98,6 +98,13 @@ job passes.
 | `regression` (benchmarks)     | see [Benchmark regressions](#benchmark-regressions) |
 | `deep-quality` → fuzz         | `make fuzz` (`FUZZTIME=2m make fuzz` matches CI)    |
 | `deep-quality` → mutation     | `make mutation`                                     |
+
+`ClusterFuzzLite` has no local command here. On each pull request it builds
+every `Fuzz` function in the OSS-Fuzz Go image and runs each for about 20
+seconds; `.clusterfuzzlite/build.sh` finds them in the code, so a new target
+needs no entry. Give a target a name that no package below its own uses, or it
+cannot be built. When one fails, save its input under `testdata/fuzz/<target>/`,
+where `go test` replays it from then on.
 
 Everything at once, in CI order:
 
@@ -263,6 +270,10 @@ owning package. The full nightly campaign uses the same strict report checks. Pa
 relative git
 paths prevent the tool from silently skipping every changed line.
 
+Campaigns are heavy on memory and disk, so leave them to CI and test one package
+locally: `make mutation MUTATION_PACKAGES=./claims`. The runner uses four
+workers on CI and two elsewhere; set `MUTATION_WORKERS` to change that.
+
 ## Where the time goes
 
 Worth knowing before optimising anything. On a 14-section paper:
@@ -276,6 +287,18 @@ Worth knowing before optimising anything. On a 14-section paper:
 
 Micro-optimising the Go code has no product effect. The wins are in call
 count, caching and provider choice. See [`docs/AUDIT-2026-09.md`](docs/AUDIT-2026-09.md).
+
+## The README demo
+
+`make demo` renders `.github/demo.gif` from `.github/demo.tape` with
+[VHS](https://github.com/charmbracelet/vhs), which needs `vhs`, `ttyd` and
+`ffmpeg`. It builds `draft` from the checkout and runs it offline on the
+invented paper in `.github/demo`, then runs `examples/dashboard`; no model or
+network is used. Render it again in any change that alters what it shows.
+
+The README loads the image from cloudcdn.pro, where a published name never
+changes: copy the GIF to `clients/draft/v1/images/demo-<version>.gif` in
+`sebastienrousseau/cloudcdn.pro`, then point the README at the new name.
 
 ## The documentation site
 

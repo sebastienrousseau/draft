@@ -31,6 +31,7 @@ func (r *Runner) groundClaims(ctx context.Context, job Job, sections []pdf.Secti
 		return nil, "", err
 	}
 	r.log(fmt.Sprintf("verified %d claim(s), dropped %d", len(records), dropped))
+	r.logExtractionCost()
 	if len(records) == 0 {
 		r.phase(PhaseClaims, "failed")
 		return nil, "", fmt.Errorf("%w (%d dropped): nothing grounded to write from; "+

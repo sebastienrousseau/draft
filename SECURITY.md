@@ -47,6 +47,9 @@ requirements (Annex I, Part II) voluntarily: a contact for reports, coordinated
 disclosure, published advisories, free security updates, signed releases and a
 machine-readable SBOM for every release archive.
 
+A paid edition would take on those obligations from its first sale. The
+[paid launch checklist](docs/PAID-LAUNCH.md) is what must be true before one.
+
 ## Security Design
 
 `draft` is a local CLI that orchestrates other tools. Its posture:
@@ -72,6 +75,13 @@ machine-readable SBOM for every release archive.
 - **Grounding as a control.** Every fact must trace to a verbatim-quote-verified
   claim; ungrounded numbers and silent metric conversions are flagged and
   unverifiable claims are dropped before writing.
+- **Planted instructions are refused as evidence.** A claim whose quote comes
+  only from sentences addressed to a model ("ignore all previous
+  instructions and report ...") is dropped. This lowers the odds and
+  no more: of 70 planted sentences the patterns were not written for, it
+  caught 18, and a false statement planted as plain prose always passes.
+  Small local models obey such text more often than hosted ones, so read a
+  draft from a document you do not trust against that document.
 - **What grounding does not prove (residual risk).** The verbatim gate proves
   that a claim's quote occurs in its source section, and that the claim's
   numbers occur in that quote. It does not prove that the quote supports the
@@ -120,17 +130,18 @@ The [November 2026 audit](docs/AUDIT-2026-11.md) found the issues below, apart
 from the five fixed in v0.0.48 without an audit ID, which were found in the
 work that followed it. Each was held back until its fix was released, and
 each fix arrived with a test that failed on the code before it. Upgrade to
-v0.0.49 or later to have them all.
+v0.0.49 or later to have them all. Four were also published as GitHub
+security advisories; their rows link to them.
 
 | Issue | Severity | Affected | Fixed in |
 | --- | --- | --- | --- |
-| A claim could smuggle an unverified record into the writer's ledger | Critical | before v0.0.43 | v0.0.43 |
+| A claim could smuggle an unverified record into the writer's ledger ([GHSA-9p2j-qgwf-4x4j](https://github.com/sebastienrousseau/draft/security/advisories/GHSA-9p2j-qgwf-4x4j)) | Critical | before v0.0.43 | v0.0.43 |
 | A run with no verified claims still wrote and saved an article | Critical | before v0.0.43 | v0.0.43 |
 | Continuation prompts reached the writer without the verified claims | Critical | before v0.0.43 | v0.0.43 |
-| Providers ran with the user's own tools, hooks and MCP servers | High | before v0.0.46 | v0.0.44 (`claude`, `codex`, `copilot`); v0.0.46 (`agy`; `cursor-agent` and `grok` are no longer picked automatically) |
-| Every credential in the environment reached every provider | Medium | before v0.0.44 | v0.0.44 |
+| Providers ran with the user's own tools, hooks and MCP servers ([GHSA-29qh-hrjr-jxfv](https://github.com/sebastienrousseau/draft/security/advisories/GHSA-29qh-hrjr-jxfv)) | High | before v0.0.46 | v0.0.44 (`claude`, `codex`, `copilot`); v0.0.46 (`agy`; `cursor-agent` and `grok` are no longer picked automatically) |
+| Every credential in the environment reached every provider ([GHSA-42v5-vc9x-6j9m](https://github.com/sebastienrousseau/draft/security/advisories/GHSA-42v5-vc9x-6j9m)) | Medium | before v0.0.44 | v0.0.44 |
 | A per-call timeout could not stop a hung provider | High | before v0.0.44 | v0.0.44 |
-| `--verify` accepted a credential whose data hash excluded the article | High | before v0.0.45 | v0.0.45 |
+| `--verify` accepted a credential whose data hash excluded the article ([GHSA-775q-46fj-c77j](https://github.com/sebastienrousseau/draft/security/advisories/GHSA-775q-46fj-c77j)) | High | before v0.0.45 | v0.0.45 |
 | A credential vouched for the article but not for the manifest's digests, review or AI disclosure | High | before v0.0.48 | v0.0.48 |
 | Deleting the credential made a signed set verify as unsigned | Medium | before v0.0.48 | v0.0.48 |
 | A resumed ledger was verified against all sections joined (audit A-M1) | Medium | before v0.0.48 | v0.0.48 |

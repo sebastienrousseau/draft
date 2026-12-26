@@ -14,6 +14,7 @@ package check
 
 import (
 	"context"
+	"fmt"
 	"sort"
 	"strings"
 
@@ -35,6 +36,7 @@ const (
 const (
 	RefFabricated   = "REF-FABRICATED"
 	RefMismatch     = "REF-MISMATCH"
+	RefDetails      = "REF-DETAILS"
 	RefAmbiguous    = "REF-AMBIGUOUS"
 	RefRetracted    = "REF-RETRACTED"
 	RefUnverifiable = "REF-UNVERIFIABLE"
@@ -224,6 +226,7 @@ func (rep *Report) count(checked []checkedRef, cites []citation) {
 			rep.Summary.Resolved++
 		case resolve.Unavailable:
 			rep.Summary.Unavailable++
+			rep.Notes = append(rep.Notes, fmt.Sprintf("reference %q not checked: %s", clip(c.ref.Raw, 120), strings.Join(c.res.Failures, "; ")))
 		case resolve.Unchecked:
 			rep.Summary.Unchecked++
 		}

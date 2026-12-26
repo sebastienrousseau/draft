@@ -115,6 +115,8 @@ introduced, so an article that was already over length stays reviewable.
   claim supports (a possible silent unit conversion), an ending that does not
   close on sentence punctuation (truncation), and near-duplicate paragraphs.
 - **Warnings** are advisory — a number in the article that appears in no claim,
+  a figure, in digits or in words ("two-thirds"), that no claim about its
+  sentence's subject states,
   a hedged claim restated assertively, or one sentence stating numbers from two
   claims whose quotes sit in different sections and count different groups
   (`SeparatePopulations`: banks in one, corporates in the other, likely two

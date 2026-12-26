@@ -59,6 +59,12 @@ type Request struct {
 // the section as having no claims.
 var ErrRefused = errors.New("the model declined to answer this prompt")
 
+// ErrRepeatAbort reports that a local server stopped generating because
+// the model kept repeating itself (Ollama's "token repeat limit reached").
+// Like a refusal it is a verdict on one prompt, not on the backend: the
+// next prompt is answered as usual.
+var ErrRepeatAbort = errors.New("the model looped on this prompt and was stopped")
+
 // ErrToolUse reports that an agent ran a tool during a call. draft grants
 // none, and declines every permission request, but an agent can still run a
 // tool its own configuration auto-approves. Its answer is discarded rather

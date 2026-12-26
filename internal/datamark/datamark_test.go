@@ -98,3 +98,18 @@ func FuzzApplyRemove(f *testing.F) {
 		}
 	})
 }
+
+func TestApplyCheapestTakesTheFirstMarkTheTextDoesNotHold(t *testing.T) {
+	for _, tc := range []struct {
+		body, want string
+		mark       rune
+	}{
+		{"two words\nnext  line", "two^words\nnext^line", '^'},
+		{"x^2 is even", "x^2ˆisˆeven", Mark},
+		{"x^2 or ˆy", "x^2 or ˆy", 0},
+	} {
+		if got, mark := ApplyCheapest(tc.body); got != tc.want || mark != tc.mark {
+			t.Errorf("ApplyCheapest(%q) = %q, %q, want %q, %q", tc.body, got, mark, tc.want, tc.mark)
+		}
+	}
+}

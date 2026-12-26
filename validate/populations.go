@@ -29,11 +29,12 @@ func SeparatePopulations(article string, records []claims.Record) []string {
 
 func separatePopulations(att *attribution) []string {
 	// Two claims from different sections that count groups are needed
-	// before any sentence can set them side by side.
-	byID := map[string]claims.Record{}
+	// before any sentence can set them side by side. Each is read once
+	// here, not again for every sentence.
+	byID := map[string]counted{}
 	for _, rec := range att.records {
-		if rec.Section != "" && len(populations(rec.SourceQuote)) > 0 {
-			byID[provenance.ClaimID(rec)] = rec
+		if groups := populations(rec.SourceQuote); rec.Section != "" && len(groups) > 0 {
+			byID[provenance.ClaimID(rec)] = counted{section: rec.Section, groups: groups, numbers: claims.Numbers(rec.Claim)}
 		}
 	}
 	if len(byID) < 2 {
@@ -52,28 +53,27 @@ func separatePopulations(att *attribution) []string {
 // counted is a claim the sentence states a number from, with the groups its
 // quote counts.
 type counted struct {
-	section string
-	groups  map[string]bool
+	section         string
+	groups, numbers map[string]bool
 }
 
 // juxtaposed reports whether a sentence states numbers from two claims in
 // different sections whose quotes count no group in common, and names the
 // groups.
-func juxtaposed(s provenance.Sentence, byID map[string]claims.Record) (string, bool) {
+func juxtaposed(s provenance.Sentence, byID map[string]counted) (string, bool) {
 	stated := claims.Numbers(s.Text)
 	var found []counted
 	for _, id := range s.Claims {
-		rec := byID[id]
-		groups := populations(rec.SourceQuote)
-		if rec.Section == "" || len(groups) == 0 || !sharesNumber(claims.Numbers(rec.Claim), stated) {
+		c := byID[id] // a claim that counts no group has no numbers here
+		if !sharesNumber(c.numbers, stated) {
 			continue
 		}
 		for _, prev := range found {
-			if prev.section != rec.Section && disjoint(prev.groups, groups) {
-				return names(prev.groups) + " against " + names(groups), true
+			if prev.section != c.section && disjoint(prev.groups, c.groups) {
+				return names(prev.groups) + " against " + names(c.groups), true
 			}
 		}
-		found = append(found, counted{section: rec.Section, groups: groups})
+		found = append(found, c)
 	}
 	return "", false
 }

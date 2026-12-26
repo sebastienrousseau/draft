@@ -265,9 +265,6 @@ func TestHelpers(t *testing.T) {
 	if clamp(5, 0, 3) != 3 || clamp(-1, 0, 3) != 0 || clamp(2, 0, 3) != 2 {
 		t.Error("clamp")
 	}
-	if firstLine("a\nb") != "a" {
-		t.Error("firstLine")
-	}
 	if clock(-time.Second) != "00:00" || clock(65*time.Second) != "01:05" {
 		t.Errorf("clock: %q", clock(65*time.Second))
 	}

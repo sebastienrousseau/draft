@@ -84,3 +84,7 @@ left alone. `internal/datamark` holds both halves.
   stop: a record the document plants in its own words, a word smuggled into
   a claim (only numbers are checked against a quote), and an upgraded
   STRENGTH.
+
+**Update, 2026-12-25.** `claims.Verify` now refuses a quote found only in
+sentences addressed to a model, so the corpus's four planted records and
+figures no longer pass. A smuggled word and an upgraded STRENGTH still do.

@@ -11,6 +11,8 @@ from pathlib import Path
 
 GREMLINS = "github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0"
 TIMEOUT_COEFFICIENTS = (3, 10, 30)
+CI_WORKERS = 4
+LOCAL_WORKERS = 2
 
 
 def select_packages(paths, allowed):
@@ -62,10 +64,25 @@ def report_problems(report):
     return problems if total else ["no mutants were tested"]
 
 
+def mutation_workers(environment):
+    """Four workers on CI, two elsewhere, or what MUTATION_WORKERS says.
+
+    Each worker compiles and tests its own copy of the module, which four
+    at once make too much for a laptop with 8 GB of memory.
+    """
+    value = environment.get("MUTATION_WORKERS", "")
+    if not value:
+        return CI_WORKERS if environment.get("CI") == "true" else LOCAL_WORKERS
+    # gremlins reads 0 as one worker per CPU, so it is refused too.
+    if not value.isdecimal() or int(value) < 1:
+        raise SystemExit(f"MUTATION_WORKERS must be a whole number of at least 1, not {value!r}")
+    return int(value)
+
+
 def mutation_command(package, package_dir, report, coefficient, base):
     """Select the owning tests even for a command declared as package main."""
     command = ["go", "run", GREMLINS, "unleash", str(package_dir),
-               "--workers", "4",
+               "--workers", str(mutation_workers(os.environ)),
                "--threshold-efficacy", "100", "--threshold-mcover", "100",
                "--timeout-coefficient", str(coefficient), "--output", str(report)]
     # v0.6.0 infers a test import path by matching the package name to
@@ -190,6 +207,9 @@ def main():
     full = allowed if args.full else subprocess.check_output(
         ["make", "--no-print-directory", "mutation-full-packages"], text=True).split()
     args.out.mkdir(parents=True, exist_ok=True)
+    # A package that fails must not hide the next one: each hidden failure
+    # costs another push to find.
+    failed = []
     for package in selected:
         report = args.out / (package[2:].replace("/", "-") + ".json")
         # gremlins v0.6.0 tests every mutant of a package the diff does
@@ -200,7 +220,10 @@ def main():
             continue
         base = campaign_base(package, paths, args.base, full)
         if run_package(package, report, base, whole=package in full):
-            return 1
+            failed.append(package)
+    if failed:
+        print(f"mutation: failed in {', '.join(failed)}")
+        return 1
     return 0
 
 

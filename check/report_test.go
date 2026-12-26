@@ -201,6 +201,7 @@ func TestTextReportSaysWhatItFound(t *testing.T) {
 		"clean":                                {},
 		"no errors at --fail-on fabricated, 1": {Summary: Summary{Warnings: 1}, Findings: []Finding{{Code: RefUncited, Severity: Warn}}},
 		"incomplete":                           {Unavailable: true},
+		"passes --fail-on fabricated, with 1 error(s), 0 warning(s)": {Summary: Summary{Errors: 1}, Findings: []Finding{{Code: NumUnsourced, Severity: Error}}},
 	}
 	for want, rep := range verdicts {
 		if got := rep.verdict(FailFabricated); !strings.HasPrefix(got, want) {

@@ -7,10 +7,9 @@ on amd64 and arm64. Python 3.11+, `gh` and Bash must already be installed.
 The Action installs cosign through the same pinned installer as the release
 workflow. PDF inputs also require Poppler's `pdftotext`.
 
-The Action is available on `feat/v0.0.60` for testing. It is not part of the
-published 0.0.59 source. After release, pin this Action to the reviewed commit
-SHA rather than a moving branch. `version` selects the application release,
-not the Action's own source revision.
+The Action ships from release 0.0.60. Pin it to the full commit SHA of the
+release you reviewed rather than a tag or branch, which can move. `version`
+selects the application release, not the Action's own source revision.
 
 ```yaml
 name: Manuscript integrity
@@ -26,11 +25,11 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: sebastienrousseau/draft@feat/v0.0.60
+      - uses: sebastienrousseau/draft@f58a7d0ba47821d19c9fb287ec59bed51f47516c # v0.0.60
         env:
           GH_TOKEN: ${{ github.token }}
         with:
-          version: v0.0.59
+          version: v0.0.60
           fail-on: fabricated
 ```
 

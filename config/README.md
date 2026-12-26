@@ -48,7 +48,7 @@ func main() {
 
 	fmt.Println(cfg.Engine)        // ollama   — from the flag
 	fmt.Println(cfg.ContextLength) // 2048     — from the environment
-	fmt.Println(cfg.OllamaModel)   // gemma3:4b — from the default
+	fmt.Println(cfg.OllamaModel)   // qwen3.5:4b — from the default
 
 	// Constructing a Config directly is fine for tests and embedding: nothing
 	// in the library requires Load to have run.
@@ -108,9 +108,9 @@ can recover from. `Warnings` is how it stays honest about having recovered.
 | `DRAFT_ENGINE`              | `auto`                   | Backend selection                                  |
 | `DRAFT_MODEL_SESSION`       | —                        | Session-provider model override                    |
 | `DRAFT_MODEL`               | —                        | Sets all three Ollama models at once               |
-| `DRAFT_WRITE_MODEL`         | `gemma3:4b`              | Ollama writing model                               |
-| `DRAFT_EXTRACT_MODEL`       | `gemma3:4b`              | Ollama claim-extraction model                      |
-| `DRAFT_EDIT_MODEL`          | `gemma3:4b`              | Ollama surgical-review model                       |
+| `DRAFT_WRITE_MODEL`         | `qwen3.5:4b`             | Ollama writing model                               |
+| `DRAFT_EXTRACT_MODEL`       | `qwen3.5:4b`             | Ollama claim-extraction model                      |
+| `DRAFT_EDIT_MODEL`          | `qwen3.5:4b`             | Ollama surgical-review model                       |
 | `DRAFT_NUM_CTX`             | `8192`                   | Ollama context window (floor 512)                  |
 | `DRAFT_NUM_PREDICT`         | `6000`                   | Ollama output-token ceiling (floor 1024)           |
 | `DRAFT_WRITE_RETRIES`       | `2`                      | Rewrite attempts on rule violations                |

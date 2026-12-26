@@ -19,7 +19,9 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	}
 	key := msg.String()
 	switch {
-	case key == "ctrl+c" || key == "q" || key == "esc":
+	case m.typing(msg):
+		return m.toInput(msg)
+	case quits(key):
 		if m.cancel != nil {
 			m.cancel() // stop any in-flight session/Ollama call
 		}
@@ -29,12 +31,26 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case m.scrollFor(key):
 		return m, nil
 	}
-	if m.allDone {
-		var cmd tea.Cmd
-		m.input, cmd = m.input.Update(msg)
-		return m, cmd
+	return m.toInput(msg)
+}
+
+func quits(key string) bool { return key == "ctrl+c" || key == "q" || key == "esc" }
+
+// typing reports a key that belongs to the path box. Once every job is done
+// all the letters do: "q" quits only from an empty box, and none scrolls.
+func (m Model) typing(msg tea.KeyPressMsg) bool {
+	return m.allDone && msg.Text != "" && (msg.Text != "q" || m.input.Value() != "")
+}
+
+// toInput hands a key or a paste to the path box, which is only live once
+// every job is done.
+func (m Model) toInput(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if !m.allDone {
+		return m, nil
 	}
-	return m, nil
+	var cmd tea.Cmd
+	m.input, cmd = m.input.Update(msg)
+	return m, cmd
 }
 
 // scrollFor moves the view for a scrolling key, and reports whether key was
@@ -57,6 +73,7 @@ func (m *Model) scrollFor(key string) bool {
 	default:
 		return false
 	}
+	m.keepScroll()
 	return true
 }
 

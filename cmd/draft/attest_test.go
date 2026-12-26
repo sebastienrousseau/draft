@@ -110,6 +110,34 @@ func TestAttestOfTheTextDraftWrote(t *testing.T) {
 	}
 }
 
+// An article a local model wrote is saved asking for a review, and a review
+// answers it in both files that carry the field.
+func TestAttestAnswersTheRequestForAReview(t *testing.T) {
+	hermeticAttest(t)
+	day, stem := writeSet(t, "# Title\n\nA grounded sentence.", false)
+	final, fm := filepath.Join(day, "final", stem+"-final.md"), filepath.Join(day, "yaml", stem+"-frontmatter.yaml")
+	const asks = "---\ntitle: \"Title\"\ndraft_review: \"needs review\"\n---\n"
+	writeFile(t, fm, asks)
+	writeFile(t, final, asks+"\n# Title\n\nA grounded sentence.\n")
+	if code, out, errs := runCLI(t, "--attest", final, "--reviewed-by", "ed-42"); code != 0 {
+		t.Fatalf("attest: exit %d\n%s%s", code, out, errs)
+	}
+	for _, path := range []string{fm, final} {
+		if b, err := os.ReadFile(path); err != nil || !strings.Contains(string(b), "draft_review: \"reviewed\"") {
+			t.Errorf("%s: %v\n%s", path, err, b)
+		}
+	}
+	if code, out, _ := runCLI(t, "--verify", final); code != 0 {
+		t.Errorf("verify: exit %d\n%s", code, out)
+	}
+	if err := errors.Join(os.Remove(fm), os.Mkdir(fm, 0o755)); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, errs := runCLI(t, "--attest", final, "--reviewed-by", "ed-42"); code == 0 || !strings.Contains(errs, "cannot record the review") {
+		t.Errorf("an unreadable frontmatter file: exit %d, %s", code, errs)
+	}
+}
+
 // A review of other text, while the article is still draft's own, is
 // reported but is not a failure: nothing about the article is unaccounted for.
 func TestVerifyReportsAReviewOfOtherText(t *testing.T) {

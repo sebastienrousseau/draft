@@ -34,3 +34,20 @@ func TestRetryPromptCarriesFailedDraft(t *testing.T) {
 		t.Errorf("the draft is not inside an untrusted fence:\n%s", got)
 	}
 }
+
+// A part's retry asks for that part back, not for an article.
+func TestRetryPartAsksForThePartBack(t *testing.T) {
+	for opening, want := range map[bool]string{true: "Return the whole revised opening,", false: "Return the whole revised section,"} {
+		got := RetryPart("BASE PROMPT", "the part", []string{"a rule"}, opening)
+		if !strings.HasPrefix(got, "BASE PROMPT") || !strings.Contains(got, want) || !strings.Contains(got, "- a rule") || !strings.Contains(got, "the part") {
+			t.Errorf("opening %v:\n%s", opening, got)
+		}
+	}
+}
+
+func TestAfreshKeepsThePromptAndSaysWhatWentWrong(t *testing.T) {
+	got := Afresh("BASE")
+	if !strings.HasPrefix(got, "BASE\n\n## ") || !strings.Contains(got, "no CLAIM or SOURCE_QUOTE lines") {
+		t.Errorf("Afresh = %q", got)
+	}
+}

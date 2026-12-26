@@ -4,6 +4,7 @@
 package engine
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -361,9 +362,15 @@ func IsOllamaRunning(host string) bool {
 	return resp.StatusCode >= 200 && resp.StatusCode < 500
 }
 
-// OllamaModels lists the models a local Ollama server at host has pulled,
-// by the names Ollama gives them ("gemma3:4b", "qwen3:latest").
-func OllamaModels(host string) ([]string, error) {
+// ollamaTag is one pulled model as /api/tags lists it; Size is its
+// weights on disk, in bytes.
+type ollamaTag struct {
+	Name string `json:"name"`
+	Size int64  `json:"size"`
+}
+
+// ollamaTags reads the models a local Ollama server at host has pulled.
+func ollamaTags(host string) ([]ollamaTag, error) {
 	client := probeClient(2 * time.Second)
 	resp, err := client.Get(strings.TrimRight(host, "/") + "/api/tags")
 	if err != nil {
@@ -374,18 +381,49 @@ func OllamaModels(host string) ([]string, error) {
 		return nil, fmt.Errorf("ollama http %s", resp.Status)
 	}
 	var tags struct {
-		Models []struct {
-			Name string `json:"name"`
-		} `json:"models"`
+		Models []ollamaTag `json:"models"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, maxErrorBodyBytes)).Decode(&tags); err != nil {
 		return nil, fmt.Errorf("reading ollama's model list: %w", err)
 	}
-	names := make([]string, 0, len(tags.Models))
-	for _, m := range tags.Models {
+	return tags.Models, nil
+}
+
+// OllamaModels lists the models a local Ollama server at host has pulled,
+// by the names Ollama gives them ("gemma3:4b", "qwen3:latest").
+func OllamaModels(host string) ([]string, error) {
+	tags, err := ollamaTags(host)
+	names := make([]string, 0, len(tags))
+	for _, m := range tags {
 		names = append(names, m.Name)
 	}
-	return names, nil
+	return names, err
+}
+
+// OllamaModelSizes maps each pulled model to its size on disk, the least
+// memory it takes once loaded.
+func OllamaModelSizes(host string) (map[string]int64, error) {
+	tags, err := ollamaTags(host)
+	sizes := make(map[string]int64, len(tags))
+	for _, m := range tags {
+		sizes[m.Name] = m.Size
+	}
+	return sizes, err
+}
+
+// UnloadOllama asks the Ollama server at host to free model's memory now,
+// rather than when its keep-alive ends.
+func UnloadOllama(host, model string) error {
+	body, _ := json.Marshal(map[string]any{"model": model, "keep_alive": 0}) // a string and a number cannot fail
+	resp, err := probeClient(10*time.Second).Post(strings.TrimRight(host, "/")+"/api/generate", "application/json", bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("ollama http %s", resp.Status)
+	}
+	return nil
 }
 
 // EnsureOllamaRunning checks if Ollama is running at host. If not, it attempts to launch

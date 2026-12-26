@@ -4,20 +4,21 @@ What is depended on, how it is pinned, and what is checked on every push.
 
 ## The dependency graph is deliberately tiny
 
-Three direct dependencies, all from one family:
+Four direct dependencies, all from one family:
 
 ```text
-github.com/charmbracelet/bubbletea    terminal UI runtime
-github.com/charmbracelet/bubbles      terminal UI widgets
-github.com/charmbracelet/lipgloss     terminal styling
+charm.land/bubbletea/v2                 terminal UI runtime
+charm.land/bubbles/v2                   terminal UI widgets
+charm.land/lipgloss/v2                  terminal styling
+github.com/charmbracelet/colorprofile   the terminal's colour support
 ```
 
-All three are used **only by the dashboard**. The library — extraction,
+All four are used **only to draw in the terminal**. The library — extraction,
 grounding, validation, frontmatter — depends on nothing outside the standard
 library, so importing `draft` as a library pulls in no third-party code on any
 path that touches a claim.
 
-Everything else in `go.sum` is transitive from those three.
+Everything else in `go.sum` is transitive from those four.
 
 ## How it is pinned
 
@@ -32,6 +33,14 @@ Everything else in `go.sum` is transitive from those three.
 There is no vendor directory. `go mod vendor` produces one deterministically
 for build environments that need it; see [`docs/packaging.md`](../docs/packaging.md).
 
+## What fuzzing brings in
+
+ClusterFuzzLite builds the fuzz targets in CI and ships nothing. It uses two
+actions from `google/clusterfuzzlite`, pinned by commit; the OSS-Fuzz Go image,
+pinned by digest in `.clusterfuzzlite/Dockerfile`; and
+`github.com/AdamKorcz/go-118-fuzz-build`, OSS-Fuzz's own bridge from Go's fuzzing
+to libFuzzer, which the build adds inside the container. It is not in `go.mod`.
+
 ## What runs on every push
 
 | Check                                   | Tool              |
@@ -41,6 +50,7 @@ for build environments that need it; see [`docs/packaging.md`](../docs/packaging
 | Module hash integrity                   | `go mod verify`   |
 | Licence machine-readability             | `reuse lint`      |
 | Repository posture                      | OpenSSF Scorecard |
+| Parsers of untrusted input              | ClusterFuzzLite   |
 
 `govulncheck` is call-graph aware, so it reports only advisories on code paths
 this module actually reaches — the difference between an actionable list and a

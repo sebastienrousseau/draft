@@ -10,9 +10,9 @@ repos:
     rev: v6.0.0
     hooks:
       - id: trailing-whitespace
-        exclude: '\.(pem|golden)$|testdata/'
+        exclude: '\.(pem|golden)$|testdata/|^bench/check/recordings/'
       - id: end-of-file-fixer
-        exclude: '\.(pem|golden)$|testdata/'
+        exclude: '\.(pem|golden)$|testdata/|^bench/check/recordings/'
       - id: check-merge-conflict
       - id: check-yaml
         # mkdocs.yml uses a !!python/object tag that mkdocs understands and
@@ -28,6 +28,8 @@ repos:
     hooks:
       - id: codespell
         additional_dependencies: [tomli]
+        # OpenAlex's recorded answers are its text, as .codespellrc says.
+        exclude: '^bench/check/recordings/'
 
   - repo: https://github.com/DavidAnson/markdownlint-cli2
     rev: v0.18.1

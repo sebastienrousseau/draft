@@ -21,7 +21,7 @@ func TestTheHeroPromisesOnlyWhatShips(t *testing.T) {
 		t.Fatal(err)
 	}
 	hero := string(readme)
-	if i := strings.Index(hero, "<!-- markdownlint-disable MD013 -->"); i > 0 {
+	if i := strings.Index(hero, "<!-- Badge anchors"); i > 0 {
 		hero = hero[:i]
 	}
 	var o options

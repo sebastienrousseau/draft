@@ -42,6 +42,19 @@ func (r *Runner) writerName() string {
 	return r.engineName
 }
 
+// needsReview reports an article a local model wrote. The figures and quotes
+// in it are checked, but in three rounds of four papers on 2026-12-25 every
+// article qwen3.5:4b wrote said something false that no check caught (D20).
+func (r *Runner) needsReview() bool { return localEngine(r.writerName()) }
+
+// reviewStatus is what the frontmatter says of the article's review.
+func (r *Runner) reviewStatus() string {
+	if r.needsReview() {
+		return frontmatter.NeedsReview
+	}
+	return ""
+}
+
 // save writes the article as a day-folder set — source/<stem>-body.md,
 // yaml/<stem>-frontmatter.yaml and final/<stem>-final.md under outputDir —
 // and returns the final document's path.
@@ -70,6 +83,7 @@ func (r *Runner) save(ctx context.Context, outputDir, markdown string, records [
 		Engine:  r.writerName(),
 		Model:   r.writerModel(),
 		Version: r.cfg.Version,
+		Review:  r.reviewStatus(),
 	})
 	// The last gate before disk, and the only one that sees the frontmatter.
 	// It is generated from the body and the site configuration, and a theme
@@ -87,6 +101,9 @@ func (r *Runner) save(ctx context.Context, outputDir, markdown string, records [
 	r.log("saved frontmatter: " + shortPath(r.cfg, set.frontmatter))
 	r.saveProvenance(outputDir, set.stem, title, body+"\n", records, now, cited)
 	r.signManifest(ctx, outputDir, set.stem, set.body)
+	if r.needsReview() {
+		r.warn("needs review: a model on this machine wrote this article, and draft cannot tell which of its statements are false; read each against the source, then record it with --attest")
+	}
 
 	return set.final, validate.WordCount(prose), nil
 }
@@ -207,10 +224,22 @@ func (r *Runner) saveProvenance(outputDir, stem, title, saved string, records []
 	r.manifestPath = write("-c2pa.json", man)
 	r.sentences, r.attributed = len(att.Sentences), att.Attributed
 	if r.attributionPath != "" {
-		r.log(fmt.Sprintf("saved attribution: %s (%d of %d sentences rest on a claim)", shortPath(r.cfg, r.attributionPath), att.Attributed, len(att.Sentences)))
+		r.log(fmt.Sprintf("saved attribution: %s (%d of %d sentences rest on a claim; %d rest on none, so read those against the source)", shortPath(r.cfg, r.attributionPath), att.Attributed, len(att.Sentences), att.Unattributed))
 	}
+	r.listUnsupported(att)
 	if r.manifestPath != "" {
 		r.log("saved manifest: " + shortPath(r.cfg, r.manifestPath))
+	}
+}
+
+// listUnsupported names the sentences that rest on no claim. Most are framing,
+// but a false statement without a figure looks the same and no check catches
+// it, so the reader is shown what to read against the source.
+func (r *Runner) listUnsupported(att provenance.Attribution) {
+	for _, s := range att.Sentences {
+		if len(s.Claims) == 0 {
+			r.emit(UnsupportedEvent(s.Text))
+		}
 	}
 }
 

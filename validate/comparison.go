@@ -42,13 +42,21 @@ func comparisons(att *attribution, names map[string][]string) []string {
 	return errs
 }
 
-// namePatterns matches each source's names as whole words.
+// namePatterns matches each source's names as whole words. A name two
+// sources share, one lead author or one first word of a title, tells
+// neither from the other and is left out.
 func namePatterns(names map[string][]string) map[string]*regexp.Regexp {
+	holders := map[string]int{}
+	for _, ns := range names {
+		for n := range nameSet(ns) {
+			holders[n]++
+		}
+	}
 	out := map[string]*regexp.Regexp{}
 	for src, ns := range names {
 		var alts []string
-		for _, n := range ns {
-			if n = strings.TrimSpace(n); n != "" {
+		for n := range nameSet(ns) {
+			if holders[n] == 1 {
 				alts = append(alts, regexp.QuoteMeta(n))
 			}
 		}
@@ -57,6 +65,17 @@ func namePatterns(names map[string][]string) map[string]*regexp.Regexp {
 		}
 	}
 	return out
+}
+
+// nameSet is a source's names, each once and without the empty ones.
+func nameSet(names []string) map[string]bool {
+	set := map[string]bool{}
+	for _, n := range names {
+		if n = strings.TrimSpace(n); n != "" {
+			set[n] = true
+		}
+	}
+	return set
 }
 
 // namedSources is the sources whose names occur in text, sorted.

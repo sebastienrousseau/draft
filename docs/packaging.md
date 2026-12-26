@@ -43,7 +43,7 @@ CI job on every pull request. **Read it from there** rather than copying a
 number into a spec file that will drift.
 
 Policy for when it rises, and why no distro-compatibility claim is made, is in
-the README under [Minimum Go policy](../README.md#minimum-go-policy). Briefly:
+[Minimum Go policy](POLICIES.md#minimum-go-policy). Briefly:
 it rises only for a concrete need, as a minor release, listed in the changelog.
 
 ## Dependencies and pinning

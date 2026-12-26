@@ -13,9 +13,9 @@ permissions:
 jobs:
   fuzz:
     runs-on: ubuntu-latest
-    # Thirteen sequential two-minute targets need twenty-six minutes.
+    # Fifteen sequential two-minute targets need thirty minutes.
     # Keep every target and leave setup headroom.
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

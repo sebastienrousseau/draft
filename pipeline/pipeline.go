@@ -26,6 +26,7 @@ import (
 	"github.com/sebastienrousseau/draft/data"
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/internal/extractcache"
+	"github.com/sebastienrousseau/draft/internal/journal"
 	"github.com/sebastienrousseau/draft/internal/pdf"
 	"github.com/sebastienrousseau/draft/internal/render"
 	"github.com/sebastienrousseau/draft/internal/sandbox"
@@ -94,6 +95,10 @@ type Runner struct {
 	// cacheHits counts reused extractions for this job. Written from the
 	// parallel extraction workers, so it is atomic.
 	cacheHits atomic.Int64
+	// poolMu guards sectionOrigins: which engine served each section's
+	// extraction this run, by claim pool key, written by parallel workers.
+	poolMu         sync.Mutex
+	sectionOrigins map[string]string
 	// refLookups, when set, replaces the lookups the configuration would
 	// build, so a test resolves references without the network.
 	// sources is what each source's first page says it is, by file name.
@@ -115,6 +120,9 @@ type runState struct {
 	// derived are the numbers the accepted article computes from data
 	// values, each recomputed (see resolveDerivations).
 	derived []data.Derivation
+	// instructions is what the writing prompts said outside their fenced
+	// blocks, which no sentence of the article may repeat.
+	instructions string
 	// origins is the current job's Origins.
 	origins map[string]string
 	// formats are the current job's renditions.
@@ -136,9 +144,14 @@ type runState struct {
 	// usage accumulates what every model call in the current job cost, as far
 	// as the backends report it.
 	usage engine.Usage
+	// calls counts the model calls that answered in the current job.
+	calls int
 	// ledgerPath is this run's ledger, named by runToken, and resumedFrom the
 	// one a --resume read; both are removed on success unless artifacts are kept.
 	ledgerPath, resumedFrom, runToken string
+	// journal records the current job's finished writing steps, for a
+	// --resume after it stops (see journaled).
+	journal *journal.Journal
 	// writeTokens caps output tokens for the writing calls of the current job,
 	// sized to the article's word budget (see writeBudget) so a thin ledger does
 	// not drive a local model to pad toward its token ceiling.
@@ -330,6 +343,10 @@ func (r *Runner) run(ctx context.Context, job Job) error {
 		return err
 	}
 
+	if records, err = r.digestible(records, sections); err != nil {
+		return err
+	}
+
 	// Phase 3: write.
 	markdown, writePrompt, style, err := r.compose(ctx, records, ledger)
 	if err != nil {
@@ -372,6 +389,7 @@ func (r *Runner) validateAndSave(ctx context.Context, outputDir, writePrompt, ma
 		return err
 	}
 	r.cleanupArtifacts()
+	r.discardJournal()
 	r.log("saved " + shortPath(r.cfg, outputPath))
 	r.phase(PhaseSave, "done")
 	r.words = words
@@ -392,6 +410,7 @@ func (r *Runner) validateAndSave(ctx context.Context, outputDir, writePrompt, ma
 		Sentences:       r.sentences,
 		Attributed:      r.attributed,
 		Usage:           r.currentUsage(),
+		NeedsReview:     r.needsReview(),
 	})
 	return nil
 }

@@ -63,6 +63,7 @@ adding a field or a finding code is not.
 | `INJECTION`        | error    | A line carries invisible characters, or text addressed to a model reading the manuscript                                                              |
 | `CITE-UNSUPPORTED` | warn     | The cited work's full text was read and no quote from it verifies for the sentence; a list to check by hand, and an exit 1 at `--fail-on unsupported` |
 | `NUM-UNSOURCED`    | warn     | A number in a citing sentence is not in the cited work's full text; with `--data`, any number not in the data file is an error                        |
+| `REF-DETAILS`      | warn     | The work was found and its record differs: a year two or more apart, title words replaced by others, or authors left out without "et al."             |
 | `REF-AMBIGUOUS`    | warn     | Two records match the entry                                                                                                                           |
 | `REF-UNVERIFIABLE` | warn     | No lookup has a record of the entry and its identifier is not shown false; often a book or report                                                     |
 | `REF-UNCITED`      | warn     | No citation names an entry of the manuscript's own list                                                                                               |

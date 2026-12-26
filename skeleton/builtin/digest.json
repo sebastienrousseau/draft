@@ -1,0 +1,14 @@
+{
+  "name": "digest",
+  "description": "A digest of verbatim quotations: key points, each finding quoted with its page and evidence status, a table of restated figures, and where it all came from.",
+  "format": "Preserve this body format: a topic line, H1, bold standfirst, byline, Key Points, then one section for each finding holding its quotation, context and evidence status, then a table of data points and the provenance.",
+  "template": "# Title\n\n**...**\n\n> **Key Points**\n>\n> * ...\n\n## ...\n\n> \"...\"\n\n* **Context:** ...\n* **Evidence status:** ...",
+  "task": "Write a {min}-{max} word digest of the source from quotations. Use only the CLAIMS below.",
+  "min_words": 200,
+  "max_words": 1500,
+  "post_lead": false,
+  "executive_summary": false,
+  "min_sections": 4,
+  "max_title_chars": 70,
+  "digest": true
+}

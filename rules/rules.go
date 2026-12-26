@@ -109,6 +109,9 @@ const (
 	PostLeadAsideMarker = `<aside class="post-lead"`
 	// ExecSummaryMarker labels the executive-summary blockquote.
 	ExecSummaryMarker = "Executive Summary"
+	// ContentType opens the note of what kind of piece a digest is, on the
+	// topic line above its H1.
+	ContentType = "*Content Type: "
 	// H1Prefix begins the single title line; H2Prefix begins each section heading.
 	H1Prefix = "# "
 	H2Prefix = "## "

@@ -6,6 +6,8 @@ package config
 import (
 	"path/filepath"
 	"strings"
+
+	"github.com/sebastienrousseau/draft/skeleton"
 )
 
 // skeletonDir is where the user's own skeletons live, beside the config
@@ -15,6 +17,18 @@ func skeletonDir() string {
 		return filepath.Join(filepath.Dir(p), "skeletons")
 	}
 	return ""
+}
+
+// defaultSkeleton is the shape of a run that names none. Offline it is the
+// quoting digest: every article qwen3.5:4b wrote held false statements in the
+// sentences linking its claims, and no check tells those from true ones
+// (2026-12-25 and 26). A digest leaves such sentences out. A review keeps the
+// article's rules, since what it enhances was written as one.
+func (c *Config) defaultSkeleton(flags Flags) string {
+	if c.Offline && !flags.Review {
+		return skeleton.Digest
+	}
+	return skeleton.Default
 }
 
 // expandSkeleton expands "~" in a skeleton given as a path.

@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -21,8 +22,9 @@ import (
 // cite most, as sources of their own. A work joins the article only
 // through claims verified against its own text, as any source does: it is
 // never cited, nor are its findings stated, on the seed's word or its
-// abstract. Nothing is searched for; the candidates are the seed's own
-// resolved references.
+// abstract. Nothing is searched for by topic: the candidates are the seed's
+// own resolved references and, when those are too few, works that cite it
+// (see citedby.go).
 
 // maxDiscover bounds --discover.
 const maxDiscover = 10
@@ -35,8 +37,9 @@ type candidate struct {
 }
 
 // discover adds the claims of up to cfg.References.Discover works the seed
-// cites, best first, and returns the records with theirs added. A work
-// whose text yields no verified claim is left out and named in the log.
+// cites, best first, then works that cite it, and returns the records with
+// theirs added. A work whose text yields no verified claim is left out and
+// named in the log.
 func (r *Runner) discover(ctx context.Context, records []claims.Record) []claims.Record {
 	n := min(r.cfg.References.Discover, maxDiscover)
 	if n <= 0 {
@@ -44,9 +47,29 @@ func (r *Runner) discover(ctx context.Context, records []claims.Record) []claims
 	}
 	cands := r.candidates(ctx, records)
 	r.log(fmt.Sprintf("discovery: %d cited work(s) can be read; reading up to %d", len(cands), n))
-	added := 0
+	found := r.readCandidates(ctx, cands, n)
+	out := slices.Concat(records, found.records)
+	if left := n - found.works; left > 0 {
+		if citing := r.citedBy(ctx, records); len(citing) > 0 {
+			r.log(fmt.Sprintf("discovery: %d work(s) citing the source can be read; reading up to %d", len(citing), left))
+			out = append(out, r.readCandidates(ctx, citing, left).records...)
+		}
+	}
+	return out
+}
+
+// discovered is what reading candidates gave.
+type discovered struct {
+	records []claims.Record
+	works   int
+}
+
+// readCandidates reads candidates in order until n have given verified
+// claims.
+func (r *Runner) readCandidates(ctx context.Context, cands []candidate, n int) discovered {
+	var out discovered
 	for _, c := range cands {
-		if added == n {
+		if out.works == n {
 			break
 		}
 		found := r.readDiscovered(ctx, c.cr)
@@ -55,10 +78,10 @@ func (r *Runner) discover(ctx context.Context, records []claims.Record) []claims
 			continue
 		}
 		r.log(fmt.Sprintf("discovery: %q gave %d verified claim(s)", clipText(c.cr.describe(), 100), len(found)))
-		records = append(records, found...)
-		added++
+		out.records = append(out.records, found...)
+		out.works++
 	}
-	return records
+	return out
 }
 
 // candidates is the resolved works the claims cite that have a full text

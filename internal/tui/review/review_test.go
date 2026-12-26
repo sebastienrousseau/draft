@@ -6,10 +6,12 @@ package review
 import (
 	"errors"
 	"os/exec"
+	"regexp"
 	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"github.com/sebastienrousseau/draft/provenance"
 )
@@ -20,6 +22,8 @@ var namedKeys = map[string]tea.KeyPressMsg{
 	"ctrl+c": {Code: 'c', Mod: tea.ModCtrl},
 	"up":     {Code: tea.KeyUp},
 	"down":   {Code: tea.KeyDown},
+	"pgup":   {Code: tea.KeyPgUp},
+	"pgdown": {Code: tea.KeyPgDown},
 }
 
 func press(name string) tea.KeyPressMsg {
@@ -248,5 +252,97 @@ func TestReviewModelViewEdges(t *testing.T) {
 	empty = keys(t, empty, "a", "j")
 	if v := empty.View().Content; !strings.Contains(v, "no sentences to review") {
 		t.Errorf("empty text:\n%s", v)
+	}
+}
+
+var ansiCode = regexp.MustCompile(`\x1b\[[0-9;]*m`)
+
+// words is the text of a view without its colour, line breaks and padding.
+func words(s string) string {
+	return strings.Join(strings.Fields(strings.ReplaceAll(ansiCode.ReplaceAllString(s, ""), "│", "")), "")
+}
+
+func longText() Text {
+	tx := text()
+	tx.Stem = "2026-12-25-a-first-measurement-study-on-authentication"
+	tx.Note = "The attribution was made again for this text, which has changed since draft wrote it."
+	tx.Attribution.Sentences[0].Text = "It reached 0.82" + strings.Repeat(" and went on", 20) + "."
+	tx.Attribution.Claims[0].Quote = strings.Repeat("we reach 0.82 日本語 ", 20) + "THE QUOTE'S END"
+	return tx
+}
+
+// At any size no line is wider than the terminal, the view is no taller, and
+// all the evidence can be paged to.
+func TestReviewFitsAndReadsAtEverySize(t *testing.T) {
+	m, err := New(Config{Load: func() (Text, error) { return longText(), nil }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.status = "2 sentences are not decided yet, so nothing was signed"
+	for _, w := range []int{16, 24, 30, 40, 50, 66, 79, 80, 100, 160, 240} {
+		for _, h := range []int{5, 10, 16, 20, 24, 31, 50} {
+			next, _ := m.Update(tea.WindowSizeMsg{Width: w, Height: h})
+			sized := next.(Model)
+			for _, screen := range []Model{sized, keys(t, sized, "f", "a note")} {
+				view := screen.View().Content
+				if got := lipgloss.Width(view); got > w || lipgloss.Height(view) > h {
+					t.Errorf("%dx%d is drawn %dx%d", w, h, got, lipgloss.Height(view))
+				}
+			}
+			if w < 30 || h < 20 {
+				continue
+			}
+			seen := words(sized.View().Content)
+			if !strings.Contains(seen, words("q quit")) {
+				t.Errorf("%dx%d has no key help:\n%s", w, h, sized.View().Content)
+			}
+			for range 60 {
+				sized = keys(t, sized, "pgdown")
+				seen += words(sized.View().Content)
+			}
+			if !strings.Contains(seen, "END”") {
+				t.Errorf("%dx%d never shows the end of the quote:\n%s", w, h, sized.View().Content)
+			}
+		}
+	}
+}
+
+func TestReviewTakesTheScreen(t *testing.T) {
+	if !newModel(t, nil).View().AltScreen {
+		t.Error("the review is drawn in the scrollback, where a resize leaves old lines behind")
+	}
+}
+
+func TestEvidencePages(t *testing.T) {
+	m, _ := New(Config{Load: func() (Text, error) { return longText(), nil }})
+	next, _ := m.Update(tea.WindowSizeMsg{Width: 50, Height: 24})
+	m = keys(t, next.(Model), "pgdown")
+	first := m.offset
+	if first == 0 || first != min(m.evidencePage(), m.maxOffset()) {
+		t.Errorf("a page down moved to %d", first)
+	}
+	if m = keys(t, m, "pgdown", "pgdown", "pgdown", "pgdown", "pgdown", "pgdown"); m.offset != m.maxOffset() {
+		t.Errorf("offset %d went past the end at %d", m.offset, m.maxOffset())
+	}
+	if up := keys(t, m, "pgup"); up.offset != max(m.offset-m.evidencePage(), 0) {
+		t.Errorf("a page up moved from %d to %d", m.offset, up.offset)
+	}
+	if m = keys(t, m, "j"); m.offset != 0 {
+		t.Errorf("the next sentence's evidence opens at line %d", m.offset)
+	}
+	if m = keys(t, m, "pgdown"); m.offset != 0 {
+		t.Errorf("evidence that fits scrolled to %d", m.offset)
+	}
+}
+
+func TestReviewNotesTakeAPaste(t *testing.T) {
+	paste := tea.PasteMsg{Content: "a pasted reason"}
+	next, _ := newModel(t, nil).Update(paste)
+	if v := next.(Model).input.Value(); v != "" {
+		t.Errorf("a paste outside a note was kept: %q", v)
+	}
+	next, _ = keys(t, newModel(t, nil), "f").Update(paste)
+	if v := next.(Model).input.Value(); v != paste.Content {
+		t.Errorf("the note holds %q", v)
 	}
 }

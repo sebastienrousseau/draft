@@ -702,6 +702,24 @@ func TestProvenanceFieldsAreOptionalAndSticky(t *testing.T) {
 	}
 }
 
+func TestMarkReviewed(t *testing.T) {
+	doc := Combine(GenerateWithOptions("# T\n\nText.", Options{Review: NeedsReview}), "# T\n\nText.")
+	if got := MarkReviewed(doc); got != strings.Replace(doc, NeedsReview, Reviewed, 1) || got == doc {
+		t.Errorf("%s", got)
+	}
+	for _, same := range []string{
+		"---\ntitle: \"T\"\n---\n\nSet\ndraft_review: \"needs review\"\nby hand.\n",
+		"---\ndraft_review: \"held for legal\"\ndraft_model: \"m\"\n---\n\nText.\n",
+	} {
+		if got := MarkReviewed(same); got != same {
+			t.Errorf("changed to:\n%s", got)
+		}
+	}
+	if plain := GenerateWithOptions("# T\n\nText.", Options{}); strings.Contains(plain, "draft_review") {
+		t.Error("a review asked for without a reason")
+	}
+}
+
 // A fully set identity must produce exactly the frontmatter it did before
 // unset fields became optional. The golden was written by the code on main
 // before this change, so any byte that moves is a breaking change to

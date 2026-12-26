@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -69,6 +70,33 @@ func TestRetryKeepsTheEngine(t *testing.T) {
 		if len(*waits) != 1 || (*waits)[0] != c.wait {
 			t.Errorf("%s: waits = %v, want [%v]", c.name, *waits, c.wait)
 		}
+	}
+}
+
+// One lost Ollama model process ended a 43-minute offline run on 2026-12-24,
+// though Ollama had a new one answering seconds later.
+func TestALostOllamaProcessIsTriedAgain(t *testing.T) {
+	waits := recordWaits(t, nil)
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		if req.URL.Path != "/api/generate" {
+			return
+		}
+		if calls++; calls == 1 {
+			http.Error(w, `{"error":"Post \"http://127.0.0.1:59081/v1/completions\": EOF"}`, http.StatusInternalServerError)
+			return
+		}
+		_, _ = w.Write([]byte(`{"response":"the opening","done":true}`))
+	}))
+	defer srv.Close()
+	cfg := config.Config{OllamaHost: srv.URL, OllamaModel: "m", CallTimeout: 5 * time.Second}
+	r := NewRunner(cfg, []engine.Engine{engine.NewOllama(cfg)}, nil)
+	res, err := r.generate(context.Background(), engine.Request{Prompt: "p"})
+	if err != nil || res.Text != "the opening" || calls != 2 {
+		t.Errorf("res = %q, err = %v, calls = %d; want the second call's answer", res.Text, err, calls)
+	}
+	if len(*waits) != 1 || (*waits)[0] != transientWait {
+		t.Errorf("waits = %v, want [%v]", *waits, transientWait)
 	}
 }
 

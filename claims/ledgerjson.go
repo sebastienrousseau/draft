@@ -89,6 +89,9 @@ type wireRecord struct {
 	// Page is written for a reader of the file; a resumed record derives
 	// its page afresh from the section it verifies in.
 	Page int `json:"page,omitempty"`
+	// Origin is written for a reader of the file, like Page; a resumed
+	// record is re-verified and does not take it back.
+	Origin string `json:"origin,omitempty"`
 }
 
 // QuoteID names a claim by its quote: "c" and the first ten hex digits of
@@ -110,7 +113,7 @@ func RenderLedgerJSON(l Ledger) ([]byte, error) {
 	for _, rec := range l.Claims {
 		w.Claims = append(w.Claims, wireRecord{
 			ID: QuoteID(rec.SourceQuote), Claim: rec.Claim, SourceQuote: rec.SourceQuote,
-			Type: rec.Type, Strength: rec.Strength, Kind: kindOf(rec), Section: rec.Section, Cites: strings.Fields(rec.Cites), Page: rec.Page,
+			Type: rec.Type, Strength: rec.Strength, Kind: kindOf(rec), Section: rec.Section, Cites: strings.Fields(rec.Cites), Page: rec.Page, Origin: rec.Origin,
 		})
 	}
 	return jcs.Canonicalize(w)

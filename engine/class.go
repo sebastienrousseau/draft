@@ -21,8 +21,9 @@ const (
 	// Unclassified falls back to the next engine and tries this one again
 	// once the chain's rehabilitation delay has passed.
 	Unclassified Class = iota
-	// Transient is a gateway or an overloaded server (HTTP 502, 503, 504):
-	// worth one more try after a short wait before falling back.
+	// Transient is a gateway or an overloaded server (HTTP 502, 503, 504),
+	// or an Ollama model process that ended mid-call: worth one more try
+	// after a short wait before falling back.
 	Transient
 	// RateLimited is HTTP 429: worth one more try after the delay the server
 	// asks for, within a cap.
@@ -64,6 +65,10 @@ func Classify(err error) Class {
 	var missing *ModelMissingError
 	if errors.As(err, &missing) {
 		return ModelMissing
+	}
+	var lost *runnerLostError
+	if errors.As(err, &lost) {
+		return Transient
 	}
 	var he *HTTPError
 	if !errors.As(err, &he) {
@@ -144,6 +149,17 @@ func (e *ModelMissingError) Error() string {
 }
 
 func (e *ModelMissingError) Unwrap() error { return e.Err }
+
+// runnerLostError is Ollama's 500 when the process holding the model ended
+// during the call, as when the system kills it for memory. Ollama starts
+// another on the next call, so unlike its other 500s this one is Transient.
+type runnerLostError struct{ err *HTTPError }
+
+func (e *runnerLostError) Error() string {
+	return e.err.Error() + "; Ollama's model process ended during the call, often for lack of memory"
+}
+
+func (e *runnerLostError) Unwrap() error { return e.err }
 
 // signInError is a backend that cannot be called without the user's key.
 type signInError struct{ msg string }

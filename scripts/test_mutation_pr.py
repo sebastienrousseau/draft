@@ -52,6 +52,29 @@ class SelectionTest(unittest.TestCase):
         self.assertTrue(mp.production_changed("./engine", ["engine/acp.go"]))
 
 
+class WorkersTest(unittest.TestCase):
+    def test_a_laptop_gets_fewer_workers_than_ci(self):
+        self.assertEqual(mp.mutation_workers({}), 2)
+        self.assertEqual(mp.mutation_workers({"CI": "false"}), 2)
+        self.assertEqual(mp.mutation_workers({"CI": "true"}), 4)
+
+    def test_an_explicit_count_wins_everywhere(self):
+        self.assertEqual(mp.mutation_workers({"MUTATION_WORKERS": "1"}), 1)
+        self.assertEqual(mp.mutation_workers({"CI": "true", "MUTATION_WORKERS": "3"}), 3)
+        self.assertEqual(mp.mutation_workers({"MUTATION_WORKERS": ""}), 2)
+
+    def test_an_unusable_count_is_refused(self):
+        # gremlins reads 0 as one worker per CPU, the load this limits.
+        for value in ("0", "-1", "many", "1.5"):
+            with self.subTest(value=value), self.assertRaisesRegex(SystemExit, "MUTATION_WORKERS"):
+                mp.mutation_workers({"MUTATION_WORKERS": value})
+
+    def test_the_count_reaches_gremlins(self):
+        with patch.dict(mp.os.environ, {"MUTATION_WORKERS": "1"}):
+            command = mp.mutation_command("./claims", Path("claims"), Path("r.json"), 3, None)
+        self.assertEqual(command[command.index("--workers") + 1], "1")
+
+
 class ReportTest(unittest.TestCase):
     def report(self, status):
         return {"files": [{"file_name": "x.go", "mutations": [{"status": status, "line": 4, "column": 2}]}]}
@@ -130,6 +153,22 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         self.assertIn("--diff", calls[0])
 
+
+    def test_every_package_runs_before_a_failure_is_reported(self):
+        packages, ran = ["./claims", "./refs", "./check"], []
+
+        def run(package, *_args, **_kwargs):
+            ran.append(package)
+            return int(package == "./claims")
+
+        with tempfile.TemporaryDirectory() as folder, \
+                patch.object(mp.subprocess, "check_output", return_value="\n".join(packages)), \
+                patch.object(mp, "run_package", side_effect=run), \
+                patch("sys.argv", ["mutation-pr.py", "--full", "--out", folder]), \
+                patch("builtins.print") as said:
+            self.assertEqual(mp.main(), 1)
+        self.assertEqual(ran, packages)
+        self.assertIn("failed in ./claims", said.call_args.args[0])
 
     def test_timeout_retries_are_bounded_and_cannot_pass(self):
         with tempfile.TemporaryDirectory() as directory:

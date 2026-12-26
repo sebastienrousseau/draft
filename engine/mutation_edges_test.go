@@ -197,7 +197,12 @@ func TestOllamaHealthAndInventoryTimeoutPolicy(t *testing.T) {
 	if _, err := OllamaModels(server.URL); err != nil {
 		t.Fatal(err)
 	}
-	if len(timeouts) != 2 || timeouts[0] != 500*time.Millisecond || timeouts[1] != 2*time.Second {
+	// An unload follows a memory-guard stop; a server that never answers
+	// must not hold the stopped run open.
+	if err := UnloadOllama(server.URL, "m"); err != nil {
+		t.Fatal(err)
+	}
+	if len(timeouts) != 3 || timeouts[0] != 500*time.Millisecond || timeouts[1] != 2*time.Second || timeouts[2] != 10*time.Second {
 		t.Fatal(timeouts)
 	}
 	originalSleep := pollSleep

@@ -29,6 +29,12 @@ work says with the author's view of it.
   unverifiable, not fabricated.
 - `REF-MISMATCH` is an identifier that a lookup returns a record for, which
   `resolve.Match` says is not the entry.
+- `REF-DETAILS` (added in v0.0.61) is a work that was found and whose record
+  differs from the entry: a year two or more apart, title words replaced by
+  others, or authors left out of a list without "et al.". It is a warning,
+  since a record can be the one that is wrong, and says what differs so a
+  person can check. A one-year gap (online and print dates), a subtitle left
+  out, accents and spelling are not reported.
 - `CITE-UNSUPPORTED` is a warning, a list to check by hand, and fails a run
   only at `--fail-on unsupported`. Each one carries what the model answered:
   no passage found, or a quote the work does not contain.

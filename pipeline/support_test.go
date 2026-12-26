@@ -259,7 +259,10 @@ func TestDownloadPacesArXivAsArXiv(t *testing.T) {
 	r, _, _ := supportRunner(t, checkingConfig(t), "", false)
 	r.refClient = &http.Client{Transport: roundTrip(func(*http.Request) (*http.Response, error) { return nil, errors.New("offline") })}
 	u, _ := url.Parse("https://arxiv.org/pdf/2408.06292")
-	if _, err := r.download(context.Background(), u); err == nil {
+	// The retries' waits are the fetcher's, and tested there.
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	if _, err := r.download(ctx, u); err == nil {
 		t.Error("no error")
 	}
 	if f := r.citations.fetchers["fulltext-arxiv"]; f == nil || f.Interval.Seconds() != 3 {

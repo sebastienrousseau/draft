@@ -8,7 +8,7 @@
 // writer is shown, the format rule and task it is given, the word band, and
 // the structural rules the draft is held to. The built-in "article" is the
 // shape every draft had before skeletons existed, word for word; "landscape",
-// "related-work", "brief" and "explainer" are the others. A file of the same
+// "related-work", "brief", "explainer" and "digest" are the others. A file of the same
 // name under ~/.config/draft/skeletons/ replaces a built-in, and a path to a
 // .json file names one of the user's own.
 package skeleton
@@ -50,13 +50,28 @@ type Skeleton struct {
 	// MinCitations is the least number of distinct works the article must
 	// cite, when references were given to cite.
 	MinCitations int `json:"min_citations,omitempty"`
+	// The Reader View and search limits; 0 sets none. Reader View shows an
+	// article as one narrow column, so a long paragraph becomes a wall and
+	// a long run without a heading loses the reader; search results cut a
+	// title past about 70 characters (the site's TITLE_MAX).
+	MaxTitleChars         int `json:"max_title_chars,omitempty"`
+	MaxParagraphSentences int `json:"max_paragraph_sentences,omitempty"`
+	MaxWordsPerHeading    int `json:"max_words_per_heading,omitempty"`
+	// Digest has the pipeline lay the article out from quotations of the
+	// source, asking the writer for headings and takeaways alone, under a
+	// topic line that stands above the H1 (pipeline/digest.go).
+	Digest bool `json:"digest,omitempty"`
 }
 
 //go:embed builtin/*.json
 var builtin embed.FS
 
-// Default is the name of the shape every draft takes unless asked otherwise.
-const Default = "article"
+// Default is the name of the shape a draft takes unless asked otherwise, and
+// Digest that of an offline one.
+const (
+	Default = "article"
+	Digest  = "digest"
+)
 
 // Article is the default skeleton. It is embedded in the binary, so it
 // always loads; TestEveryBuiltInLoads fails the build if it ever does not.
@@ -139,6 +154,13 @@ func (s Skeleton) validate() error {
 	}
 	if s.MinWords < 0 || s.MaxWords < 0 || (s.MaxWords > 0 && s.MaxWords < s.MinWords) {
 		return fmt.Errorf("word band %d-%d is not a band", s.MinWords, s.MaxWords)
+	}
+	return s.validateReaderLimits()
+}
+
+func (s Skeleton) validateReaderLimits() error {
+	if min(s.MaxTitleChars, s.MaxParagraphSentences, s.MaxWordsPerHeading) < 0 {
+		return errors.New("a Reader View limit cannot be negative")
 	}
 	return nil
 }

@@ -208,11 +208,11 @@ func TestChainAndResolveForAPIEngine(t *testing.T) {
 
 func TestAPIProviderNamesAndPrefixed(t *testing.T) {
 	got := APIProviderNames()
-	if len(got) != 2 || got[0] != "anthropic" || got[1] != "openai" {
-		t.Errorf("provider names = %v, want sorted [anthropic openai]", got)
+	if len(got) != 3 || got[0] != "anthropic" || got[1] != "local" || got[2] != "openai" {
+		t.Errorf("provider names = %v, want sorted [anthropic local openai]", got)
 	}
 	p := prefixed("api:", got)
-	if p[0] != "api:anthropic" || p[1] != "api:openai" {
+	if p[0] != "api:anthropic" || p[2] != "api:openai" {
 		t.Errorf("prefixed = %v", p)
 	}
 }

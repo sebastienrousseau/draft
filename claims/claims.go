@@ -37,6 +37,10 @@ type Record struct {
 	// Page is the source page the quote starts on, from 1; 0 when the
 	// source has no pages. Derived from the section, like Section.
 	Page int
+	// Origin is the engine and model whose extraction found the claim, as
+	// "engine/model", when the pipeline knows it; it says where a claim
+	// came from, never whether it is grounded, which only its quote does.
+	Origin string
 }
 
 var (

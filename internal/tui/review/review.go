@@ -48,6 +48,7 @@ type Model struct {
 	notes   []string
 	noting  bool
 	input   textinput.Model
+	offset  int // lines of the evidence scrolled past
 	status  string
 	signed  string
 	width   int
@@ -100,6 +101,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
+	case tea.PasteMsg:
+		if m.noting {
+			var cmd tea.Cmd
+			m.input, cmd = m.input.Update(msg)
+			return m, cmd
+		}
 	case editedMsg:
 		m.reload(msg.err)
 	case tea.KeyPressMsg:
@@ -113,13 +120,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 // key handles a key outside the note box.
 func (m Model) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	if m.move(msg.String()) {
+		return m, nil
+	}
+	m.offset = 0 // a verdict or an edit can move on to other evidence
 	switch msg.String() {
 	case "q", "ctrl+c":
 		return m, tea.Quit
-	case "j", "down":
-		m.cursor = min(m.cursor+1, max(len(m.verdict)-1, 0))
-	case "k", "up":
-		m.cursor = max(m.cursor-1, 0)
 	case "a":
 		m.decide("accept", "")
 	case "u":
@@ -134,6 +141,24 @@ func (m Model) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.signOff()
 	}
 	return m, nil
+}
+
+// move goes to another sentence or through the evidence for this one, and
+// reports whether key does either.
+func (m *Model) move(key string) bool {
+	switch key {
+	case "pgdown":
+		m.offset = min(m.offset+m.evidencePage(), m.maxOffset())
+	case "pgup":
+		m.offset = max(m.offset-m.evidencePage(), 0)
+	case "j", "down":
+		m.cursor, m.offset = min(m.cursor+1, max(len(m.verdict)-1, 0)), 0
+	case "k", "up":
+		m.cursor, m.offset = max(m.cursor-1, 0), 0
+	default:
+		return false
+	}
+	return true
 }
 
 // noteKey handles a key in the note box: enter flags the sentence with the

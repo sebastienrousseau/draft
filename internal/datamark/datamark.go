@@ -38,6 +38,29 @@ func Apply(body string) (string, bool) {
 	if strings.ContainsRune(body, Mark) {
 		return body, false
 	}
+	return interleave(body, Mark), true
+}
+
+// cheap is a mark that costs a local model less than Mark does: on 23,798
+// words of two papers, qwen3.5 read 1.6 times the plain text's tokens with
+// it and 2.2 times with Mark (2026-12-26).
+const cheap = '^'
+
+// ApplyCheapest marks body as Apply does, with the cheapest mark it does not
+// already hold, and returns that mark; 0 when it holds them all and stays as
+// it is. It is for a prompt whose answer copies nothing, so nothing has to
+// take the marks out again: Remove knows only Mark.
+func ApplyCheapest(body string) (string, rune) {
+	for _, m := range []rune{cheap, Mark} {
+		if !strings.ContainsRune(body, m) {
+			return interleave(body, m), m
+		}
+	}
+	return body, 0
+}
+
+// interleave replaces each run of whitespace inside a line by one mark.
+func interleave(body string, mark rune) string {
 	var b strings.Builder
 	b.Grow(len(body))
 	inGap := false
@@ -45,7 +68,7 @@ func Apply(body string) (string, bool) {
 		r, size := utf8.DecodeRuneInString(body[i:])
 		if isGap(r) {
 			if !inGap {
-				b.WriteRune(Mark)
+				b.WriteRune(mark)
 			}
 			inGap = true
 		} else {
@@ -55,7 +78,7 @@ func Apply(body string) (string, bool) {
 			inGap = false
 		}
 	}
-	return b.String(), true
+	return b.String()
 }
 
 // Remove returns s with each Mark replaced by a space, so a quote copied
