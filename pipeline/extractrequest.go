@@ -71,10 +71,10 @@ func (x extraction) claims(answer string) string {
 
 // version is the prompt version x was built with, for the cache key.
 func (x extraction) version() string {
-	switch {
-	case x.sentences != nil:
+	if x.sentences != nil {
 		return prompt.ClaimNumbersVersion()
-	case x.Schema != nil:
+	}
+	if x.Schema != nil {
 		return prompt.ClaimJSONVersion()
 	}
 	return prompt.ClaimVersion()

@@ -13,6 +13,7 @@ import (
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/internal/pdf"
+	"github.com/sebastienrousseau/draft/prompt"
 )
 
 func picksConfig(t *testing.T) config.Config {
@@ -44,25 +45,28 @@ func TestNewExtractionFallsBackToTheWrittenForm(t *testing.T) {
 	capable, plain := &recordingEngine{name: "a", schema: true}, &recordingEngine{name: "b"}
 	on := config.Config{StructuredOutput: true, SentencePicks: true}
 	for _, tc := range []struct {
-		name string
-		x    extraction
-		want bool
+		name    string
+		x       extraction
+		want    bool
+		version string // of the cache key, one for each form
 	}{
-		{"picks", newExtraction(picksBody, capable, on), true},
-		{"no schema", newExtraction(picksBody, plain, on), false},
-		{"turned off", newExtraction(picksBody, capable, config.Config{StructuredOutput: true}), false},
-		{"nothing to number", newExtraction("| a | b |\n| 1 | 2 |", capable, on), false},
+		{"picks", newExtraction(picksBody, capable, on), true, prompt.ClaimNumbersVersion()},
+		{"no schema", newExtraction(picksBody, plain, on), false, prompt.ClaimVersion()},
+		{"turned off", newExtraction(picksBody, capable, config.Config{StructuredOutput: true}), false, prompt.ClaimJSONVersion()},
+		{"nothing to number", newExtraction("| a | b |\n| 1 | 2 |", capable, on), false, prompt.ClaimJSONVersion()},
 	} {
 		if got := tc.x.sentences != nil; got != tc.want {
 			t.Errorf("%s: numbered %v, want %v", tc.name, got, tc.want)
+		}
+		if got := tc.x.version(); got != tc.version {
+			t.Errorf("%s: cached under %q, want %q", tc.name, got, tc.version)
 		}
 		if !tc.want && tc.x.claims("NONE") != "NONE" {
 			t.Errorf("%s: an answer with its own claims was rewritten", tc.name)
 		}
 	}
-	a, b := newExtraction(picksBody, capable, on), newExtraction(picksBody, capable, config.Config{StructuredOutput: true})
-	if a.version() == b.version() {
-		t.Error("the numbered and the written form share a cache version")
+	if x := newExtraction("| a | b |\n| 1 | 2 |", capable, on); x.NumPredict != 0 {
+		t.Errorf("a section with nothing to number is given %d tokens for the numbers", x.NumPredict)
 	}
 }
 

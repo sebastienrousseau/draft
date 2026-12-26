@@ -77,6 +77,10 @@ func TestAFigureSharesTheSettingBeforeIt(t *testing.T) {
 			t.Errorf("%q shares the change's setting: %v", quote, got)
 		}
 	}
+	far := "The latency rises to about 15 s. " + strings.Repeat("The queues are long for every method. ", 25) + "Greedy has a rate of 2%."
+	if sharesUnsetChange("Greedy has a rate of 2%.", far) {
+		t.Error("a change a page back still sets the figure")
+	}
 	section := pdf.Section{Label: "s", Body: body}
 	var records []claims.Record
 	for _, q := range []string{"Standard DDPG shows a failure rate of about 23%.", "DQN and Greedy keep the failure rate at about 5%."} {

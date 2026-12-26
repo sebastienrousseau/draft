@@ -46,6 +46,11 @@ func TestSentencesOffersOnlyWholeStatements(t *testing.T) {
 		{"nor a numbered item that wraps at a name", "1. The scan was run with\nShodan over the course of a week.", []string{"The scan was run with Shodan over the course of a week."}},
 		{"a line that looks numbered inside a sentence stays in it", "Every one of the servers ran at\n1.2 GHz\nIntel had set as the limit.", []string{"Every one of the servers ran at 1.2 GHz Intel had set as the limit."}},
 		{"nor is an article a heading's letter", "The scheme is old.\nA Key Encapsulation Mechanism\nKEM for short, agrees on one shared key.", []string{"A Key Encapsulation Mechanism KEM for short, agrees on one shared key."}},
+		{"a numbered heading may be twelve words long", "2. Remote Model Context Protocol Servers Keep Their Access Tokens Without Checks\nThe protocol connects applications to outside tools.", []string{"The protocol connects applications to outside tools."}},
+		{"and have a short word in lower case", "2. Securing the Model Protocol\nThe protocol connects applications to outside tools.", []string{"The protocol connects applications to outside tools."}},
+		{"but not a long one", "1. Servers respond slowly\nShodan found over the course of a week.", []string{"Servers respond slowly Shodan found over the course of a week."}},
+		{"a plain heading is under three fifths of its text", "Shared keys between two agents\nThe agents share a key that all of them must hold.", []string{"Shared keys between two agents The agents share a key that all of them must hold."}},
+		{"half the words in lower case are prose", "Model Context Protocol servers were slow.", []string{"Model Context Protocol servers were slow."}},
 		{"signposts are not findings", "In this section, we measure how the servers are deployed. Section 4.1 reports the results of the first tier. " +
 			"The rest of this paper is organised as follows below. The threat to symmetric keys is discussed in Section 3.1. " +
 			"The servers fail, as is discussed in Section 9, one time in ten.", []string{"The servers fail, as is discussed in Section 9, one time in ten."}},

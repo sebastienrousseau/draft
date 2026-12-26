@@ -42,12 +42,12 @@ func setsWhen(s string) bool { return sets.MatchString(setsNothing.ReplaceAllStr
 // failure rate at about 5%" is of two edge servers too.
 func sharesUnsetChange(quote, body string) bool {
 	quote, body = claims.Normalise(quote), claims.Normalise(body)
-	at := strings.Index(body, quote)
-	if at < 0 || !figure.MatchString(quote) || setsWhen(quote) {
+	before, _, found := strings.Cut(body, quote)
+	if !found || !figure.MatchString(quote) || setsWhen(quote) {
 		return false
 	}
-	before := strings.Split(body[max(0, at-settingReach):at], ". ")
-	for _, s := range slices.Backward(before) {
+	near := before[max(0, len(before)-settingReach):]
+	for _, s := range slices.Backward(strings.Split(near, ". ")) {
 		if unsetChange(s) {
 			return true
 		}

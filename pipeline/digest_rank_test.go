@@ -61,6 +61,7 @@ func TestOneFigureIsNotTwoFindings(t *testing.T) {
 		want bool
 	}{
 		{"the lowest mean latency (1.027 s)", "a latency of 1.027 s, a failure rate of 5.30%", true},
+		{"5.30% of tasks fail and take 1.027 s", "0.700 s for Greedy, 1.027 s for the agent", true},
 		{"We identify 7,973 servers", "we find 7,973 validated ones", true},
 		{"97 of 119 servers", "115 of 119 servers", false},
 		{"no figure", "none here", false},
