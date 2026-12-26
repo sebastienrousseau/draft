@@ -111,21 +111,35 @@ func firstPagesIn(text string) []string {
 // placeDifferences says where an entry puts its work elsewhere than the record
 // does: another conference, volume or first page.
 func placeDifferences(ref refs.Reference, w Work) []string {
-	if isPreprint(w) || w.Venue == "" {
-		return nil
-	}
 	text := afterTitle(ref)
 	ours, theirs := venuesIn(text), venuesIn(w.Venue)
 	same := share(ours, theirs)
+	// OpenAlex gives a conference paper its preprint's DOI beside the
+	// conference's own volume and page, which are no preprint's.
+	if w.Venue == "" || (isPreprint(w) && !same) {
+		return nil
+	}
 	if len(ours) > 0 && !same && elsewhere(text, theirs, w) {
 		return []string{fmt.Sprintf("the record's venue is %q", w.Venue)}
 	}
 	// A paper can have a conference version and a journal version, so volume
 	// and pages are compared only within one venue or one identifier.
-	if sameID(ref, w) || same || titleShare(w.Venue, text) >= MinTitleShare {
+	if same {
+		return numberDifferences(text, inSeries(w))
+	}
+	if sameID(ref, w) || titleShare(w.Venue, text) >= MinTitleShare {
 		return numberDifferences(text, w)
 	}
 	return nil
+}
+
+// inSeries is a conference's record without the volume 1 OpenAlex gives some
+// proceedings, whatever number their series has.
+func inSeries(w Work) Work {
+	if w.Volume == "1" {
+		w.Volume = ""
+	}
+	return w
 }
 
 // elsewhere reports a record, not of the venue an entry names, that is no

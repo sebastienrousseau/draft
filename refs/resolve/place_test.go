@@ -125,3 +125,23 @@ func TestListedNames(t *testing.T) {
 		}
 	}
 }
+
+// OpenAlex gives a conference paper its preprint's DOI beside the conference's
+// own first page.
+func TestAConferenceRecordWithAPreprintDOI(t *testing.T) {
+	w := tides
+	w.DOI, w.Venue, w.Volume, w.Page = "10.48550/arxiv.1910.06378", "International Conference on Machine Learning", "119", "5132"
+	for _, c := range []struct{ name, text, volume, want string }{
+		{"another page", "ICML. 2019. 8096-8111", "119", "the entry starts at page 8096, the record at 5132"},
+		{"another volume", "ICML, vol. 149, 2019", "119", "the entry gives the volume 149, the record 119"},
+		{"right", "ICML. 2019. 5132-5143", "119", ""},
+		{"series volume", "ICML, vol. 97, 2019, 5132-5143", "1", ""},
+		{"the preprint", "arXiv preprint arXiv:1910.06378, 2019", "119", ""},
+		{"another conference", "NeurIPS. 2019. 8096-8111", "119", ""},
+	} {
+		w.Volume = c.volume
+		if got := strings.Join(Differences(entry(tidesBy+c.text), w), "; "); got != c.want {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
+	}
+}
