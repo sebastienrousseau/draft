@@ -99,6 +99,13 @@ job passes.
 | `deep-quality` → fuzz         | `make fuzz` (`FUZZTIME=2m make fuzz` matches CI)    |
 | `deep-quality` → mutation     | `make mutation`                                     |
 
+`ClusterFuzzLite` has no local command here. On each pull request it builds
+every `Fuzz` function in the OSS-Fuzz Go image and runs each for about 20
+seconds; [`.clusterfuzzlite/build.sh`](.clusterfuzzlite/build.sh) finds them in
+the code, so a new target needs no entry. Give a target a name that no package
+below its own uses, or it cannot be built. When one fails, save its input under
+`testdata/fuzz/<target>/`, where `go test` replays it from then on.
+
 Everything at once, in CI order:
 
 ```console

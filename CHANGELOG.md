@@ -8,6 +8,8 @@ series until `0.0.999`.
 
 ### Added
 
+- **Every fuzz target runs on each pull request**, through ClusterFuzzLite. The
+  build finds the targets in the code, so none is left out.
 - **BREAKING: an article a local model wrote says it needs a review.** No
   check tells a small model's false linking sentence from a true one, so
   what Ollama or `api:local` writes is saved with `draft_review: "needs

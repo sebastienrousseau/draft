@@ -1731,8 +1731,9 @@ surviving claim must quote its source verbatim.
 
 Every pull request runs build, three-OS tests, lint, an MSRV check on Go 1.26,
 `govulncheck`, CodeQL, REUSE compliance, and a base-versus-head benchmark
-regression check. A scheduled deep-quality workflow fuzzes every untrusted-input
-parser and mutation-tests the grounding gate each day.
+regression check, and ClusterFuzzLite runs every fuzz target. A scheduled
+deep-quality workflow fuzzes the main untrusted-input parsers for longer and
+mutation-tests the grounding gate each day.
 
 ---
 
