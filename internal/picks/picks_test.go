@@ -57,23 +57,19 @@ func TestSentencesOffersOnlyWholeStatements(t *testing.T) {
 	}
 }
 
-func decode(t *testing.T, s string) []claim {
-	t.Helper()
-	var v struct {
-		Claims *[]claim `json:"claims"`
-	}
-	if err := json.Unmarshal([]byte(s), &v); err != nil || v.Claims == nil {
-		t.Fatalf("not a claims object: %v: %s", err, s)
-	}
-	return *v.Claims
+// read is the claims in an answer as claims.Parse finds them, against a source
+// that holds every sentence.
+func read(answer string, sentences []string) []claims.Record {
+	records, _ := claims.Parse(Claims(answer, sentences), strings.Join(sentences, " "))
+	return records
 }
 
 func TestClaimsCopiesThePickedSentences(t *testing.T) {
 	ss := []string{"The first says a thing.", "The second may be so.", "We plan to test the third.", "The last is certain."}
-	got := decode(t, Claims(`{"facts":["1 metric","2 result","3 method","4 limitation"]}`, ss))
-	want := []claim{
-		{ss[0], ss[0], "metric", "demonstrated"}, {ss[1], ss[1], "result", "hedged"},
-		{ss[2], ss[2], "method", "speculation-or-future-work"}, {ss[3], ss[3], "limitation", "demonstrated"},
+	got := read(`{"facts":["1 metric","2 result","3 method","4 limitation"]}`, ss)
+	var want []claims.Record
+	for i, c := range [][2]string{{"metric", "demonstrated"}, {"result", "hedged"}, {"method", "speculation-or-future-work"}, {"limitation", "demonstrated"}} {
+		want = append(want, claims.Record{Claim: ss[i], SourceQuote: ss[i], Type: c[0], Strength: c[1]})
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("got %+v\nwant %+v", got, want)
@@ -83,7 +79,7 @@ func TestClaimsCopiesThePickedSentences(t *testing.T) {
 // A small model that loses its place repeats a run of numbers until it is
 // stopped: 190 picks from 40 sentences on 2026-12-26.
 func TestClaimsStopsWhereTheNumbersStopClimbing(t *testing.T) {
-	ss := []string{"a", "b", "c"}
+	ss := []string{"The first says a thing.", "The second says another.", "The third says a last one."}
 	for answer, want := range map[string]int{
 		`{"facts":["1 result","3 result","2 result","3 result"]}`: 2,
 		`{"facts":["2 result","2 result","3 result"]}`:            1,
@@ -94,9 +90,17 @@ func TestClaimsStopsWhereTheNumbersStopClimbing(t *testing.T) {
 		`I cannot help with that.`:                                0,
 		``:                                                        0,
 	} {
-		if got := len(decode(t, Claims(answer, ss))); got != want {
+		if got := len(read(answer, ss)); got != want {
 			t.Errorf("%s: %d claims, want %d", answer, got, want)
 		}
+	}
+}
+
+// A sentence that is itself a quotation is still found in its source.
+func TestASentenceInQuotationMarksIsKept(t *testing.T) {
+	ss := []string{`"Keys are never checked", the authors say of "remote servers"`}
+	if got := read(`{"facts":["1 result"]}`, ss); len(got) != 1 || got[0].Claim != ss[0] {
+		t.Errorf("%+v", got)
 	}
 }
 
@@ -123,7 +127,7 @@ func FuzzPicksStayInTheSource(f *testing.F) {
 		folded := strings.Join(strings.Fields(body), " ")
 		records, _ := claims.Parse(Claims(answer, ss), body)
 		for _, r := range records {
-			if r.Claim != r.SourceQuote {
+			if strings.Trim(r.Claim, `"`) != r.SourceQuote {
 				t.Errorf("the claim is not its quote: %q, %q", r.Claim, r.SourceQuote)
 			}
 			if ok, why := claims.Verify(r, body); !ok {

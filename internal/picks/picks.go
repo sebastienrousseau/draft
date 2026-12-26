@@ -17,7 +17,6 @@
 package picks
 
 import (
-	"encoding/json"
 	"regexp"
 	"strconv"
 	"strings"
@@ -215,23 +214,15 @@ func Schema() map[string]any {
 	}
 }
 
-// claim is one record in the shape claims.ParseJSON reads.
-type claim struct {
-	Claim    string `json:"claim"`
-	Quote    string `json:"source_quote"`
-	Type     string `json:"type"`
-	Strength string `json:"strength"`
-}
-
-// Claims turns a model's answer about sentences into the claims object a
-// structured extraction answers with, so that everything after it (the
-// cache, the gate, the pool) reads one format.
+// Claims turns a model's answer about sentences into the claim blocks
+// an extraction answers with, so that everything after it (the cache, the
+// gate, the pool) reads one format.
 //
 // Numbers must climb. The first that does not is where a small model has
 // begun to repeat itself, and the rest of the answer is ignored; an answer
 // cut short keeps the picks it had. A number with no sentence is ignored.
 func Claims(answer string, sentences []string) string {
-	out := []claim{}
+	var out []string
 	last := 0
 	for _, m := range pick.FindAllStringSubmatch(answer, -1) {
 		n, _ := strconv.Atoi(m[1]) // the pattern admits only digits
@@ -243,10 +234,12 @@ func Claims(answer string, sentences []string) string {
 			break
 		}
 		s := sentences[n-1]
-		out = append(out, claim{Claim: s, Quote: s, Type: m[2], Strength: strength(s)})
+		out = append(out, "CLAIM: "+s+"\nSOURCE_QUOTE: \""+s+"\"\nTYPE: "+m[2]+"\nSTRENGTH: "+strength(s))
 	}
-	b, _ := json.Marshal(map[string][]claim{"claims": out}) // strings cannot fail to marshal
-	return string(b)
+	if out == nil {
+		return "NONE"
+	}
+	return strings.Join(out, "\n---\n")
 }
 
 // strength reads how firmly a sentence speaks from its own words. The model

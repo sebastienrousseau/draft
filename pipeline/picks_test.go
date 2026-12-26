@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sebastienrousseau/draft/claims"
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/internal/pdf"
@@ -72,7 +73,8 @@ func TestAnAlternatesNumbersAreRead(t *testing.T) {
 	second := &recordingEngine{name: "second", schema: true, out: `{"facts":["1 metric"]}`}
 	r := NewRunner(picksConfig(t), []engine.Engine{first, second}, nil)
 	text, err := r.extractAlternates(context.Background(), picksBody, errors.New("refused"), r.chainFor(engine.KindExtract))
-	if err != nil || !strings.Contains(text, `"claim":"The scan found 7,973 live servers in one week."`) {
+	records, dropped := claims.Parse(text, picksBody)
+	if err != nil || dropped != 0 || len(records) != 1 || records[0].Claim != "The scan found 7,973 live servers in one week." {
 		t.Errorf("got %q, %v", text, err)
 	}
 }
