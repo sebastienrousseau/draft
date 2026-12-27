@@ -382,6 +382,11 @@ func TestLookupsAreBuiltOnceWithTheirOwnRates(t *testing.T) {
 	if f := r.citations.fetchers["semanticscholar"]; f.Header["x-api-key"] != "k" || f.Interval <= time.Second {
 		t.Errorf("Semantic Scholar fetcher %+v", f)
 	}
+	for name, want := range map[string]time.Duration{"arxiv": 3 * time.Second, "crossref": time.Second, "openalex": 200 * time.Millisecond} {
+		if got := r.citations.fetchers[name].Interval; got != want {
+			t.Errorf("%s is asked every %v, want %v", name, got, want)
+		}
+	}
 	if got := r.citations.fetchers["openalex"].Header["Authorization"]; got != "Bearer o" {
 		t.Errorf("OpenAlex is sent %q", got)
 	}
