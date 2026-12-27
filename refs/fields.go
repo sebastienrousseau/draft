@@ -138,7 +138,7 @@ func title(text string) string {
 	if quoted := firstNonEmpty(firstMatch(quotedTitle, text, 1), firstMatch(singleQuoted, text, 1)); quoted != "" {
 		return strings.TrimSpace(quoted)
 	}
-	for _, at := range []func(string) int{afterPattern(vancouverAuthors), afterPattern(yearIn[1]), afterPattern(yearIn[0]), afterPattern(lncsAuthors), afterPattern(corporateAuthor)} {
+	for _, at := range []func(string) int{afterPattern(vancouverAuthors), oneVancouver, afterPattern(yearIn[1]), afterPattern(yearIn[0]), afterPattern(lncsAuthors), afterPattern(corporateAuthor)} {
 		if end := at(text); end != 0 {
 			if t := sentence(strings.TrimLeft(text[end:], ". ")); t != "" {
 				return t
@@ -166,8 +166,13 @@ var (
 	lncsAuthors = regexp.MustCompile(`^[^:]{0,300}?\p{Lu}\.:\s`)
 	// vancouverAuthors is a list of two authors or more that gives initials
 	// last and without full stops, as medicine sets it: "Lane PCR, Gobet F.
-	// Title." One author alone reads like a title that ends in "AI".
+	// Title." One author alone reads like a title that ends in "AI"; see
+	// oneVancouver.
 	vancouverAuthors = regexp.MustCompile(strings.Join([]string{`^(?:`, vancouverName, `,\s)+(?:`, vancouverName, `|et al)\.\s`}, ""))
+	// loneAuthor is one such author, "Lane P. ", and yearAndVolume the end of
+	// a journal reference in that style: "2013;35(1)", "2013;35:9", "2013(3):50".
+	loneAuthor    = regexp.MustCompile(`^[\p{L}'’‐-]+\s\p{Lu}{1,3}\.\s`)
+	yearAndVolume = regexp.MustCompile(`\b(?:1[89]|20)\d{2}(?:;\s?\d{1,4}[(:]|\(\d{1,4}\):)`)
 	// corporateAuthor is an organisation named before a colon, as in
 	// "Basel Committee on Banking Supervision: Basel III: ...".
 	corporateAuthor = regexp.MustCompile(`^\p{Lu}[^:.,()\d]{2,60}:\s`)
@@ -215,6 +220,15 @@ func listEnd(list, more *regexp.Regexp, text string) int {
 		return 0
 	}
 	return loc[1]
+}
+
+// oneVancouver is where the only author of a journal reference set as
+// medicine does ends, or 0.
+func oneVancouver(text string) int {
+	if !yearAndVolume.MatchString(text) {
+		return 0
+	}
+	return afterPattern(loneAuthor)(text)
 }
 
 // clause is s up to its first comma or full stop, if it reads as a
@@ -292,6 +306,9 @@ func authorsEnd(text string) int {
 // author written "Lianmin Zheng", or a corporate author whole.
 func firstAuthor(text string) string {
 	seg := text
+	if end := oneVancouver(text); end != 0 {
+		seg = seg[:end]
+	}
 	if i := strings.IndexAny(seg, ",;("); i != -1 {
 		seg = seg[:i]
 	}

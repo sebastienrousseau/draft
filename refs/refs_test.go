@@ -383,3 +383,19 @@ func TestAShortNumberedListIsSplit(t *testing.T) {
 		}
 	}
 }
+
+// One author alone, as medicine sets it. Only the year and volume at the end
+// tell it from a title that ends in "AI".
+func TestOneVancouverAuthor(t *testing.T) {
+	for raw, want := range map[string][2]string{
+		"Estany A. Tides and marshes of two coasts. Ocean Letters. 2013;35(1):9-19.":   {"Estany", "Tides and marshes of two coasts"},
+		"D’Abreu P. Tides: marshes of two coasts. Ocean Letters. 2013;16:101-118.":     {"D’Abreu", "Tides: marshes of two coasts"},
+		"elsherpiny M. Tides and marshes of two coasts. Ocean Letters. 2013(3):50-52.": {"elsherpiny", "Tides and marshes of two coasts"},
+		"Trustworthy AI. Tides and marshes of two coasts. 2013.":                       {"", "Tides and marshes of two coasts"},
+	} {
+		got := fields(raw)
+		if got.Title != want[1] || want[0] != "" && got.FirstAuthor != want[0] {
+			t.Errorf("%s: %q by %q", raw, got.Title, got.FirstAuthor)
+		}
+	}
+}

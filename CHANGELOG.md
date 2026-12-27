@@ -34,6 +34,8 @@ series until `0.0.999`.
   compared as the plain text it stands for.
 - A journal whose works Crossref files under its second ISSN is no longer taken
   for one it cannot search.
+- A single author set as medicine does is read ("Lane P. Title. Journal.
+  2013;35(1):9-19."); the journal was taken for the title before.
 
 ### Changed
 
