@@ -27,7 +27,8 @@ The maintainer's public [Homebrew tap][tap] contains a
 [Draft cask][cask]. On 2026-12-15 it records release 0.0.59; its installer and
 both Linux archive digests match the audited release assets. That verifies
 the recipe's recorded bytes. Installation on those platforms still needs its
-own contract checks.
+own contract checks. The cask was called `draft` then: it is now `draftlib`,
+because homebrew/core has another tool under the formula name `draft`.
 
 The formula in `brew/` is an illustrative template. It is not the published
 cask. The other templates likewise do not establish that a distribution has
@@ -38,7 +39,7 @@ entry and installation evidence before claiming additional distribution.
 entry identifies this repository and product before adding a badge.
 
 [tap]: https://github.com/sebastienrousseau/homebrew-tap
-[cask]: https://github.com/sebastienrousseau/homebrew-tap/blob/main/Casks/draft.rb
+[cask]: https://github.com/sebastienrousseau/homebrew-tap/blob/main/Casks/draftlib.rb
 
 Homebrew, AUR and Nix recipes are generated from authenticated release inputs
 by `scripts/package-recipes.py`; see the [verification record](../docs/distribution.md).

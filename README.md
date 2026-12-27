@@ -68,7 +68,7 @@
 With Homebrew:
 
 ```sh
-brew install --cask sebastienrousseau/tap/draft
+brew install --cask sebastienrousseau/tap/draftlib
 ```
 
 With mise's GitHub backend:

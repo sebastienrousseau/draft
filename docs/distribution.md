@@ -97,7 +97,8 @@ named tool approval and execution; no Nix execution is claimed here.
 | Repology                   | Primary API is reachable over IPv4; its five draft entries do not establish this project | Maintainer submission to a tracked channel and live listing proof |
 
 The existing public cask is at
-[homebrew-tap](https://github.com/sebastienrousseau/homebrew-tap/blob/main/Casks/draft.rb).
+[homebrew-tap](https://github.com/sebastienrousseau/homebrew-tap/blob/main/Casks/draftlib.rb),
+named `draft` when it was audited.
 The Repology `draft` response lists AUR 0.17.6, Chocolatey 0.16.0,
 Homebrew 0.17.18/HEAD and Scoop 0.17.18. It contains no verified binding to
 this project or its 0.0.x releases. A matching name alone is not identity proof.

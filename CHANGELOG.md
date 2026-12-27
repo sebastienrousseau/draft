@@ -6,6 +6,13 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+### Changed
+
+- **The Homebrew cask is now called `draftlib`**, because homebrew/core has
+  another tool under the name `draft`, which `brew install draft` can install.
+  The command is still `draft`. Homebrew moves an existing install to the new
+  name on `brew update`, and `sebastienrousseau/tap/draft` still works.
+
 ## [0.0.62] - 2026-12-27
 
 ### Added
