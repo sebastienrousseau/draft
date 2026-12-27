@@ -25,11 +25,11 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: sebastienrousseau/draft@f58a7d0ba47821d19c9fb287ec59bed51f47516c # v0.0.60
+      - uses: sebastienrousseau/draft@9bd7cf391eec9aedb7dadfab0d2c719360b3bfa9 # v0.0.61
         env:
           GH_TOKEN: ${{ github.token }}
         with:
-          version: v0.0.60
+          version: v0.0.61
           fail-on: fabricated
 ```
 
