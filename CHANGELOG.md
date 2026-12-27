@@ -6,6 +6,8 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+## [0.0.63] - 2026-12-27
+
 ### Added
 
 - **`draft check` reads lists of links.** The title is read from
