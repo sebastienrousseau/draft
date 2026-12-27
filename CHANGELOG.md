@@ -19,6 +19,10 @@ series until `0.0.999`.
 - **`REF-DETAILS` also reports another journal**, when the entry has the
   record's identifier, or its volume and first page, and the two names have
   nothing in common.
+- **`REF-DETAILS` also reports a misspelt author and a changed word**: two
+  letters of a surname swapped ("Fogueron" for "Fougeron"), and another word
+  inside a title that is otherwise the record's. A work is still found when the
+  misspelt author is its first.
 
 ### Fixed
 

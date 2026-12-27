@@ -100,7 +100,11 @@ func firstAuthorMatches(ref refs.Reference, w Work) bool {
 		return false
 	}
 	a, b := words(ref.FirstAuthor), words(w.Authors[0])
-	return len(a) != 0 && len(b) != 0 && a[len(a)-1] == b[len(b)-1]
+	if len(a) == 0 || len(b) == 0 {
+		return false
+	}
+	ours, theirs := a[len(a)-1], b[len(b)-1]
+	return ours == theirs || swapped(ours, theirs)
 }
 
 // titleShare is the share of the title's words that are words of the

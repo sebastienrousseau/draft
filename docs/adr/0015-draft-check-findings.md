@@ -40,7 +40,11 @@ work says with the author's view of it.
   a work that exists. Volume and pages are not compared across venues, since a
   paper can have a conference version and a journal version. Since v0.0.63 it
   is also a journal whose name has nothing of the record's, when entry and
-  record share an identifier, or the volume and first page.
+  record share an identifier, or the volume and first page. An author with two
+  letters side by side swapped is reported too, and so is another word inside a
+  title that is the record's on both sides of it. Any other difference in a name
+  can be another way to write it, and a title that differs at an end can be one
+  the parser misread, so neither is.
 - `REF-NOT-IN-JOURNAL` (added in v0.0.62) is an entry with no DOI or arXiv id
   that no lookup knows and whose journal lacks it. Crossref must list exactly
   one journal of that name, hold at least 20 of its works for the entry's year

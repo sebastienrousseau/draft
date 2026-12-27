@@ -53,8 +53,8 @@ func nearer(ref refs.Reference, a, b Work) bool {
 
 // Differences says how an entry differs from the record of its work, in
 // words for a person to check. It reports only what cannot be a matter of
-// style: a year two or more apart, title words replaced by others, authors
-// left out of a list that does not say it is shortened or added to it, and
+// style: a year two or more apart, title words replaced by others, an author
+// misspelt, authors left out of a list that does not say it is shortened or added to it, and
 // another conference, volume or first page.
 func Differences(ref refs.Reference, w Work) []string {
 	var out []string
@@ -62,15 +62,19 @@ func Differences(ref refs.Reference, w Work) []string {
 		out = append(out, fmt.Sprintf("the entry gives the year %d, the record %d", ref.Year, w.Year))
 	}
 	in := words(ref.Raw)
-	if replaced(in, ref.Title, w.Title) {
+	if replaced(in, ref.Title, w.Title) || slipped(ref.Title, w.Title) {
 		out = append(out, fmt.Sprintf("the record's title is %q", w.Title))
 	}
 	out = append(out, authorDifferences(ref, w)...)
 	return append(out, placeDifferences(ref, w)...)
 }
 
-// authorDifferences is the authors an entry leaves out, or those it adds.
+// authorDifferences is the author an entry misspells, those it leaves out, or
+// those it adds.
 func authorDifferences(ref refs.Reference, w Work) []string {
+	if wrong := misspelt(ref, w); wrong != "" {
+		return []string{wrong}
+	}
 	left := unnamed(words(ref.Raw), w)
 	if len(left) > 0 {
 		if len(left) == len(w.Authors) || shortened.MatchString(ref.Raw) {
