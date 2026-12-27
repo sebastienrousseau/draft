@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"html"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -166,7 +167,13 @@ func first(s []string) string {
 	if len(s) == 0 {
 		return ""
 	}
-	return strings.Join(strings.Fields(s[0]), " ")
+	return plainText(s[0])
+}
+
+// plainText is a title or name without the HTML Crossref writes some with
+// ("Food &amp; Science"), whitespace folded.
+func plainText(s string) string {
+	return strings.Join(strings.Fields(html.UnescapeString(s)), " ")
 }
 
 func firstNonBlank(values ...string) string {

@@ -10,6 +10,8 @@ series until `0.0.999`.
 
 - An author with two surnames is not left out when the entry gives one: "Cruz"
   for "Santos Cruz", "Renzo" for "Di Renzo".
+- A journal or title Crossref writes as HTML (`Food &amp; Science`) is
+  compared as the plain text it stands for.
 
 ### Changed
 
