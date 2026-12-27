@@ -765,10 +765,11 @@ complexity baseline that only shrinks (2 entries).
 **Blockers.**
 
 - `draft check`'s recall on outside sets is low: fabrication 0 of 4, reference
-  errors 8 of 40 on 2026-12-15 (F51, P2.1), the last figures published. On 120
-  unseen wrong references the rules of P1.66 report 80 (67%, 95% interval 58%
-  to 74%), against 54 for 0.0.61 (F97); they are not released. It runs
-  nightly, and turns red when a reference service or data host is down (F83).
+  errors 8 of 40 on 2026-12-15 (F51, P2.1) and 35 of 40 on the same sample on
+  2026-12-27. On 120 unseen wrong references the rules of P1.66 report 80
+  (67%, 95% interval 58% to 74%), against 54 for 0.0.61 (F97); released in
+  0.0.62. It runs nightly, and turns red when a reference service or data host
+  is down (F83).
 - `make corpus-live` is manual, last run on Ollama and claude on 2026-12-26,
   so recall can fall between runs without a red check (F48, P2.6).
 - DraftBench has no human gold, by decision (F7, F8, D7).
@@ -1105,7 +1106,7 @@ within noise.
 | P1.63 Every fuzz target runs on pull requests                      | Added    | Done    | ClusterFuzzLite builds every `Fuzz` function found in the code and runs it on each pull request; the nightly fuzz job has 40 minutes for its 15 targets                                                                                       | All 27 targets build and run in CI without a finding, and a planted failure is caught. Evidence: run 51933904643                                                                                                                                                                                                    |
 | P1.64 README on the portfolio template, with a demo                | Added    | Done    | The primary README follows `README-TEMPLATE.md` and shows a demo rendered from a committed script; the faults the recording showed are fixed                                                                                                  | `readme_template_test.go` passes, and the demo on cloudcdn.pro is the file `make demo` rendered. Evidence: `e01c99a`, `cmd/draft/readme_template_test.go`; `make demo` renders `.github/demo.gif` from `.github/demo.tape`; the faults it showed: `4041189`, `55e99ae`, `8ddba75`, `1904e1a`                        |
 | P1.65 Offline picks sentences and writes a digest                  | Added    | Partial | The model answers with sentence numbers and draft copies the sentences; `--offline` writes a digest unless another shape is named; draft ranks what the model may pick from                                                                   | Extraction under 10 minutes a paper with no recall lost, and no restated line of the four digests misleads. Evidence: `23ffeb0`, `132819d`, `198a69c`, `a5fce43`, `256ab45`, `c7c5e0c`; `internal/picks`, `pipeline/digest_rank.go`, `pipeline/digest_change.go`, ADR 0027; live corpus and four papers, 2026-12-26 |
-| P1.66 Compare more of a reference with its record                  | Added    | Partial | `REF-DETAILS` also reports added authors, another venue, volume or first page, and a DOI nobody issued on a real work; `REF-NOT-IN-JOURNAL` warns of an entry its journal lacks                                                               | 95% of wrong references reported on an unseen sample, with no more right ones reported than 0.0.61. Evidence: `f948465`, `7ec3a21`, `5549765`, `aff06e5`, `69031c8` released in 0.0.62, not pushed; `refs/resolve/place.go`, `refs/resolve/added.go`, `refs/resolve/journal.go`                                     |
+| P1.66 Compare more of a reference with its record                  | Added    | Partial | `REF-DETAILS` also reports added authors, another venue, volume or first page, and a DOI nobody issued on a real work; `REF-NOT-IN-JOURNAL` warns of an entry its journal lacks                                                               | 95% of wrong references reported on an unseen sample, with no more right ones reported than 0.0.61. Evidence: `f948465`, `7ec3a21`, `5549765`, `aff06e5`, `69031c8` released in 0.0.62; `refs/resolve/place.go`, `refs/resolve/added.go`, `refs/resolve/journal.go`                                                 |
 | P1.67 An optional OpenAlex key                                     | Added    | Partial | A user may give draft an OpenAlex key, so that a long bibliography does not use up the free daily allowance                                                                                                                                   | With a key set, it reaches OpenAlex and no provider, log or saved answer holds it; with none, nothing changes. Evidence: `9cee6fc`, `13893b2`; a real key is still to be tried                                                                                                                                      |
 
 ### P2: Differentiators Backed by Research (0.0.64 to 0.0.67, and when unblocked)
