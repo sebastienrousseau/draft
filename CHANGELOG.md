@@ -26,6 +26,10 @@ series until `0.0.999`.
 
 ### Fixed
 
+- **Your own frontmatter fields survive regeneration.** `draft --frontmatter`
+  dropped every field it does not write itself, such as a site's `canonical`
+  or `topic_clusters`. They are kept now, under "Your own fields" at the end.
+  A field whose value is a YAML block or list is still not read.
 - **A page description no longer keeps the summary's list dashes** ("- First
   point. - Second point."). It happened to articles with no TL;DR, such as
   merged ones. An article set that already has a description keeps it: delete

@@ -905,3 +905,29 @@ func TestDescriptionDropsListMarkers(t *testing.T) {
 		}
 	}
 }
+
+// A site's own fields are edits too: sebastienrousseau.com refuses an article
+// without canonical and topic_clusters, and every regeneration dropped them.
+func TestFieldsDraftDoesNotKnowAreKept(t *testing.T) {
+	body := "# T\n\nText.\n"
+	fields := map[string]string{
+		"topic_clusters": `"ai-governance-regulation"`,
+		"canonical":      "true",
+		"docs":           "https://example.com/feed",
+		"notes":          "|",
+		"summary":        ">-",
+	}
+	got := GenerateWithOptions(body, Options{Existing: fields})
+	if want := "\n# Your own fields\ncanonical: true\ntopic_clusters: \"ai-governance-regulation\"\n\n---"; !strings.HasSuffix(got, want) {
+		t.Errorf("frontmatter ends %q, want %q", got[max(0, len(got)-120):], want)
+	}
+	if n := strings.Count(got, "\ndocs: "); n != 1 {
+		t.Errorf("docs is written %d times, want once", n)
+	}
+	if again := GenerateWithOptions(body, Options{Existing: parseFields(got)}); again != got {
+		t.Error("a second run changes the frontmatter")
+	}
+	if plain := Generate(body, time.Time{}); strings.Contains(plain, "Your own fields") {
+		t.Error("the heading is written with no field under it")
+	}
+}

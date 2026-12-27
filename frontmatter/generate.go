@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -82,6 +83,7 @@ func GenerateWithOptions(markdown string, opts Options) string {
 	g.rss()
 	g.platforms()
 	g.humans()
+	g.others()
 	g.b.WriteString("---")
 	return g.b.String()
 }
@@ -94,6 +96,8 @@ type generator struct {
 	site                          Site
 	sf                            siteFields
 	dateStr, dateDisplay, rssDate string
+	// written is the keys written so far, so others knows what is left.
+	written map[string]bool
 }
 
 func newGenerator(markdown string, opts Options) *generator {
@@ -111,7 +115,7 @@ func newGenerator(markdown string, opts Options) *generator {
 	}
 	dateStr := date.Format("2006-01-02")
 	return &generator{
-		opts: opts, meta: meta, site: site,
+		opts: opts, meta: meta, site: site, written: make(map[string]bool),
 		sf:          site.fields(dateStr+"-"+meta.Slug, meta.Slug, date.Year()),
 		dateStr:     dateStr,
 		dateDisplay: date.Format("January 2, 2006"),
@@ -121,6 +125,7 @@ func newGenerator(markdown string, opts Options) *generator {
 
 // field writes one "key: value" line, keeping any existing value verbatim.
 func (g *generator) field(key, generated string) {
+	g.written[key] = true
 	if v, ok := g.opts.Existing[key]; ok {
 		g.b.WriteString(key + ": " + v + "\n")
 		return
@@ -197,6 +202,7 @@ func (g *generator) rss() {
 	g.b.WriteString("# RSS - The RSS feed front matter (YAML).\n")
 	g.optional("atom_link", sf.rss)
 	g.field("category", meta.Category)
+	g.written["docs"] = true
 	if v, ok := g.opts.Existing["docs"]; ok {
 		g.b.WriteString("docs: " + v + "\n")
 	} else {
@@ -264,6 +270,28 @@ func (g *generator) humans() {
 	g.field("site_last_updated", g.dateStr)
 	g.field("site_standards", "HTML5, CSS3, RSS, Atom, JSON, XML, YAML, Markdown, TOML")
 	g.field("site_components", "Kaishi, Kaishi Builder, Kaishi CLI, Kaishi Templates, Kaishi Themes")
+	g.b.WriteString("\n")
+}
+
+// others keeps the existing fields draft has no place for: a site can need
+// its own, and they are the user's edits like any other. A value that opens a
+// YAML block is left out, as its lines were not read and the key alone would
+// not parse.
+func (g *generator) others() {
+	var keys []string
+	for k, v := range g.opts.Existing {
+		if !g.written[k] && !strings.HasPrefix(v, "|") && !strings.HasPrefix(v, ">") {
+			keys = append(keys, k)
+		}
+	}
+	if len(keys) == 0 {
+		return
+	}
+	sort.Strings(keys)
+	g.b.WriteString("# Your own fields\n")
+	for _, k := range keys {
+		g.b.WriteString(k + ": " + g.opts.Existing[k] + "\n")
+	}
 	g.b.WriteString("\n")
 }
 
