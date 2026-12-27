@@ -8,6 +8,9 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      # The rules it measures, then its own files.
+      - "refs/**"
+      - "check/**"
       - "bench/check/**"
       - "cmd/draftbench/**"
       - ".github/workflows/draftbench.yml"
