@@ -28,6 +28,8 @@ var (
 	// never part of a title.
 	yearVolume = regexp.MustCompile(`\b((?:1[89]|20)\d{2})([a-z]?);\s?\d`)
 	anyYear    = regexp.MustCompile(`\b((?:1[89]|20)\d{2})([a-z]?)\b`)
+	// yearSet is where a style sets the year, surest first.
+	yearSet = append([]*regexp.Regexp{yearVolume}, yearIn...)
 	// quotedTitle is a title in quotation marks, as IEEE sets it.
 	quotedTitle = regexp.MustCompile(`[“"]([^”"]{8,300}?)[,.]?[”"]`)
 	// singleQuoted is a title in single quotation marks after a year, as
@@ -95,7 +97,7 @@ func yearOutside(title, text string) (int, string) {
 // apart: "a" for "2025a".
 func year(text string) (int, string) {
 	plain := blank(text, doiPat, arxivPat, urlPat, accessed)
-	for _, pat := range append([]*regexp.Regexp{yearVolume}, yearIn...) {
+	for _, pat := range yearSet {
 		if m := pat.FindStringSubmatch(plain); m != nil {
 			return atoi(m[1]), m[2]
 		}
