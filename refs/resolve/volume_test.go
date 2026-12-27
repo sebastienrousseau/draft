@@ -49,7 +49,7 @@ func TestAVolumeItsJournalHadNotReached(t *testing.T) {
 		name, works string
 		want        *Holding
 	}{
-		{"five later works in lower volumes", later("3", "5", "11", "4", "4"), &Holding{Journal: name, Year: 2016, Volume: 11, VolumeYear: 2020}},
+		{"five later works in lower volumes", later("3", "5", "11", "11", "4"), &Holding{Journal: name, Year: 2016, Volume: 11, VolumeYear: 2020}},
 		{"works without a number are passed over", later("", "3", "5", "ahead", "11", "4", "4"), &Holding{Journal: name, Year: 2016, Volume: 11, VolumeYear: 2022}},
 		{"one later work in the entry's volume", later("3", "5", "12", "4", "4"), nil},
 		{"four are too few", later("3", "5", "11", "4"), nil},

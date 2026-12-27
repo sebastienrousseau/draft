@@ -150,9 +150,9 @@ func unnamed(in []string, w Work) []string {
 
 // oneSurname reports that in has one word of a name of several: records keep
 // both surnames of "Santos Cruz", or the "Di" of "Di Renzo", where an entry can
-// give one. A short word is a particle, which any entry can have.
+// give one. A name of one word that in has never gets here. A short word is a particle, which any entry can have.
 func oneSurname(in, name []string) bool {
-	return len(name) > 1 && slices.ContainsFunc(name, func(w string) bool { return len(w) > 3 && slices.Contains(in, w) })
+	return slices.ContainsFunc(name, func(w string) bool { return len(w) > 3 && slices.Contains(in, w) })
 }
 
 // names reports that the words of an entry hold a name as whole words, so

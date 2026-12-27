@@ -10,6 +10,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/sebastienrousseau/draft/refs"
 )
 
 func TestPubMedID(t *testing.T) {
@@ -92,6 +94,27 @@ func TestATitleCutShortAtItsIdentifier(t *testing.T) {
 	for title, want := range map[string]bool{"A note on tidal flow in shallow marshes": true, "A note on quantum flow in deep space": false} {
 		if got := Match(ref("["+title+"](https://arxiv.org/abs/2507.22661)"), w); got != want {
 			t.Errorf("%s: %v", title, got)
+		}
+	}
+}
+
+// The share of a title that is enough differs between a title cut short, any
+// identifier, and one only partly kept, a PubMed number.
+func TestHowMuchOfATitleIsEnoughAtALink(t *testing.T) {
+	const twenty = "alder birch cedar daisy elder fescue gorse hazel iris juniper kelp larch maple nettle olive poplar quince rowan sorrel thyme"
+	first := func(n int) string { return strings.Join(strings.Fields(twenty)[:n], " ") }
+	for _, c := range []struct {
+		name, title, record, pubmed string
+		want                        bool
+	}{
+		{"17 of its 20 words in the record's", twenty, first(17) + " walrus", "", true},
+		{"16 of them", twenty, first(16) + " walrus", "", false},
+		{"12 of the record's 20, by PubMed number", first(12) + " walrus otter heron", twenty, "pmid:7", true},
+		{"11 of them", first(11) + " walrus otter heron", twenty, "pmid:7", false},
+		{"12 of them, by another identifier", first(12) + " walrus otter heron", twenty, "", false},
+	} {
+		if got := atItsLink(refs.Reference{Title: c.title, Raw: c.title}, Work{Title: c.record, PubMed: c.pubmed}); got != c.want {
+			t.Errorf("%s: %v", c.name, got)
 		}
 	}
 }

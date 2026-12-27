@@ -27,3 +27,13 @@ func TestAnUnreadableListOfAuthors(t *testing.T) {
 		t.Error(d)
 	}
 }
+
+// "van" is in many entries and names nobody; a surname of four letters does.
+func TestAParticleIsNoSurname(t *testing.T) {
+	in := []string{"van", "ruiz", "tides"}
+	for name, want := range map[string]bool{"van Dijk": false, "Ruiz Marin": true} {
+		if got := oneSurname(in, words(name)); got != want {
+			t.Errorf("%s: %v", name, got)
+		}
+	}
+}
