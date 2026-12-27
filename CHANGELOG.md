@@ -36,6 +36,7 @@ series until `0.0.999`.
   for one it cannot search.
 - A single author set as medicine does is read ("Lane P. Title. Journal.
   2013;35(1):9-19."); the journal was taken for the title before.
+- A volume is read before pages with letters in them ("20:437B-397B").
 
 ### Changed
 

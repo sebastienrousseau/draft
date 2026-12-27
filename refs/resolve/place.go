@@ -71,7 +71,7 @@ var (
 		regexp.MustCompile(`\b(\d{1,4})\s?\(\d{1,4}(?:[-–/]\d{1,4})?\)()`),
 		regexp.MustCompile(`\.\s(\d{1,4})\.\s\d+[-–]\d()`),
 		regexp.MustCompile(`,\s(\d{1,4}),\s(?:pp?\.\s?)?[A-Za-z]?\d+[-–][A-Za-z]?\d()`),
-		regexp.MustCompile(`[\s;](\d{1,4}):\d+[-–]\d()`),
+		regexp.MustCompile(`[\s;](\d{1,4}):[A-Za-z]?\d+[A-Za-z]?[-–][A-Za-z]?\d()`),
 	}
 	pagesIn  = regexp.MustCompile(`\b(\d{1,6})\s?[-–—‐]\s?\d{1,6}\b`)
 	yearLike = regexp.MustCompile(`^(?:1[89]|20)\d{2}$`)

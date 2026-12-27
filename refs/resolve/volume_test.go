@@ -19,6 +19,8 @@ func TestVolumesInTheLayoutsOfDifferentStyles(t *testing.T) {
 		"Ocean Letters, 43, e299-e319.":                 "43",
 		"Ocean Letters 36:1234-1245.":                   "36",
 		"Ocean Letters 2016;36:1234-1245.":              "36",
+		"Ocean Letters. 1992;20:437B-397B.":             "20",
+		"Ocean Letters. 2019;14:e9-e9.":                 "14",
 		"Ocean Letters, 2016, 299-319.":                 "",
 		"Ocean Letters, pp. 299-319.":                   "",
 		"Ocean Letters, section v 2.":                   "",
