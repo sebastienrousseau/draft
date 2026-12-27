@@ -76,6 +76,11 @@ func authorDifferences(ref refs.Reference, w Work) []string {
 		if len(left) == len(w.Authors) || shortened.MatchString(ref.Raw) {
 			return nil
 		}
+		in := words(ref.Raw)
+		left = slices.DeleteFunc(left, func(a string) bool { return oneSurname(in, words(a)) })
+		if len(left) == 0 {
+			return nil
+		}
 		return []string{"the entry leaves out " + strings.Join(left, ", ")}
 	}
 	if added := addedAuthors(ref, w); len(added) > 0 {
@@ -141,6 +146,13 @@ func unnamed(in []string, w Work) []string {
 		}
 	}
 	return out
+}
+
+// oneSurname reports that in has one word of a name of several: records keep
+// both surnames of "Santos Cruz", or the "Di" of "Di Renzo", where an entry can
+// give one. A short word is a particle, which any entry can have.
+func oneSurname(in, name []string) bool {
+	return len(name) > 1 && slices.ContainsFunc(name, func(w string) bool { return len(w) > 3 && slices.Contains(in, w) })
 }
 
 // names reports that the words of an entry hold a name as whole words, so

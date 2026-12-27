@@ -6,6 +6,11 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+### Fixed
+
+- An author with two surnames is not left out when the entry gives one: "Cruz"
+  for "Santos Cruz", "Renzo" for "Di Renzo".
+
 ### Changed
 
 - **The Homebrew cask is now called `draftlib`**, because homebrew/core has
