@@ -22,6 +22,19 @@ series until `0.0.999`.
   questions OpenAlex answers a day. It goes to OpenAlex only, and is not logged
   or saved. Once a day's allowance is used up the report says so, and draft no
   longer waits to ask again.
+
+### Fixed
+
+- **A title after "et al.." is read.** With two full stops there, draft took the
+  conference or journal for the title, or found none, and asked about that.
+- **No provider is given `SEMANTIC_SCHOLAR_API_KEY`.** crush, goose and qwen,
+  which run only when named, are given every model API key, and this one matched
+  by its name. `OPENALEX_API_KEY` is withheld from them too.
+
+## [0.0.61] - 2026-12-26
+
+### Added
+
 - **BREAKING: `--offline` writes a quoting digest unless another shape is
   named.** Every article `qwen3.5:4b` wrote offline held false statements in
   the sentences linking its claims, which no check catches. A digest prints
@@ -349,11 +362,6 @@ series until `0.0.999`.
 
 ### Fixed
 
-- **A title after "et al.." is read.** With two full stops there, draft took the
-  conference or journal for the title, or found none, and asked about that.
-- **No provider is given `SEMANTIC_SCHOLAR_API_KEY`.** crush, goose and qwen,
-  which run only when named, are given every model API key, and this one matched
-  by its name. `OPENALEX_API_KEY` is withheld from them too.
 - **A name two sources share no longer fails an article.** The comparison rule
   took one mention of a shared lead author, or a shared first word of a title,
   as naming both sources, and asked for a claim from each.
