@@ -24,8 +24,11 @@ const minLimitationSlots = 3
 // So the selection is spread evenly across the ledger, and a fifth of the
 // slots (at least minLimitationSlots) is reserved for limitation claims, so
 // the writer sees what the source says it does not show. Slots the other
-// records cannot fill go to more limitations. The character budget drops
-// other records before limitations.
+// records cannot fill go to more limitations. Another fifth is for the main
+// results (see headlines): an even spread met them only by luck, and on
+// 2026-12-27 gave the writer 45 of 262 claims with the paper's own headline
+// figure in none. The character budget drops other records first, then main
+// results, then limitations.
 //
 // The result is in source order and deterministic, so every writing prompt
 // of a run, and the checks on its output, see the same selection.
@@ -43,7 +46,8 @@ func SelectForPrompt(records []Record, maxClaims, maxChars int) []Record {
 	}
 	limSlots := min(len(lims), maxClaims, max(minLimitationSlots, maxClaims/5))
 	chosenLims := spread(lims, limSlots)
-	chosenRest := spread(rest, maxClaims-len(chosenLims))
+	chosenRest := headlines(records, rest, maxClaims/5)
+	chosenRest = append(chosenRest, spread(without(rest, chosenRest), maxClaims-len(chosenLims)-len(chosenRest))...)
 	if spare := maxClaims - len(chosenLims) - len(chosenRest); spare != 0 {
 		chosenLims = append(chosenLims, spread(without(lims, chosenLims), spare)...)
 	}
@@ -78,8 +82,8 @@ func without(idx, drop []int) []int {
 	return out
 }
 
-// budgeted keeps the chosen records that fit in maxChars, limitations first,
-// skipping any that would overflow, and returns them in source order.
+// budgeted keeps the chosen records that fit in maxChars, limitations first
+// and rest in the order given, skipping any that would overflow, and returns them in source order.
 func budgeted(records []Record, lims, rest []int, maxChars int) []Record {
 	used := promptHeaderLen(len(records))
 	var kept []int

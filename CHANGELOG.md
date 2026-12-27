@@ -26,6 +26,11 @@ series until `0.0.999`.
 
 ### Fixed
 
+- **A long paper's main result reaches the writer.** The writer is given 45
+  claims, spread evenly over the paper, so the figure the abstract and the
+  conclusion both state could be in none of them. A fifth of the claims is now
+  kept for figures that three or more sections repeat. The same source can
+  give a different article than before.
 - **Your own frontmatter fields survive regeneration.** `draft --frontmatter`
   dropped every field it does not write itself, such as a site's `canonical`
   or `topic_clusters`. They are kept now, under "Your own fields" at the end.

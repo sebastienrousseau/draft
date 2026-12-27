@@ -5,6 +5,7 @@ package claims
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -44,8 +45,9 @@ func Sources(records []Record) []string {
 // sources, so a long source cannot crowd out a short one: each source gets
 // a quota of at most perSource, shared out so the total is at most total
 // (a source with fewer claims than its share gives the rest to the others),
-// and within its quota a source keeps its limitations' fifth, then its
-// demonstrated claims, then the rest, each spread across the source. The
+// and within its quota a source keeps its limitations' fifth, then a fifth
+// for its main results (see headlines), then its demonstrated claims, then
+// the rest, each spread across the source. The
 // character budget then drops records as SelectForPrompt does. The result
 // is in ledger order and deterministic.
 func SelectMerged(records []Record, perSource, total, maxChars int) []Record {
@@ -97,13 +99,16 @@ func quotaRound(out, counts []int, perSource, left int) int {
 }
 
 // pickQuota chooses k of one source's records: a fifth (at least one) for
-// limitations, then demonstrated claims, then the rest, each spread across
-// the source, then more limitations for any slot left. It returns the
-// limitations and the others apart, as budgeted wants them.
+// limitations, a fifth for main results, then demonstrated claims, then the
+// rest, each spread across the source, then more limitations for any slot
+// left. It returns the limitations and the others apart, as budgeted wants
+// them.
 func pickQuota(records []Record, idx []int, k int) (lims, rest []int) {
 	limIdx, demo, other := classify(records, idx)
 	lims = spread(limIdx, min(len(limIdx), k, max(1, k/5)))
-	rest = spread(demo, k-len(lims))
+	rest = headlines(records, append(slices.Clone(demo), other...), k/5)
+	demo, other = without(demo, rest), without(other, rest)
+	rest = append(rest, spread(demo, k-len(lims)-len(rest))...)
 	rest = append(rest, spread(other, k-len(lims)-len(rest))...)
 	if spare := k - len(lims) - len(rest); spare != 0 {
 		lims = append(lims, spread(without(limIdx, lims), spare)...)
