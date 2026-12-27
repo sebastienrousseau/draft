@@ -248,7 +248,7 @@ publication and personal certifications remain the maintainer's actions.
 
 [scorecard]: https://github.com/sebastienrousseau/draft/actions/runs/49389294513
 [release]: https://github.com/sebastienrousseau/draft/releases/tag/v0.0.59
-[pr]: https://github.com/sebastienrousseau/draft/compare/main...feat/v0.0.60
+[pr]: https://github.com/sebastienrousseau/draft/compare/v0.0.59...v0.0.60
 [protection]: https://github.com/sebastienrousseau/draft/settings/branches
 [badge]: https://www.bestpractices.dev/
 

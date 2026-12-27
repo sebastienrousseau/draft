@@ -46,4 +46,4 @@ The separately approved gobco revision above is the sole new verification
 tool approved here. Publication and personal certifications remain the
 maintainer's actions. A specific merge instruction for PR 207 is still needed.
 
-[branch-coverage]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-branch-coverage.json
+[branch-coverage]: https://github.com/sebastienrousseau/draft/blob/v0.0.60/docs/evidence/2026-12-16-branch-coverage.json

@@ -157,7 +157,7 @@ The [raw proof record][repro-proof] retains the exact scope and metadata.
 This verifies one executable. It does not establish reproducibility of tar/zip
 compression, the Windows builds or signed/notarised macOS artifacts.
 
-[repro-proof]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-reproducibility.json
+[repro-proof]: https://github.com/sebastienrousseau/draft/blob/v0.0.60/docs/evidence/2026-12-16-reproducibility.json
 
 ## Live preview security evidence
 
@@ -194,7 +194,7 @@ edge setting. This supplies the previously unmeasured fourth header. The
 criterion's official details recognise GitHub repository/download hosting;
 this observation does not award a badge or certify the remaining criteria.
 
-[site-headers]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-site-hardening.json
+[site-headers]: https://github.com/sebastienrousseau/draft/blob/v0.0.60/docs/evidence/2026-12-16-site-hardening.json
 
 ## Published executable header inventory
 
@@ -208,6 +208,6 @@ properties, not a complete mitigation assessment or proof of exploit resistance.
 The qualified security review must assess relevant compiler/linker protections
 and the external PDF/model-service boundary. No released bytes were modified.
 
-[native-hardening]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-native-hardening.json
+[native-hardening]: https://github.com/sebastienrousseau/draft/blob/v0.0.60/docs/evidence/2026-12-16-native-hardening.json
 
-[branch-proof]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-branch-coverage.json
+[branch-proof]: https://github.com/sebastienrousseau/draft/blob/v0.0.60/docs/evidence/2026-12-16-branch-coverage.json

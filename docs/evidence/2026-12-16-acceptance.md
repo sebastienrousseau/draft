@@ -293,28 +293,28 @@ installations remain unapproved. PR 207 has not been merged and 0.0.60 has
 not been published. Automated checks, branch protection and the requirement
 for a specific merge instruction remain in force.
 
-[local-proof]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-local-acceptance.json
+[local-proof]: https://github.com/sebastienrousseau/draft/blob/v0.0.60/docs/evidence/2026-12-16-local-acceptance.json
 [site-release]: https://github.com/sebastienrousseau/draftlib.github.io/releases/tag/v0.0.3
 [site-ci]: https://github.com/sebastienrousseau/draftlib.github.io/actions/runs/49760004067
 
-[tool-proof]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-development-tools.json
+[tool-proof]: https://github.com/sebastienrousseau/draft/blob/v0.0.60/docs/evidence/2026-12-16-development-tools.json
 
-[site-headers]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-site-hardening.json
+[site-headers]: https://github.com/sebastienrousseau/draft/blob/v0.0.60/docs/evidence/2026-12-16-site-hardening.json
 
-[boundaries]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-boundary-regressions.json
+[boundaries]: https://github.com/sebastienrousseau/draft/blob/v0.0.60/docs/evidence/2026-12-16-boundary-regressions.json
 
 [package-ci]: https://github.com/sebastienrousseau/draft/actions/runs/49799700943
 
-[review-enforcement]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-review-enforcement.json
+[review-enforcement]: https://github.com/sebastienrousseau/draft/blob/v0.0.60/docs/evidence/2026-12-16-review-enforcement.json
 
-[release-verification]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-release-verification.json
+[release-verification]: https://github.com/sebastienrousseau/draft/blob/v0.0.60/docs/evidence/2026-12-16-release-verification.json
 
-[empty-ocr]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-empty-ocr-regression.json
-[ocr-format]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-ocr-format-diagnostic.json
+[empty-ocr]: https://github.com/sebastienrousseau/draft/blob/v0.0.60/docs/evidence/2026-12-16-empty-ocr-regression.json
+[ocr-format]: https://github.com/sebastienrousseau/draft/blob/v0.0.60/docs/evidence/2026-12-16-ocr-format-diagnostic.json
 
 [six-platforms]: https://github.com/sebastienrousseau/draft/actions/runs/49840957479
-[deep-quality]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-deep-quality.json
-[live-corpus]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-live-corpus.json
-[human-history]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-human-review-history.json
-[long-ocr]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-long-ocr.json
-[branch-coverage]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-branch-coverage.json
+[deep-quality]: https://github.com/sebastienrousseau/draft/blob/v0.0.60/docs/evidence/2026-12-16-deep-quality.json
+[live-corpus]: https://github.com/sebastienrousseau/draft/blob/v0.0.60/docs/evidence/2026-12-16-live-corpus.json
+[human-history]: https://github.com/sebastienrousseau/draft/blob/v0.0.60/docs/evidence/2026-12-16-human-review-history.json
+[long-ocr]: https://github.com/sebastienrousseau/draft/blob/v0.0.60/docs/evidence/2026-12-16-long-ocr.json
+[branch-coverage]: https://github.com/sebastienrousseau/draft/blob/v0.0.60/docs/evidence/2026-12-16-branch-coverage.json

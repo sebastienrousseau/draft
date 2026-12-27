@@ -100,10 +100,10 @@ actual historical review participation, branch coverage, complete public
 distribution evidence and every applicable badge prerequisite remain separate
 requirements. This document does not satisfy them by assertion.
 
-[isolation]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/engine/isolation_test.go
-[trust]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/config/trust_test.go
-[fetch]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/internal/fetch/fetch_test.go
-[reader]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/internal/pdf/olmocr_body_timeout_test.go
-[factcheck]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/factcheck/boundary_test.go
-[recipes]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/scripts/test_package_recipes.py
+[isolation]: https://github.com/sebastienrousseau/draft/blob/v0.0.61/engine/isolation_test.go
+[trust]: https://github.com/sebastienrousseau/draft/blob/v0.0.61/config/trust_test.go
+[fetch]: https://github.com/sebastienrousseau/draft/blob/v0.0.61/internal/fetch/fetch_test.go
+[reader]: https://github.com/sebastienrousseau/draft/blob/v0.0.61/internal/pdf/olmocr_body_timeout_test.go
+[factcheck]: https://github.com/sebastienrousseau/draft/blob/v0.0.61/factcheck/boundary_test.go
+[recipes]: https://github.com/sebastienrousseau/draft/blob/v0.0.61/scripts/test_package_recipes.py
 [offline]: evidence/2026-12-15-scorecard.md

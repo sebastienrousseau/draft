@@ -7,7 +7,7 @@ It has not been sent to a reviewer.
 ## Review scope
 
 - Release PR: [207](https://github.com/sebastienrousseau/draft/pull/207).
-- Full release comparison: [0.0.59 to this iteration](https://github.com/sebastienrousseau/draft/compare/v0.0.59...feat/v0.0.60).
+- Full release comparison: [0.0.59 to this iteration](https://github.com/sebastienrousseau/draft/compare/v0.0.59...v0.0.60).
 - Verified signed checkpoint: `4b1140a87bb696ed7c49424929eb16a79da88075`.
 - Application verification checkpoint: `95b8eecfc00148605905534278f9a08bef40374a`.
   Its executable Go code and module graph remain unchanged at that checkpoint. Later commits
