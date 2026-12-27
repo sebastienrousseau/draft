@@ -894,3 +894,14 @@ func TestTwitterDescriptionStaysCapped(t *testing.T) {
 		}
 	}
 }
+
+// Each line of the summary is a quoted list item, "> - ...". The marker
+// survived when only the quote was stripped with nothing between them.
+func TestDescriptionDropsListMarkers(t *testing.T) {
+	for _, marker := range []string{"-", "*"} {
+		body := "# T\n\n> **Executive Summary**\n>\n> " + marker + " First point.\n> " + marker + " Second point.\n\n## S\n\nText.\n"
+		if got, want := ExtractMetadata(body).Description, "First point. Second point."; got != want {
+			t.Errorf("marker %q: Description = %q, want %q", marker, got, want)
+		}
+	}
+}

@@ -165,7 +165,7 @@ func executiveSummary(body string) string {
 	var items []string
 	for _, l := range strings.Split(m[1], "\n") {
 		l = strings.TrimSpace(l)
-		l = strings.TrimPrefix(l, ">")
+		l = strings.TrimSpace(strings.TrimPrefix(l, ">"))
 		l = strings.TrimPrefix(l, "-")
 		l = strings.TrimPrefix(l, "*")
 		if l = cleanText(l); l != "" {

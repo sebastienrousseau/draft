@@ -26,6 +26,10 @@ series until `0.0.999`.
 
 ### Fixed
 
+- **A page description no longer keeps the summary's list dashes** ("- First
+  point. - Second point."). It happened to articles with no TL;DR, such as
+  merged ones. An article set that already has a description keeps it: delete
+  the line from its `yaml` file to have it written again.
 - **A right reference is no longer called fabricated or mismatched for its
   link.** The page a publisher's link names after a DOI ("/full", "/abstract",
   "/pdf") is not read as part of it, and a title cut short is the work when it
