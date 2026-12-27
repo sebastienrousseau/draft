@@ -12,6 +12,9 @@ import (
 
 var (
 	doiPat = regexp.MustCompile(`\b10\.\d{4,9}/[^\s"<>]+`)
+	// pageOfDOI is a DOI with the page of it a publisher's link names:
+	// "10.3389/fphy.2019.00245/full".
+	pageOfDOI = regexp.MustCompile(`^(10\.\d+/.+)/(?:abstract|e?pdf|full|fulltext|html)$`)
 	// arxivPat is a new-style id after "arXiv:" or in an arxiv.org link,
 	// or an old-style one ("hep-th/9711200").
 	arxivPat = regexp.MustCompile(`(?i)(?:arxiv[:\s]*|arxiv\.org/(?:abs|pdf)/(?:[a-z-]+/)?)(\d{4}\.\d{4,5}(?:v\d+)?|[a-z-]+(?:\.[A-Z]{2})?/\d{7})`)
@@ -19,10 +22,11 @@ var (
 	// accessed is a retrieval date, whose year is not the entry's.
 	accessed = regexp.MustCompile(`(?i)(?:accessed|retrieved|visited)(?: on)?:?\s*[^.;]*`)
 	// yearIn are the places a year of publication sits, strongest first:
-	// "(2020)" in APA and Nature, ". 2026. " in ACM and ACL.
+	// "(2020)" in APA and Nature, ". 2026. " in ACM and ACL, whose full
+	// stop some lists double.
 	yearIn = []*regexp.Regexp{
 		regexp.MustCompile(`\(((?:1[89]|20)\d{2})([a-z]?)\)`),
-		regexp.MustCompile(`\.\s((?:1[89]|20)\d{2})([a-z]?)\.(?:\s|$)`),
+		regexp.MustCompile(`\.\s((?:1[89]|20)\d{2})([a-z]?)\.{1,2}(?:\s|$)`),
 	}
 	// yearVolume is a year with its volume after it: "1998;53(6)", which is
 	// never part of a title.
@@ -51,11 +55,11 @@ var (
 // the entry's text, or empty.
 func fields(text string) Reference {
 	ref := Reference{
-		DOI:   strings.TrimRight(firstMatch(doiPat, text, 0), trailing),
-		ArXiv: strings.TrimRight(firstMatch(arxivPat, text, 1), trailing),
+		DOI:   pageOfDOI.ReplaceAllString(strings.TrimRight(firstMatch(doiPat, text, 0), trailing), "$1"),
+		ArXiv: strings.TrimRight(firstNonEmpty(firstMatch(arxivPat, text, 1), firstMatch(mirrored, text, 1)), trailing),
 	}
 	ref.URL = firstLink(text)
-	ref.Title = title(doubleStop.ReplaceAllString(text, "$1 "))
+	ref.Title = firstNonEmpty(linkedTitle(text), title(doubleStop.ReplaceAllString(text, "$1 ")))
 	ref.Year, ref.YearLetter = yearOutside(ref.Title, text)
 	ref.FirstAuthor = firstAuthor(text)
 	return ref

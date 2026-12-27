@@ -11,6 +11,7 @@ import (
 
 	"github.com/sebastienrousseau/draft/claims"
 	"github.com/sebastienrousseau/draft/refs"
+	"github.com/sebastienrousseau/draft/refs/resolve"
 	"github.com/sebastienrousseau/draft/refs/support"
 )
 
@@ -85,7 +86,7 @@ func uncited(list []refs.Reference, cites []citation, source string) []Finding {
 // neither is most often a running head the reader took for an entry, so it
 // is not held to the reference rules.
 func looksLikeEntry(r refs.Reference) bool {
-	return r.Year > 0 || r.DOI != "" || r.ArXiv != ""
+	return r.Year > 0 || r.DOI != "" || r.ArXiv != "" || resolve.PubMedID(r) != ""
 }
 
 // supportFindings asks, for each citation, whether the cited work says what
