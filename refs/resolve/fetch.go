@@ -4,6 +4,7 @@
 package resolve
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -64,6 +65,8 @@ const (
 	requestSeconds = 20
 	// maxBody bounds a response: a bibliographic record is kilobytes.
 	maxBody = 4 << 20
+	// maxRefusal bounds what is read of the body of a refusal.
+	maxRefusal = 4 << 10
 	// maxWaitSeconds bounds a Retry-After, so a source cannot stall a run.
 	maxWaitSeconds = 30
 )
@@ -166,10 +169,20 @@ func readResponse(resp *http.Response, limit int64) ([]byte, retryPolicy, error)
 		return nil, retryPolicy{}, ErrNotFound
 	}
 	err := fmt.Errorf("%s answered %s", resp.Request.URL.Host, resp.Status)
+	if resp.StatusCode == http.StatusTooManyRequests && spent(resp.Body) {
+		return nil, retryPolicy{}, fmt.Errorf("%w: the day's allowance is used up", err)
+	}
 	if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500 {
 		return nil, retryPolicy{after: retryAfter(resp.Header.Get("Retry-After")), allowed: true}, err
 	}
 	return nil, retryPolicy{}, err
+}
+
+// spent reports a refusal that lasts until the next day, as OpenAlex words it.
+// Trying again within the run cannot help.
+func spent(refusal io.Reader) bool {
+	body, _ := io.ReadAll(io.LimitReader(refusal, maxRefusal))
+	return bytes.Contains(body, []byte(`"daily_budget"`))
 }
 
 // retryAfter reads a Retry-After header in seconds, capped at

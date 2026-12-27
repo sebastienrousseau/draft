@@ -169,5 +169,5 @@ recommendations require named models, exact digests and successful runs on the
 respective hardware. The evidence does not support automatic model selection
 or a claim that additional RAM alone resolves the observed failures.
 
-[attempts]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-local-acceptance.json
-[long-ocr]: https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-long-ocr.json
+[attempts]: https://github.com/sebastienrousseau/draft/blob/v0.0.60/docs/evidence/2026-12-16-local-acceptance.json
+[long-ocr]: https://github.com/sebastienrousseau/draft/blob/v0.0.60/docs/evidence/2026-12-16-long-ocr.json

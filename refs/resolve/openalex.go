@@ -26,6 +26,15 @@ type OpenAlex struct {
 	BaseURL string
 }
 
+// OpenAlexHeader is what sends an API key to OpenAlex, or nil without one. Go
+// drops this header when a request is redirected to another site.
+func OpenAlexHeader(key string) map[string]string {
+	if key == "" {
+		return nil
+	}
+	return map[string]string{"Authorization": "Bearer " + key}
+}
+
 // OpenAlexAPI is OpenAlex's public API.
 const OpenAlexAPI = "https://api.openalex.org"
 

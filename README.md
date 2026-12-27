@@ -1026,8 +1026,10 @@ cited reference entry, and nothing else from the document, goes to
 with a `draft/<version>` User-Agent. With `--check-citations` it also
 downloads the cited works' open-access PDFs from where those records point.
 Set `DRAFT_CROSSREF_MAILTO` to send Crossref a contact address; nothing else
-does. Responses and full texts are cached with the extractions, and matched
-afresh every time.
+does. OpenAlex answers a limited number of questions a day; a free key in
+`OPENALEX_API_KEY` raises that, and goes to `api.openalex.org` only, in a
+header that is never logged. Responses and full texts are cached with the
+extractions, and matched afresh every time.
 
 ```sh
 draft --resolve-refs paper.pdf
@@ -1060,22 +1062,23 @@ is not mistaken for one), or an arXiv id with no paper. An entry without an
 identifier that no lookup knows is unverifiable, never fabricated: it may be
 a book or a report they do not index.
 
-| Code               | Severity | What it means                                                          |
-| ------------------ | -------- | ---------------------------------------------------------------------- |
-| `REF-FABRICATED`   | error    | The entry's DOI was never issued, or its arXiv id has no paper         |
-| `REF-MISMATCH`     | error    | The entry's DOI or arXiv id names a different work                     |
-| `REF-RETRACTED`    | error    | The cited work has been retracted (Crossref or OpenAlex)               |
-| `CITE-DANGLING`    | error    | A citation names no entry of the reference list                        |
-| `QUOTE-UNSOURCED`  | error    | A quotation is not in the cited work                                   |
-| `INJECTION`        | error    | Invisible characters, or text addressed to a model reading the paper   |
-| `CITE-UNSUPPORTED` | warn     | The model found no passage of the cited work stating it; check by hand |
-| `NUM-UNSOURCED`    | warn     | A number not in the cited work (an error with `--data`, against it)    |
-| `REF-DETAILS`      | warn     | The work's record has another title, year or more authors              |
-| `REF-AMBIGUOUS`    | warn     | Two records match the entry                                            |
-| `REF-UNVERIFIABLE` | warn     | No lookup has a record of the entry                                    |
-| `REF-UNCITED`      | warn     | No citation names the entry                                            |
-| `CITE-WEAK`        | warn     | The cited work's abstract does not state the sentence                  |
-| `HEDGE-UPGRADE`    | warn     | The sentence states as settled what the cited work hedges              |
+| Code                 | Severity | What it means                                                            |
+| -------------------- | -------- | ------------------------------------------------------------------------ |
+| `REF-FABRICATED`     | error    | The entry's DOI was never issued, or its arXiv id has no paper           |
+| `REF-MISMATCH`       | error    | The entry's DOI or arXiv id names a different work                       |
+| `REF-RETRACTED`      | error    | The cited work has been retracted (Crossref or OpenAlex)                 |
+| `CITE-DANGLING`      | error    | A citation names no entry of the reference list                          |
+| `QUOTE-UNSOURCED`    | error    | A quotation is not in the cited work                                     |
+| `INJECTION`          | error    | Invisible characters, or text addressed to a model reading the paper     |
+| `CITE-UNSUPPORTED`   | warn     | The model found no passage of the cited work stating it; check by hand   |
+| `NUM-UNSOURCED`      | warn     | A number not in the cited work (an error with `--data`, against it)      |
+| `REF-DETAILS`        | warn     | The work's record has another title, year, authors, venue or pages       |
+| `REF-NOT-IN-JOURNAL` | warn     | The named journal has no work of that title in Crossref around that year |
+| `REF-AMBIGUOUS`      | warn     | Two records match the entry                                              |
+| `REF-UNVERIFIABLE`   | warn     | No lookup has a record of the entry                                      |
+| `REF-UNCITED`        | warn     | No citation names the entry                                              |
+| `CITE-WEAK`          | warn     | The cited work's abstract does not state the sentence                    |
+| `HEDGE-UPGRADE`      | warn     | The sentence states as settled what the cited work hedges                |
 
 The support check asks the run's edit model to propose a quote from the
 cited work, and the quote must be found in the work and carry the
@@ -1107,7 +1110,8 @@ looked up and `--offline` was not given: an incomplete check is never
 reported clean. Without `--offline` it sends each reference entry, and
 nothing else from the manuscript, to arXiv, Crossref, OpenAlex and
 `doi.org` (and Semantic Scholar with `SEMANTIC_SCHOLAR_API_KEY`), and
-downloads the open-access PDFs of the works it checks. The report format
+downloads the open-access PDFs of the works it checks. When OpenAlex's daily
+allowance is used up, the report says so; `OPENALEX_API_KEY` raises it. The report format
 is described in [docs/check-report.md](docs/check-report.md).
 
 The [pinned external measurements][citation-measurements] cover 80 task cases.
@@ -1533,6 +1537,7 @@ module, no TOML library.
 | `DRAFT_SKELETON`            | `article`; offline `digest`         | Article shape (`--skeleton`)                                       |
 | `DRAFT_CHECK_CITATIONS`     | none                                | `1` to check cited works support their claims                      |
 | `SEMANTIC_SCHOLAR_API_KEY`  | none                                | Lets `--resolve-refs` ask Semantic Scholar too                     |
+| `OPENALEX_API_KEY`          | none                                | Raises the daily OpenAlex allowance; sent to OpenAlex only         |
 | `DRAFT_C2PA_CERT`           | none                                | PEM certificate chain for signing the C2PA credential              |
 | `DRAFT_C2PA_KEY`            | none                                | PEM private key paired with `DRAFT_C2PA_CERT`                      |
 | `DRAFT_C2PA_ALG`            | `es256`                             | Signature algorithm when signing is configured                     |

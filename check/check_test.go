@@ -202,6 +202,46 @@ func TestAReferenceWithWrongDetails(t *testing.T) {
 	}
 }
 
+// A real work cited with a DOI nobody issued: the work is found by its title,
+// so the entry is not fabricated, but the DOI in it is.
+func TestARealWorkWithAnInventedDOI(t *testing.T) {
+	work := resolve.Work{Title: "Measuring Coastal Tides with Cheap Pressure Sensors", Authors: []string{"Alvarez", "Kane"}, Year: 2019, DOI: "10.1000/tides"}
+	for doi, want := range map[string]int{"10.9999/invented": 1, "10.1000/tides": 0, "10.1000/preprint": 0} {
+		text := "It holds [1].\n\nReferences\n[1] A. Alvarez and B. Kane. Measuring Coastal Tides with Cheap Pressure Sensors. 2019. doi:" + doi + "\n"
+		rep := Check(context.Background(), "p", text, Options{Lookups: []resolve.Lookup{twoWorks{work}}, DOIExists: doiExists})
+		if got := codes(rep); got[RefDetails] != want || got[RefFabricated] != 0 {
+			t.Errorf("%s: %v, want %d %s", doi, got, want, RefDetails)
+		}
+	}
+}
+
+func TestAReferenceItsJournalLacks(t *testing.T) {
+	held := &resolve.Holding{Journal: "Ocean Letters", Year: 2016, Works: 900}
+	for _, c := range []struct {
+		id   string
+		held *resolve.Holding
+		err  error
+		want string
+	}{
+		{"", held, nil, RefNotInJournal},
+		{"", nil, nil, RefUnverifiable},
+		{"", nil, errors.New("busy"), RefUnverifiable},
+		{" doi:10.1000/tides", held, nil, RefUnverifiable},
+		{" arXiv:1601.00001", held, nil, RefFabricated},
+	} {
+		bib := refs.Parse("[1] B. Kane. Rethinking Coastal Tides through Governance. Ocean Letters, 12(1), 106-489, 2016."+c.id, "bib")
+		rep := Check(context.Background(), "p", "It holds [1].", Options{Bib: bib, Lookups: []resolve.Lookup{twoWorks{}}, DOIExists: doiExists,
+			MissingFrom: func(context.Context, refs.Reference) (*resolve.Holding, error) { return c.held, c.err }})
+		if len(rep.Findings) != 1 || rep.Findings[0].Code != c.want {
+			t.Errorf("%q: %+v, want %s", c.id, rep.Findings, c.want)
+			continue
+		}
+		if f := rep.Findings[0]; c.want == RefNotInJournal && (f.Severity != Warn || f.Evidence != "crossref: 900 works of Ocean Letters from 2016" || rep.Exit(FailFabricated) != ExitClean) {
+			t.Errorf("finding %+v", f)
+		}
+	}
+}
+
 type twoWorks []resolve.Work
 
 func (twoWorks) Name() string { return "two" }

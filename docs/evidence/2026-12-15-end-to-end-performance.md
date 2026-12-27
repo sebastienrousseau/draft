@@ -2,7 +2,7 @@
 
 Nine uncached runs used the signed application checkpoint `c7965b1`, whose
 binary digest, paper digests, licences, parameters and raw observations are in
-the [measurement record](https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-15-end-to-end-performance.json).
+the [measurement record](https://github.com/sebastienrousseau/draft/blob/v0.0.60/docs/evidence/2026-12-15-end-to-end-performance.json).
 The explicit local candidate was the installed `qwen3.5:4b` digest recorded
 there; no model defaults changed and no weights were downloaded.
 

@@ -33,6 +33,10 @@ type ReferenceConfig struct {
 	// --resolve-refs asks Semantic Scholar too; it is sent in a header to
 	// that API only, and never logged.
 	SemanticScholarKey string
+	// OpenAlexKey is the user's OpenAlex API key, which raises the day's
+	// allowance of questions. It is sent in a header to that API only, and
+	// never logged.
+	OpenAlexKey string
 	// Discover is how many of the works the verified claims cite to read as
 	// sources of their own (--discover), most cited first; 0 reads none.
 	Discover int
@@ -51,6 +55,7 @@ func loadReferences(warn func(string, ...any), flags Flags, home string) Referen
 		Discover:       max(flags.Discover, 0),
 
 		SemanticScholarKey: strings.TrimSpace(os.Getenv("SEMANTIC_SCHOLAR_API_KEY")),
+		OpenAlexKey:        strings.TrimSpace(os.Getenv("OPENALEX_API_KEY")),
 	}
 	rc.ZoteroDir = existingDir(warn, "--zotero", firstSet(flags.Zotero, os.Getenv("DRAFT_ZOTERO")), home)
 	if p := strings.TrimSpace(flags.Bib); p != "" {

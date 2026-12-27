@@ -338,3 +338,53 @@ func TestAPreprintAndItsPublishedVersionAreOneWork(t *testing.T) {
 		t.Error("a published record by another first author replaced the preprint")
 	}
 }
+
+// A day's allowance does not come back within a run, so asking again only
+// delays the report that says it is used up.
+func TestASpentAllowanceIsSaidAndNotRetried(t *testing.T) {
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		w.Header().Set("Retry-After", "3600")
+		w.WriteHeader(http.StatusTooManyRequests)
+		_, _ = w.Write([]byte(`{"error":"Too many requests","reason":"daily_budget"}`))
+	}))
+	defer srv.Close()
+	f := &Fetcher{sleep: func(context.Context, time.Duration) error { return nil }}
+	_, err := f.Get(context.Background(), srv.URL)
+	if err == nil || !strings.Contains(err.Error(), "the day's allowance is used up") || hits.Load() != 1 {
+		t.Errorf("asked %d times: %v", hits.Load(), err)
+	}
+}
+
+// A key is sent to the source it belongs to and nowhere else: not to a site
+// the source redirects to, nor into an error or a saved answer.
+func TestAnAuthorizationHeaderStaysWithItsSource(t *testing.T) {
+	const secret = "Bearer secret-key"
+	var asked, leaked atomic.Int32
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "" {
+			leaked.Add(1)
+		}
+		w.WriteHeader(http.StatusForbidden)
+	}))
+	defer other.Close()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") == secret {
+			asked.Add(1)
+		}
+		http.Redirect(w, r, strings.Replace(other.URL, "127.0.0.1", "localhost", 1), http.StatusFound)
+	}))
+	defer srv.Close()
+	if OpenAlexHeader("") != nil {
+		t.Error("no key still sends a header")
+	}
+	f := &Fetcher{Header: OpenAlexHeader("secret-key")}
+	_, err := f.Get(context.Background(), srv.URL)
+	if err == nil || strings.Contains(err.Error(), "secret-key") {
+		t.Errorf("err = %v", err)
+	}
+	if asked.Load() != 1 || leaked.Load() != 0 {
+		t.Errorf("the source had the key %d times, another site %d times", asked.Load(), leaked.Load())
+	}
+}

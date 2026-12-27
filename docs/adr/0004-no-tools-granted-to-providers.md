@@ -130,7 +130,9 @@ user's shell reached every provider. It now also loses credentials, matched by
 name (`*_TOKEN`, `*_API_KEY`, `*_SECRET`, `*_PASSWORD`, `AWS_*`, `GH_*`,
 `SSH_AUTH_SOCK` and similar), except those the provider signs in with, which
 each provider names in its `Credentials`. `claude` keeps `AWS_*` for Bedrock,
-and the multi-model CLIs keep every `*_API_KEY`.
+and the multi-model CLIs keep every `*_API_KEY`, except the keys to services
+`draft` itself asks (`OPENALEX_API_KEY`, `SEMANTIC_SCHOLAR_API_KEY`), which no
+provider is given.
 
 This is still not the allowlist rejected above: anything not shaped like a
 credential passes, so proxies, locales and provider settings keep working.

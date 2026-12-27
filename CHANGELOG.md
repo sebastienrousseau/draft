@@ -6,6 +6,35 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+## [0.0.62] - 2026-12-27
+
+### Added
+
+- **`draft check` compares more of a reference with its record.** `REF-DETAILS`
+  now also reports an added author, another conference, another volume or first
+  page, and a DOI nobody issued on a work that exists. A title in single
+  quotation marks is read as one. A name one title shortens to its initials
+  ("LLMs") and the other spells out is the same name.
+- **`draft check` warns of a reference its journal lacks.** The new
+  `REF-NOT-IN-JOURNAL` is for an entry with no identifier that no lookup knows,
+  when Crossref holds the named journal for that year and no work there has a
+  title like it. It asks Crossref up to three more questions for such an entry.
+  A year inside a title is no longer read as the year of publication.
+  With both changes, a run with `--fail-on any` can fail on a reference it passed
+  before.
+- **An OpenAlex key is optional.** `OPENALEX_API_KEY` raises the number of
+  questions OpenAlex answers a day. It goes to OpenAlex only, and is not logged
+  or saved. Once a day's allowance is used up the report says so, and draft no
+  longer waits to ask again.
+
+### Fixed
+
+- **A title after "et al.." is read.** With two full stops there, draft took the
+  conference or journal for the title, or found none, and asked about that.
+- **No provider is given `SEMANTIC_SCHOLAR_API_KEY`.** crush, goose and qwen,
+  which run only when named, are given every model API key, and this one matched
+  by its name. `OPENALEX_API_KEY` is withheld from them too.
+
 ## [0.0.61] - 2026-12-26
 
 ### Added

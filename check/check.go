@@ -37,6 +37,7 @@ const (
 	RefFabricated   = "REF-FABRICATED"
 	RefMismatch     = "REF-MISMATCH"
 	RefDetails      = "REF-DETAILS"
+	RefNotInJournal = "REF-NOT-IN-JOURNAL"
 	RefAmbiguous    = "REF-AMBIGUOUS"
 	RefRetracted    = "REF-RETRACTED"
 	RefUnverifiable = "REF-UNVERIFIABLE"
@@ -125,6 +126,10 @@ type Options struct {
 	// DataCite DOI is not reported as made up. Without it such a DOI is
 	// unverifiable.
 	DOIExists DOIChecker
+	// MissingFrom asks whether the journal an entry names lacks it, for an
+	// entry without an identifier that no lookup knows. Without it such an
+	// entry is unverifiable.
+	MissingFrom JournalChecker
 	// Data is the text of a data file every stated number must appear in.
 	Data string
 	// Generator names the program, for the report.

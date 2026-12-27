@@ -103,6 +103,17 @@ func TestSessionEnv(t *testing.T) {
 	}
 }
 
+// A key for a service draft itself asks is no provider's, not even one's that
+// keeps every model API key.
+func TestNoProviderIsGivenDraftsOwnKeys(t *testing.T) {
+	for _, p := range defaultProviders() {
+		got := sessionEnv([]string{"OPENALEX_API_KEY=1", "semantic_scholar_api_key=2", "PATH=/bin"}, p.Credentials)
+		if !slices.Equal(got, []string{"PATH=/bin"}) {
+			t.Errorf("%s is given %q", p.Name, got)
+		}
+	}
+}
+
 // A provider without Credentials cannot sign in from the environment at all,
 // which looks like a broken login rather than a decision; make it one. Names
 // are upper-cased before matching, so a lower-case pattern keeps nothing.

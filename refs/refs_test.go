@@ -245,6 +245,43 @@ func TestTitleEndsAtAQuestionMark(t *testing.T) {
 	}
 }
 
+func TestTitlesTheVenueOrPagesHid(t *testing.T) {
+	for entry, want := range map[string]string{
+		"[1] Goswami, P. K. and Deopa, T. (2018) 'Setting of the foreland basin, India', Island Arc, 32(2), pp. 101-118.": "Setting of the foreland basin, India",
+		"[1] Kane, B. (2018) ‘What the sailors’ logs say’, Ocean Letters, 3(1), pp. 1-9.":                                 "What the sailors’ logs say",
+		"[1] Ana Alvarez, Bo Kane. Measuring Tides in Harbours. ICLR. 2024. 2712-2727":                                    "Measuring Tides in Harbours",
+	} {
+		if got := Parse(entry, "s")[0].Title; got != want {
+			t.Errorf("title %q, want %q", got, want)
+		}
+	}
+}
+
+func TestAVancouverListEndsBeforeTheTitle(t *testing.T) {
+	for entry, want := range map[string]string{
+		"[1] Lane PCR, Gobet F. Reproducible models of tides. Ocean Letters. 2003;144(1-2):251-263.":       "Reproducible models of tides",
+		"[1] de la Cruz M, Kane B, et al. Reproducible models of tides. Ocean Letters. 2003;14(2):25-63.":  "Reproducible models of tides",
+		"[1] Ana Alvarez, Bo Kane, et al.. Reproducible models of tides. OceanConf. 2023. 407-427.":        "Reproducible models of tides",
+		"[1] Alvarez, A., Kane, B., et al.. Reproducible models of tides. TIDES@OceanConf. 2023. 407-427.": "Reproducible models of tides",
+		"[1] Constitutional AI. Harmlessness from feedback. 2022.":                                         "Harmlessness from feedback",
+	} {
+		if got := Parse(entry, "s")[0].Title; got != want {
+			t.Errorf("%s: title %q, want %q", entry, got, want)
+		}
+	}
+}
+
+func TestAYearInTheTitleIsNotTheEntrys(t *testing.T) {
+	for entry, want := range map[string]int{
+		"[1] Poole DA, Lindsay DS. Uses and abuses of Bull's (1995) data. American Psychologist. 1998;53(6):681-682.": 1998,
+		"[1] Kane, B. \"Coastal tides of 2019,\" Ocean Letters.":                                                      2019,
+	} {
+		if got := Parse(entry, "s")[0].Year; got != want {
+			t.Errorf("%s: year %d, want %d", entry, got, want)
+		}
+	}
+}
+
 func TestFirstAuthorForms(t *testing.T) {
 	cases := map[string]string{
 		"European Payments Council. 2021 SEPA Rulebook. Technical report, 2022.": "European Payments Council",

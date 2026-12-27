@@ -131,7 +131,7 @@ archive digest and the complete source tree against the signed tag before it
 writes a package recipe.
 
 The published 0.0.59 Linux/amd64 executable has one independently matching
-rebuild, recorded in the [reproducibility proof](https://github.com/sebastienrousseau/draft/blob/feat/v0.0.60/docs/evidence/2026-12-16-reproducibility.json).
+rebuild, recorded in the [reproducibility proof](https://github.com/sebastienrousseau/draft/blob/v0.0.60/docs/evidence/2026-12-16-reproducibility.json).
 This result does not establish reproducibility of other targets, compression
 or signed/notarised platform packages.
 

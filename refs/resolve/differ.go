@@ -53,8 +53,9 @@ func nearer(ref refs.Reference, a, b Work) bool {
 
 // Differences says how an entry differs from the record of its work, in
 // words for a person to check. It reports only what cannot be a matter of
-// style: a year two or more apart, title words replaced by others, and
-// authors left out of a list that does not say it is shortened.
+// style: a year two or more apart, title words replaced by others, authors
+// left out of a list that does not say it is shortened or added to it, and
+// another conference, volume or first page.
 func Differences(ref refs.Reference, w Work) []string {
 	var out []string
 	if ref.Year != 0 && w.Year != 0 && abs(ref.Year-w.Year) > 1 && !laterVersion(ref, w) {
@@ -64,10 +65,23 @@ func Differences(ref refs.Reference, w Work) []string {
 	if replaced(in, ref.Title, w.Title) {
 		out = append(out, fmt.Sprintf("the record's title is %q", w.Title))
 	}
-	if left := unnamed(in, w); len(left) > 0 && len(left) < len(w.Authors) && !shortened.MatchString(ref.Raw) {
-		out = append(out, "the entry leaves out "+strings.Join(left, ", "))
+	out = append(out, authorDifferences(ref, w)...)
+	return append(out, placeDifferences(ref, w)...)
+}
+
+// authorDifferences is the authors an entry leaves out, or those it adds.
+func authorDifferences(ref refs.Reference, w Work) []string {
+	left := unnamed(words(ref.Raw), w)
+	if len(left) > 0 {
+		if len(left) == len(w.Authors) || shortened.MatchString(ref.Raw) {
+			return nil
+		}
+		return []string{"the entry leaves out " + strings.Join(left, ", ")}
 	}
-	return out
+	if added := addedAuthors(ref, w); len(added) > 0 {
+		return []string{"the record does not have the author " + strings.Join(added, " or ")}
+	}
+	return nil
 }
 
 // laterVersion reports that the record is a preprint older than the entry,
@@ -79,10 +93,11 @@ func laterVersion(ref refs.Reference, w Work) bool {
 // replaced reports that the entry, whose words are in, has other words in
 // its title ours where the record's title theirs has its own. Words only
 // missing are a subtitle left out, and words only added are a title the
-// parser read too much into.
+// parser read too much into. A name one of them shortens to its initials is
+// the same name.
 func replaced(in []string, ours, theirs string) bool {
-	record := words(theirs)
-	return lacks(record, in) && lacks(words(ours), record)
+	record := shortenedAs(ours, words(theirs))
+	return lacks(record, shortenedAs(theirs, in)) && lacks(shortenedAs(theirs, words(ours)), record)
 }
 
 // lacks reports that a word of ws is not in a text whose words are in,
