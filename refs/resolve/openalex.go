@@ -17,7 +17,8 @@ import (
 )
 
 // OpenAlex looks references up in OpenAlex's public API, which needs no
-// key: by DOI when the entry has one, else by a search for its title. Its
+// key: by DOI or PubMed number when the entry has one, else by a search for
+// its title. Its
 // records carry abstracts and open-access links, which the support check
 // reads.
 type OpenAlex struct {
@@ -41,25 +42,39 @@ const OpenAlexAPI = "https://api.openalex.org"
 // Name is "openalex".
 func (o *OpenAlex) Name() string { return "openalex" }
 
-// Find returns the record for the entry's DOI, or the works a search for
-// its title, else its text, ranks first.
+// Find returns the record for the entry's DOI or PubMed number, or the works a
+// search for its title, else its text, ranks first. A PubMed number OpenAlex
+// does not have is searched for by title: OpenAlex does not hold all of PubMed.
 func (o *OpenAlex) Find(ctx context.Context, ref refs.Reference) ([]Work, []byte, error) {
-	base := o.base()
 	if ref.DOI != "" {
-		body, err := o.Fetcher.Get(ctx, base+"/works/doi:"+url.PathEscape(ref.DOI))
-		if errors.Is(err, ErrNotFound) {
-			return nil, nil, nil
+		return o.at(ctx, "doi:"+url.PathEscape(ref.DOI))
+	}
+	if id := PubMedID(ref); id != "" {
+		works, body, err := o.at(ctx, id)
+		for i := range works {
+			works[i].PubMed = id
 		}
-		if err != nil {
-			return nil, nil, err
+		if len(works) > 0 || err != nil {
+			return works, body, err
 		}
-		var it openAlexWork
-		if err := json.Unmarshal(body, &it); err != nil {
-			return nil, nil, err
-		}
-		return []Work{it.work()}, body, nil
 	}
 	return o.list(ctx, url.Values{"search": {clip(firstNonBlank(ref.Title, ref.Raw), maxQuery)}, "per-page": {strconv.Itoa(queryRows)}})
+}
+
+// at is the one work at an identifier, or none.
+func (o *OpenAlex) at(ctx context.Context, id string) ([]Work, []byte, error) {
+	body, err := o.Fetcher.Get(ctx, o.base()+"/works/"+id)
+	if errors.Is(err, ErrNotFound) {
+		return nil, nil, nil
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	var it openAlexWork
+	if err := json.Unmarshal(body, &it); err != nil {
+		return nil, nil, err
+	}
+	return []Work{it.work()}, body, nil
 }
 
 // citingRows is how many citing works one request asks for: discovery reads

@@ -54,6 +54,8 @@ type Work struct {
 	Page   string `json:"page,omitempty"`
 	DOI    string `json:"doi,omitempty"`
 	ArXiv  string `json:"arxiv,omitempty"`
+	// PubMed is the number the work was asked for by, as PubMedID gives it.
+	PubMed string `json:"pubmed,omitempty"`
 	URL    string `json:"url,omitempty"`
 	// Abstract is the work's abstract as the source gives it, markup
 	// removed, and FullText is where the work itself can be read: a URL, or

@@ -34,13 +34,21 @@ const minSquashed = 16
 // The work's title is compared with the whole entry, not with a title read
 // from it, so an entry whose title the parser could not find still matches.
 func Match(ref refs.Reference, w Work) bool {
-	if sameID(ref, w) {
-		return firstAuthorMatches(ref, w) || titleShare(w.Title, ref.Raw) >= MinTitleShare
+	if SameID(ref, w) {
+		return firstAuthorMatches(ref, w) || titleShare(w.Title, ref.Raw) >= MinTitleShare || atItsLink(ref, w)
 	}
 	if ref.Year == 0 || abs(ref.Year-w.Year) > 1 || !firstAuthorMatches(ref, w) {
 		return false
 	}
 	return titleShare(w.Title, ref.Raw) >= MinTitleShare || locatedIn(ref, w)
+}
+
+// atItsLink reports the work of an entry that has its identifier and little
+// else, as a link has. A page's title is often cut short, so a title that is
+// all in the record's is enough. An entry with a PubMed link seldom names an
+// author either, so there most of the record's title is enough too.
+func atItsLink(ref refs.Reference, w Work) bool {
+	return titleShare(ref.Title, w.Title) >= MinTitleShare || w.PubMed != "" && titleShare(w.Title, ref.Raw) >= minCloseShare
 }
 
 // locatedIn reports whether the entry gives the work's volume and first
@@ -64,8 +72,12 @@ func firstPage(p string) string {
 	return p
 }
 
-func sameID(ref refs.Reference, w Work) bool {
+// SameID reports a record at the entry's own DOI, arXiv id or PubMed number.
+func SameID(ref refs.Reference, w Work) bool {
 	if ref.DOI != "" && strings.EqualFold(ref.DOI, w.DOI) {
+		return true
+	}
+	if w.PubMed != "" && w.PubMed == PubMedID(ref) {
 		return true
 	}
 	return ref.ArXiv != "" && w.ArXiv != "" && arxivBase(ref.ArXiv) == arxivBase(w.ArXiv)
@@ -88,7 +100,11 @@ func firstAuthorMatches(ref refs.Reference, w Work) bool {
 		return false
 	}
 	a, b := words(ref.FirstAuthor), words(w.Authors[0])
-	return len(a) != 0 && len(b) != 0 && a[len(a)-1] == b[len(b)-1]
+	if len(a) == 0 || len(b) == 0 {
+		return false
+	}
+	ours, theirs := a[len(a)-1], b[len(b)-1]
+	return ours == theirs || swapped(ours, theirs)
 }
 
 // titleShare is the share of the title's words that are words of the

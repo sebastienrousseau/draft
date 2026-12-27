@@ -62,13 +62,16 @@ func share(a, b []string) bool {
 var (
 	// addresses are links and identifiers, whose digits are no volume.
 	addresses = regexp.MustCompile(`(?i)https?://\S+|\b(?:doi:\s*)?10\.\d{4,9}/\S+|\barxiv[:\s]*\S+`)
-	// volumeIn are the places a volume sits: "vol. 36", "80(4)" and
-	// ". 34. 3430-3437". What follows is kept, to tell "Volume 1: Long
-	// Papers", a part of a conference, from a journal's volume.
+	// volumeIn are the places a volume sits: "vol. 36" and "v. 36",
+	// "80(4)", ". 34. 3430-3437", ", 43, 299-319" and "36:1234-1245".
+	// What follows is kept, to tell "Volume 1: Long Papers", a part of a
+	// conference, from a journal's volume.
 	volumeIn = []*regexp.Regexp{
-		regexp.MustCompile(`(?i)\bvol(?:ume|\.)?\s*(\d{1,4})\b(\s*:)?`),
+		regexp.MustCompile(`(?i)\bv(?:ol(?:ume|\.)?|\.)\s*(\d{1,4})\b(\s*:)?`),
 		regexp.MustCompile(`\b(\d{1,4})\s?\(\d{1,4}(?:[-–/]\d{1,4})?\)()`),
 		regexp.MustCompile(`\.\s(\d{1,4})\.\s\d+[-–]\d()`),
+		regexp.MustCompile(`,\s(\d{1,4}),\s(?:pp?\.\s?)?[A-Za-z]?\d+[-–][A-Za-z]?\d()`),
+		regexp.MustCompile(`[\s;](\d{1,4}):[A-Za-z]?\d+[A-Za-z]?[-–][A-Za-z]?\d()`),
 	}
 	pagesIn  = regexp.MustCompile(`\b(\d{1,6})\s?[-–—‐]\s?\d{1,6}\b`)
 	yearLike = regexp.MustCompile(`^(?:1[89]|20)\d{2}$`)
@@ -124,7 +127,7 @@ func placeDifferences(ref refs.Reference, w Work) []string {
 	if isPreprint(w) && !same {
 		return nil
 	}
-	if len(ours) > 0 && !same && elsewhere(text, theirs, w) {
+	if !same && len(ours) > 0 && elsewhere(text, theirs, w) || otherJournal(ref, w) {
 		return []string{fmt.Sprintf("the record's venue is %q", w.Venue)}
 	}
 	// A paper can have a conference version and a journal version, so volume
@@ -132,10 +135,16 @@ func placeDifferences(ref refs.Reference, w Work) []string {
 	if same {
 		return numberDifferences(text, inSeries(w))
 	}
-	if sameID(ref, w) || titleShare(w.Venue, text) >= MinTitleShare {
+	if inOnePlace(ref, w, text) {
 		return numberDifferences(text, w)
 	}
 	return nil
+}
+
+// inOnePlace reports an entry and a record of one version of a work: they
+// share an identifier, or the entry names the record's venue.
+func inOnePlace(ref refs.Reference, w Work, text string) bool {
+	return SameID(ref, w) || titleShare(w.Venue, text) >= MinTitleShare
 }
 
 // inSeries is a conference's record without the volume 1 OpenAlex gives some

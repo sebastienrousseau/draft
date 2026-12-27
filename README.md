@@ -68,7 +68,7 @@
 With Homebrew:
 
 ```sh
-brew install --cask sebastienrousseau/tap/draft
+brew install --cask sebastienrousseau/tap/draftlib
 ```
 
 With mise's GitHub backend:
@@ -1065,7 +1065,7 @@ a book or a report they do not index.
 | Code                 | Severity | What it means                                                            |
 | -------------------- | -------- | ------------------------------------------------------------------------ |
 | `REF-FABRICATED`     | error    | The entry's DOI was never issued, or its arXiv id has no paper           |
-| `REF-MISMATCH`       | error    | The entry's DOI or arXiv id names a different work                       |
+| `REF-MISMATCH`       | error    | The entry's DOI, arXiv id or PubMed number names a different work        |
 | `REF-RETRACTED`      | error    | The cited work has been retracted (Crossref or OpenAlex)                 |
 | `CITE-DANGLING`      | error    | A citation names no entry of the reference list                          |
 | `QUOTE-UNSOURCED`    | error    | A quotation is not in the cited work                                     |
@@ -1073,7 +1073,7 @@ a book or a report they do not index.
 | `CITE-UNSUPPORTED`   | warn     | The model found no passage of the cited work stating it; check by hand   |
 | `NUM-UNSOURCED`      | warn     | A number not in the cited work (an error with `--data`, against it)      |
 | `REF-DETAILS`        | warn     | The work's record has another title, year, authors, venue or pages       |
-| `REF-NOT-IN-JOURNAL` | warn     | The named journal has no work of that title in Crossref around that year |
+| `REF-NOT-IN-JOURNAL` | warn     | Crossref shows the journal lacks the work, or had not reached the volume |
 | `REF-AMBIGUOUS`      | warn     | Two records match the entry                                              |
 | `REF-UNVERIFIABLE`   | warn     | No lookup has a record of the entry                                      |
 | `REF-UNCITED`        | warn     | No citation names the entry                                              |

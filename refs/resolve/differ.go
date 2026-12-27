@@ -53,8 +53,8 @@ func nearer(ref refs.Reference, a, b Work) bool {
 
 // Differences says how an entry differs from the record of its work, in
 // words for a person to check. It reports only what cannot be a matter of
-// style: a year two or more apart, title words replaced by others, authors
-// left out of a list that does not say it is shortened or added to it, and
+// style: a year two or more apart, title words replaced by others, an author
+// misspelt, authors left out of a list that does not say it is shortened or added to it, and
 // another conference, volume or first page.
 func Differences(ref refs.Reference, w Work) []string {
 	var out []string
@@ -62,18 +62,27 @@ func Differences(ref refs.Reference, w Work) []string {
 		out = append(out, fmt.Sprintf("the entry gives the year %d, the record %d", ref.Year, w.Year))
 	}
 	in := words(ref.Raw)
-	if replaced(in, ref.Title, w.Title) {
+	if replaced(in, ref.Title, w.Title) || slipped(ref.Title, w.Title) {
 		out = append(out, fmt.Sprintf("the record's title is %q", w.Title))
 	}
 	out = append(out, authorDifferences(ref, w)...)
 	return append(out, placeDifferences(ref, w)...)
 }
 
-// authorDifferences is the authors an entry leaves out, or those it adds.
+// authorDifferences is the author an entry misspells, those it leaves out, or
+// those it adds.
 func authorDifferences(ref refs.Reference, w Work) []string {
+	if wrong := misspelt(ref, w); wrong != "" {
+		return []string{wrong}
+	}
 	left := unnamed(words(ref.Raw), w)
 	if len(left) > 0 {
 		if len(left) == len(w.Authors) || shortened.MatchString(ref.Raw) {
+			return nil
+		}
+		in := words(ref.Raw)
+		left = slices.DeleteFunc(left, func(a string) bool { return oneSurname(in, words(a)) })
+		if len(left) == 0 {
 			return nil
 		}
 		return []string{"the entry leaves out " + strings.Join(left, ", ")}
@@ -85,9 +94,10 @@ func authorDifferences(ref refs.Reference, w Work) []string {
 }
 
 // laterVersion reports that the record is a preprint older than the entry,
-// which may name a published version the lookups do not have.
+// which may name a published version the lookups do not have. arXiv's own
+// record keeps the preprint's year when it names the published version.
 func laterVersion(ref refs.Reference, w Work) bool {
-	return isPreprint(w) && w.Year < ref.Year
+	return (isPreprint(w) || w.Venue == "arXiv") && w.Year < ref.Year
 }
 
 // replaced reports that the entry, whose words are in, has other words in
@@ -141,6 +151,13 @@ func unnamed(in []string, w Work) []string {
 		}
 	}
 	return out
+}
+
+// oneSurname reports that in has one word of a name of several: records keep
+// both surnames of "Santos Cruz", or the "Di" of "Di Renzo", where an entry can
+// give one. A name of one word that in has never gets here. A short word is a particle, which any entry can have.
+func oneSurname(in, name []string) bool {
+	return slices.ContainsFunc(name, func(w string) bool { return len(w) > 3 && slices.Contains(in, w) })
 }
 
 // names reports that the words of an entry hold a name as whole words, so

@@ -533,11 +533,17 @@ func TestRunHeadlessJSONReportsFailure(t *testing.T) {
 }
 
 func TestRunJSONFlagViaRun(t *testing.T) {
-	_, full := tmpSource(t, "paper.txt")
+	cfg, full := tmpSource(t, "paper.txt")
 	t.Setenv("OLLAMA_HOST", "http://127.0.0.1:0")
+	// A failed run leaves its log where drafts go, which must not be the
+	// drafts of whoever runs the tests.
+	t.Setenv("DRAFT_DRAFTS_DIR", cfg.DraftsDir)
 	var out, errb strings.Builder
 	if code := run([]string{"--json", "--engine", "ollama", full}, &out, &errb); code != 1 {
 		t.Errorf("--json failure exit = %d, want 1", code)
+	}
+	if logs, err := filepath.Glob(filepath.Join(cfg.DraftsDir, "*", "*-failed-run.jsonl")); err != nil || len(logs) != 1 {
+		t.Errorf("failed-run logs in the test's folder: %q, %v", logs, err)
 	}
 	if !strings.Contains(out.String(), `"ok":false`) {
 		t.Errorf("--json should emit a record even on failure: %q", out.String())

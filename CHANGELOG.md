@@ -6,6 +6,66 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+### Added
+
+- **`draft check` reads lists of links.** The title is read from
+  `[Title](https://...)`, with or without "Kane et al., 2021, " before it, and
+  from "Kane et al., 2021, Title". A link to PubMed or PubMed Central is an
+  identifier now: the work it names is asked of OpenAlex, at no cost to the
+  daily allowance, and another work there is `REF-MISMATCH`. An arXiv number in
+  another site's link counts too.
+- **`REF-NOT-IN-JOURNAL` also reports an impossible volume**: volume 24 of a
+  journal in 1999 when Crossref has its later works in lower volumes.
+- **`REF-DETAILS` also reports another journal**, when the entry has the
+  record's identifier, or its volume and first page, and the two names have
+  nothing in common.
+- **`REF-DETAILS` also reports a misspelt author and a changed word**: two
+  letters of a surname swapped ("Fogueron" for "Fougeron"), and another word
+  inside a title that is otherwise the record's. A work is still found when the
+  misspelt author is its first.
+
+### Fixed
+
+- **A long paper's main result reaches the writer.** The writer is given 45
+  claims, spread evenly over the paper, so the figure the abstract and the
+  conclusion both state could be in none of them. A fifth of the claims is now
+  kept for figures that three or more sections repeat. The same source can
+  give a different article than before.
+- **Your own frontmatter fields survive regeneration.** `draft --frontmatter`
+  dropped every field it does not write itself, such as a site's `canonical`
+  or `topic_clusters`. They are kept now, under "Your own fields" at the end.
+  A field whose value is a YAML block or list is still not read.
+- **A page description no longer keeps the summary's list dashes** ("- First
+  point. - Second point."). It happened to articles with no TL;DR, such as
+  merged ones. An article set that already has a description keeps it: delete
+  the line from its `yaml` file to have it written again.
+- **A right reference is no longer called fabricated or mismatched for its
+  link.** The page a publisher's link names after a DOI ("/full", "/abstract",
+  "/pdf") is not read as part of it, and a title cut short is the work when it
+  is all in the title at the entry's identifier.
+- The year of publication is no longer reported beside an arXiv link: arXiv's
+  record keeps the year of the preprint. An earlier year still is.
+- An author with two surnames is not left out when the entry gives one: "Cruz"
+  for "Santos Cruz", "Renzo" for "Di Renzo".
+- Volumes written "v. 15", "43, 299-319" and "36:1234-1245" are read, and so is
+  the title after a year with two full stops ("2017..").
+- A journal or title Crossref writes as HTML (`Food &amp; Science`) is
+  compared as the plain text it stands for.
+- A journal whose works Crossref files under its second ISSN is no longer taken
+  for one it cannot search.
+- A single author set as medicine does is read ("Lane P. Title. Journal.
+  2013;35(1):9-19."); the journal was taken for the title before.
+- A volume is read before pages with letters in them ("20:437B-397B").
+
+### Changed
+
+- **Breaking: `draft check` reports more**, so a run that passed can fail. A
+  PubMed number that names another work is `REF-MISMATCH`, an error.
+- **The Homebrew cask is now called `draftlib`**, because homebrew/core has
+  another tool under the name `draft`, which `brew install draft` can install.
+  The command is still `draft`. Homebrew moves an existing install to the new
+  name on `brew update`, and `sebastienrousseau/tap/draft` still works.
+
 ## [0.0.62] - 2026-12-27
 
 ### Added

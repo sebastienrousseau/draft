@@ -894,3 +894,40 @@ func TestTwitterDescriptionStaysCapped(t *testing.T) {
 		}
 	}
 }
+
+// Each line of the summary is a quoted list item, "> - ...". The marker
+// survived when only the quote was stripped with nothing between them.
+func TestDescriptionDropsListMarkers(t *testing.T) {
+	for _, marker := range []string{"-", "*"} {
+		body := "# T\n\n> **Executive Summary**\n>\n> " + marker + " First point.\n> " + marker + " Second point.\n\n## S\n\nText.\n"
+		if got, want := ExtractMetadata(body).Description, "First point. Second point."; got != want {
+			t.Errorf("marker %q: Description = %q, want %q", marker, got, want)
+		}
+	}
+}
+
+// A site's own fields are edits too: sebastienrousseau.com refuses an article
+// without canonical and topic_clusters, and every regeneration dropped them.
+func TestFieldsDraftDoesNotKnowAreKept(t *testing.T) {
+	body := "# T\n\nText.\n"
+	fields := map[string]string{
+		"topic_clusters": `"ai-governance-regulation"`,
+		"canonical":      "true",
+		"docs":           "https://example.com/feed",
+		"notes":          "|",
+		"summary":        ">-",
+	}
+	got := GenerateWithOptions(body, Options{Existing: fields})
+	if want := "\n# Your own fields\ncanonical: true\ntopic_clusters: \"ai-governance-regulation\"\n\n---"; !strings.HasSuffix(got, want) {
+		t.Errorf("frontmatter ends %q, want %q", got[max(0, len(got)-120):], want)
+	}
+	if n := strings.Count(got, "\ndocs: "); n != 1 {
+		t.Errorf("docs is written %d times, want once", n)
+	}
+	if again := GenerateWithOptions(body, Options{Existing: parseFields(got)}); again != got {
+		t.Error("a second run changes the frontmatter")
+	}
+	if plain := Generate(body, time.Time{}); strings.Contains(plain, "Your own fields") {
+		t.Error("the heading is written with no field under it")
+	}
+}

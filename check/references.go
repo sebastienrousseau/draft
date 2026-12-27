@@ -16,8 +16,8 @@ import (
 type checkedRef struct {
 	ref refs.Reference
 	res resolve.Resolution
-	// atID are works a lookup returned for the entry's own DOI or arXiv id
-	// that are not the entry: the identifier names another paper.
+	// atID are works a lookup returned for the entry's own identifier that
+	// are not the entry: the identifier names another paper.
 	atID []resolve.Work
 	// doiExists is whether the DOI system knows the entry's DOI, when it
 	// was asked.
@@ -88,13 +88,12 @@ func (c *checkedRef) askFurther(ctx context.Context, opts Options) {
 	}
 }
 
-// atIdentifier is the works carrying the entry's DOI or arXiv id.
+// atIdentifier is the works carrying the entry's DOI, arXiv id or PubMed
+// number.
 func atIdentifier(ref refs.Reference, works []resolve.Work) []resolve.Work {
 	var out []resolve.Work
 	for _, w := range works {
-		doi := ref.DOI != "" && strings.EqualFold(w.DOI, ref.DOI)
-		arxiv := ref.ArXiv != "" && arxivBase(w.ArXiv) == arxivBase(ref.ArXiv)
-		if doi || arxiv {
+		if resolve.SameID(ref, w) {
 			out = append(out, w)
 		}
 	}
@@ -194,9 +193,8 @@ func notFound(c checkedRef) Finding {
 	if f, ok := details(c.ref, resolve.Closest(c.ref, c.seen)); ok {
 		return f
 	}
-	if m := c.missing; m != nil {
-		return Finding{Code: RefNotInJournal, Severity: Warn, Reason: "the journal the entry names has no work with its title from that year or the years beside it",
-			Evidence: fmt.Sprintf("crossref: %d works of %s from %d", m.Works, m.Journal, m.Year)}
+	if c.missing != nil {
+		return notInJournal(c.missing)
 	}
 	reason := "no lookup has a record of the entry; it may be a book, report or work they do not index"
 	if c.doiExists != nil {
@@ -205,6 +203,16 @@ func notFound(c checkedRef) Finding {
 		reason = "no lookup has a record of the entry's DOI, and the DOI system could not be asked"
 	}
 	return Finding{Code: RefUnverifiable, Severity: Warn, Reason: reason}
+}
+
+func notInJournal(m *resolve.Holding) Finding {
+	f := Finding{Code: RefNotInJournal, Severity: Warn, Reason: "the journal the entry names has no work with its title from that year or the years beside it",
+		Evidence: fmt.Sprintf("crossref: %d works of %s from %d", m.Works, m.Journal, m.Year)}
+	if m.Volume > 0 {
+		f.Reason = "the journal the entry names was still in a lower volume years later"
+		f.Evidence = fmt.Sprintf("crossref: volume %d of %s is from %d", m.Volume, m.Journal, m.VolumeYear)
+	}
+	return f
 }
 
 func link(w *resolve.Work) string {

@@ -12,6 +12,9 @@ import (
 
 var (
 	doiPat = regexp.MustCompile(`\b10\.\d{4,9}/[^\s"<>]+`)
+	// pageOfDOI is a DOI with the page of it a publisher's link names:
+	// "10.3389/fphy.2019.00245/full".
+	pageOfDOI = regexp.MustCompile(`^(10\.\d+/.+)/(?:abstract|e?pdf|full|fulltext|html)$`)
 	// arxivPat is a new-style id after "arXiv:" or in an arxiv.org link,
 	// or an old-style one ("hep-th/9711200").
 	arxivPat = regexp.MustCompile(`(?i)(?:arxiv[:\s]*|arxiv\.org/(?:abs|pdf)/(?:[a-z-]+/)?)(\d{4}\.\d{4,5}(?:v\d+)?|[a-z-]+(?:\.[A-Z]{2})?/\d{7})`)
@@ -19,10 +22,11 @@ var (
 	// accessed is a retrieval date, whose year is not the entry's.
 	accessed = regexp.MustCompile(`(?i)(?:accessed|retrieved|visited)(?: on)?:?\s*[^.;]*`)
 	// yearIn are the places a year of publication sits, strongest first:
-	// "(2020)" in APA and Nature, ". 2026. " in ACM and ACL.
+	// "(2020)" in APA and Nature, ". 2026. " in ACM and ACL, whose full
+	// stop some lists double.
 	yearIn = []*regexp.Regexp{
 		regexp.MustCompile(`\(((?:1[89]|20)\d{2})([a-z]?)\)`),
-		regexp.MustCompile(`\.\s((?:1[89]|20)\d{2})([a-z]?)\.(?:\s|$)`),
+		regexp.MustCompile(`\.\s((?:1[89]|20)\d{2})([a-z]?)\.{1,2}(?:\s|$)`),
 	}
 	// yearVolume is a year with its volume after it: "1998;53(6)", which is
 	// never part of a title.
@@ -51,11 +55,11 @@ var (
 // the entry's text, or empty.
 func fields(text string) Reference {
 	ref := Reference{
-		DOI:   strings.TrimRight(firstMatch(doiPat, text, 0), trailing),
-		ArXiv: strings.TrimRight(firstMatch(arxivPat, text, 1), trailing),
+		DOI:   pageOfDOI.ReplaceAllString(strings.TrimRight(firstMatch(doiPat, text, 0), trailing), "$1"),
+		ArXiv: strings.TrimRight(firstNonEmpty(firstMatch(arxivPat, text, 1), firstMatch(mirrored, text, 1)), trailing),
 	}
 	ref.URL = firstLink(text)
-	ref.Title = title(doubleStop.ReplaceAllString(text, "$1 "))
+	ref.Title = firstNonEmpty(linkedTitle(text), title(doubleStop.ReplaceAllString(text, "$1 ")))
 	ref.Year, ref.YearLetter = yearOutside(ref.Title, text)
 	ref.FirstAuthor = firstAuthor(text)
 	return ref
@@ -134,7 +138,7 @@ func title(text string) string {
 	if quoted := firstNonEmpty(firstMatch(quotedTitle, text, 1), firstMatch(singleQuoted, text, 1)); quoted != "" {
 		return strings.TrimSpace(quoted)
 	}
-	for _, at := range []func(string) int{afterPattern(vancouverAuthors), afterPattern(yearIn[1]), afterPattern(yearIn[0]), afterPattern(lncsAuthors), afterPattern(corporateAuthor)} {
+	for _, at := range []func(string) int{afterPattern(vancouverAuthors), oneVancouver, afterPattern(yearIn[1]), afterPattern(yearIn[0]), afterPattern(lncsAuthors), afterPattern(corporateAuthor)} {
 		if end := at(text); end != 0 {
 			if t := sentence(strings.TrimLeft(text[end:], ". ")); t != "" {
 				return t
@@ -162,8 +166,13 @@ var (
 	lncsAuthors = regexp.MustCompile(`^[^:]{0,300}?\p{Lu}\.:\s`)
 	// vancouverAuthors is a list of two authors or more that gives initials
 	// last and without full stops, as medicine sets it: "Lane PCR, Gobet F.
-	// Title." One author alone reads like a title that ends in "AI".
+	// Title." One author alone reads like a title that ends in "AI"; see
+	// oneVancouver.
 	vancouverAuthors = regexp.MustCompile(strings.Join([]string{`^(?:`, vancouverName, `,\s)+(?:`, vancouverName, `|et al)\.\s`}, ""))
+	// loneAuthor is one such author, "Lane P. ", and yearAndVolume the end of
+	// a journal reference in that style: "2013;35(1)", "2013;35:9", "2013(3):50".
+	loneAuthor    = regexp.MustCompile(`^[\p{L}'’‐-]+\s\p{Lu}{1,3}\.\s`)
+	yearAndVolume = regexp.MustCompile(`\b(?:1[89]|20)\d{2}(?:;\s?\d{1,4}[(:]|\(\d{1,4}\):)`)
 	// corporateAuthor is an organisation named before a colon, as in
 	// "Basel Committee on Banking Supervision: Basel III: ...".
 	corporateAuthor = regexp.MustCompile(`^\p{Lu}[^:.,()\d]{2,60}:\s`)
@@ -211,6 +220,15 @@ func listEnd(list, more *regexp.Regexp, text string) int {
 		return 0
 	}
 	return loc[1]
+}
+
+// oneVancouver is where the only author of a journal reference set as
+// medicine does ends, or 0.
+func oneVancouver(text string) int {
+	if !yearAndVolume.MatchString(text) {
+		return 0
+	}
+	return afterPattern(loneAuthor)(text)
 }
 
 // clause is s up to its first comma or full stop, if it reads as a
@@ -288,6 +306,9 @@ func authorsEnd(text string) int {
 // author written "Lianmin Zheng", or a corporate author whole.
 func firstAuthor(text string) string {
 	seg := text
+	if end := oneVancouver(text); end != 0 {
+		seg = seg[:end]
+	}
 	if i := strings.IndexAny(seg, ",;("); i != -1 {
 		seg = seg[:i]
 	}
