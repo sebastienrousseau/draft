@@ -30,6 +30,8 @@ series until `0.0.999`.
   link.** The page a publisher's link names after a DOI ("/full", "/abstract",
   "/pdf") is not read as part of it, and a title cut short is the work when it
   is all in the title at the entry's identifier.
+- The year of publication is no longer reported beside an arXiv link: arXiv's
+  record keeps the year of the preprint. An earlier year still is.
 - An author with two surnames is not left out when the entry gives one: "Cruz"
   for "Santos Cruz", "Renzo" for "Di Renzo".
 - Volumes written "v. 15", "43, 299-319" and "36:1234-1245" are read, and so is

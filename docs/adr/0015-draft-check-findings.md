@@ -44,7 +44,8 @@ work says with the author's view of it.
   letters side by side swapped is reported too, and so is another word inside a
   title that is the record's on both sides of it. Any other difference in a name
   can be another way to write it, and a title that differs at an end can be one
-  the parser misread, so neither is.
+  the parser misread, so neither is. A year later than arXiv's own record is
+  not reported since then either: that record keeps the year of the preprint.
 - `REF-NOT-IN-JOURNAL` (added in v0.0.62) is an entry with no DOI or arXiv id
   that no lookup knows and whose journal lacks it. Crossref must list exactly
   one journal of that name, hold at least 20 of its works for the entry's year

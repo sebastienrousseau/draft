@@ -94,9 +94,10 @@ func authorDifferences(ref refs.Reference, w Work) []string {
 }
 
 // laterVersion reports that the record is a preprint older than the entry,
-// which may name a published version the lookups do not have.
+// which may name a published version the lookups do not have. arXiv's own
+// record keeps the preprint's year when it names the published version.
 func laterVersion(ref refs.Reference, w Work) bool {
-	return isPreprint(w) && w.Year < ref.Year
+	return (isPreprint(w) || w.Venue == "arXiv") && w.Year < ref.Year
 }
 
 // replaced reports that the entry, whose words are in, has other words in

@@ -83,3 +83,25 @@ func TestAnotherWordInsideATitle(t *testing.T) {
 		t.Errorf("%q", got)
 	}
 }
+
+// arXiv's record carries the year of the preprint, whatever was published
+// since. The entry can give the later year, not an earlier one.
+func TestTheYearOfAPublishedPreprint(t *testing.T) {
+	const title = "Tides and marshes of two coasts"
+	record := Work{Title: title, Authors: []string{"Kane"}, Year: 2018, ArXiv: "1808.10402", DOI: "10.1000/tides", Venue: "arXiv"}
+	other := record
+	other.Venue = "Ocean Letters"
+	for _, c := range []struct {
+		name, entry string
+		w           Work
+		want        []string
+	}{
+		{"published later", "Kane, B. (2021). " + title + ". https://arxiv.org/abs/1808.10402", record, nil},
+		{"before the preprint", "Kane, B. (2015). " + title + ". https://arxiv.org/abs/1808.10402", record, []string{"the entry gives the year 2015, the record 2018"}},
+		{"the published record", "Kane, B. (2021). " + title + ". https://arxiv.org/abs/1808.10402", other, []string{"the entry gives the year 2021, the record 2018"}},
+	} {
+		if got := Differences(ref(c.entry), c.w); !slices.Equal(got, c.want) {
+			t.Errorf("%s: %q", c.name, got)
+		}
+	}
+}
