@@ -4,5 +4,5 @@
 # The existing devcontainer tool, resolved from a Python 3.11 floor. The
 # patched filelock line no longer supports Python 3.10. Do not let an older
 # interpreter silently select a vulnerable compatibility release.
-pre-commit==4.6.2
+pre-commit==4.7.0
 filelock>=4.3.0
