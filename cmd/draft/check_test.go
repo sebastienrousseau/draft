@@ -8,12 +8,14 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/sebastienrousseau/draft/check"
 )
@@ -46,14 +48,33 @@ func checkEnv(t *testing.T, transport http.RoundTripper) string {
 	t.Setenv("DRAFT_CACHE_DIR", t.TempDir())
 	t.Setenv("SEMANTIC_SCHOLAR_API_KEY", "")
 	t.Setenv("OPENALEX_API_KEY", "")
-	old, oldAttempts := checkHTTP, checkAttempts
+	old, oldAttempts, oldGap := checkHTTP, checkAttempts, checkGap
 	checkHTTP, checkAttempts = &http.Client{Transport: transport}, 1
-	t.Cleanup(func() { checkHTTP, checkAttempts = old, oldAttempts })
+	checkGap = func(time.Duration) time.Duration { return time.Millisecond }
+	t.Cleanup(func() { checkHTTP, checkAttempts, checkGap = old, oldAttempts, oldGap })
 	path := filepath.Join(t.TempDir(), "paper.md")
 	if err := os.WriteFile(path, []byte(checkManuscript), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	return path
+}
+
+// The registries block clients that ask too fast, so a real run keeps the gaps
+// they ask for, whatever the other tests shorten them to.
+func TestCheckKeepsTheGapEachRegistryAsksFor(t *testing.T) {
+	if got := checkGap(3 * time.Second); got != 3*time.Second {
+		t.Errorf("checkGap(3s) = %v", got)
+	}
+	path := checkEnv(t, services)
+	t.Setenv("SEMANTIC_SCHOLAR_API_KEY", "k")
+	asked := map[time.Duration]int{}
+	checkGap = func(d time.Duration) time.Duration { asked[d]++; return time.Millisecond }
+	var out, errOut bytes.Buffer
+	run([]string{"check", "--no-support", path}, &out, &errOut)
+	want := map[time.Duration]int{3 * time.Second: 1, 1100 * time.Millisecond: 1, time.Second: 3, 200 * time.Millisecond: 1}
+	if !maps.Equal(asked, want) {
+		t.Errorf("gaps asked for = %v, want %v", asked, want)
+	}
 }
 
 func TestCheckExitsThreeWhenResolversAreDown(t *testing.T) {

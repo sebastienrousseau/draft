@@ -53,6 +53,10 @@ func hiddenIn(path string) func(context.Context) ([]pdf.Hidden, error) {
 var (
 	checkHTTP     = &http.Client{}
 	checkAttempts = 0
+	// checkGap is the least time between two requests to one registry, given
+	// what that registry asks for. Tests answer their own requests, and
+	// waiting on them was over half the time this package's tests took.
+	checkGap = func(asked time.Duration) time.Duration { return asked }
 	// checkDownloadHTTP fetches full texts at addresses records give,
 	// through the fetch guard.
 	checkDownloadHTTP = fetch.Guarded()
@@ -178,7 +182,7 @@ func checkSetup(ctx context.Context, cfg config.Config, o checkOptions) (check.O
 	texts := check.SourceTexts{Dir: o.sources, Extract: pdf.Extract}
 	if !o.offline {
 		f := func(interval time.Duration, header map[string]string) *resolve.Fetcher {
-			return &resolve.Fetcher{Client: checkHTTP, UserAgent: "draft/" + version, Interval: interval, Cache: cache, Header: header, Attempts: checkAttempts}
+			return &resolve.Fetcher{Client: checkHTTP, UserAgent: "draft/" + version, Interval: checkGap(interval), Cache: cache, Header: header, Attempts: checkAttempts}
 		}
 		crossref := &resolve.Crossref{Fetcher: f(time.Second, nil), Mailto: cfg.References.CrossrefMailto}
 		opts.Lookups = append(opts.Lookups, &resolve.ArXiv{Fetcher: f(3*time.Second, nil)}, crossref,
@@ -189,7 +193,7 @@ func checkSetup(ctx context.Context, cfg config.Config, o checkOptions) (check.O
 		doi := f(time.Second, nil)
 		opts.DOIExists = func(ctx context.Context, d string) (bool, error) { return doi.DOIExists(ctx, "", d) }
 		opts.MissingFrom = crossref.MissingFrom
-		texts.Download = downloader(&resolve.Fetcher{Client: checkDownloadHTTP, UserAgent: "draft/" + version, Interval: time.Second, MaxBody: 64 << 20, Attempts: checkAttempts})
+		texts.Download = downloader(&resolve.Fetcher{Client: checkDownloadHTTP, UserAgent: "draft/" + version, Interval: checkGap(time.Second), MaxBody: 64 << 20, Attempts: checkAttempts})
 	}
 	opts.Texts = texts
 	if !o.noSupport {
