@@ -52,6 +52,66 @@ class SelectionTest(unittest.TestCase):
         self.assertTrue(mp.production_changed("./engine", ["engine/acp.go"]))
 
 
+class PartsTest(unittest.TestCase):
+    lines = {"cmd/draft/queue.go": 482, "cmd/draft/walk.go": 151, "cmd/draft/main.go": 41, "cmd/draft/a+b.go": 41, "cmd/draft/review.go": 0}
+
+    def test_every_changed_file_is_tested_by_exactly_one_part(self):
+        for parts in (2, 3, 5, 9):
+            kept = []
+            for index in range(2, parts + 1):
+                elsewhere = mp.files_elsewhere((index, parts), self.lines)
+                kept += [name for name in self.lines if Path(name).name not in elsewhere]
+            self.assertEqual(sorted(kept), sorted(self.lines), parts)
+
+    def test_every_package_is_tested_by_one_kind_of_part(self):
+        selected = ["./claims", "./engine", "./cmd/draft"]
+        self.assertEqual(mp.packages_of((1, 3), selected), ["./claims", "./engine"])
+        for index in (2, 3):
+            self.assertEqual(mp.packages_of((index, 3), selected), ["./cmd/draft"])
+
+    def test_the_largest_file_does_not_share_its_part(self):
+        self.assertEqual(mp.files_elsewhere((2, 3), self.lines), ["a+b.go", "main.go", "review.go", "walk.go"])
+
+    def test_a_part_must_be_one_of_two_or_more(self):
+        self.assertEqual(mp.part_of("2/5"), (2, 5))
+        for bad in ("0/5", "6/5", "1/1", "2", "a/b", "2/5 "):
+            with self.assertRaises(mp.argparse.ArgumentTypeError, msg=bad):
+                mp.part_of(bad)
+
+    def test_a_left_out_file_is_named_exactly(self):
+        command = mp.mutation_command("./cmd/draft", Path("/p"), Path("/r"), 3, "base", ["a+b.go"])
+        self.assertEqual(command[command.index("--exclude-files") + 1], "^a\\+b\\.go$")
+        self.assertNotIn("--exclude-files", mp.mutation_command("./cmd/draft", Path("/p"), Path("/r"), 3, "base"))
+
+    def test_only_production_lines_are_counted(self):
+        with patch.object(mp.subprocess, "check_output", return_value="9\t1\tcmd/draft/queue.go\x007\t0\tcmd/draft/queue_test.go\x00"):
+            self.assertEqual(mp.changed_lines("base", "./cmd/draft"), {"cmd/draft/queue.go": 9})
+
+    def test_the_command_line_runs_only_its_part(self):
+        ran = []
+
+        def run(package, *_args, **kwargs):
+            ran.append((package, kwargs["exclude"]))
+            return 0
+
+        def output(command, **_kwargs):
+            if "--numstat" in command:
+                return "9\t0\tcmd/draft/queue.go\x005\t0\tcmd/draft/walk.go\x00"
+            return "./claims\n./cmd/draft"
+
+        changed = ["claims/claims.go", "cmd/draft/queue.go", "cmd/draft/walk.go"]
+        for part, want in (("1/3", [("./claims", ())]), ("2/3", [("./cmd/draft", ["walk.go"])]), ("3/3", [("./cmd/draft", ["queue.go"])])):
+            ran.clear()
+            with tempfile.TemporaryDirectory() as folder, \
+                    patch.object(mp.subprocess, "check_output", side_effect=output), \
+                    patch.object(mp, "changed_paths", return_value=changed), \
+                    patch.object(mp, "run_package", side_effect=run), \
+                    patch("sys.argv", ["mutation-pr.py", "--base", "b", "--part", part, "--out", folder]), \
+                    patch("builtins.print"):
+                self.assertEqual(mp.main(), 0)
+            self.assertEqual(ran, want)
+
+
 class WorkersTest(unittest.TestCase):
     def test_a_laptop_gets_fewer_workers_than_ci(self):
         self.assertEqual(mp.mutation_workers({}), 2)

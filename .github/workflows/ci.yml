@@ -24,10 +24,17 @@ permissions:
   contents: read
 
 jobs:
-  mutation:
-    name: mutation
+  # One job could not finish a large change in 45 minutes. Part 1 tests every
+  # changed package but cmd/draft; the others share cmd/draft's changed files.
+  mutation-part:
+    name: mutation part ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      # One part's survivors must not hide another's.
+      fail-fast: false
+      matrix:
+        part: ["1/5", "2/5", "3/5", "4/5", "5/5"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,7 +51,22 @@ jobs:
       - name: Mutate changed gate packages (100 percent, no unresolved timeouts)
         env:
           MUTATION_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
-        run: python3 scripts/mutation-pr.py --base "$MUTATION_BASE"
+          MUTATION_PART: ${{ matrix.part }}
+        run: python3 scripts/mutation-pr.py --base "$MUTATION_BASE" --part "$MUTATION_PART"
+
+  # The required check. It runs whatever the parts did, since a skipped job
+  # counts as passed, and passes only when every part did.
+  mutation:
+    name: mutation
+    needs: mutation-part
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part passed
+        env:
+          PARTS: ${{ needs.mutation-part.result }}
+        run: test "$PARTS" = success
 
   build:
     runs-on: ubuntu-latest
