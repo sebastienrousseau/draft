@@ -158,14 +158,18 @@ func splitDatedStem(stem, dayFolder string) (time.Time, string, error) {
 }
 
 func ensureUnoccupiedDay(dayDir string) error {
-	entries, err := os.ReadDir(dayDir)
+	info, err := os.Stat(dayDir)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
-	if err != nil {
-		return err
+	// Asked first, because reading a file as a folder says "does not exist"
+	// on Windows, and the file would then be removed to make room.
+	if err == nil && !info.IsDir() {
+		return fmt.Errorf("target day %s is not a folder", dayDir)
 	}
-	if len(entries) > 0 {
+	// A folder that cannot be read may hold something.
+	entries, err := os.ReadDir(dayDir)
+	if err != nil || len(entries) > 0 {
 		return fmt.Errorf("target day %s is already occupied", filepath.Base(dayDir))
 	}
 	return nil

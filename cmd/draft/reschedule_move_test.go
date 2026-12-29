@@ -358,3 +358,17 @@ func TestRescheduleRemovesEmptiedLanguageFolders(t *testing.T) {
 		t.Errorf("the emptied day is still there: %v", treeFiles(t, day))
 	}
 }
+
+// Windows reports a folder path that is a file as missing, so the file looked
+// like a free day and would have been removed to make room.
+func TestRescheduleLeavesAFileInTheTargetDaysPlace(t *testing.T) {
+	drafts := filepath.Join(t.TempDir(), "drafts")
+	set := makeRealSet(t, drafts, "")
+	put(t, filepath.Join(drafts, "2031-01-05"), "mine")
+	before := treeFiles(t, drafts)
+	var out, errb strings.Builder
+	if code := run([]string{"reschedule", set, "--to", "2031-01-05"}, &out, &errb); code != 1 || !strings.Contains(errb.String(), "not a folder") {
+		t.Errorf("reschedule = %d, %q", code, errb.String())
+	}
+	assertSameTree(t, before, treeFiles(t, drafts))
+}
