@@ -116,38 +116,41 @@ func (r *Runner) finishLedger(ctx context.Context, path string, records []claims
 func (r *Runner) sections(ctx context.Context, sources []string) ([]pdf.Section, error) {
 	var all []pdf.Section
 	var firstErr error
-	scanned := 0
-	failed := 0
+	scanned, failed := 0, 0
 
 	for _, src := range sources {
 		secs, err := r.readSource(ctx, src)
-		if err != nil {
-			// Cancellation is not a skippable per-file problem.
-			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-				return nil, err
-			}
-			failed++
-			if errors.Is(err, pdf.ErrNoTextLayer) {
-				scanned++
-			}
-			if firstErr == nil {
-				firstErr = err
-			}
-			r.warn(fmt.Sprintf("skipped %s: %v", filepath.Base(src), err))
+		if err == nil {
+			all = append(all, secs...)
 			continue
 		}
-		all = append(all, secs...)
+		// Cancellation is not a skippable per-file problem.
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			return nil, err
+		}
+		failed++
+		if errors.Is(err, pdf.ErrNoTextLayer) {
+			scanned++
+		}
+		if firstErr == nil {
+			firstErr = err
+		}
+		r.warn(fmt.Sprintf("skipped %s: %v", filepath.Base(src), err))
 	}
 
 	if len(all) == 0 && failed > 0 {
-		if scanned == failed {
-			// Every source was a scan: %w keeps errors.Is working for callers
-			// and keeps the remediation text in the message.
-			return nil, fmt.Errorf("no readable text extracted from the source(s): %w", pdf.ErrNoTextLayer)
-		}
-		return nil, fmt.Errorf("no readable text extracted from the source(s): %w", firstErr)
+		return nil, emptySourcesError(scanned, failed, firstErr)
 	}
 	return all, nil
+}
+
+func emptySourcesError(scanned, failed int, firstErr error) error {
+	if scanned == failed {
+		// Every source was a scan: %w keeps errors.Is working for callers
+		// and keeps the remediation text in the message.
+		return fmt.Errorf("no readable text extracted from the source(s): %w", pdf.ErrNoTextLayer)
+	}
+	return fmt.Errorf("no readable text extracted from the source(s): %w", firstErr)
 }
 
 // readSource reads and splits one source, and records its digest, what its
@@ -329,25 +332,13 @@ func (r *Runner) extractConcurrency(xchain *chainState) int {
 // claims.Parse over it against the freshly read section, so a stale entry can
 // only ever yield fewer verified claims, never an ungrounded one.
 func (r *Runner) extractOne(ctx context.Context, body string, direct engine.Engine, xchain *chainState) (string, error) {
-	serving := direct
-	if serving == nil {
-		serving = xchain.active()
-	}
+	serving := activeExtractor(direct, xchain)
 	req := newExtraction(body, serving, r.cfg)
-	if key := r.extractKey(body, serving, req); key != "" {
-		if text, ok := r.cache.Get(key); ok {
-			r.cacheHits.Add(1)
-			r.remember(body, serving, text)
-			return text, nil
-		}
+	if text, ok := r.cachedExtraction(body, serving, req); ok {
+		return text, nil
 	}
 
-	text, err := r.extractCall(ctx, req.Request, direct, xchain)
-	if errors.Is(err, engine.ErrRepeatAbort) {
-		// Sampling is not greedy, so a second try often gets past the loop.
-		r.warn(fmt.Sprintf("%s looped on a section (%v); trying it once more", serving.Name(), err))
-		text, err = r.extractCall(ctx, req.Request, direct, xchain)
-	}
+	text, err := r.extractWithRetry(ctx, req.Request, serving, direct, xchain)
 	if err != nil {
 		return "", err
 	}
@@ -361,21 +352,51 @@ func (r *Runner) extractOne(ctx context.Context, body string, direct engine.Engi
 	}
 
 	text = req.claims(text)
-
 	// Address the entry to the backend that actually served it: the chain may
 	// have failed over between the lookup above and this point, and storing
 	// it under the wrong name would serve one model's output for another.
-	actual := direct
-	if actual == nil {
-		actual = xchain.active()
+	r.storeExtraction(body, activeExtractor(direct, xchain), req, text)
+	return text, nil
+}
+
+func activeExtractor(direct engine.Engine, xchain *chainState) engine.Engine {
+	if direct != nil {
+		return direct
 	}
+	return xchain.active()
+}
+
+func (r *Runner) cachedExtraction(body string, serving engine.Engine, req extraction) (string, bool) {
+	key := r.extractKey(body, serving, req)
+	if key == "" {
+		return "", false
+	}
+	text, ok := r.cache.Get(key)
+	if !ok {
+		return "", false
+	}
+	r.cacheHits.Add(1)
+	r.remember(body, serving, text)
+	return text, true
+}
+
+func (r *Runner) extractWithRetry(ctx context.Context, req engine.Request, serving, direct engine.Engine, xchain *chainState) (string, error) {
+	text, err := r.extractCall(ctx, req, direct, xchain)
+	if errors.Is(err, engine.ErrRepeatAbort) {
+		// Sampling is not greedy, so a second try often gets past the loop.
+		r.warn(fmt.Sprintf("%s looped on a section (%v); trying it once more", serving.Name(), err))
+		text, err = r.extractCall(ctx, req, direct, xchain)
+	}
+	return text, err
+}
+
+func (r *Runner) storeExtraction(body string, actual engine.Engine, req extraction, text string) {
 	if key := r.extractKey(body, actual, req); key != "" {
 		if putErr := r.cache.Put(key, text); putErr != nil {
 			r.warn("could not cache the extraction: " + putErr.Error())
 		}
 	}
 	r.remember(body, actual, text)
-	return text, nil
 }
 
 // contentRefusal reports whether a successful engine result is really the
