@@ -33,7 +33,10 @@ var (
 	// own words even when Type was labelled "result" or "method" (F106).
 	limitationCue = regexp.MustCompile(`(?i)\b(?:limitation|drawback|caveat|restricted to|does not general\w+|future work)\b`)
 	headlineFigRe = regexp.MustCompile(`\b(?:\d{1,3}(?:,\d{3})+|\d{2,}(?:\.\d+)?|\d+\.\d+)\b`)
-	headlineYrRe  = regexp.MustCompile(`^(?:19|20)\d\d$`)
+	// howSure is a figure that says how sure a finding is, not what it is: a
+	// "95% confidence interval" is in every section of some papers (F144).
+	howSure      = regexp.MustCompile(`(?i)\b\d+(?:\.\d+)?\s?%\s*(?:confidence|credible|prediction|CIs?\b)|\bconfidence (?:level|interval)s? (?:of|at) \d+(?:\.\d+)?\s?%|\bp\s?[<=≤]\s?0?\.\d+`)
+	headlineYrRe = regexp.MustCompile(`^(?:19|20)\d\d$`)
 )
 
 // weightOf is how likely a claim is to be what its source is about, read off
@@ -99,11 +102,7 @@ func recordQuoteFigures(into map[string]map[string]map[string]bool, rec claims.R
 	if into[src] == nil {
 		into[src] = map[string]map[string]bool{}
 	}
-	for _, raw := range headlineFigRe.FindAllString(rec.SourceQuote, -1) {
-		f := strings.ReplaceAll(raw, ",", "")
-		if headlineYrRe.MatchString(f) {
-			continue
-		}
+	for _, f := range headlineFigures(rec.SourceQuote) {
 		if into[src][f] == nil {
 			into[src][f] = map[string]bool{}
 		}
@@ -127,15 +126,19 @@ func frequentSourceFigures(secBySrcFig map[string]map[string]map[string]bool, mi
 }
 
 func hasHeadlineFigure(quote string, headlines map[string]bool) bool {
-	if len(headlines) == 0 {
-		return false
-	}
-	for _, raw := range headlineFigRe.FindAllString(quote, -1) {
-		if headlines[strings.ReplaceAll(raw, ",", "")] {
-			return true
+	return len(headlines) > 0 && slices.ContainsFunc(headlineFigures(quote), func(f string) bool { return headlines[f] })
+}
+
+// headlineFigures are the figures in a quote that could be its finding, with
+// no commas: not a year, nor how sure the finding is.
+func headlineFigures(quote string) []string {
+	var out []string
+	for _, raw := range headlineFigRe.FindAllString(howSure.ReplaceAllString(quote, " "), -1) {
+		if f := strings.ReplaceAll(raw, ",", ""); !headlineYrRe.MatchString(f) {
+			out = append(out, f)
 		}
 	}
-	return false
+	return out
 }
 
 // toPickFrom is the weightiest of order, as many from each source.
