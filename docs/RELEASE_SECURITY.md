@@ -90,12 +90,15 @@ keys. The 0.0.59 tag's verified signer fingerprint is
 
 ## SLSA build and source levels
 
-Every tagged release meets **SLSA Build Level 3** under SLSA v1.0 / v1.2:
+Every tagged release meets **SLSA Build Level 2** under SLSA v1.0 / v1.2. GitHub's
+artifact attestations reach
+[Level 3 only from a reusable workflow](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/increase-security-rating),
+which `release.yml` is not:
 
 | Requirement                | Mechanism in `draft`                                                                                                             |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | Scripted, isolated build   | Ephemeral GitHub-hosted runners in `.github/workflows/release.yml`, triggered exclusively on signed `v*` tags                    |
-| Non-falsifiable provenance | `actions/attest-build-provenance` bound to GitHub OIDC (`https://token.actions.githubusercontent.com`) and exact tag ref         |
+| Signed provenance          | `actions/attest-build-provenance` bound to GitHub OIDC (`https://token.actions.githubusercontent.com`) and exact tag ref         |
 | Signed checksum manifest   | Keyless Sigstore `cosign sign-blob` bundle (`checksums.txt.sigstore.json`) verified on a clean runner in `verify-release`        |
 | Reproducible static builds | `CGO_ENABLED=0` with `-trimpath` and deterministic ldflags, checked by double-build SHA-256 parity in `.github/workflows/ci.yml` |
 | Dependency pinning         | Every GitHub Action pinned to a 40-character commit SHA; `go.sum` and hash-pinned Python tool requirements verified in CI        |
@@ -103,7 +106,7 @@ Every tagged release meets **SLSA Build Level 3** under SLSA v1.0 / v1.2:
 For the **SLSA v1.2 Source Track**:
 
 - **Met today (Source Level 2):** protected `main` branch with 21 strict
-  required status checks, linear commit history, enforced signed commits and
+  required status checks, force pushes blocked, enforced signed commits and
   DCO sign-off, and SSH-signed annotated release tags verified against the
   maintainer's published signing key before recipes or assets ship.
 - **Required for SLSA Source Level 3:** continuous, platform-emitted source

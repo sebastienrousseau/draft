@@ -38,10 +38,9 @@ Most manuscripts crossing a review desk were not produced by `draft`. Running
 - **Citation support and data checks:** verifies citing sentences against
   retrieved full texts or abstracts, and checks figures stated in prose against
   companion CSV, TSV or JSON result tables (`--data`).
-- **Hidden-text prompt injection:** flags Unicode tag characters, invisible
-  rendering operators (`3 Tr`, zero-size fonts, white-on-white runs) and
-  divergences between `pdftotext` and layout extraction (`docling`) aimed at
-  manipulating automated reviewers.
+- **Hidden-text prompt injection:** flags Unicode tag characters, and draws
+  each PDF page to find words the file holds but a reader cannot see: white on
+  white, invisible, or too small. Text hidden behind a picture is not found.
 - **Portable receipts:** emits terminal diagnostics, GitHub Code Scanning
   `--sarif`, CSP-pinned `--html` reports, and `draft.verification-record/v1`
   JSON receipts (`--record`).

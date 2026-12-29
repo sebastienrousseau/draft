@@ -10,8 +10,10 @@ series until `0.0.999`.
 
 - **Memory profiles and free-RAM diagnostics (`--profile`, `DRAFT_PROFILE`).**
   Named local profiles (`tight`, `8gb`, `16gb`, `32gb`, `legacy`) set model
-  pins, context floors and automatic `qwen3.5:4b` fallback when a larger tag is
-  not pulled. `draft --doctor` reports the active profile, warns when free
+  pins, context floors and automatic `qwen3.5:4b` fallback when another tag is
+  not pulled. `16gb` asks for `qwen3.5:9b` and `32gb` for `qwen3.5:27b`; neither
+  has been measured. The article records the model that answered, not the one
+  asked for. `draft --doctor` reports the active profile, warns when free
   memory is below 1.5 GiB before a local run, and warns before running local
   `olmocr` below 16 GiB.
 - **Power-aware offline queue (`draft queue`, `--min-battery`).**
@@ -19,7 +21,9 @@ series until `0.0.999`.
   model calls when DC battery charge drops below `--min-battery`, when macOS
   reports serious or critical thermal pressure, or when `--budget` expires,
   unloads the Ollama model at slice boundaries, and upgrades `needs review`
-  offline sets when rerun online.
+  offline sets when rerun online. Items added while a run is going are kept,
+  a second run on the same queue is refused, a stopped item waits for the next
+  run, and `--retry-failed` tries failed ones again.
 - **Frontmatter profiles, folder verification and `draft reschedule`.**
   `--frontmatter-profile` (`DRAFT_FRONTMATTER_PROFILE`) adds `hugo`, `astro`,
   `ghost` and `none` alongside the byte-identical `jekyll-report` default, and
@@ -31,23 +35,30 @@ series until `0.0.999`.
   only once the new day is in place.
 - **Gated refinement (`--refine`, `DRAFT_REFINE`) and local entailment warnings
   (`--entailment local`, `DRAFT_ENTAILMENT`).** Up to four critique-and-edit
-  rounds apply only surgical edits whose quotes verify and that never worsen any
-  validation or unattributed-sentence count, recorded under `com.draftlib.refine`
+  rounds apply only surgical edits whose quotes verify. The edited article goes
+  through every check a new one does: a round that breaks a rule, drops a
+  citation or adds a sentence no claim supports is put back. Each round, and the
+  model that proposed it, is recorded under `com.draftlib.refine`
   ([ADR 0028](docs/adr/0028-gated-refinement.md)). `--entailment local` adds a
   deterministic, warning-only check for hedged or narrow-scope quotes overstated
   with universal claims ([ADR 0029](docs/adr/0029-local-entailment-warnings.md)).
 - **Golden reference corpus, `draft check --record` / `--html`, and
   `draftbench grounding`.** Checksum-verified ISBN-10 and ISBN-13 extraction,
   superscript footnote splitting and line-wrap URL folding reach >= 0.95 field
-  accuracy across a 30-list golden corpus in five styles. `draft check` adds
+  accuracy across 30 reference lists written in five styles, and a year after an
+  ISBN is still read. `draft check` adds
   `--record <file>` (`draft.verification-record/v1`), CSP-pinned `--html`
-  reports, and reader-diff hidden-text `INJECTION` checks comparing `pdftotext`
-  and `docling`. `draftbench grounding` scores quote validity, precision, recall
-  and faithfulness against an ungated baseline.
+  reports, and hidden-text `INJECTION` checks for PDFs: each page is drawn with
+  `pdftoppm`, and words the file holds but the page does not show (white on
+  white, invisible, or too small to see) are reported, as an error when they
+  address a model. Text a picture covers is not found. `draftbench grounding`
+  replays recorded extractions with the quote gate on and off; it is a
+  regression test of the gate, not a measure of accuracy.
 - **Venue AI disclosures and Article 50 provenance inventory.**
   `draft disclose --venue <iclr|acl|neurips|journal|eu-art50> <set>` renders
   venue-specific disclosure prose naming every recorded engine, model, reader,
-  refinement pass, citation status and human review.
+  refinement pass, the engine that found the claims (`extracted_by`, new in the
+  manifest) as well as the one that wrote the article, citation status and human review.
   `draft --verify --report art50` emits CSV or CSP-pinned HTML inventories
   citing Regulation (EU) 2024/1689 in the Official Journal without legal
   conclusions.
@@ -57,8 +68,10 @@ series until `0.0.999`.
 - **Thin-source word bands and custom YAML block frontmatter.** Runs whose
   verified claims carry too few facts for the full style floor scale their word
   band and section count proportionally instead of padding unsupported prose.
-  `draft --frontmatter` now preserves multi-line YAML block lists and scalars in
-  user-defined frontmatter fields.
+  `draft --frontmatter` now keeps your own fields however they are written:
+  lists, indented or not, block scalars, quoted and dotted keys, empty values
+  and comments. The `none` profile refuses to delete existing fields, and
+  `--refresh-curated` no longer drops a field the profile does not write.
 - **Planted instructions, comparison reversals, polarity flips and digest
   scoping.** Planted-instruction filters catch subtle editorial imperatives;
   validation flags reversed numeric comparison directions, stance and security

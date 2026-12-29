@@ -21,10 +21,11 @@ A citation check answers three distinct questions:
 Bundling all three into one F1 score hides a common failure: a checker with
 strict DOI matching scores high precision on metadata drift while missing
 plausible-sounding fabricated conference papers that carry no DOI. `draftbench`
-scores fabrication, reference errors and contextual support independently across
-1,200 stratified external cases drawn from CiteME, CiteCheck, CiteTracer and
-recorded OpenAlex snapshots (CC0), failing CI whenever any axis drops by more
-than two percentage points.
+scores fabrication, reference errors and contextual support independently, on 80
+external cases (four per source, task and gold label) drawn from CiteME,
+CiteCheck, CiteTracer and recorded OpenAlex snapshots (CC0). A nightly job fails
+when any axis drops by more than two percentage points. Eighty cases are enough
+to notice a change and too few to state an accuracy.
 
 ## 2. Reference extraction before registry lookup
 
@@ -33,18 +34,20 @@ PDFs with superscript footnotes, hyphen-broken URLs across line wraps, and book
 entries carrying ISBN-10 or ISBN-13 identifiers previously degraded into single
 run-on strings or lost their identifiers. Adding checksum-verified ISBN-10/13
 extraction, line-wrap URL folding and superscript footnote splitting lifted
-deterministic field extraction above 0.95 accuracy across a 30-list golden
-corpus spanning IEEE, ACM, APA, Nature and NeurIPS styles.
+deterministic field extraction above 0.95 on 30 reference lists in IEEE, ACM,
+APA, Nature and NeurIPS styles. We wrote those lists from 15 templates alongside
+the parser, so the figure guards against regressions; it does not say how the
+parser does on papers it has not seen.
 
 ## 3. Verbatim quotes versus semantic overstatement
 
 In `draft`'s generation pipeline, `claims.Verify` guarantees that every claim in
-the ledger carries a verbatim quote from its source section. Running
-`draftbench grounding` across the grounding corpus shows that deterministic
-quote and faithfulness gates eliminate fabricated numbers, reversed numeric
-comparisons (`validate` comparison-direction check), polarity inversions and
-relocated manner adverbs that appear in ungated prose, while keeping
-per-article faithfulness validation around 3.1 ms on Apple Silicon.
+the ledger carries a verbatim quote from its source section. The validators then
+refuse invented numbers, reversed numeric comparisons and flipped negations in
+the prose. On 43 real sentences with one word turned round they caught 42;
+reversals put in other words are mostly still missed. `draftbench grounding`
+replays 13 recorded extractions with the gate on and off. That shows the gate
+still works and nothing more, since the gate also does the scoring.
 
 Where quote verification stops is semantic entailment: a true quote from a
 narrow ablation table can still be overstated as a general conclusion. For that

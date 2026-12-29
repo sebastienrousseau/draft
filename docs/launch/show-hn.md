@@ -39,10 +39,10 @@ What works and what does not:
   entailment on its own; `--second-gate` and `--entailment local` add model and
   deterministic overstatement checks, and a human still reviews before
   publishing (`draft review --tui` / `draft --attest`).
-- On our 30-list golden reference benchmark across IEEE, ACM, APA, Nature and
-  NeurIPS formats, deterministic reference parsing reaches >= 95% field
-  accuracy, and `draftbench` tracks fabrication, metadata and citation-support
-  precision and recall on a 1,200-case external suite in CI.
+- `draftbench` tracks fabrication, metadata and citation-support precision and
+  recall every night on 80 external cases. That is enough to notice a
+  regression and too few to quote an accuracy from. `draft check` still misses
+  errors, so a clean report is not proof of a clean paper.
 
 It is dual-licensed `MIT OR Apache-2.0`, installs as a single static binary,
 and needs no API key. Feedback on the verification model and failure modes we
