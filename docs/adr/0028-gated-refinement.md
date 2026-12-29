@@ -18,21 +18,22 @@ critique-and-edit loop after initial validation passes. Each round asks the
 edit engine for nameable editorial defects and unique, non-overlapping
 find-and-replace edits grounded in the verified claim ledger.
 
-Before any round replaces the current draft, `refine.Accept` compares
-deterministic measurements before and after the candidate edits:
+The edited article goes through the same inspection a new one does. Then
+`refine.Accept` compares the two results item by item, not by count: one
+citation swapped for an invented one leaves every count as it was. A round is
+put back when it:
 
-- hard style, structure and faithfulness errors (`validate.ErrorsWithSkeleton`
-  and `validate.FaithfulnessWithOptions`);
-- sentences carrying ungrounded numbers (`provenance.Attribute`);
-- carried limitation count (`validate.LimitationCounts`);
-- hedge-upgrade warnings;
-- attributed sentence count.
+- breaks a rule the text before it kept (style, structure, faithfulness,
+  citations, planted instructions);
+- drops a citation;
+- adds a sentence no claim supports, or one with an ungrounded number;
+- drops a stated limitation, or adds a hedge-upgrade warning;
+- leaves fewer sentences attributed to a claim.
 
-Any worsening on any of those five axes rejects the round and keeps the
-previous text. An AST test (`TestNoCodePathReadsAScore`) enforces that no
-identifier, field or literal in `refine/` introduces a numeric score, rating or
-grade. Every attempted round is recorded in the C2PA manifest under
-`com.draftlib.refine`.
+The previous text is then kept. An AST test (`TestNoCodePathReadsAScore`)
+enforces that no identifier, field or literal in `refine/` introduces a numeric
+score, rating or grade. Every attempted round is recorded in the C2PA manifest
+under `com.draftlib.refine`.
 
 ## Alternatives considered
 
@@ -43,8 +44,7 @@ grade. Every attempted round is recorded in the C2PA manifest under
 
 ## Consequences
 
-- Refinement is monotonic with respect to deterministic grounding and
-  limitation checks: an accepted round never drops a limitation or adds a hedge
-  upgrade.
+- An accepted round never breaks a rule, drops a citation or a limitation, or
+  adds an unsupported sentence.
 - Each round costs one edit-engine call, so `--refine` stays opt-in (`0` by
   default) until benchmarked across the full grounding suite.

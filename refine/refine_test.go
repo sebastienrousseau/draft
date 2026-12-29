@@ -6,47 +6,46 @@ package refine
 import (
 	"context"
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/sebastienrousseau/draft/claims"
+	"github.com/sebastienrousseau/draft/data"
 	"github.com/sebastienrousseau/draft/rules"
 	"github.com/sebastienrousseau/draft/skeleton"
 	"github.com/sebastienrousseau/draft/validate"
 )
 
 func TestAcceptPinsEveryGateBoundary(t *testing.T) {
-	base := Metrics{
-		HardErrors:         1,
-		UngroundedNumbers:  1,
-		LimitationsCarried: 2,
-		HedgeWarnings:      1,
-		Attributed:         5,
+	base := func() Metrics {
+		return Metrics{
+			Errors: []string{"old"}, Cited: []string{"r1", "r2"}, Unsupported: []string{"Framing."},
+			UngroundedNumbers: 1, LimitationsCarried: 2, HedgeWarnings: 1, Attributed: 5,
+		}
 	}
-	// Equal or strictly better on every axis is accepted.
-	if ok, why := Accept(base, base); !ok || why != "" {
-		t.Fatalf("equal metrics should be accepted: ok=%v why=%q", ok, why)
-	}
-	better := Metrics{HardErrors: 0, UngroundedNumbers: 0, LimitationsCarried: 3, HedgeWarnings: 0, Attributed: 6}
-	if ok, why := Accept(base, better); !ok || why != "" {
-		t.Fatalf("improved metrics should be accepted: ok=%v why=%q", ok, why)
-	}
-
-	regressions := []struct {
-		name  string
-		after Metrics
-		want  string
+	for _, tc := range []struct {
+		name   string
+		change func(*Metrics)
+		want   string // "" is accepted
 	}{
-		{"more hard errors", Metrics{HardErrors: 2, UngroundedNumbers: 1, LimitationsCarried: 2, HedgeWarnings: 1, Attributed: 5}, "introduced validation errors"},
-		{"more ungrounded numbers", Metrics{HardErrors: 1, UngroundedNumbers: 2, LimitationsCarried: 2, HedgeWarnings: 1, Attributed: 5}, "added ungrounded numbers"},
-		{"fewer limitations", Metrics{HardErrors: 1, UngroundedNumbers: 1, LimitationsCarried: 1, HedgeWarnings: 1, Attributed: 5}, "dropped a stated limitation"},
-		{"more hedge warnings", Metrics{HardErrors: 1, UngroundedNumbers: 1, LimitationsCarried: 2, HedgeWarnings: 2, Attributed: 5}, "upgraded a hedged claim"},
-		{"fewer attributed sentences", Metrics{HardErrors: 1, UngroundedNumbers: 1, LimitationsCarried: 2, HedgeWarnings: 1, Attributed: 4}, "reduced attributed sentences"},
-	}
-	for _, tc := range regressions {
-		ok, why := Accept(base, tc.after)
-		if ok || why != tc.want {
-			t.Errorf("%s: Accept = (%v, %q), want (false, %q)", tc.name, ok, why, tc.want)
+		{"the same", func(*Metrics) {}, ""},
+		{"better on every axis", func(m *Metrics) {
+			*m = Metrics{Cited: []string{"r2", "r1", "r3"}, LimitationsCarried: 3, Attributed: 6}
+		}, ""},
+		{"another error", func(m *Metrics) { m.Errors = []string{"old", "new"} }, "breaks a rule: new"},
+		{"one error for another", func(m *Metrics) { m.Errors = []string{"new"} }, "breaks a rule: new"},
+		{"a citation less", func(m *Metrics) { m.Cited = []string{"r1", "r1"} }, "dropped the citation r2"},
+		{"one unsupported sentence for another", func(m *Metrics) { m.Unsupported = []string{"Invented."} }, "added a sentence no claim supports: Invented."},
+		{"more ungrounded numbers", func(m *Metrics) { m.UngroundedNumbers = 2 }, "added ungrounded numbers"},
+		{"fewer limitations", func(m *Metrics) { m.LimitationsCarried = 1 }, "dropped a stated limitation"},
+		{"more hedge warnings", func(m *Metrics) { m.HedgeWarnings = 2 }, "upgraded a hedged claim"},
+		{"fewer attributed sentences", func(m *Metrics) { m.Attributed = 4 }, "reduced attributed sentences"},
+	} {
+		after := base()
+		tc.change(&after)
+		if ok, why := Accept(base(), after); ok != (tc.want == "") || why != tc.want {
+			t.Errorf("%s: Accept = (%v, %q), want %q", tc.name, ok, why, tc.want)
 		}
 	}
 }
@@ -79,15 +78,19 @@ func TestApplyEditsUniquenessAndOverlap(t *testing.T) {
 	}
 }
 
-func TestMeasureSumsStyleAndFaithfulnessErrors(t *testing.T) {
-	recs := []claims.Record{{Claim: "Latency was 10 ms.", SourceQuote: "Latency was 10 ms.", Type: "result", Strength: "demonstrated"}}
-	// No H1 heading (style error) + truncated without sentence punctuation + ungrounded metric "perplexity" (faithfulness errors).
-	style := rules.DefaultStyle()
-	m := Measure("perplexity 99 without terminal punctuation", recs, style, skeleton.Skeleton{}, validate.Options{StrictNumbers: true})
-	styleOnly := len(validate.ErrorsWithSkeleton("perplexity 99 without terminal punctuation", style, skeleton.Skeleton{}))
-	faithErrs, _ := validate.FaithfulnessWithOptions("perplexity 99 without terminal punctuation", recs, validate.Options{StrictNumbers: true})
-	if len(faithErrs) == 0 || styleOnly == 0 || m.HardErrors != styleOnly+len(faithErrs) {
-		t.Fatalf("Measure.HardErrors = %d, want %d + %d", m.HardErrors, styleOnly, len(faithErrs))
+func TestMeasureReadsWhatEachSentenceRestsOn(t *testing.T) {
+	recs := []claims.Record{{Claim: "Router latency was 10 ms on shards.", SourceQuote: "Router latency was 10 ms on shards."}}
+	m := Measure(Inspection{
+		Prose:  "Router latency was 10 ms on shards. Trains were 7 minutes late. Boats sank 9 times.",
+		Errors: []string{"e"}, Warnings: []string{"possible hedge upgrade: x", "other"}, Cited: []string{"r1"},
+		Derived: []data.Derivation{{Result: "7"}}, Limitations: 3,
+	}, recs)
+	want := Metrics{
+		Errors: []string{"e"}, Cited: []string{"r1"}, Unsupported: []string{"Trains were 7 minutes late.", "Boats sank 9 times."},
+		UngroundedNumbers: 1, LimitationsCarried: 3, HedgeWarnings: 1, Attributed: 1,
+	}
+	if !reflect.DeepEqual(m, want) {
+		t.Errorf("Measure = %+v, want %+v", m, want)
 	}
 }
 
@@ -123,7 +126,10 @@ func TestRunRejectsLimitationDropHedgeUpgradeAndAcceptsCleanEdit(t *testing.T) {
 		"Evaluation remained restricted to English benchmarks.\n"
 
 	eval := func(doc string) Metrics {
-		return Measure(doc, recs, style, sk, validate.Options{})
+		errs := validate.ErrorsWithSkeleton(doc, style, sk)
+		facts, warnings := validate.FaithfulnessWithOptions(doc, recs, validate.Options{})
+		_, carried := validate.LimitationCounts(doc, recs)
+		return Measure(Inspection{Prose: doc, Errors: append(errs, facts...), Warnings: warnings, Limitations: carried}, recs)
 	}
 
 	// Round 1: tries to drop the limitation -> rejected!
@@ -135,7 +141,7 @@ func TestRunRejectsLimitationDropHedgeUpgradeAndAcceptsCleanEdit(t *testing.T) {
 		case 1:
 			return []string{"trim caveat"}, []Edit{{
 				Find:    "Evaluation remained restricted to English benchmarks.",
-				Replace: "Generalisation was broad.",
+				Replace: "Router-S reduced latency across four shards.",
 			}}, nil
 		case 2:
 			return []string{"strengthen claim"}, []Edit{{

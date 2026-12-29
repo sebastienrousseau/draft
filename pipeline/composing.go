@@ -288,9 +288,21 @@ func (f findings) errors() []string {
 // inspect resolves markdown's derivations and checks it by every rule that
 // can be read off one part of an article as well as a whole one.
 func (r *Runner) inspect(markdown string, records []claims.Record, style rules.Style, sk skeleton.Skeleton) findings {
+	f := r.resolved(markdown, records)
+	r.examine(&f, records, style, sk)
+	return f
+}
+
+// resolved is markdown with its derivations computed, before any check.
+func (r *Runner) resolved(markdown string, records []claims.Record) findings {
 	var f findings
 	f.markdown, r.derived, f.derivations = resolveDerivations(markdown, values(writerLedger(records)))
 	f.prose = stripDerivations(stripCitations(f.markdown))
+	return f
+}
+
+// examine checks a resolved article, whose computed numbers are r.derived.
+func (r *Runner) examine(f *findings, records []claims.Record, style rules.Style, sk skeleton.Skeleton) {
 	f.style = validate.ErrorsWithSkeleton(f.prose, style, sk)
 	if s := validate.CopiedSentence(f.prose, r.instructions); s != "" {
 		f.style = append(f.style, fmt.Sprintf("repeats its instructions (%q); write only the article", s))
@@ -301,7 +313,6 @@ func (r *Runner) inspect(markdown string, records []claims.Record, style rules.S
 	}
 	f.facts, f.warnings = validate.FaithfulnessWithOptions(stated, records, r.validateOptions())
 	f.citations = r.checkCitations(f.markdown)
-	return f
 }
 
 // retry has the failed draft revised: by part when it was written by

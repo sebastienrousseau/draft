@@ -28,6 +28,9 @@ type Round struct {
 	Applied  int      `json:"applied"`
 	Accepted bool     `json:"accepted"`
 	Reason   string   `json:"reason,omitempty"`
+	// Engine and Model wrote the round's edits; the caller sets them.
+	Engine string `json:"engine,omitempty"`
+	Model  string `json:"model,omitempty"`
 }
 
 // StepFunc inspects draft at round (1-based) and returns qualitative issues and

@@ -4,11 +4,14 @@
 package pipeline
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/sebastienrousseau/draft/claims"
 	"github.com/sebastienrousseau/draft/config"
+	"github.com/sebastienrousseau/draft/engine"
 )
 
 func TestOverstatedClaimRaisesEntailmentWarning(t *testing.T) {
@@ -72,5 +75,25 @@ func TestOverstatedClaimRaisesEntailmentWarning(t *testing.T) {
 	r2.checkLocalEntailment(recs)
 	if len(events) != 1 || len(recs) != 1 {
 		t.Errorf("local entailment events=%d recs=%d, want 1 warning and 1 untouched claim", len(events), len(recs))
+	}
+}
+
+// The check runs where claims are gathered, not only when a test calls it
+// (F145).
+func TestARunWarnsOfAnOverstatedClaim(t *testing.T) {
+	const quote = "The method may reduce errors on the test set"
+	src := filepath.Join(t.TempDir(), "source.txt")
+	if err := os.WriteFile(src, []byte(source+" "+quote+"."), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	eng := okEngine("fake")
+	eng.extractResponse = extractionResponse + "\nCLAIM: The method always reduces errors on the test set\nSOURCE_QUOTE: \"" + quote + "\"\nTYPE: result\nSTRENGTH: demonstrated\n---"
+	for _, mode := range []string{"", config.EntailmentLocal} {
+		cfg := testConfig(t)
+		cfg.Entailment = mode
+		_, _, logs := drain(t, cfg, []engine.Engine{eng}, Job{Sources: []string{src}})
+		if got := strings.Contains(strings.Join(logs, "\n"), "always reduces errors"); got != (mode != "") {
+			t.Errorf("entailment %q: warned %v\n%s", mode, got, strings.Join(logs, "\n"))
+		}
 	}
 }

@@ -266,11 +266,14 @@ type Source struct {
 
 // ManifestInput is everything the manifest binds together.
 type ManifestInput struct {
-	Title         string
-	Body          string
-	Version       string
-	Engine        string
-	Model         string
+	Title   string
+	Body    string
+	Version string
+	Engine  string
+	Model   string
+	// ExtractedBy names each engine and model the claims came from, as
+	// "engine/model", which need not be the one that wrote the article.
+	ExtractedBy   []string
 	Reader        string
 	ReaderModel   string // the vision model a reader sent pages to, if any
 	PromptVersion string
@@ -312,6 +315,10 @@ type RefineRound struct {
 	Applied  int      `json:"applied"`
 	Accepted bool     `json:"accepted"`
 	Reason   string   `json:"reason,omitempty"`
+	// Engine and Model proposed the round's edits, which need not be the
+	// ones that wrote the article.
+	Engine string `json:"engine,omitempty"`
+	Model  string `json:"model,omitempty"`
 }
 
 // Manifest is a C2PA manifest definition in the shape c2patool reads: the
@@ -360,10 +367,13 @@ type Grounding struct {
 	// Ledger is the file name of the ledger LedgerSHA256 is the digest of,
 	// so --verify compares only that file and never one another attempt
 	// on the same sources left behind. Omitted by runs before it existed.
-	Ledger                         string   `json:"ledger,omitempty"`
-	PromptVersion                  string   `json:"prompt_version,omitempty"`
-	Engine                         string   `json:"engine,omitempty"`
-	Model                          string   `json:"model,omitempty"`
+	Ledger        string `json:"ledger,omitempty"`
+	PromptVersion string `json:"prompt_version,omitempty"`
+	Engine        string `json:"engine,omitempty"`
+	Model         string `json:"model,omitempty"`
+	// ExtractedBy is the engine and model behind the claims, as
+	// "engine/model"; omitted when they came from a resumed ledger.
+	ExtractedBy                    []string `json:"extracted_by,omitempty"`
 	Reader                         string   `json:"reader,omitempty"`
 	ReaderModel                    string   `json:"reader_model,omitempty"`
 	Sources                        []Source `json:"sources,omitempty"`
@@ -419,6 +429,7 @@ func NewManifest(in ManifestInput) Manifest {
 		PromptVersion:      in.PromptVersion,
 		Engine:             in.Engine,
 		Model:              in.Model,
+		ExtractedBy:        in.ExtractedBy,
 		Reader:             in.Reader,
 		ReaderModel:        in.ReaderModel,
 		Sources:            in.Sources,
