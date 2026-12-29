@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-// Package grounding scores claim extraction and grounded synthesis on
-// precision, recall, quote validity, unsupported-sentence rate, hedge
-// preservation, limitation retention, baseline fidelity and citation
-// fabrication (plan item P2.6).
+// Package grounding is a regression test of the quote gate (plan item P2.6).
+// It replays recorded extractions with the gate on and off and scores both.
+// It runs no model, its cases were written by hand, and quote validity is
+// scored by the gate itself, so its figures say the gate still removes what
+// it should and nothing about how accurate draft or a model is (F139).
 package grounding
 
 import (
@@ -99,7 +100,7 @@ func normaliseClaim(s string) string {
 	return strings.ToLower(strings.Join(strings.Fields(strings.ReplaceAll(s, ",", "")), " "))
 }
 
-// Metrics holds the eight DraftBench grounding rates over [0, 1].
+// Metrics holds the grounding rates over [0, 1].
 type Metrics struct {
 	QuoteValidity           float64 `json:"quote_validity"`
 	ClaimPrecision          float64 `json:"claim_precision"`
@@ -107,8 +108,6 @@ type Metrics struct {
 	UnsupportedSentenceRate float64 `json:"unsupported_sentence_rate"`
 	HedgePreservation       float64 `json:"hedge_preservation"`
 	LimitationRetention     float64 `json:"limitation_retention"`
-	BaselineFidelity        float64 `json:"baseline_fidelity"`
-	CitationFabrication     float64 `json:"citation_fabrication"`
 }
 
 // SuiteReport summarises one system or baseline across a grounding slice.
@@ -161,13 +160,13 @@ func LoadRepositoryCorpus(corpusDir string) ([]GoldCase, error) {
 	return out, nil
 }
 
-// EvaluateGrounded scores draft's quote-verified pipeline on cases.
+// EvaluateGrounded scores the recorded extractions with the quote gate on.
 func EvaluateGrounded(cases []GoldCase, system string) SuiteReport {
 	return evaluateCases(cases, system, true)
 }
 
-// EvaluateUngatedBaseline scores raw model extractions without the verbatim
-// quote gate (simulating a single-prompt unverified summariser baseline).
+// EvaluateUngatedBaseline scores the same recorded extractions with the gate
+// off. It is no other system's output.
 func EvaluateUngatedBaseline(cases []GoldCase, system string) SuiteReport {
 	return evaluateCases(cases, system, false)
 }
@@ -185,8 +184,6 @@ func evaluateCases(cases []GoldCase, system string, gated bool) SuiteReport {
 		sum.UnsupportedSentenceRate += m.UnsupportedSentenceRate
 		sum.HedgePreservation += m.HedgePreservation
 		sum.LimitationRetention += m.LimitationRetention
-		sum.BaselineFidelity += m.BaselineFidelity
-		sum.CitationFabrication += m.CitationFabrication
 	}
 	n := float64(len(cases))
 	return SuiteReport{
@@ -200,8 +197,6 @@ func evaluateCases(cases []GoldCase, system string, gated bool) SuiteReport {
 			UnsupportedSentenceRate: sum.UnsupportedSentenceRate / n,
 			HedgePreservation:       sum.HedgePreservation / n,
 			LimitationRetention:     sum.LimitationRetention / n,
-			BaselineFidelity:        sum.BaselineFidelity / n,
-			CitationFabrication:     sum.CitationFabrication / n,
 		},
 	}
 }
@@ -219,8 +214,6 @@ func scoreOneCase(c GoldCase, gated bool) Metrics {
 		UnsupportedSentenceRate: unsupported,
 		HedgePreservation:       hedgeOK,
 		LimitationRetention:     limRate,
-		BaselineFidelity:        qv,
-		CitationFabrication:     0,
 	}
 }
 
@@ -298,13 +291,13 @@ func parseRawBlocksUnchecked(raw string) []claims.Record {
 // comparison table.
 func RenderLeaderboardMarkdown(reports ...SuiteReport) string {
 	var b strings.Builder
-	b.WriteString("| System | Cases | Quote validity | Precision | Recall | Unsupported rate | Hedge preserved | Limitation retained | Citation fab. |\n")
-	b.WriteString("| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n")
+	b.WriteString("| System | Cases | Quote validity | Precision | Recall | Unsupported rate | Hedge preserved | Limitation retained |\n")
+	b.WriteString("| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n")
 	for _, r := range reports {
 		m := r.Metrics
-		fmt.Fprintf(&b, "| %s | %d | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f |\n",
+		fmt.Fprintf(&b, "| %s | %d | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f |\n",
 			r.System, r.Cases, m.QuoteValidity, m.ClaimPrecision, m.ClaimRecall,
-			m.UnsupportedSentenceRate, m.HedgePreservation, m.LimitationRetention, m.CitationFabrication)
+			m.UnsupportedSentenceRate, m.HedgePreservation, m.LimitationRetention)
 	}
 	return b.String()
 }

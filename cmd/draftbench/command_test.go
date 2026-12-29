@@ -249,7 +249,7 @@ func TestExplicitBackendNeverFallsBack(t *testing.T) {
 	}
 
 	corpusDir := filepath.Join("..", "..", "claims", "testdata", "corpus")
-	if code, out, errStr := invoke("grounding", "-cases", corpusDir); code != 0 || !strings.Contains(out, "draft.grounding-leaderboard/v1") {
+	if code, out, errStr := invoke("grounding", "-cases", corpusDir); code != 0 || !strings.Contains(out, "draft.grounding-leaderboard/v1") || !strings.Contains(out, "No model ran") {
 		t.Fatalf("draftbench grounding failed (%d): %s\n%s", code, out, errStr)
 	}
 	if _, err := measureGrounding(settings{}); err == nil {

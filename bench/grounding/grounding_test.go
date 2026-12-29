@@ -86,7 +86,24 @@ func TestEvaluateRepositoryCorpusAndLeaderboard(t *testing.T) {
 			"CLAIM: Unverified 999 invention\nSOURCE_QUOTE: \"not in source\"\nTYPE: result\nSTRENGTH: demonstrated\n---",
 		ExpectedClaims: []string{"Only English was tested"},
 	}}
-	_ = EvaluateUngatedBaseline(syntheticCases, "ungated")
+	// By hand: two of three claims survive the gate, one of them in the gold.
+	on, off := EvaluateGrounded(syntheticCases, "on").Metrics, EvaluateUngatedBaseline(syntheticCases, "off").Metrics
+	for name, pair := range map[string][2]float64{
+		"precision, gate on":  {on.ClaimPrecision, 1.0 / 2},
+		"precision, gate off": {off.ClaimPrecision, 1.0 / 3},
+		"recall, gate on":     {on.ClaimRecall, 1},
+		"validity, gate on":   {on.QuoteValidity, 1},
+		"validity, gate off":  {off.QuoteValidity, 2.0 / 3},
+		"hedges, gate on":     {on.HedgePreservation, 0},
+		"limits, gate on":     {on.LimitationRetention, 1},
+	} {
+		if pair[0] != pair[1] {
+			t.Errorf("%s = %.3f, want %.3f", name, pair[0], pair[1])
+		}
+	}
+	if on.UnsupportedSentenceRate >= off.UnsupportedSentenceRate {
+		t.Errorf("unsupported: %.2f with the gate, %.2f without", on.UnsupportedSentenceRate, off.UnsupportedSentenceRate)
+	}
 	if empty := EvaluateGrounded(nil, "empty"); empty.Cases != 0 {
 		t.Errorf("empty Cases = %d", empty.Cases)
 	}
