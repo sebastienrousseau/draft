@@ -66,9 +66,18 @@ func localEngine(name string) bool {
 }
 
 // sectionGroups splits the claims, in order, into consecutive groups of
-// near-equal size.
+// near-equal size, capped so each section gets at least ~300 words of budget.
 func sectionGroups(records []claims.Record) [][]claims.Record {
+	return sectionGroupsFor(records, 0)
+}
+
+func sectionGroupsFor(records []claims.Record, maxWords int) [][]claims.Record {
 	n := min(max(len(records)/claimsPerSection, minSections), maxSections, len(records))
+	if maxWords > 0 && len(records) > 0 {
+		if byWords := max(2, maxWords/250); n > byWords {
+			n = min(byWords, len(records))
+		}
+	}
 	groups := make([][]claims.Record, 0, n)
 	for i := range n {
 		groups = append(groups, records[i*len(records)/n:(i+1)*len(records)/n])
@@ -85,7 +94,7 @@ func openingWords(maxWords int) int {
 // the prompt's aim, then its opening.
 func (r *Runner) writeSections(ctx context.Context, records []claims.Record, templates string, style rules.Style, maxWords int) (string, error) {
 	shown := writerLedger(records)
-	groups := sectionGroups(shown)
+	groups := sectionGroupsFor(shown, maxWords)
 	opening := openingWords(maxWords)
 	body := maxWords - opening
 	r.log(fmt.Sprintf("writing %d section(s) within %d words, then a %d-word opening", len(groups), body, opening))

@@ -166,6 +166,7 @@ func (r *Runner) readSource(ctx context.Context, src string) ([]pdf.Section, err
 		return nil, err
 	}
 	r.recordReaders(readers)
+	r.sourceWords += len(strings.Fields(text))
 	doc := pdf.SplitDocument(filepath.Base(src), text)
 	if data.IsDataExt(strings.ToLower(filepath.Ext(src))) {
 		for i := range doc.Sections {

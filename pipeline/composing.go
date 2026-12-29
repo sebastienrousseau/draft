@@ -35,6 +35,8 @@ func (r *Runner) compose(ctx context.Context, records []claims.Record, ledger st
 	minWords, maxWords := writeBudget(len(records), r.cfg.Style)
 	if r.digests() {
 		minWords, maxWords = r.cfg.Style.MinWords, r.cfg.Style.MaxWords
+	} else if r.sectioned() {
+		minWords, maxWords = thinSourceBudget(r.sourceWords, minWords, maxWords)
 	}
 	r.writeTokens = writeNumPredict(maxWords, r.cfg.PredictLength)
 	if r.engineName == "ollama" {
@@ -86,6 +88,24 @@ func writeBudget(claimCount int, style rules.Style) (minWords, maxWords int) {
 		maxWords = minWords + 150
 	}
 	return minWords, maxWords
+}
+
+// thinSourceBudget prevents sectioned local runs from demanding a 2,250-word
+// article when the source texts themselves hold far fewer words (finding F90:
+// two short sources totalling 503 words extracted 39 claims and forced a 4B
+// model to pad 64 ungrounded sentences). Full-length papers (sourceWords >=
+// minWords) and standalone compose calls (sourceWords == 0) keep the band.
+func thinSourceBudget(sourceWords, minWords, maxWords int) (int, int) {
+	if sourceWords <= 0 || sourceWords >= minWords {
+		return minWords, maxWords
+	}
+	capWords := max(650, sourceWords*2)
+	if capWords >= maxWords {
+		return minWords, maxWords
+	}
+	lo := min(minWords, capWords*3/4)
+	hi := max(lo+150, capWords)
+	return lo, hi
 }
 
 // writeNumPredict converts a word budget into an output-token cap (roughly 1.8

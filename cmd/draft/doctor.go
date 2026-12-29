@@ -33,10 +33,12 @@ type probes struct {
 	ocrServed    func(pdf.OCRServer) error
 	offline      func() error
 	// memory is the machine's physical memory in bytes.
-	memory func() (uint64, error)
+	memory     func() (uint64, error)
+	freeMemory func() (uint64, error)
 }
 
 func defaultProbes() probes {
+	mem := memguard.Probe{GOOS: runtime.GOOS, Run: commandOutput, Read: os.ReadFile}
 	return probes{
 		lookPath:     exec.LookPath,
 		ollamaUp:     engine.IsOllamaRunning,
@@ -47,7 +49,11 @@ func defaultProbes() probes {
 		ocrServed:    func(s pdf.OCRServer) error { return pdf.OCRModelServed(context.Background(), s) },
 		offline:      sandbox.Check,
 		memory: func() (uint64, error) {
-			n, err := memguard.Probe{GOOS: runtime.GOOS, Run: commandOutput, Read: os.ReadFile}.Total()
+			n, err := mem.Total()
+			return uint64(n), err
+		},
+		freeMemory: func() (uint64, error) {
+			n, err := mem.Free()
 			return uint64(n), err
 		},
 	}
@@ -93,6 +99,7 @@ func runDoctor(cfg config.Config, p probes, w io.Writer) int {
 	backendOK := doctorBackends(cfg, p, row)
 	doctorOffline(p, row)
 	doctorMemory(p.memory, row)
+	doctorMemoryProfile(cfg, p, row)
 
 	fmt.Fprintf(w, "\n%s\n", head("PATHS"))
 	pathsOK := doctorPaths(cfg, p, row)
@@ -265,7 +272,17 @@ func doctorOCR(cfg config.Config, p probes, row func(status, label, detail strin
 		where = "off this machine: page images are sent there"
 	}
 	row("ok", "olmocr", "served at "+cfg.OCR.URL+", "+where)
+	doctorOCRMemory(cfg, p.memory, row)
 	return ready
+}
+
+func doctorOCRMemory(cfg config.Config, memory func() (uint64, error), row func(status, label, detail string)) {
+	if cfg.OCR.Remote || memory == nil {
+		return
+	}
+	if total, err := memory(); err == nil && total > 0 && total < config.OlmOCRRecommendedRAM {
+		row("--", "olmocr memory", "under 16 GiB RAM: local olmOCR swaps heavily on unified memory (docs/memory.md)")
+	}
 }
 
 // notReady is what stops this machine producing a draft now, or "" when

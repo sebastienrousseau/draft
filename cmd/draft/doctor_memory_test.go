@@ -63,4 +63,38 @@ func TestDefaultMemoryProbeRuns(t *testing.T) {
 	if out, err := commandOutput("go", "version"); err != nil || !strings.HasPrefix(string(out), "go version") {
 		t.Errorf("commandOutput = %q, %v", out, err)
 	}
+	if _, err := defaultProbes().freeMemory(); err != nil {
+		t.Logf("freeMemory returned error (acceptable in restricted container): %v", err)
+	}
+}
+
+func TestDoctorReportsProfileLowFreeRAMAndOlmOCRWarning(t *testing.T) {
+	cfg := doctorCfg(t)
+	cfg.MemoryBudget = "1/3"
+	p := healthyProbes()
+	p.freeMemory = func() (uint64, error) { return 900 << 20, nil }
+	var rows []string
+	doctorMemoryProfile(cfg, p, func(status, label, detail string) {
+		rows = append(rows, status+"|"+label+"|"+detail)
+	})
+	joined := strings.Join(rows, "\n")
+	for _, want := range []string{"ok|profile|tight (qwen3.5:2b-q4_K_M)", "--|free memory|", "< 1.5 GiB"} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("rows lack %q:\n%s", want, joined)
+		}
+	}
+
+	// 8gb profile includes the reference digest.
+	cfg.MemoryBudget = ""
+	rows = nil
+	doctorMemoryProfile(cfg, p, func(status, label, detail string) {
+		rows = append(rows, status+"|"+label+"|"+detail)
+	})
+	if !strings.Contains(strings.Join(rows, "\n"), "@7f3251fa6878") {
+		t.Errorf("8gb profile row lacks digest: %v", rows)
+	}
+	doctorProfileRow(cfg, nil, func(_, _, _ string) { t.Error("nil memory probe emitted row") })
+	if got := profileBudgetBytes("not-a-budget", 8<<30); got != 0 {
+		t.Errorf("invalid budget bytes = %d, want 0", got)
+	}
 }

@@ -28,6 +28,8 @@ func subcommand(argv []string) func([]string, io.Writer, io.Writer) int {
 	switch {
 	case len(argv) > 0 && argv[0] == "run":
 		return runBatch
+	case len(argv) > 0 && argv[0] == "queue":
+		return runQueue
 	case isCheck(argv):
 		return runCheck
 	case isServe(argv):

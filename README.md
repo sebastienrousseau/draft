@@ -585,6 +585,7 @@ read: export the table to CSV first.
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `--engine <mode>`           | `auto` (default), `ollama`, a provider, or `api:<provider>`                                                        |
 | `--model <name>`            | Session-provider model override (e.g. `opus`)                                                                      |
+| `--profile <name>`          | Local memory profile: `tight`, `8gb`, `16gb`, `32gb` or `legacy`                                                   |
 | `--reader <name>`           | Document reader: `pdftotext` (default), `docling`, `olmocr` or `auto`                                              |
 | `--style <file>`            | JSON house style: word band, banned vocabulary, language                                                           |
 | `--experimental`            | Let auto mode use experimental providers                                                                           |
@@ -613,6 +614,7 @@ read: export the table to CSV first.
 | `--force-new`               | Draft even if today's folder already has one                                                                       |
 | `--merge`                   | Combine all sources into one draft                                                                                 |
 | `--budget <time>`           | With `--print` or `--json`, stop between two model calls after this long, such as `20m`                            |
+| `--min-battery <pct>`       | With `--print` or `--json`, pause between model calls when battery percentage on DC falls below `pct`              |
 | `--resume`                  | Carry on from an earlier attempt: its verified ledger and finished writing steps                                   |
 | `--dry-run`                 | Report what a run would do, without calling a model                                                                |
 | `--extract-engine <m>`      | Backend for claim extraction (default: `--engine`)                                                                 |
@@ -1552,6 +1554,8 @@ module, no TOML library.
 | `DRAFT_LOCAL_URL`           | `http://127.0.0.1:8080/v1`          | Loopback OpenAI-compatible server for `api:local`                  |
 | `DRAFT_MEMORY_BUDGET`       | none                                | Cap a local run's memory: `1/3` of RAM or a size (`2.6G`)          |
 | `DRAFT_MEMORY_PROCESS`      | `ollama runner`                     | `pgrep -f` pattern for the model server the guard measures         |
+| `DRAFT_PROFILE`             | none                                | Named local memory profile (`tight`, `8gb`, `16gb`, `32gb`, `legacy`) |
+| `DRAFT_FRONTMATTER_PROFILE` | `jekyll-report`                     | Frontmatter output schema profile                                  |
 | `DRAFT_LOCAL_MODEL`         | the server's loaded model           | Model ID `api:local` asks for, as the server lists it              |
 | `DRAFT_SHOW_LOGO`           | none                                | `0` to suppress the logo in the CLI and dashboard                  |
 | `DRAFT_SITE_*`              | see below                           | Frontmatter publisher identity                                     |

@@ -17,11 +17,17 @@ import (
 // writing, so a run with --resume carries on from there.
 var ErrBudgetSpent = errors.New("the time budget is spent")
 
-// budget stops a run between two model calls once its time is up, so no
-// call is paid for and then thrown away.
+// ErrPowerPaused is why a run paused on a battery floor or thermal limit.
+// Like ErrBudgetSpent, finished steps stay in the cache and journal.
+var ErrPowerPaused = errors.New("paused for battery or thermal limits")
+
+// budget stops a run between two model calls once its time is up or its power
+// gate trips, so no call is paid for and then thrown away.
 type budget struct {
-	ends time.Time
-	stop context.CancelCauseFunc
+	ends    time.Time
+	hasEnds bool
+	check   func() error
+	stop    context.CancelCauseFunc
 	// running is held for reading during a call and for writing to stop, so
 	// a worker that finds the time spent waits for the others' calls.
 	running sync.RWMutex
@@ -33,9 +39,30 @@ type budgetKey struct{}
 // call under way when it is spent finishes; the next extraction or writing
 // call cancels ctx with ErrBudgetSpent instead.
 func WithBudget(ctx context.Context, d time.Duration) (context.Context, context.CancelFunc) {
+	return WithSlicePolicy(ctx, d, nil)
+}
+
+// WithSlicePolicy bounds a run by an optional duration d (>0) and an optional
+// step-boundary power/thermal check.
+func WithSlicePolicy(ctx context.Context, d time.Duration, check func() error) (context.Context, context.CancelFunc) {
 	ctx, cancel := context.WithCancelCause(ctx)
-	b := &budget{ends: timeNow().Add(d), stop: cancel}
+	b := &budget{hasEnds: d > 0, check: check, stop: cancel}
+	if d > 0 {
+		b.ends = timeNow().Add(d)
+	}
 	return context.WithValue(ctx, budgetKey{}, b), func() { cancel(nil) }
+}
+
+func (b *budget) tripped() error {
+	if b.hasEnds && !timeNow().Before(b.ends) {
+		return ErrBudgetSpent
+	}
+	if b.check != nil {
+		if err := b.check(); err != nil {
+			return errors.Join(ErrPowerPaused, err)
+		}
+	}
+	return nil
 }
 
 // call is e.Generate within the run's budget, if it has one. A check a run
@@ -47,10 +74,10 @@ func call(ctx context.Context, e engine.Engine, req engine.Request) (engine.Resu
 	if !ok || req.Kind == engine.KindEdit {
 		return e.Generate(ctx, req)
 	}
-	if !timeNow().Before(b.ends) {
+	if cause := b.tripped(); cause != nil {
 		b.running.Lock()
 		defer b.running.Unlock()
-		b.stop(ErrBudgetSpent)
+		b.stop(cause)
 		return engine.Result{}, ctx.Err()
 	}
 	b.running.RLock()

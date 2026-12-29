@@ -212,9 +212,58 @@ func TestOllamaSchemaAndGBNF(t *testing.T) {
 		t.Errorf("expected GBNF grammar in options, got %q", g)
 	}
 
+	// Calling a second time reuses the cached GBNF grammar without recompiling.
+	if _, err := o.Generate(context.Background(), Request{Kind: KindExtract, Schema: schema}); err != nil {
+		t.Fatalf("second Generate with cached Schema: %v", err)
+	}
+	// Unmarshallable schema value falls back to FromJSONSchema directly.
+	if _, err := o.cachedGrammar(map[string]any{"type": func() {}}); err == nil {
+		t.Error("unmarshallable schema should fail")
+	}
+
 	// An unsupported schema must fail fast before contacting the server.
 	if _, err := o.Generate(context.Background(), Request{Kind: KindExtract, Schema: map[string]any{"type": "number"}}); err == nil {
 		t.Error("unsupported schema type should return a gbnf error")
+	}
+}
+
+func TestOllamaProfileFallbackResolvesInstalledModel(t *testing.T) {
+	var gotModel string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/tags" {
+			_, _ = w.Write([]byte(`{"models":[{"name":"qwen3.5:4b"}]}`))
+			return
+		}
+		var body map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		gotModel, _ = body["model"].(string)
+		_, _ = w.Write([]byte(`{"response":"ok","done":true,"done_reason":"stop"}` + "\n"))
+	}))
+	t.Cleanup(srv.Close)
+
+	o := NewOllama(config.Config{
+		OllamaHost:      srv.URL,
+		OllamaModel:     "qwen3.5:14b",
+		ExtractModel:    "qwen3.5:14b",
+		EditModel:       "qwen3.5:14b",
+		ProfileFallback: "qwen3.5:4b",
+	})
+	if _, err := o.Generate(context.Background(), Request{Kind: KindWrite}); err != nil {
+		t.Fatal(err)
+	}
+	if gotModel != "qwen3.5:4b" {
+		t.Errorf("model = %q, want fallback qwen3.5:4b", gotModel)
+	}
+
+	// When /api/tags fails, the primary model stays untouched.
+	bad := NewOllama(config.Config{
+		OllamaHost:      "http://127.0.0.1:0",
+		OllamaModel:     "qwen3.5:14b",
+		ProfileFallback: "qwen3.5:4b",
+	})
+	bad.resolveProfileFallback()
+	if bad.write != "qwen3.5:14b" {
+		t.Errorf("write = %q after unreachable tags", bad.write)
 	}
 }
 

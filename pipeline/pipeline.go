@@ -172,6 +172,7 @@ type runState struct {
 	// sourceDigests and ledgerDigest record what went into the current job,
 	// reported on DoneEvent as a run manifest.
 	sourceDigests []SourceDigest
+	sourceWords   int
 	ledgerDigest  string
 	started       time.Time
 	phaseStart    time.Time

@@ -92,7 +92,7 @@ func printEvents(ctx context.Context, events <-chan pipeline.Event, stdout, stde
 // context is done.
 func stopped(ctx context.Context, msg string) string {
 	cause := context.Cause(ctx)
-	if errors.Is(cause, pipeline.ErrBudgetSpent) {
+	if errors.Is(cause, pipeline.ErrBudgetSpent) || errors.Is(cause, pipeline.ErrPowerPaused) {
 		return cause.Error() + "; the same command with --resume carries on"
 	}
 	if cause == nil || strings.Contains(msg, cause.Error()) {

@@ -11,6 +11,7 @@ import (
 
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
+	"github.com/sebastienrousseau/draft/internal/power"
 	"github.com/sebastienrousseau/draft/pipeline"
 )
 
@@ -28,6 +29,11 @@ func TestABudgetTheRunCannotKeepIsRefused(t *testing.T) {
 		{config.Config{}, options{}, ""},
 		{cached, options{budget: time.Minute}, "--print or --json"},
 		{config.Config{}, options{budget: time.Minute, headless: true}, "--no-cache"},
+		{cached, options{minBattery: -1, headless: true}, "between 0 and 100"},
+		{cached, options{minBattery: 101, headless: true}, "between 0 and 100"},
+		{cached, options{minBattery: 40}, "--min-battery needs --print or --json"},
+		{config.Config{}, options{minBattery: 40, headless: true}, "--min-battery keeps finished work"},
+		{cached, options{minBattery: 40, headless: true}, ""},
 	} {
 		err := checkBudget(tc.cfg, tc.o)
 		if (err == nil) != (tc.want == "") || (err != nil && !strings.Contains(err.Error(), tc.want)) {
@@ -75,4 +81,21 @@ func TestASpentBudgetEndsTheQueueCleanly(t *testing.T) {
 	}
 	_, done = withBudget(context.Background(), cfg, time.Hour, nil)
 	done() // unspent: nil unload must not be called
+
+	// Power gate pause also unloads Ollama models and exits 0 failures.
+	var powerUnloaded []string
+	pctx, pdone := withSlicePolicy(context.Background(), cfg, 0, 40, func() (power.Status, error) {
+		return power.Status{OnAC: false, BatteryPercent: 25}, nil
+	}, func(_, model string) error {
+		powerUnloaded = append(powerUnloaded, model)
+		return nil
+	})
+	var out, errb strings.Builder
+	failures := runHeadless(pctx, cfg, pipeline.NewRunner(cfg, []engine.Engine{stubEngine{}}, nil), jobs, &out, &errb)
+	pdone()
+	if failures != 0 || strings.Join(powerUnloaded, " ") != "m" || !strings.Contains(errb.String(), "--resume carries on") {
+		t.Errorf("power pause: failures=%d unloaded=%v err=%s", failures, powerUnloaded, errb.String())
+	}
+	// livePowerSample runs without panicking.
+	_, _ = livePowerSample()
 }

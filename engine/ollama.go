@@ -41,11 +41,15 @@ type Ollama struct {
 	extract string
 	write   string
 	edit    string
-	numCtx  int
+	fallback     string
+	fallbackOnce sync.Once
+	numCtx       int
 	// raisedCtx is the largest context a call has needed, kept for the
 	// calls after it; see contextFor.
 	ctxMu     sync.Mutex
 	raisedCtx int
+	grammarMu sync.Mutex
+	grammars  map[string]string
 	numPred   int
 	timeout   time.Duration
 	client    *http.Client
@@ -85,15 +89,17 @@ const ollamaHeaderTimeout = 5 * time.Minute
 // NewOllama builds an Ollama engine from configuration.
 func NewOllama(cfg config.Config) *Ollama {
 	return &Ollama{
-		host:    strings.TrimRight(cfg.OllamaHost, "/"),
-		extract: cfg.ExtractModel,
-		write:   cfg.OllamaModel,
-		edit:    cfg.EditModel,
-		numCtx:  cfg.ContextLength,
-		numPred: cfg.PredictLength,
-		timeout: cfg.CallTimeout,
-		client:  newOllamaClient(),
-		slots:   make(chan struct{}, OllamaParallelism()),
+		host:     strings.TrimRight(cfg.OllamaHost, "/"),
+		extract:  cfg.ExtractModel,
+		write:    cfg.OllamaModel,
+		edit:     cfg.EditModel,
+		fallback: cfg.ProfileFallback,
+		numCtx:   cfg.ContextLength,
+		numPred:  cfg.PredictLength,
+		timeout:  cfg.CallTimeout,
+		client:   newOllamaClient(),
+		slots:    make(chan struct{}, OllamaParallelism()),
+		grammars: make(map[string]string),
 	}
 }
 
@@ -121,6 +127,7 @@ func (o *Ollama) Generate(ctx context.Context, req Request) (Result, error) {
 	// start failure is not fatal here: the request below reports the real
 	// unreachable error with the host in it.
 	o.ensureOnce.Do(func() { _ = ensureRunning(o.host) })
+	o.fallbackOnce.Do(o.resolveProfileFallback)
 
 	body, err := o.requestBody(req)
 	if err != nil {
@@ -231,7 +238,7 @@ func (o *Ollama) requestBody(req Request) ([]byte, error) {
 		"options":    options,
 	}
 	if req.Schema != nil {
-		grammar, err := gbnf.FromJSONSchema(req.Schema)
+		grammar, err := o.cachedGrammar(req.Schema)
 		if err != nil {
 			return nil, err
 		}
@@ -239,6 +246,41 @@ func (o *Ollama) requestBody(req Request) ([]byte, error) {
 		options["grammar"] = grammar
 	}
 	return json.Marshal(payload)
+}
+
+func (o *Ollama) resolveProfileFallback() {
+	if o.fallback == "" {
+		return
+	}
+	pulled, err := OllamaModels(o.host)
+	if err != nil || len(pulled) == 0 {
+		return
+	}
+	o.extract, _ = config.ResolveProfileModel(o.extract, o.fallback, pulled)
+	o.write, _ = config.ResolveProfileModel(o.write, o.fallback, pulled)
+	o.edit, _ = config.ResolveProfileModel(o.edit, o.fallback, pulled)
+}
+
+func (o *Ollama) cachedGrammar(schema map[string]any) (string, error) {
+	raw, err := json.Marshal(schema)
+	if err != nil {
+		return gbnf.FromJSONSchema(schema)
+	}
+	key := string(raw)
+	o.grammarMu.Lock()
+	if g, ok := o.grammars[key]; ok {
+		o.grammarMu.Unlock()
+		return g, nil
+	}
+	o.grammarMu.Unlock()
+	g, err := gbnf.FromJSONSchema(schema)
+	if err != nil {
+		return "", err
+	}
+	o.grammarMu.Lock()
+	o.grammars[key] = g
+	o.grammarMu.Unlock()
+	return g, nil
 }
 
 // post sends a generate request and returns the server's response.

@@ -196,6 +196,18 @@ type Config struct {
 	// disables caching entirely.
 	CacheDir string
 
+	// Profile is the active local memory profile (--profile / DRAFT_PROFILE),
+	// or "" when none was requested explicitly. ProfileFallback is the fallback
+	// model when the profile's primary model is not pulled; ProfileErr names an
+	// invalid profile before any work starts.
+	Profile         string
+	ProfileFallback string
+	ProfileErr      error
+
+	// FrontmatterProfile chooses the frontmatter schema (--frontmatter-profile
+	// or DRAFT_FRONTMATTER_PROFILE); "" means "jekyll-report".
+	FrontmatterProfile string
+
 	// Site is the publisher identity stamped into generated frontmatter:
 	// the [site] section of a config file, overridden by DRAFT_SITE_*. It is
 	// empty unless one of them sets it.
@@ -257,6 +269,8 @@ func Load(flags Flags) Config {
 
 	// Flags win over environment.
 	c.applyBackendFlags(flags)
+	c.applyProfile(flags, fc)
+	c.FrontmatterProfile = firstNonEmpty(flags.FrontmatterProfile, firstNonEmpty(os.Getenv("DRAFT_FRONTMATTER_PROFILE"), fc.get("frontmatter-profile", "")))
 	c.OCR = resolveOCR(warn, c.OllamaHost, c.Reader)
 	c.Style, c.StylePath = resolveStyle(warn, firstNonEmpty(flags.Style, firstNonEmpty(os.Getenv("DRAFT_STYLE"), fc.get("style", ""))), home)
 	c.ContextLength = flagInt(warn, "--num-ctx", flags.ContextLength, c.ContextLength, 512, maxContextLen)
@@ -406,43 +420,6 @@ func resolveCallTimeout(warn func(string, ...any)) time.Duration {
 		return DefaultCallTimeout
 	}
 	return time.Duration(secs) * time.Second
-}
-
-// Flags holds the raw command-line values before they are merged into a Config.
-type Flags struct {
-	// Review says the run enhances an existing article (--review).
-	Review        bool
-	Engine        string
-	ExtractEngine string
-	WriteEngine   string
-	Reader        string
-	Style         string
-	Skeleton      string
-	Model         string
-	ContextLength int
-	PredictLength int
-	// DraftsDir and SourcesDir override where finished drafts are written and
-	// where bare filenames are resolved from. Empty means the default.
-	DraftsDir     string
-	SourcesDir    string
-	ForceNew      bool
-	Merge         bool
-	Resume        bool
-	KeepArtifacts bool
-	Experimental  bool
-	StrictNumbers bool
-	NoCache       bool
-	NoPool        bool
-	SecondGate    bool
-	// ResolveRefs to Discover set ReferenceConfig (config/references.go).
-	ResolveRefs        bool
-	AllowUncheckedRefs bool
-	Bib                string
-	Zotero             string
-	CheckCitations     bool
-	Discover           int
-	Offline            bool
-	NoFallback         bool
 }
 
 // defaultCacheDir is the per-user cache location, following the platform

@@ -25,7 +25,6 @@ import (
 
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
-	"github.com/sebastienrousseau/draft/internal/brand"
 	"github.com/sebastienrousseau/draft/internal/extractcache"
 	"github.com/sebastienrousseau/draft/internal/pdf"
 	"github.com/sebastienrousseau/draft/internal/tui"
@@ -152,6 +151,7 @@ type options struct {
 	attestPath, reviewedBy, seoPath, format, role, trustList string
 	requireReviews, decisionsPath                            string
 	budget                                                   time.Duration
+	minBattery                                               int
 	args                                                     []string
 	// decisions are the verdicts draft review --tui made, applied like a
 	// --decisions file.
@@ -212,6 +212,7 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.StringVar(&o.decisionsPath, "decisions", "", "with --attest: apply a decisions file saved from draft review --html; refused while a sentence is flagged")
 	fs.StringVar(&o.completionShell, "completion", "", "print a shell completion script: bash, zsh, or fish")
 	fs.DurationVar(&o.budget, "budget", 0, "with --print or --json: stop between two model calls once this long has passed, such as 20m; --resume carries on")
+	fs.IntVar(&o.minBattery, "min-battery", 0, "with --print or --json: pause between model calls when battery percentage on DC falls below this floor")
 	fs.BoolVar(&o.dryRun, "dry-run", false, "report what a run would do, without calling a model")
 	fs.BoolVar(&o.doctor, "doctor", false, "check that this machine can run draft, and exit")
 	fs.BoolVar(&o.trustConfig, "trust-config", false, "trust ./draft.toml as it now stands, and exit")
@@ -294,6 +295,10 @@ func checkConfig(cfg config.Config, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "draft:", err)
 		return 2
 	}
+	if cfg.ProfileErr != nil {
+		fmt.Fprintln(stderr, "draft: --profile:", cfg.ProfileErr)
+		return 2
+	}
 	if cfg.SkeletonErr != nil {
 		fmt.Fprintln(stderr, "draft: --skeleton:", cfg.SkeletonErr)
 		return 2
@@ -309,7 +314,7 @@ func checkConfig(cfg config.Config, stderr io.Writer) int {
 func runJobs(o options, cfg config.Config, jobs []pipeline.Job, stdout, stderr io.Writer) int {
 	ctx, stop := jobContext(cfg, stderr)
 	defer stop()
-	ctx, done := withBudget(ctx, cfg, o.budget, unloadOllama)
+	ctx, done := withSlicePolicy(ctx, cfg, o.budget, o.minBattery, livePowerSample, unloadOllama)
 	defer done()
 	// One Runner for the whole queue. Constructing one per job reset the
 	// fallback cursor every time, so a dead provider was retried — and
@@ -399,94 +404,4 @@ func resolveSource(cfg config.Config, arg string) (string, error) {
 		}
 	}
 	return "", fmt.Errorf("research file not found: %s", arg)
-}
-
-// usageExamples is the example list the help text and the generated manpage
-// both render, so a new example cannot appear in one and not the other.
-var usageExamples = [][2]string{
-	{"draft run --dry-run batch.conf", "preview a batch without moving inputs"},
-	{"draft run --engine codex batch.conf", "draft and archive a batch"},
-	{"draft factcheck final/article-final.md", "apply source-backed corrections to an article set"},
-	{`draft "2603.23420.pdf"`, "one paper"},
-	{"draft a.pdf b.pdf c.pdf", "three drafts, queued"},
-	{"draft 2604.05018", "download an arXiv paper first"},
-	{"draft --merge paper.pdf results.csv", "ground numbers in a results file"},
-	{"draft --merge notes.md paper.pdf", "combine into a single draft"},
-	{"draft --engine ollama paper.pdf", "force the local model"},
-	{"draft --review draft.md paper.pdf", "enhance an existing draft"},
-	{"draft --frontmatter source/x-body.md", "regenerate the yaml + final set"},
-	{"draft check paper.pdf", "verify a manuscript's references and citations"},
-}
-
-// usage prints the branded help: the logo and wordmark, then coral section
-// headings over the reference text. Colour is dropped automatically when the
-// output is not a terminal, and DRAFT_SHOW_LOGO=0 suppresses the logo.
-// usageBanner prints the logo, or the wordmark when the logo is off, and the
-// one-line description that opens --help.
-func usageBanner(w io.Writer) {
-	if brand.ShowLogo() {
-		fmt.Fprint(w, brand.Logo(false))
-	} else {
-		fmt.Fprint(w, "  "+brand.Accent.Render(brand.Wordmark)+"  "+brand.Subtle.Render(brand.Tagline)+"\n\n")
-	}
-	fmt.Fprintf(w, "  %s\n\n", brand.Help.Render("draft "+version+" — research PDFs into grounded Markdown drafts"))
-}
-
-func usage(w io.Writer) {
-	w = brand.Writer(w)
-	head := func(s string) string { return brand.Title.Render(s) }
-	flag := func(s string) string { return brand.Accent.Render(s) }
-	dim := func(s string) string { return brand.Help.Render(s) }
-
-	usageBanner(w)
-
-	fmt.Fprintf(w, "%s\n  draft [flags] <source> [more-sources...]\n  draft check [flags] <manuscript> [more...]   (see draft check -h)\n  draft serve [--root DIR] [--http ADDR]      (tools for agents, over MCP)\n\n", head("USAGE"))
-	fmt.Fprintf(w, "  %s\n  %s\n\n",
-		dim("Bare filenames resolve against ~/Drop/Drafts/Sources."),
-		dim("Each source becomes its own draft, processed as a queue."))
-
-	fmt.Fprintf(w, "%s\n", head("EXAMPLES"))
-	for _, ex := range usageExamples {
-		fmt.Fprintf(w, "  %-40s %s\n", ex[0], dim("# "+ex[1]))
-	}
-	fmt.Fprintln(w)
-
-	fmt.Fprintf(w, "%s\n", head("ENGINE"))
-	fmt.Fprintf(w, `  In auto mode (default) draft writes with the first installed AI coding-agent
-  CLI, using that tool's own logged-in session — no API token. Supported
-  providers, in preference order:
-
-    %s
-
-  claude, copilot, codex, agy and claude-acp are verified and run without tools;
-  the rest are experimental (output unverified, or tools not taken away) and
-  used by auto only with --experimental. Force any by name.
-
-  If a session call fails because the machine is offline, draft fails over to a
-  local Ollama model and stays there for the rest of the run. A prompt the model
-  declines is not a provider failure: the section is recorded as having no
-  claims and the provider is kept.
-
-`, strings.Join(engine.ProviderNames(), ", "))
-
-	fmt.Fprintf(w, "%s\n", head("FLAGS"))
-	for _, f := range flagHelp {
-		fmt.Fprintf(w, "  %s%s%s\n", flag(f[0]), strings.Repeat(" ", max(1, 23-len(f[0]))), dim(f[1]))
-	}
-	fmt.Fprintln(w)
-
-	for _, s := range helpSections {
-		fmt.Fprintf(w, "%s\n", head(s.title))
-		for _, line := range s.lines {
-			fmt.Fprintf(w, "  %s\n", dim(line))
-		}
-		fmt.Fprintln(w)
-	}
-
-	fmt.Fprintf(w, "%s\n  %s\n\n", head("REQUIREMENTS"),
-		dim("pdftotext (Poppler) for PDFs, textutil for DOCX, plus either a session CLI (online) or a running Ollama server (offline).\n  "+
-			"Optional: docling (--reader docling) reads PDF and DOCX with tables and headings intact, on every platform, slower."))
-
-	fmt.Fprintf(w, "%s\n  %s\n", head("KEYS"),
-		dim("q / esc quit · enter queue another source · j/k · arrows · pgup/pgdn scroll"))
 }
