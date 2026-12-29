@@ -24,7 +24,7 @@ func (r *Runner) pool() claimpool.Store {
 // origin names the engine and model behind an extraction, as
 // "engine/model"; a session engine's unset model reads "session default".
 func (r *Runner) origin(e engine.Engine) string {
-	return e.Name() + "/" + engine.ResolveModel(r.cfg, e)
+	return e.Name() + "/" + engine.ModelFor(r.cfg, e, engine.KindExtract)
 }
 
 // remember records which engine served a section's extraction this run, and

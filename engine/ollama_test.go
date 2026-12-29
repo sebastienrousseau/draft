@@ -243,11 +243,15 @@ func TestOllamaProfileFallbackResolvesInstalledModel(t *testing.T) {
 
 	o := NewOllama(config.Config{
 		OllamaHost:      srv.URL,
-		OllamaModel:     "qwen3.5:14b",
-		ExtractModel:    "qwen3.5:14b",
-		EditModel:       "qwen3.5:14b",
+		OllamaModel:     "qwen3.5:9b",
+		ExtractModel:    "qwen3.5:9b",
+		EditModel:       "qwen3.5:9b",
 		ProfileFallback: "qwen3.5:4b",
 	})
+	// What is recorded is what answers, asked before or after (F136).
+	if got := ModelFor(config.Config{OllamaModel: "qwen3.5:9b"}, o, KindWrite); got != "qwen3.5:4b" {
+		t.Errorf("ModelFor = %q, want the fallback", got)
+	}
 	if _, err := o.Generate(context.Background(), Request{Kind: KindWrite}); err != nil {
 		t.Fatal(err)
 	}
@@ -258,11 +262,11 @@ func TestOllamaProfileFallbackResolvesInstalledModel(t *testing.T) {
 	// When /api/tags fails, the primary model stays untouched.
 	bad := NewOllama(config.Config{
 		OllamaHost:      "http://127.0.0.1:0",
-		OllamaModel:     "qwen3.5:14b",
+		OllamaModel:     "qwen3.5:9b",
 		ProfileFallback: "qwen3.5:4b",
 	})
 	bad.resolveProfileFallback()
-	if bad.write != "qwen3.5:14b" {
+	if bad.write != "qwen3.5:9b" {
 		t.Errorf("write = %q after unreachable tags", bad.write)
 	}
 }
@@ -280,5 +284,42 @@ func TestOllamaWaitsLongEnoughForAColdModelLoad(t *testing.T) {
 	}
 	if tr.ResponseHeaderTimeout > 10*time.Minute {
 		t.Errorf("ResponseHeaderTimeout = %v; a silent server should still be caught", tr.ResponseHeaderTimeout)
+	}
+}
+
+// A schema is compiled once: the next request sends what the first one kept.
+func TestAGrammarIsCompiledOnce(t *testing.T) {
+	o := NewOllama(config.Config{})
+	req := Request{Kind: KindExtract, Prompt: "p", Schema: map[string]any{"type": "string"}}
+	if _, err := o.requestBody(req); err != nil {
+		t.Fatal(err)
+	}
+	if len(o.grammars) != 1 {
+		t.Fatalf("kept %d grammars, want 1", len(o.grammars))
+	}
+	for key := range o.grammars {
+		o.grammars[key] = "kept"
+	}
+	body, err := o.requestBody(req)
+	if err != nil || !strings.Contains(string(body), `"grammar":"kept"`) {
+		t.Errorf("the kept grammar was not used: %v %s", err, body)
+	}
+}
+
+type wrappedOllama struct{ Engine }
+
+func TestModelForNamesEachKindsModel(t *testing.T) {
+	cfg := config.Config{OllamaModel: "w", ExtractModel: "x", EditModel: "e"}
+	o := NewOllama(cfg)
+	for kind, want := range map[Kind]string{KindWrite: "w", KindExtract: "x", KindEdit: "e"} {
+		if got := ModelFor(cfg, o, kind); got != want {
+			t.Errorf("ModelFor(%v) = %q, want %q", kind, got, want)
+		}
+	}
+	if got := ModelFor(cfg, wrappedOllama{o}, KindEdit); got != "e" {
+		t.Errorf("ModelFor(a wrapped Ollama) = %q, want its edit model", got)
+	}
+	if got := ModelFor(cfg, nil, KindWrite); got != "" {
+		t.Errorf("ModelFor(nil) = %q", got)
 	}
 }

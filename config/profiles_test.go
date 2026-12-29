@@ -20,9 +20,9 @@ func TestProfileForMemory(t *testing.T) {
 		{3 * gib, 0, ProfileTight, "qwen3.5:2b-q4_K_M"},
 		{uint64(7.5 * float64(gib)), 0, Profile8GB, "qwen3.5:4b"},
 		{8 * gib, 0, Profile8GB, "qwen3.5:4b"},
-		{16 * gib, 0, Profile16GB, "qwen3.5:14b"},
-		{32 * gib, 0, Profile32GB, "qwen3.5:32b"},
-		{64 * gib, 0, Profile32GB, "qwen3.5:32b"},
+		{16 * gib, 0, Profile16GB, "qwen3.5:9b"},
+		{32 * gib, 0, Profile32GB, "qwen3.5:27b"},
+		{64 * gib, 0, Profile32GB, "qwen3.5:27b"},
 	}
 	for _, tc := range cases {
 		got := ProfileForMemory(tc.total, tc.budget)
@@ -40,13 +40,13 @@ func TestProfileForMemory(t *testing.T) {
 }
 
 func TestResolveProfileModelFallsBackToInstalledFourB(t *testing.T) {
-	if got, fb := ResolveProfileModel("qwen3.5:14b", "qwen3.5:4b", []string{"qwen3.5:4b"}); got != "qwen3.5:4b" || !fb {
+	if got, fb := ResolveProfileModel("qwen3.5:9b", "qwen3.5:4b", []string{"qwen3.5:4b"}); got != "qwen3.5:4b" || !fb {
 		t.Errorf("got (%q, %v), want fallback to qwen3.5:4b", got, fb)
 	}
-	if got, fb := ResolveProfileModel("qwen3.5:14b", "qwen3.5:4b", []string{"qwen3.5:14b:latest", "qwen3.5:4b"}); got != "qwen3.5:14b" || fb {
+	if got, fb := ResolveProfileModel("qwen3.5:9b", "qwen3.5:4b", []string{"qwen3.5:9b:latest", "qwen3.5:4b"}); got != "qwen3.5:9b" || fb {
 		t.Errorf("got (%q, %v), want primary model when pulled", got, fb)
 	}
-	if got, fb := ResolveProfileModel("qwen3.5:14b", "qwen3.5:4b", []string{"llama3.2:3b"}); got != "qwen3.5:14b" || fb {
+	if got, fb := ResolveProfileModel("qwen3.5:9b", "qwen3.5:4b", []string{"llama3.2:3b"}); got != "qwen3.5:9b" || fb {
 		t.Errorf("got (%q, %v), want primary model when fallback is absent too", got, fb)
 	}
 	if got, fb := ResolveProfileModel("qwen3.5:4b", "", []string{"qwen3.5:4b"}); got != "qwen3.5:4b" || fb {

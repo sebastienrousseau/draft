@@ -347,6 +347,16 @@ func readOllamaStream(r io.Reader, onChunk func(string)) (Result, error) {
 	return Result{Text: out.String()}, nil
 }
 
+// settledModel is the model for kind once a profile's fallback is settled,
+// which takes asking the server what is installed.
+func (o *Ollama) settledModel(kind Kind) string {
+	if o.fallback != "" {
+		o.ensureOnce.Do(func() { _ = ensureRunning(o.host) })
+		o.fallbackOnce.Do(o.resolveProfileFallback)
+	}
+	return o.modelFor(kind)
+}
+
 func (o *Ollama) modelFor(kind Kind) string {
 	switch kind {
 	case KindExtract:

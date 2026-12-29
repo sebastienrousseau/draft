@@ -84,10 +84,7 @@ func (r *Runner) checkedFactcheck(work, body, raw string, records []claims.Recor
 		return FactcheckResult{}, err
 	}
 	e := r.answeredWith
-	model := engine.ResolveModel(r.cfg, e)
-	if e.Name() == "ollama" {
-		model = r.cfg.EditModel
-	}
+	model := engine.ModelFor(r.cfg, e, engine.KindEdit)
 	reader, readerModel := r.readerUsed()
 	given, carried := validate.LimitationCounts(corrected, writerLedger(records))
 	return FactcheckResult{Body: corrected, Changes: changes, Records: records,

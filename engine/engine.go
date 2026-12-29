@@ -316,6 +316,19 @@ func validateName(setting, name string) error {
 		strings.Join(ProviderNames(), ", "), strings.Join(prefixed(APIPrefix, APIProviderNames()), ", "))
 }
 
+// ModelFor is the model e answers requests of kind with. Ollama can serve each
+// kind with its own, and a memory profile can fall back to another that is
+// installed; what is recorded must be the one that answered.
+func ModelFor(cfg config.Config, e Engine, kind Kind) string {
+	if o, ok := e.(*Ollama); ok {
+		return o.settledModel(kind)
+	}
+	if e != nil && e.Name() == config.EngineOllama { // one that wraps it
+		return NewOllama(cfg).modelFor(kind)
+	}
+	return ResolveModel(cfg, e)
+}
+
 // ResolveModel returns the model label the given engine will use, for display.
 func ResolveModel(cfg config.Config, e Engine) string {
 	if e == nil {

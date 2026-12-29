@@ -482,7 +482,7 @@ func (r *Runner) extractKey(body string, e engine.Engine, x extraction) string {
 	if e == nil || r.cache == nil {
 		return ""
 	}
-	return extractcache.Key(body, r.cfg.Reader, x.version(), e.Name(), engine.ResolveModel(r.cfg, e))
+	return extractcache.Key(body, r.cfg.Reader, x.version(), e.Name(), engine.ModelFor(r.cfg, e, engine.KindExtract))
 }
 
 // claimSections is the sections as package claims verifies against them.
