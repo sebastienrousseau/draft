@@ -61,6 +61,7 @@ func TestDiscloseNamesEveryModelUsed(t *testing.T) {
 		Version:     "0.0.64",
 		Engine:      "claude-acp",
 		Model:       "claude-opus-4-6",
+		ExtractedBy: []string{"ollama/qwen3.5:4b"},
 		Reader:      "olmocr",
 		ReaderModel: "allenai/olmOCR-2-7B-1025",
 		Offline:     true,
@@ -70,7 +71,7 @@ func TestDiscloseNamesEveryModelUsed(t *testing.T) {
 			{ID: "r1", Title: "Routing", Status: "resolved", Resolver: "crossref"},
 			{ID: "r2", Title: "Unchecked Note", Status: "unchecked"},
 		},
-		Refinement: []RefineRound{{Round: 1, Proposed: 1, Applied: 1, Accepted: true}},
+		Refinement: []RefineRound{{Round: 1, Proposed: 1, Applied: 1, Accepted: true, Engine: "copilot", Model: "gpt-x"}},
 	})
 	raw, err := json.Marshal(m)
 	if err != nil {
@@ -92,7 +93,8 @@ func TestDiscloseNamesEveryModelUsed(t *testing.T) {
 		"claude-opus-4-6",
 		"olmocr",
 		"allenai/olmOCR-2-7B-1025",
-		"1 recorded round(s)",
+		"claim extraction via ollama/qwen3.5:4b",
+		"refinement via copilot/gpt-x (1 recorded round(s))",
 		"enforced offline mode",
 		"1 of 2 cited reference(s) resolved",
 		"via crossref",
@@ -134,7 +136,7 @@ func TestDiscloseEdgeBranches(t *testing.T) {
 	if err != nil {
 		t.Fatalf("minimal Disclose: %v", err)
 	}
-	for _, want := range []string{"model unspecified", "no external cited references", "no human review attestation", "unrecorded"} {
+	for _, want := range []string{"claim extraction (engine and model not recorded", "model unspecified", "no external cited references", "no human review attestation", "unrecorded"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("minimal output missing %q:\n%s", want, out)
 		}

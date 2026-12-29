@@ -16,7 +16,7 @@ import (
 
 // Art50OfficialJournalNote cites the Official Journal basis for Article 50
 // provenance evidence and explicitly disclaims any legal conclusion.
-const Art50OfficialJournalNote = "Regulation (EU) 2024/1689 (Artificial Intelligence Act), Article 50 and Article 113, Official Journal of the European Union, OJ L, 2024/1689, 12.7.2024 (entry into force 1 August 2024; Article 50 application date 2 August 2026 under Article 113, subject to any Official Journal amendment enacted under the Digital Omnibus legislative track). Factual provenance inventory only; this report states no legal conclusion."
+const Art50OfficialJournalNote = "Regulation (EU) 2024/1689 (Artificial Intelligence Act), Article 50 and Article 113, Official Journal of the European Union, OJ L, 2024/1689, 12.7.2024 (entry into force 1 August 2024; Article 50 applies from 2 August 2026 under Article 113; Regulation (EU) 2026/1744 gives systems placed on the market before that date until 2 December 2026 to meet Article 50(2)). Factual provenance inventory only; this report states no legal conclusion."
 
 const art50CSS = `body{font-family:system-ui,-apple-system,sans-serif;max-width:1120px;margin:2rem auto;padding:0 1rem;color:#111827;line-height:1.5}
 h1{font-size:1.5rem;margin-bottom:.25rem}

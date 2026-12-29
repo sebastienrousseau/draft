@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -25,9 +26,9 @@ import (
 // writerModel is the model the writing backend used, for the run manifest.
 func (r *Runner) writerModel() string {
 	if r.wroteWith != nil {
-		return engine.ResolveModel(r.cfg, r.wroteWith)
+		return engine.ModelFor(r.cfg, r.wroteWith, engine.KindWrite)
 	}
-	return engine.ResolveModel(r.cfg, r.chainFor(engine.KindWrite).active())
+	return engine.ModelFor(r.cfg, r.chainFor(engine.KindWrite).active(), engine.KindWrite)
 }
 
 // writerName is the engine that produced the article, which is the one worth
@@ -201,7 +202,7 @@ func (r *Runner) saveProvenance(outputDir, stem, title, saved string, records []
 	limGiven, limCarried := validate.LimitationCounts(saved, writerLedger(records))
 	man := provenance.NewManifest(provenance.ManifestInput{
 		Title: title, Body: saved, Version: r.cfg.Version,
-		Engine: r.writerName(), Model: r.writerModel(), Reader: reader, ReaderModel: readerModel,
+		Engine: r.writerName(), Model: r.writerModel(), ExtractedBy: extractedBy(records), Reader: reader, ReaderModel: readerModel,
 		PromptVersion: prompt.ClaimVersion(), LedgerSHA256: r.ledgerDigest, Ledger: baseOrEmpty(r.ledgerPath),
 		Sources: sources, When: now, Attribution: &att,
 		LimitationsGiven: limGiven, LimitationsCarried: limCarried,
@@ -232,6 +233,18 @@ func (r *Runner) saveProvenance(outputDir, stem, title, saved string, records []
 	if r.manifestPath != "" {
 		r.log("saved manifest: " + shortPath(r.cfg, r.manifestPath))
 	}
+}
+
+// extractedBy is each engine and model that found one of records, in order.
+func extractedBy(records []claims.Record) []string {
+	var out []string
+	for _, rec := range records {
+		if rec.Origin != "" && !slices.Contains(out, rec.Origin) {
+			out = append(out, rec.Origin)
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 // listUnsupported names the sentences that rest on no claim. Most are framing,

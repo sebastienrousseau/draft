@@ -410,6 +410,9 @@ func TestSaveWritesTheProvenancePair(t *testing.T) {
 	if grounding["engine"] != "claude" || grounding["reader"] != "native" || grounding["ledger_sha256"] == "" || len(grounding["sources"].([]any)) != 1 {
 		t.Errorf("grounding assertion = %v", grounding)
 	}
+	if by := grounding["extracted_by"].([]any); len(by) != 1 || by[0] != "claude/sonnet" {
+		t.Errorf("extracted_by = %v, want the engine that found the claims (F140)", by)
+	}
 	if !hasLog(logs, "saved attribution:") || !hasLog(logs, "saved manifest:") {
 		t.Errorf("provenance should be logged, got %v", logs)
 	}

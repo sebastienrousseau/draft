@@ -73,7 +73,7 @@ func Disclose(venue string, manifest []byte, report CheckReport) (string, error)
 	if len(report.Problems) > 0 {
 		return "", fmt.Errorf("cannot build disclosure from damaged manifest: %s", strings.Join(report.Problems, "; "))
 	}
-	rounds := readRefineCount(manifest)
+	rounds := readRefineRounds(manifest)
 	discModel := readDisclosureModel(manifest)
 
 	var b strings.Builder
@@ -85,19 +85,19 @@ func Disclose(venue string, manifest []byte, report CheckReport) (string, error)
 	return b.String(), nil
 }
 
-func stageParagraph(r CheckReport, discModel string, refineRounds int) string {
+func stageParagraph(r CheckReport, discModel string, rounds []RefineRound) string {
 	g := r.Grounding
 	gen := strings.TrimSpace(r.Generator.Name + " " + r.Generator.Version)
 	if gen == "" {
 		gen = "draft"
 	}
 	var stages []string
-	stages = append(stages, writingStage(g, discModel))
+	stages = append(stages, extractionStage(g), writingStage(g, discModel))
 	if g.Reader != "" || g.ReaderModel != "" {
 		stages = append(stages, readerStage(g))
 	}
-	if refineRounds > 0 {
-		stages = append(stages, fmt.Sprintf("gated critique-and-edit refinement (%d recorded round(s))", refineRounds))
+	if len(rounds) > 0 {
+		stages = append(stages, refineStage(rounds))
 	}
 	mode := "online or standard session mode"
 	if g.Offline {
@@ -109,6 +109,26 @@ func stageParagraph(r CheckReport, discModel string, refineRounds int) string {
 	)
 }
 
+func extractionStage(g Grounding) string {
+	if len(g.ExtractedBy) == 0 {
+		return "claim extraction (engine and model not recorded in this manifest)"
+	}
+	return "claim extraction via " + strings.Join(g.ExtractedBy, ", ")
+}
+
+// refineStage counts the refinement rounds and names what proposed them.
+func refineStage(rounds []RefineRound) string {
+	var by []string
+	for _, r := range rounds {
+		by = uniqueNonEmpty(append(by, strings.Trim(r.Engine+"/"+r.Model, "/"))...)
+	}
+	via := ""
+	if len(by) > 0 {
+		via = " via " + strings.Join(by, ", ")
+	}
+	return fmt.Sprintf("gated critique-and-edit refinement%s (%d recorded round(s))", via, len(rounds))
+}
+
 func writingStage(g Grounding, discModel string) string {
 	models := uniqueNonEmpty(g.Model, discModel)
 	engineName := g.Engine
@@ -116,9 +136,9 @@ func writingStage(g Grounding, discModel string) string {
 		engineName = "unspecified-engine"
 	}
 	if len(models) == 0 {
-		return fmt.Sprintf("claim extraction and drafting via engine %s (model unspecified)", engineName)
+		return fmt.Sprintf("drafting via engine %s (model unspecified)", engineName)
 	}
-	return fmt.Sprintf("claim extraction and drafting via engine %s (model %s)", engineName, strings.Join(models, ", "))
+	return fmt.Sprintf("drafting via engine %s (model %s)", engineName, strings.Join(models, ", "))
 }
 
 func readerStage(g Grounding) string {
@@ -179,10 +199,10 @@ func reviewParagraph(r CheckReport) string {
 	return fmt.Sprintf("Human oversight: C2PA oversight level is %s; attested by %s (%s).", oversight, strings.Join(parts, ", "), state)
 }
 
-func readRefineCount(manifest []byte) int {
+func readRefineRounds(manifest []byte) []RefineRound {
 	var mf manifestFile
 	if json.Unmarshal(manifest, &mf) != nil {
-		return 0
+		return nil
 	}
 	for _, a := range mf.Assertions {
 		if a.Label != RefineLabel {
@@ -192,10 +212,10 @@ func readRefineCount(manifest []byte) int {
 			Rounds []RefineRound `json:"rounds"`
 		}
 		if json.Unmarshal(a.Data, &data) == nil {
-			return len(data.Rounds)
+			return data.Rounds
 		}
 	}
-	return 0
+	return nil
 }
 
 func readDisclosureModel(manifest []byte) string {
