@@ -73,7 +73,9 @@ func (p Probe) Sample() (Status, error) {
 
 var (
 	battPercentPat = regexp.MustCompile(`(\d{1,3})%`)
-	speedLimitPat  = regexp.MustCompile(`CPU_Speed_Limit\s*=\s*(\d+)`)
+	// "Thermal Warning Level = 100"; without one, pmset says none is recorded.
+	warningPat    = regexp.MustCompile(`(?i)thermal warning level\s*=\s*(\d+)`)
+	speedLimitPat = regexp.MustCompile(`CPU_Speed_Limit\s*=\s*(\d+)`)
 )
 
 func (p Probe) sampleDarwin() (Status, error) {
@@ -112,9 +114,13 @@ func parseDarwinTherm(out string) Thermal {
 			return ThermalFair
 		}
 	}
-	low := strings.ToLower(out)
-	if strings.Contains(low, "thermal warning level has been recorded") && !strings.Contains(low, "no thermal warning") {
-		return ThermalSerious
+	if m := warningPat.FindStringSubmatch(out); m != nil {
+		switch m[1] { // kIOPMThermalLevel in IOKit's IOPM.h
+		case "5", "100": // danger, and the warning before it
+			return ThermalSerious
+		case "10", "110": // critical, and the trap before a shutdown
+			return ThermalCritical
+		}
 	}
 	return ThermalNominal
 }

@@ -53,10 +53,11 @@ func withBudget(ctx context.Context, cfg config.Config, d time.Duration, unload 
 	return withSlicePolicy(ctx, cfg, d, 0, nil, unload)
 }
 
-// withSlicePolicy bounds a run by duration d and/or a battery and thermal gate.
+// withSlicePolicy bounds a run by duration d and, given a sample, by heat and
+// by a battery floor when minBattery is above 0.
 func withSlicePolicy(ctx context.Context, cfg config.Config, d time.Duration, minBattery int, sample func() (power.Status, error), unload func(host, model string) error) (_ context.Context, done func()) {
 	var check func() error
-	if minBattery > 0 && sample != nil {
+	if sample != nil {
 		g := power.Gate{MinBattery: minBattery, Sample: sample}
 		check = g.Check
 	}

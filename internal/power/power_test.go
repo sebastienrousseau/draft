@@ -36,8 +36,12 @@ func TestDarwinPowerAndThermalParsing(t *testing.T) {
 	if parseDarwinTherm("CPU_Speed_Limit = 100") != ThermalNominal {
 		t.Error("expected nominal at 100")
 	}
-	if parseDarwinTherm("Thermal warning level has been recorded") != ThermalSerious {
-		t.Error("expected serious on warning line")
+	// What pmset prints: the format string is in the binary, the levels in
+	// IOPM.h.
+	for level, want := range map[string]Thermal{"0": ThermalNominal, "5": ThermalSerious, "10": ThermalCritical, "100": ThermalSerious, "110": ThermalCritical, "255": ThermalNominal} {
+		if got := parseDarwinTherm("Thermal Warning Level = " + level + "\nNote: No performance warning level has been recorded\n"); got != want {
+			t.Errorf("thermal warning level %s = %s, want %s", level, got, want)
+		}
 	}
 	if parseDarwinBatt("Now drawing from 'AC Power'\n").BatteryPercent != -1 {
 		t.Error("desktop AC should report -1 battery")

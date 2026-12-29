@@ -207,7 +207,7 @@ func TestQueueErrorsAndUsage(t *testing.T) {
 	corrupt := filepath.Join(dir, "corrupt.json")
 	_ = os.WriteFile(corrupt, []byte("{bad"), 0o600)
 	for _, sub := range [][]string{
-		{"queue", "add", "--queue", corrupt, emptyDir},
+		{"queue", "add", "--queue", corrupt, "2604.05018"},
 		{"queue", "list", "--queue", corrupt},
 		{"queue", "run", "--queue", corrupt},
 	} {
@@ -265,13 +265,8 @@ func TestQueueErrorsAndUsage(t *testing.T) {
 	if code := run([]string{"queue", "run", "--queue", failQ, "--offline"}, &out, &errb); code == 0 {
 		t.Error("expected non-zero when offline queue item needs remote download or sandbox")
 	}
-	// Test runOneQueued failure directly with missing source and with failing engine.
+	// A source that is gone, and an engine whose article fails, mark the item.
 	cfg := config.Config{HomeDir: dir, DraftsDir: filepath.Join(dir, "d"), SourcesDir: dir, Engine: "ollama"}
-	q1 := queueFile{Schema: 1, Items: []queueItem{{ID: 1, Sources: []string{"missing.txt"}, Status: queuePending}}}
-	if _, ok := runOneQueued(t.Context(), cfg, &q1.Items[0], filepath.Join(dir, "q1.json"), &q1, &out, &errb); ok || q1.Items[0].Status != queueFailed {
-		t.Errorf("missing source should mark item failed: %+v", q1.Items[0])
-	}
-
 	srcFile := filepath.Join(dir, "ok.txt")
 	_ = os.WriteFile(srcFile, []byte("no matching quote here"), 0o644)
 	origRunner := newQueueRunner
@@ -279,8 +274,14 @@ func TestQueueErrorsAndUsage(t *testing.T) {
 	newQueueRunner = func(c config.Config, events chan<- pipeline.Event) *pipeline.Runner {
 		return pipeline.NewRunner(c, []engine.Engine{stubEngine{}}, events)
 	}
-	q2 := queueFile{Schema: 1, Items: []queueItem{{ID: 1, Sources: []string{srcFile}, Status: queuePending}}}
-	if code := processQueue(cfg, queueRunOpts{}, filepath.Join(dir, "q2.json"), &q2, &out, &errb); code != 1 || q2.Items[0].Status != queueFailed {
-		t.Errorf("failing runner should exit 1 and mark failed: code=%d item=%+v", code, q2.Items[0])
+	q2 := filepath.Join(dir, "q2.json")
+	_ = saveQueue(q2, queueFile{Schema: 1, Items: []queueItem{
+		{ID: 1, Sources: []string{srcFile}, Status: queuePending},
+		{ID: 2, Sources: []string{"missing.txt"}, Status: queuePending},
+	}})
+	code := processQueue(cfg, queueRunOpts{}, q2, &out, &errb)
+	got, _ := loadQueue(q2)
+	if code != 1 || got.Items[0].Status != queueFailed || got.Items[1].Status != queueFailed {
+		t.Errorf("failing runs should exit 1 and mark both failed: code=%d items=%+v", code, got.Items)
 	}
 }
