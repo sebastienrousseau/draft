@@ -10,8 +10,8 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -211,7 +211,7 @@ func TestAMisspeltSkeletonStopsTheRun(t *testing.T) {
 	}
 }
 
-func TestCheckCLIHTMLRecordAndHiddenLayerHook(t *testing.T) {
+func TestCheckCLIHTMLAndRecord(t *testing.T) {
 	dir := t.TempDir()
 	ms := filepath.Join(dir, "paper.md")
 	_ = os.WriteFile(ms, []byte("Body citing [1].\n\nReferences\n[1] Smith (2024). Routing.\n"), 0o600)
@@ -241,28 +241,24 @@ func TestCheckCLIHTMLRecordAndHiddenLayerHook(t *testing.T) {
 	if err := writeCheckRecordFile(check.Report{}, filepath.Join(dir, "missing.md"), check.FailFabricated, recPath); err == nil {
 		t.Error("expected writeCheckRecordFile error on missing source")
 	}
+}
 
-	// Exercise default checkAlternateExtract branches (non-pdf, clean pdf, pdf with invisible cue).
-	_ = checkAlternateExtract(t.Context(), ms, "pdftotext")
-	cleanPDF := filepath.Join(dir, "clean.pdf")
-	_ = os.WriteFile(cleanPDF, []byte("%PDF-1.4 clean"), 0o600)
-	_ = checkAlternateExtract(t.Context(), cleanPDF, "pdftotext")
-	cuePDF := filepath.Join(dir, "cue.pdf")
-	_ = os.WriteFile(cuePDF, []byte("%PDF-1.4 3 Tr hidden"), 0o600)
-	t.Setenv("PATH", dir) // no docling in empty dir -> fast empty return
-	if got := checkAlternateExtract(t.Context(), cuePDF, "pdftotext"); got != "" {
-		t.Errorf("expected empty without docling, got %q", got)
+// F132: the check read the raw file, where a page's content is compressed, and
+// called every one of these pages clean.
+func TestCheckFindsHiddenTextInACompressedPDF(t *testing.T) {
+	if _, err := exec.LookPath("pdftoppm"); err != nil {
+		t.Skip("poppler not installed")
 	}
-	if runtime.GOOS == "windows" {
-		return // the stand-in for docling below is a shell script
+	t.Setenv("DRAFT_NO_CONFIG", "1")
+	var out, errOut bytes.Buffer
+	paper := filepath.Join("..", "..", "internal", "pdf", "testdata", "hidden-text.pdf")
+	if code := run([]string{"check", "--offline", "--no-support", "--json", "--fail-on", "unsupported", paper}, &out, &errOut); code != check.ExitFindings {
+		t.Errorf("exit = %d: %s", code, errOut.String())
 	}
-	fakeDocling := filepath.Join(dir, "docling")
-	_ = os.WriteFile(fakeDocling, []byte("#!/bin/sh\nexit 1\n"), 0o755)
-	_ = checkAlternateExtract(t.Context(), cuePDF, "pdftotext")
-	okDocling := filepath.Join(dir, "docling")
-	script := "#!/bin/sh\nwhile [ $# -gt 0 ]; do\n  if [ \"$1\" = \"--output\" ]; then out=\"$2\"; shift 2; continue; fi\n  shift\ndone\necho \"extracted\" > \"$out/cue.md\"\n"
-	_ = os.WriteFile(okDocling, []byte(script), 0o755)
-	if got := checkAlternateExtract(t.Context(), cuePDF, "pdftotext"); strings.TrimSpace(got) != "extracted" {
-		t.Errorf("expected extracted text, got %q", got)
+	if got := strings.Count(out.String(), `"code": "INJECTION"`); got != 5 {
+		t.Errorf("%d INJECTION findings, want one for each hiding page:\n%s", got, out.String())
+	}
+	if hiddenIn("paper.md") != nil {
+		t.Error("looked for hidden text in Markdown")
 	}
 }

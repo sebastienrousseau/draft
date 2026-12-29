@@ -42,7 +42,7 @@ var Rules = map[string]string{
 	NumUnsourced:    "A number in no cited work, or not in the data file",
 	HedgeUpgrade:    "A sentence that states as settled what the cited work hedges",
 	QuoteUnsourced:  "A quotation not found in the cited work",
-	Injection:       "Invisible characters, or text addressed to a model reading the manuscript",
+	Injection:       "Invisible characters, text a page holds but does not show, or text addressed to a model reading the manuscript",
 }
 
 // ValidFailOn reports whether level is a --fail-on level.

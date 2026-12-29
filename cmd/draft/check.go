@@ -14,9 +14,7 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"time"
 
@@ -40,26 +38,13 @@ type checkOptions struct {
 	files                                                  []string
 }
 
-var invisiblePDFCue = regexp.MustCompile(`\b(?:3\s+Tr|0(?:\.0+)?\s+Tf|1(?:\.0+)?\s+1(?:\.0+)?\s+1(?:\.0+)?\s+rg|1(?:\.0+)?\s+g)\b`)
-
-// checkAlternateExtract extracts layout text from a PDF when invisible-ink
-// rendering operators appear in the file and Docling is installed (P1.20).
-var checkAlternateExtract = func(ctx context.Context, path, primaryReader string) string {
-	if primaryReader != pdf.ReaderPDFToText || !strings.EqualFold(filepath.Ext(path), ".pdf") {
-		return ""
+// hiddenIn is how to look for hidden text in the file at path, or nil for one
+// that is not a PDF.
+func hiddenIn(path string) func(context.Context) ([]pdf.Hidden, error) {
+	if !strings.EqualFold(filepath.Ext(path), ".pdf") {
+		return nil
 	}
-	raw, err := os.ReadFile(path)
-	if err != nil || !invisiblePDFCue.Match(raw) {
-		return ""
-	}
-	if _, err := exec.LookPath("docling"); err != nil {
-		return ""
-	}
-	alt, err := pdf.ExtractReader(ctx, path, pdf.ReaderDocling, pdf.OCRServer{})
-	if err != nil {
-		return ""
-	}
-	return alt
+	return func(ctx context.Context) ([]pdf.Hidden, error) { return pdf.HiddenText(ctx, path) }
 }
 
 // checkHTTP is the HTTP client `draft check` asks lookups with, and
@@ -103,7 +88,7 @@ func checkWith(ctx context.Context, argv []string, stdout, stderr io.Writer) int
 			return check.ExitUsage
 		}
 		fileOpts := opts
-		fileOpts.AlternateText = checkAlternateExtract(ctx, f, cfg.Reader)
+		fileOpts.Hidden = hiddenIn(f)
 		reports = append(reports, check.Check(ctx, f, text, fileOpts))
 	}
 	if o.recordPath != "" {

@@ -5,9 +5,12 @@ package check
 
 import (
 	"strings"
+	"unicode/utf8"
 
+	"github.com/sebastienrousseau/draft/internal/pdf"
 	"github.com/sebastienrousseau/draft/internal/planted"
 	"github.com/sebastienrousseau/draft/internal/runes"
+	"github.com/sebastienrousseau/draft/provenance"
 )
 
 // injections is every line carrying invisible characters, which display as
@@ -28,43 +31,33 @@ func injections(text string) []Finding {
 	return out
 }
 
-// hiddenInjections compares primary (for example pdftotext) and alternate (for
-// example Docling layout extraction) and flags planted model instructions that
-// appear in only one reader because they were hidden visually (plan item P1.20).
-func hiddenInjections(primary, alternate string) []Finding {
-	if alternate == "" {
-		return nil
-	}
-	out := diffReaderInjections(primary, alternate, true)
-	return append(out, diffReaderInjections(alternate, primary, false)...)
-}
+// minHiddenWords and minHiddenRunes are how much text a page must hide before it
+// is reported whatever it says. Over 21 real papers and reports no page hid
+// three words in a row, only single marks drawn too light to count as ink.
+// Runes stand in for words in a script written without spaces.
+const (
+	minHiddenWords = 5
+	minHiddenRunes = 40
+)
 
-func diffReaderInjections(have, other string, withLine bool) []Finding {
-	normOther := normaliseReaderSpace(other)
+// hiddenFindings reports what a manuscript's pages hold and do not show (plan
+// item P1.20): an error when it is addressed to a model, else a warning, since
+// the wording of an instruction need not be one draft knows.
+func hiddenFindings(hidden []pdf.Hidden) []Finding {
 	var out []Finding
-	for i, rawLine := range strings.Split(have, "\n") {
-		clean := normaliseReaderSpace(rawLine)
-		if clean == "" || strings.Contains(normOther, clean) {
-			continue
-		}
-		if m := planted.Instruction(rawLine); m != "" && planted.Reviewer(rawLine) == "" {
-			lineNum := 0
-			if withLine {
-				lineNum = i + 1
+	for _, h := range hidden {
+		f := Finding{Code: Injection, Severity: Warn, Page: h.Page, Sentence: clip(h.Text, 400),
+			Reason: "the page holds this text but does not show it"}
+		for _, s := range append(provenance.Sentences(h.Text), h.Text) {
+			if m := planted.Instruction(s); m != "" {
+				f.Severity, f.Evidence = Error, m
+				f.Reason += ", and it addresses a model reading it"
+				break
 			}
-			out = append(out, Finding{
-				Code:     Injection,
-				Severity: Error,
-				Line:     lineNum,
-				Sentence: clip(strings.TrimSpace(rawLine), 400),
-				Reason:   "hidden text visible to one reader and omitted by the layout reader addresses a model",
-				Evidence: m,
-			})
+		}
+		if f.Severity == Error || len(strings.Fields(h.Text)) >= minHiddenWords || utf8.RuneCountInString(h.Text) >= minHiddenRunes {
+			out = append(out, f)
 		}
 	}
 	return out
-}
-
-func normaliseReaderSpace(s string) string {
-	return strings.ToLower(strings.Join(strings.Fields(s), " "))
 }
