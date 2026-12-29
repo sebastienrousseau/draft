@@ -78,7 +78,9 @@ series until `0.0.999`.
 - **Breaking (`!`): stricter faithfulness and `draft check` inspection.** Drafts
   or manuscripts carrying reversed numeric comparisons, polarity inversions,
   relocated manner adverbs, or hidden-layer PDF prompt injections now fail
-  validation or raise `INJECTION`.
+  validation or raise `INJECTION`. A comparison or a stance is refused only
+  when it is the claim with the opposite word, or says the opposite of the same
+  thing: a sentence about something slightly different is left alone.
 
 ## [0.0.63] - 2026-12-27
 

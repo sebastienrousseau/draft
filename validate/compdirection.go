@@ -13,103 +13,139 @@ import (
 	"github.com/sebastienrousseau/draft/provenance"
 )
 
+// This rule refuses an article, so it reads only one shape: a value with a
+// unit, a comparison word, "than", and a value with the same unit. Anything
+// that makes either number something other than the measured value (a setting,
+// a delta, the size of a model) leaves the sentence alone.
 var (
-	copularCompPat = regexp.MustCompile(`(?i)\b(\d+(?:\.\d+)?)\s*(%|(?:ms|s)\b)?[^.]{0,35}?\b(?:is|was|are|were|remains?)\s+(?:still\s+)?(higher|greater|larger|lower|smaller|fewer)\s+than\b[^.]{0,40}?\b(\d+(?:\.\d+)?)\s*(%|(?:ms|s)\b)?`)
-	metricCompPat  = regexp.MustCompile(`(?i)\b(\d+(?:\.\d+)?)\s*(%|(?:ms|s)\b)[^.]{0,45}?\b(worse|better|faster|slower)\s+than\b[^.]{0,45}?\b(\d+(?:\.\d+)?)\s*(%|(?:ms|s)\b)`)
-	lowGoodMetric  = regexp.MustCompile(`(?i)\b(?:failure|error|fault|drop|loss|miss|reject\w*)[ -]?(?:rates?|counts?)?\b|\bfailures\b|\berrors\b`)
-	timeMetric     = regexp.MustCompile(`(?i)\b(?:latenc\w+|runtime|delay|duration)\b`)
-	compDenyPat    = regexp.MustCompile(`(?i)\b(?:not|never|no|hardly|barely|neither)\b`)
+	// comparedPat captures the first value, its unit, the words up to the
+	// comparison, the comparison, the words after "than", the second value,
+	// its unit and the word after it.
+	comparedPat = regexp.MustCompile(`(?i)\b(\d+(?:\.\d+)?)\s?(%|ms\b|s\b)([^.;\d]{1,60}?)` +
+		`(?:\d+(?:\.\d+)?\s?(?:%|times|x)\s+)?\b(higher|greater|larger|lower|smaller|better|worse|faster|slower)\s+than\b` +
+		`([^.;\d]{0,60}?)(\d+(?:\.\d+)?)\s?(%|ms\b|s\b)\s*([a-z]*)`)
+
+	compDenyPat = regexp.MustCompile(`(?i)\b(?:not|never|no|hardly|barely|neither|if|unless|would|should|could)\b`)
+
+	// lowGood and highGood say which way "better" points for a percentage.
+	lowGood  = regexp.MustCompile(`(?i)\b(?:failures?|errors?|faults?|drops?|loss(?:es)?|miss(?:es)?|reject\w*)\b`)
+	highGood = regexp.MustCompile(`(?i)\b(?:accuracy|precision|recall|success\w*|scor\w+|f1|coverage|pass(?:es|ed)?|wins?|retention|throughput|availability|reliab\w+)\b`)
+
+	// A measure named after a comma is another measure than the value's:
+	// "with a 2.1% error, accuracy was higher than".
+	newMeasure = regexp.MustCompile(`(?i),.*\b(?:accuracy|precision|recall|scores?|f1|rates?|errors?|loss|latency|throughput|shares?|coverage|costs?|runtime|time|delay|performance|memory|energy|quality)\b`)
+
+	// valueNoun is a word that may follow a measured value. Any other, as in
+	// "10% load" or "the 5% model", makes the number a setting or a name.
+	valueNoun = regexp.MustCompile(`(?i)^(?:|accuracy|precision|recall|scores?|rates?|failures?|errors?|faults?|loss|latency|latencies|throughput|shares?|coverage|runtime|delay|success|median|mean|average|` +
+		`is|was|are|were|remains?|remained|scored|ran|performed|reached|stayed|which|and|for|in|on|at|of|across|over|to|from|still|overall|respectively)$`)
+
+	settingBefore = regexp.MustCompile(`(?i)\b(?:with|using|under|given|after|by|for|on|within)\s+(?:an?\s+|the\s+|only\s+)*$`)
+	placeBefore   = regexp.MustCompile(`(?i)\b(?:at|in)\s+(?:an?\s+|the\s+)*$`)
+	settingAfter  = regexp.MustCompile(`(?i)^[\s,]*(?:(?:at|with|under|for|in|on|when|using|after)\s*(?:an?\s+|the\s+)*)$`)
+	notReference  = regexp.MustCompile(`(?i)\b(?:by|up|down|from|gains?|improvements?|increases?|reductions?|margin|within|over|while|whereas|although|though|but|and|because)\b`)
 )
 
-// comparisonDirections catches sentences that compare two grounded figures in
-// the wrong numeric or metric direction (finding F93: calling a 28.7% failure
-// rate worse than 35.4%, or calling 28.7% higher than 35.4%).
+// twoValues is one sentence of that shape.
+type twoValues struct {
+	a, b       string // the two values as written
+	unit, word string
+	sentence   string
+}
+
+// comparisonDirections refuses a sentence that compares two figures of one
+// claim the wrong way round (finding F93: a 28.7% failure rate called worse
+// than 35.4%).
 func comparisonDirections(article string, records []claims.Record) []string {
-	low := strings.ToLower(article)
-	if !strings.Contains(low, " than ") || len(records) == 0 {
+	if len(records) == 0 || !strings.Contains(strings.ToLower(article), " than ") {
 		return nil
 	}
 	var errs []string
 	for _, s := range provenance.Sentences(tagPat.ReplaceAllString(article, "")) {
-		if compDenyPat.MatchString(s) {
-			continue
-		}
-		if msg := copularDirectionFault(s, records); msg != "" {
-			errs = append(errs, msg)
-			continue
-		}
-		if msg := metricDirectionFault(s, records); msg != "" {
-			errs = append(errs, msg)
+		c, ok := readComparison(s)
+		if ok && c.reversed() && claimHoldsBoth(c, records) {
+			errs = append(errs, fmt.Sprintf("inverts a comparison (%s%s %s than %s%s): %q", c.a, c.unit, c.word, c.b, c.unit, snippet(s, 90)))
 		}
 	}
 	return errs
 }
 
-func copularDirectionFault(s string, records []claims.Record) string {
-	m := copularCompPat.FindStringSubmatch(s)
-	if m == nil || !strings.EqualFold(m[2], m[5]) || !sameClaimHoldsBoth(m[1], m[4], records) {
-		return ""
+func readComparison(s string) (twoValues, bool) {
+	m := comparedPat.FindStringSubmatch(s)
+	if m == nil || compDenyPat.MatchString(s) || !strings.EqualFold(m[2], m[7]) {
+		return twoValues{}, false
 	}
-	a, b := parseCompFloat(m[1]), parseCompFloat(m[4])
-	dir := strings.ToLower(m[3])
-	wantUp := dir == "higher" || dir == "greater" || dir == "larger"
-	if (wantUp && a < b) || (!wantUp && a > b) {
-		return fmt.Sprintf("inverts comparison direction (%s%s %s than %s%s): %q", m[1], m[2], dir, m[4], m[5], snippet(s, 90))
+	before, _, _ := strings.Cut(s, m[0])
+	if !isValue(before, m[3]) || !isReference(m[5], m[8]) {
+		return twoValues{}, false
 	}
-	return ""
+	return twoValues{a: m[1], b: m[6], unit: strings.ToLower(m[2]), word: strings.ToLower(m[4]), sentence: s}, true
 }
 
-func metricDirectionFault(s string, records []claims.Record) string {
-	m := metricCompPat.FindStringSubmatch(s)
-	if m == nil || !strings.EqualFold(m[2], m[5]) || !sameClaimHoldsBoth(m[1], m[4], records) {
-		return ""
-	}
-	a, b := parseCompFloat(m[1]), parseCompFloat(m[4])
-	adj, unit := strings.ToLower(m[3]), strings.ToLower(m[2])
-	if msg := timeComparisonFault(s, m, a, b, adj, unit); msg != "" {
-		return msg
-	}
-	return errorComparisonFault(s, m, a, b, adj, unit)
-}
-
-func timeComparisonFault(s string, m []string, a, b float64, adj, unit string) string {
-	if (unit != "s" && unit != "ms") || !timeMetric.MatchString(s) {
-		return ""
-	}
-	if wrongLowerIsBetter(a, b, adj == "faster" || adj == "better") {
-		return fmt.Sprintf("inverts latency comparison (%s %s %s than %s %s): %q", m[1], m[2], adj, m[4], m[5], snippet(s, 90))
-	}
-	return ""
-}
-
-func errorComparisonFault(s string, m []string, a, b float64, adj, unit string) string {
-	if unit != "%" || !lowGoodMetric.MatchString(s) || (adj != "worse" && adj != "better") {
-		return ""
-	}
-	if wrongLowerIsBetter(a, b, adj == "better") {
-		return fmt.Sprintf("inverts failure/error comparison (%s%% %s than %s%%): %q", m[1], adj, m[4], snippet(s, 90))
-	}
-	return ""
-}
-
-func wrongLowerIsBetter(a, b float64, claimLower bool) bool {
-	return (claimLower && a > b) || (!claimLower && a < b)
-}
-
-func sameClaimHoldsBoth(a, b string, records []claims.Record) bool {
-	if a == b {
+// isValue reports whether the first number is what was measured. With nothing
+// between it and the comparison it is a delta: "28.7% higher than".
+func isValue(before, between string) bool {
+	words := strings.Fields(between)
+	if len(words) == 0 || settingBefore.MatchString(before) || newMeasure.MatchString(between) {
 		return false
 	}
-	for _, r := range records {
-		nums := claims.Numbers(r.Claim + " " + r.SourceQuote)
-		if nums[a] && nums[b] {
-			return true
-		}
-	}
-	return false
+	next := firstWord(between)
+	return valueNoun.MatchString(next) && (next != "of" || !placeBefore.MatchString(before))
 }
 
-func parseCompFloat(s string) float64 {
-	v, _ := strconv.ParseFloat(s, 64)
-	return v
+// isReference reports whether the second number is what the first is compared
+// with, and not a setting ("than at 50%", "than the 10% model") or a delta.
+func isReference(after, tail string) bool {
+	return !settingAfter.MatchString(after) && !notReference.MatchString(after) && valueNoun.MatchString(tail)
+}
+
+// firstWord is the word text starts with, or "" when a mark comes first.
+func firstWord(text string) string {
+	word := strings.ToLower(strings.Fields(text)[0])
+	if strings.HasPrefix(text, ",") || strings.Trim(word, "abcdefghijklmnopqrstuvwxyz0123456789,") != "" {
+		return ""
+	}
+	return strings.TrimSuffix(word, ",")
+}
+
+// reversed reports whether the comparison is false of its own two numbers.
+func (c twoValues) reversed() bool {
+	a, _ := strconv.ParseFloat(c.a, 64)
+	b, _ := strconv.ParseFloat(c.b, 64)
+	up, known := c.wantsMore()
+	return known && a != b && (a > b) != up
+}
+
+// wantsMore reports whether the comparison word says the first value is the
+// larger, and whether that can be told.
+func (c twoValues) wantsMore() (up, known bool) {
+	switch c.word {
+	case "higher", "greater", "larger":
+		return true, true
+	case "lower", "smaller":
+		return false, true
+	case "faster", "slower":
+		return c.word == "slower", c.unit != "%"
+	}
+	low, high := lowGood.MatchString(c.sentence), highGood.MatchString(c.sentence)
+	if c.unit != "%" {
+		low, high = true, false // less time is better
+	}
+	return (c.word == "better") == high, low != high
+}
+
+// claimHoldsBoth reports whether one claim states both figures and none
+// states the comparison as the sentence does.
+func claimHoldsBoth(c twoValues, records []claims.Record) bool {
+	held := false
+	same := regexp.MustCompile(`(?i)\b` + regexp.QuoteMeta(c.a) + `\b.*\b` + c.word + `\b.*\b` + regexp.QuoteMeta(c.b) + `\b`)
+	for _, r := range records {
+		text := r.Claim + "\n" + r.SourceQuote
+		nums := claims.Numbers(text)
+		held = held || (nums[c.a] && nums[c.b])
+		if same.MatchString(text) {
+			return false // the source says so; how is not for this rule to judge
+		}
+	}
+	return held
 }
