@@ -101,7 +101,8 @@ func yearOutside(title, text string) (int, string) {
 // letter is the letter a list adds to tell one author's works of a year
 // apart: "a" for "2025a".
 func year(text string) (int, string) {
-	plain := blank(text, doiPat, arxivPat, urlPat, isbnCandidatePat, accessed)
+	isbn := firstISBN(text) // its digits, and no year run on after them
+	plain := blank(strings.Replace(text, isbn, strings.Repeat(" ", len(isbn)), 1), doiPat, arxivPat, urlPat, accessed)
 	for _, pat := range yearSet {
 		if m := pat.FindStringSubmatch(plain); m != nil {
 			return atoi(m[1]), m[2]

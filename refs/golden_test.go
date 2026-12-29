@@ -146,3 +146,22 @@ func TestISBNChecksumsAndBoundaries(t *testing.T) {
 		t.Errorf("unexpected fold: %q", folded)
 	}
 }
+
+// The year printed after an ISBN is not part of it (F138).
+func TestAnISBNLeavesTheYearAfterIt(t *testing.T) {
+	for _, tc := range []struct {
+		entry, isbn string
+		year        int
+	}{
+		{"[1] D. Knuth. The Art of Computer Programming. Addison-Wesley. ISBN 0-201-89685-0 1998.", "0-201-89685-0", 1998},
+		{"[1] D. Knuth. The Art of Computer Programming. Addison-Wesley. ISBN 0-201-89685-0 - 1998.", "0-201-89685-0", 1998},
+		{"[1] D. Knuth. The Art of Computer Programming. Addison-Wesley. ISBN 978-0-201-89685-5 1998.", "978-0-201-89685-5", 1998},
+		{"[1] D. Knuth. The Art of Computer Programming. Addison-Wesley, 1998. ISBN 0 201 89685 0.", "0 201 89685 0", 1998},
+		{"[1] D. Knuth. The Art of Computer Programming. Addison-Wesley, 1997. ISBN 978-0-201-89685-1.", "", 1997},
+	} {
+		got := Parse(tc.entry, "p")
+		if len(got) != 1 || got[0].ISBN != tc.isbn || got[0].Year != tc.year {
+			t.Errorf("%q: %+v, want ISBN %q and year %d", tc.entry, got, tc.isbn, tc.year)
+		}
+	}
+}
