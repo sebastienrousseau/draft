@@ -87,3 +87,47 @@ archive. CI obtains the publisher's public SSH signing keys from GitHub's
 it does not require a developer's private local configuration or change signing
 keys. The 0.0.59 tag's verified signer fingerprint is
 `SHA256:E8VFg7zUrf3pMgAPafOXFtBpelCHBVPgSSWlShv+XRs`.
+
+## SLSA build and source levels
+
+Every tagged release meets **SLSA Build Level 3** under SLSA v1.0 / v1.2:
+
+| Requirement | Mechanism in `draft` |
+| --- | --- |
+| Scripted, isolated build | Ephemeral GitHub-hosted runners in `.github/workflows/release.yml`, triggered exclusively on signed `v*` tags |
+| Non-falsifiable provenance | `actions/attest-build-provenance` bound to GitHub OIDC (`https://token.actions.githubusercontent.com`) and exact tag ref |
+| Signed checksum manifest | Keyless Sigstore `cosign sign-blob` bundle (`checksums.txt.sigstore.json`) verified on a clean runner in `verify-release` |
+| Reproducible static builds | `CGO_ENABLED=0` with `-trimpath` and deterministic ldflags, checked by double-build SHA-256 parity in `.github/workflows/ci.yml` |
+| Dependency pinning | Every GitHub Action pinned to a 40-character commit SHA; `go.sum` and hash-pinned Python tool requirements verified in CI |
+
+For the **SLSA v1.2 Source Track**:
+
+- **Met today (Source Level 2):** protected `main` branch with 21 strict
+  required status checks, linear commit history, enforced signed commits and
+  DCO sign-off, and SSH-signed annotated release tags verified against the
+  maintainer's published signing key before recipes or assets ship.
+- **Required for SLSA Source Level 3:** continuous, platform-emitted source
+  provenance attestations recording every branch revision and two-party
+  authenticated review on every change (`D17`, two-maintainer governance). While
+  `draft` is maintained by a single human reviewer, SLSA Source Level 2 is the
+  honest ceiling.
+
+## OpenSSF Best Practices evidence index
+
+The evidence below maps the OpenSSF Best Practices Passing criteria directly to
+repository files for the project's registration record:
+
+- **Basics and licensing:** dual `MIT OR Apache-2.0` (`LICENSE-MIT`,
+  `LICENSE-APACHE`), 100% REUSE v3.3 coverage (`REUSE.toml`, `reuse` CI job),
+  `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `GOVERNANCE.md`, `SUPPORT.md`.
+- **Change control and quality:** public Git repository, SemVer release notes
+  generated from merged pull requests (`CHANGELOG.md`,
+  `scripts/release-notes.py`), 100.0% statement coverage gate
+  (`scripts/cover-gate.py`), zero-baseline complexity ceiling
+  (`tools/complexity`), 100% mutation efficacy on gate packages
+  (`scripts/mutation-pr.py`).
+- **Security and analysis:** coordinated vulnerability disclosure policy with a
+  48-hour acknowledgement target (`SECURITY.md`), `golangci-lint`, `govulncheck`
+  (`vuln` job), CodeQL, `zizmor` workflow auditing, `gitleaks`, fuzzing across
+  16 targets (`Makefile` `fuzz`), and sandboxed zero-tool provider execution
+  ([ADR 0004](adr/0004-no-tools-granted-to-providers.md)).

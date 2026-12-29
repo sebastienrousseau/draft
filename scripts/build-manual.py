@@ -103,6 +103,8 @@ def main() -> int:
         copied += 1
 
     for src in glob.glob("docs/**/*.md", recursive=True):
+        if src.replace(os.sep, "/").startswith("docs/launch/"):
+            continue
         dst = os.path.join(OUT, src)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copy2(src, dst)

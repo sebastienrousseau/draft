@@ -44,6 +44,9 @@ func runVerifyCLI(o options, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "draft: --require-reviews:", err)
 		return 2
 	}
+	if o.reportKind != "" {
+		return runVerifyReport(o, opts, stdout, stderr)
+	}
 	if isDirectory(o.verifyPath) {
 		return runVerifyDir(o.verifyPath, opts, o.jsonOut, o.verbose, stdout, stderr)
 	}

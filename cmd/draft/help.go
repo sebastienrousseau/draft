@@ -100,6 +100,7 @@ var flagHelp = [][2]string{
 	{"--frontmatter-profile <p>", "frontmatter schema: jekyll-report (default), hugo, astro, ghost or none"},
 	{"--refresh-curated", "with --frontmatter: regenerate title, subtitle, description and excerpt"},
 	{"--verify <path>", "check an article or directory of sets against provenance, and exit"},
+	{"--report <kind>", "with --verify: emit a provenance inventory: art50 (CSV, or HTML with --format html)"},
 	{"-v, --verbose", "with --verify <dir>: print each set's full verification report"},
 	{"--require-signature", "with --verify: fail a set with no valid signed credential"},
 	{"--require-reviews <roles>", "with --verify: fail unless this text was reviewed in each role (editor,legal)"},

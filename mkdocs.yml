@@ -55,7 +55,8 @@ nav:
   - Home: index.md
   - Guide:
       - Development: DEVELOPMENT.md
-      - Migration: docs/MIGRATING.md
+      - Migration overview: docs/MIGRATION.md
+      - Migration notes: docs/MIGRATING.md
       - Batch drafting: docs/batch.md
       - Fact-checking: docs/factcheck.md
       - Agent skills: docs/agent-skills.md

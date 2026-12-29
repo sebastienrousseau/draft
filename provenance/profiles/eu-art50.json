@@ -1,0 +1,8 @@
+{
+  "venue": "eu-art50",
+  "name": "Regulation (EU) 2024/1689 Article 50 Transparency Summary",
+  "policy_url": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+  "checked": "2026-12-29",
+  "heading": "AI-Generated Text Provenance Notice (EU AI Act Art. 50)",
+  "guidance": "Records machine-readable C2PA marking (IPTC trainedAlgorithmicMedia and c2pa.ai-disclosure), every model used across extraction and writing, citation verification state, and any attested human editorial review. Factual provenance statement only, not a legal opinion."
+}

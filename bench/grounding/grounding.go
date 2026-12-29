@@ -298,7 +298,7 @@ func parseRawBlocksUnchecked(raw string) []claims.Record {
 // comparison table.
 func RenderLeaderboardMarkdown(reports ...SuiteReport) string {
 	var b strings.Builder
-	b.WriteString("| System | Cases | Quote validity | Precision | Recall | Unsupported rate | Hedge pres. | Limitation ret. | Citation fab. |\n")
+	b.WriteString("| System | Cases | Quote validity | Precision | Recall | Unsupported rate | Hedge preserved | Limitation retained | Citation fab. |\n")
 	b.WriteString("| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n")
 	for _, r := range reports {
 		m := r.Metrics

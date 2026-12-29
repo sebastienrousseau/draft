@@ -1,0 +1,8 @@
+{
+  "venue": "acl",
+  "name": "ACL Policy on Publication Ethics and AI Writing Assistance",
+  "policy_url": "https://www.aclweb.org/adminwiki/index.php/ACL_Policy_on_Publication_Ethics",
+  "checked": "2026-12-29",
+  "heading": "AI Writing Assistance Disclosure (ACL)",
+  "guidance": "Authors using generative models for drafting, paraphrasing or literature assistance must state the exact model names, the scope of assistance, whether cited references were checked against authoritative records, and who reviewed the final text."
+}

@@ -98,9 +98,10 @@ make build          # ./bin/draft
 make install-go     # install into GOPATH/bin
 ```
 
-Signed binaries for macOS, Linux and Windows are attached to every
+Signed static binaries for macOS, Linux and Windows are attached to every
 [release](https://github.com/sebastienrousseau/draft/releases), each with a
-CycloneDX SBOM. Verify one:
+CycloneDX SBOM and verified distribution recipes (see
+[`docs/packaging.md`](docs/packaging.md), indexable by Repology). Verify one:
 
 ```sh
 TAG="$(gh release view --repo sebastienrousseau/draft --json tagName --jq .tagName)"
@@ -626,6 +627,7 @@ read: export the table to CSV first.
 | `--frontmatter-profile <p>` | Frontmatter schema: `jekyll-report` (default), `hugo`, `astro`, `ghost` or `none`                                  |
 | `--refresh-curated`         | With `--frontmatter`, regenerate `title`, `subtitle`, `description` and `excerpt`, printing changed fields         |
 | `--verify <f>`              | Check an article or directory of sets against its provenance, and exit                                             |
+| `--report <kind>`           | With `--verify`, emit a provenance inventory: `art50` (CSV, or HTML with `--format html`)                          |
 | `--verbose`                 | With `--verify <dir>`, print each set's full verification report (`-v`)                                            |
 | `--require-signature`       | With `--verify`, fail a set with no valid signed credential                                                        |
 | `--require-reviews <roles>` | With `--verify`, fail unless this text was reviewed in each role (`editor,legal`)                                  |

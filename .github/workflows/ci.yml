@@ -91,6 +91,12 @@ jobs:
           python3 scripts/cover-gate.py coverage.out
       - name: Build
         run: go build ./...
+      - name: Verify reproducible static binary build
+        run: |
+          set -euo pipefail
+          CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -buildid=" -o "$RUNNER_TEMP/draft-static-a" ./cmd/draft
+          CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -buildid=" -o "$RUNNER_TEMP/draft-static-b" ./cmd/draft
+          test "$(sha256sum "$RUNNER_TEMP/draft-static-a" | awk '{print $1}')" = "$(sha256sum "$RUNNER_TEMP/draft-static-b" | awk '{print $1}')"
 
   test-matrix:
     name: test

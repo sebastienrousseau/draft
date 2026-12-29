@@ -1,0 +1,8 @@
+{
+  "venue": "iclr",
+  "name": "ICLR Author Guide on Large Language Models",
+  "policy_url": "https://iclr.cc/Conferences/2026/AuthorGuide",
+  "checked": "2026-12-29",
+  "heading": "AI Assistance Disclosure (ICLR)",
+  "guidance": "Authors must disclose any use of large language models beyond minor grammar or spelling edits, naming the models, the writing and reading stages involved, and how citations and factual claims were verified by human authors."
+}

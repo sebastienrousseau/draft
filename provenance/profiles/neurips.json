@@ -1,0 +1,8 @@
+{
+  "venue": "neurips",
+  "name": "NeurIPS Large Language Model Policy",
+  "policy_url": "https://neurips.cc/Conferences/2026/PaperInformation/NeurIPS-FAQ",
+  "checked": "2026-12-29",
+  "heading": "LLM Usage Disclosure (NeurIPS)",
+  "guidance": "Authors bear full responsibility for all text and citations; any substantive LLM drafting, document reading or iterative editing must be disclosed in the paper or checklist with model identifiers and verification method."
+}

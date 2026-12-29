@@ -150,7 +150,7 @@ type options struct {
 	clearCache, doctor, manPage, trustConfig, stats          bool
 	reviewPath, frontmatterPath, completionShell, verifyPath string
 	attestPath, reviewedBy, seoPath, format, role, trustList string
-	requireReviews, decisionsPath                            string
+	requireReviews, decisionsPath, reportKind                string
 	budget                                                   time.Duration
 	minBattery                                               int
 	args                                                     []string
@@ -206,17 +206,8 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.BoolVar(&o.headless, "print", false, "run without the TUI; print draft paths to stdout")
 	fs.BoolVar(&o.jsonOut, "json", false, "run without the TUI; print one JSON object per job to stdout")
 	fs.BoolVar(&o.stats, "stats", false, "summarise the cost and time of runs from the records --json wrote, per engine, and exit")
-	fs.StringVar(&o.verifyPath, "verify", "", "check an article or directory of sets against provenance, and exit")
-	fs.BoolVar(&o.verbose, "verbose", false, "with --verify <dir>: print each set's full verification report")
-	fs.BoolVar(&o.verbose, "v", false, "shorthand for --verbose")
-	fs.BoolVar(&o.requireSignature, "require-signature", false, "with --verify: fail a set that has no valid signed credential")
-	fs.StringVar(&o.requireReviews, "require-reviews", "", "with --verify: fail unless this text was reviewed in each of these comma-separated roles")
-	fs.StringVar(&o.trustList, "trust-list", "", "with --verify: a PEM file of trusted roots the credential must chain to")
+	addVerifyAndAttestFlags(fs, o)
 	fs.StringVar(&o.seoPath, "seo", "", "check final articles against Google Search guidance, and exit")
-	fs.StringVar(&o.attestPath, "attest", "", "record that --reviewed-by reviewed an article as it now stands, and exit")
-	fs.StringVar(&o.reviewedBy, "reviewed-by", "", "with --attest: the person taking editorial responsibility")
-	fs.StringVar(&o.role, "role", "", "with --attest: the role the reviewer answers for, such as editor or legal")
-	fs.StringVar(&o.decisionsPath, "decisions", "", "with --attest: apply a decisions file saved from draft review --html; refused while a sentence is flagged")
 	fs.StringVar(&o.completionShell, "completion", "", "print a shell completion script: bash, zsh, or fish")
 	fs.DurationVar(&o.budget, "budget", 0, "with --print or --json: stop between two model calls once this long has passed, such as 20m; --resume carries on")
 	fs.IntVar(&o.minBattery, "min-battery", 0, "with --print or --json: pause between model calls when battery percentage on DC falls below this floor")
@@ -226,6 +217,20 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.BoolVar(&o.manPage, "man", false, "print a roff manual page on stdout and exit")
 	fs.BoolVar(&o.showVersion, "version", false, "print version and exit")
 	return fs
+}
+
+func addVerifyAndAttestFlags(fs *flag.FlagSet, o *options) {
+	fs.StringVar(&o.verifyPath, "verify", "", "check an article or directory of sets against provenance, and exit")
+	fs.StringVar(&o.reportKind, "report", "", "with --verify: emit a provenance inventory: art50 (CSV, or HTML with --format html)")
+	fs.BoolVar(&o.verbose, "verbose", false, "with --verify <dir>: print each set's full verification report")
+	fs.BoolVar(&o.verbose, "v", false, "shorthand for --verbose")
+	fs.BoolVar(&o.requireSignature, "require-signature", false, "with --verify: fail a set that has no valid signed credential")
+	fs.StringVar(&o.requireReviews, "require-reviews", "", "with --verify: fail unless this text was reviewed in each of these comma-separated roles")
+	fs.StringVar(&o.trustList, "trust-list", "", "with --verify: a PEM file of trusted roots the credential must chain to")
+	fs.StringVar(&o.attestPath, "attest", "", "record that --reviewed-by reviewed an article as it now stands, and exit")
+	fs.StringVar(&o.reviewedBy, "reviewed-by", "", "with --attest: the person taking editorial responsibility")
+	fs.StringVar(&o.role, "role", "", "with --attest: the role the reviewer answers for, such as editor or legal")
+	fs.StringVar(&o.decisionsPath, "decisions", "", "with --attest: apply a decisions file saved from draft review --html; refused while a sentence is flagged")
 }
 
 // runInfo handles the modes that print something about draft itself and

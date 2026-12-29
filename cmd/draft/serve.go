@@ -24,6 +24,7 @@ var subcommandTable = map[string]func([]string, io.Writer, io.Writer) int{
 	"run":        runBatch,
 	"queue":      runQueue,
 	"reschedule": runReschedule,
+	"disclose":   runDisclose,
 	"check":      runCheck,
 	"serve":      runServe,
 	"review":     runReview,

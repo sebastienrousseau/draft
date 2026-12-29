@@ -28,6 +28,7 @@ var usageExamples = [][2]string{
 	{"draft --engine ollama paper.pdf", "force the local model"},
 	{"draft --review draft.md paper.pdf", "enhance an existing draft"},
 	{"draft --frontmatter source/x-body.md", "regenerate the yaml + final set"},
+	{"draft disclose --venue iclr final/x-final.md", "generate venue AI-use disclosure from provenance"},
 	{"draft check paper.pdf", "verify a manuscript's references and citations"},
 }
 
