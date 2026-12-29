@@ -11,6 +11,7 @@ import (
 	"math"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -80,8 +81,10 @@ type boxedWord struct {
 }
 
 // boxTag is one element of pdftotext's -bbox-layout output that matters here.
-var boxTag = regexp.MustCompile(`<page width="([\d.]+)" height="([\d.]+)">|` +
-	`<word xMin="(-?[\d.]+)" yMin="(-?[\d.]+)" xMax="(-?[\d.]+)" yMax="(-?[\d.]+)">(.*?)</word>`)
+var boxTag = regexp.MustCompile(strings.Join([]string{
+	`<page width="([\d.]+)" height="([\d.]+)">`,
+	`<word xMin="(-?[\d.]+)" yMin="(-?[\d.]+)" xMax="(-?[\d.]+)" yMax="(-?[\d.]+)">(.*?)</word>`,
+}, "|"))
 
 func boxedPages(out string) ([]boxedPage, error) {
 	var pages []boxedPage
@@ -161,7 +164,7 @@ func (g grayPage) inked(w boxedWord, sx, sy float64) bool {
 			lo, hi = min(lo, v), max(hi, v)
 		}
 	}
-	return hi > lo && hi-lo >= minInk
+	return int(hi)-int(lo) >= minInk // below zero with no pixels
 }
 
 // span is the pixels from a to b that are on an image size wide, or none.

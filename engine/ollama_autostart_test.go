@@ -43,11 +43,14 @@ func TestEnsureOllamaRunningStopsAServerThatNeverAnswers(t *testing.T) {
 	}
 	var cmd *exec.Cmd
 	orig, origWait := startCommand, ollamaStartWait
+	if origWait() != 3*time.Second {
+		t.Errorf("a server is given %v to answer, want 3s", origWait())
+	}
 	startCommand = func(name string, args ...string) *exec.Cmd {
 		cmd = exec.Command("sleep", "30")
 		return cmd
 	}
-	ollamaStartWait = 300 * time.Millisecond
+	ollamaStartWait = func() time.Duration { return 300 * time.Millisecond }
 	defer func() { startCommand, ollamaStartWait = orig, origWait }()
 
 	withAvailable(map[string]bool{"ollama": true}, func() {

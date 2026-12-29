@@ -12,10 +12,10 @@ import (
 	"strings"
 )
 
-const checkHTMLStyle = `body{margin:0 auto;max-width:52rem;padding:2rem 1rem;font:1rem/1.5 system-ui,sans-serif}` +
-	`section{margin:1.5rem 0}ul{list-style:none;padding:0}` +
-	`li{margin:.75rem 0;padding:.5rem .75rem;border-left:4px solid #c90;background:#fafafa}` +
-	`li.error{border-color:#c33}.meta{color:#555;font-size:.9rem}code{font-family:monospace}`
+const checkHTMLStyle = `body{margin:0 auto;max-width:52rem;padding:2rem 1rem;font:1rem/1.5 system-ui,sans-serif}
+section{margin:1.5rem 0}ul{list-style:none;padding:0}
+li{margin:.75rem 0;padding:.5rem .75rem;border-left:4px solid #c90;background:#fafafa}
+li.error{border-color:#c33}.meta{color:#555;font-size:.9rem}code{font-family:monospace}`
 
 func checkStyleCSPHash() string {
 	sum := sha256.Sum256([]byte(checkHTMLStyle))

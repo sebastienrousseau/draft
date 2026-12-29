@@ -73,10 +73,8 @@ func sectionGroups(records []claims.Record) [][]claims.Record {
 
 func sectionGroupsFor(records []claims.Record, maxWords int) [][]claims.Record {
 	n := min(max(len(records)/claimsPerSection, minSections), maxSections, len(records))
-	if maxWords > 0 && len(records) > 0 {
-		if byWords := max(2, maxWords/250); n > byWords {
-			n = min(byWords, len(records))
-		}
+	if maxWords > 0 {
+		n = min(n, max(2, maxWords/250))
 	}
 	groups := make([][]claims.Record, 0, n)
 	for i := range n {

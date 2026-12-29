@@ -82,17 +82,14 @@ func saveQueue(path string, q queueFile) error {
 	return atomicfile.Write(path, append(data, '\n'), 0o600)
 }
 
-// queueLockWait is how long a change waits for another process's, each of which
-// is one small read and write.
-const queueLockWait = 10 * time.Second
-
 // changeQueue applies change to the queue as it is on disk now, and saves it,
-// so an item another process added or finished meanwhile is kept.
+// so an item another process added or finished meanwhile is kept. It waits for
+// another process's change, each of which is one small read and write.
 func changeQueue(path string, change func(*queueFile)) (queueFile, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return queueFile{}, err
 	}
-	unlock, err := filelock.Lock(path+".lock", queueLockWait)
+	unlock, err := filelock.Lock(path+".lock", 10*time.Second)
 	if err != nil {
 		return queueFile{}, err
 	}
@@ -182,16 +179,14 @@ func (q *queueFile) add(targets []queueTarget) int {
 	}
 	for _, t := range targets {
 		i := slices.IndexFunc(q.Items, func(it queueItem) bool { return slices.Equal(it.Sources, t.sources) })
-		switch {
-		case i < 0:
+		if i == -1 {
 			q.Items = append(q.Items, queueItem{ID: nextID, Sources: t.sources, Merge: t.merge, Status: queuePending, UpdatedAt: queueNow()})
 			nextID++
-		case q.Items[i].Status == queueFailed:
+			added++
+		} else if q.Items[i].Status == queueFailed {
 			q.Items[i].wait()
-		default:
-			continue
+			added++
 		}
-		added++
 	}
 	return added
 }
@@ -375,10 +370,9 @@ func processQueueCtx(ctx context.Context, cfg config.Config, path string, stdout
 			fmt.Fprintf(stderr, "draft queue run: #%d: the queue could not be saved: %v\n", it.ID, err)
 			return 1
 		}
-		switch {
-		case runErr == nil:
+		if runErr == nil {
 			fmt.Fprintln(stdout, output)
-		case ctx.Err() == nil:
+		} else if ctx.Err() == nil {
 			fmt.Fprintf(stderr, "draft queue run: #%d: %v\n", it.ID, runErr)
 			code = 1
 		}

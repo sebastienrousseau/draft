@@ -34,11 +34,11 @@ func TestDisclosureProfilesAreFresh(t *testing.T) {
 		t.Error("expected invalid date error")
 	}
 	// Exactly 180 days is fresh; 181 days is stale; exact -24h is fresh; >24h in the future is rejected.
-	exact180 := ref.Add(-ProfileMaxAge).Format("2006-01-02")
+	exact180 := ref.AddDate(0, 0, -180).Format("2006-01-02")
 	if err := ProfileFreshAt(VenueProfile{Venue: "iclr", Checked: exact180}, ref); err != nil {
 		t.Errorf("expected 180-day profile to be fresh: %v", err)
 	}
-	stale := ref.Add(-ProfileMaxAge - 24*time.Hour).Format("2006-01-02")
+	stale := ref.AddDate(0, 0, -181).Format("2006-01-02")
 	if err := ProfileFreshAt(VenueProfile{Venue: "iclr", Checked: stale}, ref); err == nil {
 		t.Error("expected stale profile error")
 	}

@@ -119,3 +119,45 @@ func TestInkAndSizeLimits(t *testing.T) {
 		t.Errorf("runs = %q, want %q", got, "a b|c")
 	}
 }
+
+// A long paper is drawn a chunk at a time, and each passage keeps the number
+// of its own page.
+func TestALongPaperIsDrawnInChunks(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stand-ins are shell scripts")
+	}
+	const words = `#!/bin/sh
+i=0; while [ $i -lt 40 ]; do i=$((i+1))
+echo '<page width="10" height="10"><word xMin="1" yMin="1" xMax="9" yMax="9">w</word>'; done
+`
+	const draw = `#!/bin/sh
+while [ "$1" != -f ]; do shift; done
+echo "$2-$4" >> "$DRAWN"
+i=$2; while [ $i -le $4 ]; do [ "$i" = "$STOP" ] && exit 0; printf 'P5\n2 2\n255\naaaa'; i=$((i+1)); done
+`
+	dir := t.TempDir()
+	drawn := filepath.Join(dir, "drawn")
+	t.Setenv("PATH", dir)
+	t.Setenv("DRAWN", drawn)
+	for tool, script := range map[string]string{"pdftotext": words, "pdftoppm": draw} {
+		if err := os.WriteFile(filepath.Join(dir, tool), []byte(script), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := HiddenText(t.Context(), "paper.pdf")
+	if err != nil || len(got) != 40 {
+		t.Fatalf("%d passages, %v; want 40", len(got), err)
+	}
+	for i, h := range got {
+		if h.Page != i+1 {
+			t.Errorf("passage %d is on page %d", i+1, h.Page)
+		}
+	}
+	if raw, _ := os.ReadFile(drawn); string(raw) != "1-20\n21-40\n" {
+		t.Errorf("drew %q", raw)
+	}
+	t.Setenv("STOP", "23")
+	if _, err := HiddenText(t.Context(), "paper.pdf"); err == nil || !strings.Contains(err.Error(), "page 23: pdftoppm drew no page") {
+		t.Errorf("err = %v", err)
+	}
+}

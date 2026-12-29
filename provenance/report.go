@@ -112,12 +112,11 @@ func art50EvidenceNote(marked bool, rec VerificationRecord) string {
 
 // WriteArt50CSV writes rows as RFC 4180 CSV.
 func WriteArt50CSV(w io.Writer, rows []Art50Row) error {
-	records := make([][]string, 0, len(rows)+1)
-	records = append(records, []string{
+	records := [][]string{{
 		"article", "marking_present", "digital_source_type", "oversight_level",
 		"reviewer", "reviewed_at", "signature_present", "signature_state",
 		"verified", "evidence_note",
-	})
+	}}
 	for _, r := range rows {
 		records = append(records, []string{
 			r.Article,

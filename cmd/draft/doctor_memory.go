@@ -64,10 +64,10 @@ func profileBudgetBytes(raw string, total int64) uint64 {
 		return 0
 	}
 	b, err := memguard.ParseBudget(raw, total)
-	if err != nil || b <= 0 {
+	if err != nil {
 		return 0
 	}
-	return uint64(b)
+	return uint64(b) // ParseBudget gives no error only for a size above zero
 }
 
 func doctorFreeMemoryRow(freeMemory func() (uint64, error), row func(status, label, detail string)) {

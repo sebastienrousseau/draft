@@ -86,14 +86,16 @@ func Accept(before, after Metrics) (bool, string) {
 	if s, ok := firstMissing(after.Unsupported, before.Unsupported); ok {
 		return false, "added a sentence no claim supports: " + s
 	}
-	switch {
-	case after.UngroundedNumbers > before.UngroundedNumbers:
+	if after.UngroundedNumbers > before.UngroundedNumbers {
 		return false, "added ungrounded numbers"
-	case after.LimitationsCarried < before.LimitationsCarried:
+	}
+	if after.LimitationsCarried < before.LimitationsCarried {
 		return false, "dropped a stated limitation"
-	case after.HedgeWarnings > before.HedgeWarnings:
+	}
+	if after.HedgeWarnings > before.HedgeWarnings {
 		return false, "upgraded a hedged claim"
-	case after.Attributed < before.Attributed:
+	}
+	if after.Attributed < before.Attributed {
 		return false, "reduced attributed sentences"
 	}
 	return true, ""

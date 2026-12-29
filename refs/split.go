@@ -259,10 +259,6 @@ func hyphenBrokenURL(prev string) bool {
 	if !strings.HasSuffix(prev, "-") {
 		return false
 	}
-	lastWord := prev
-	if sp := strings.LastIndexByte(prev, ' '); sp >= 0 {
-		lastWord = prev[sp+1:]
-	}
-	lastWord = strings.TrimPrefix(lastWord, "<")
+	lastWord := strings.TrimPrefix(prev[strings.LastIndexByte(prev, ' ')+1:], "<")
 	return strings.HasPrefix(lastWord, "https://") || strings.HasPrefix(lastWord, "http://")
 }

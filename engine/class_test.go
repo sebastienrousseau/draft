@@ -34,6 +34,14 @@ func TestClassify(t *testing.T) {
 		{"500", &HTTPError{StatusCode: http.StatusInternalServerError}, Unclassified},
 		{"400", &HTTPError{StatusCode: http.StatusBadRequest}, Unclassified},
 		{"wrapped 429", fmt.Errorf("outer: %w", &HTTPError{StatusCode: http.StatusTooManyRequests}), RateLimited},
+		{"ACP 429", &acpError{Code: -32029}, RateLimited},
+		{"ACP starting", &acpError{Code: -32002}, Transient},
+		{"ACP overloaded", &acpError{Code: -32003}, Transient},
+		{"ACP unknown", &acpError{Code: 32029}, Unclassified},
+		{"ACP status", &acpError{Code: -1, Data: []byte(`{"status":503,"httpStatus":429}`)}, Transient},
+		{"ACP httpStatus", &acpError{Code: -1, Data: []byte(`{"httpStatus":429}`)}, RateLimited},
+		{"ACP no status", &acpError{Code: -1, Data: []byte(`{}`)}, Unclassified},
+		{"ACP damaged data", &acpError{Code: -1, Data: []byte(`{`)}, Unclassified},
 		{"no key", &signInError{msg: "KEY is not set"}, Auth},
 	}
 	for _, c := range cases {

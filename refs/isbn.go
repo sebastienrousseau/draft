@@ -16,7 +16,7 @@ func firstISBN(text string) string {
 	for _, m := range isbnCandidatePat.FindAllStringSubmatch(text, -1) {
 		cand := firstNonEmpty(m[1], m[2])
 		// "0-201-89685-0 1998": digits can run on into the year (F138).
-		for end := len(cand); end > 0; end = strings.LastIndexAny(cand[:end], " -\t\n") {
+		for end := len(cand); end != -1; end = strings.LastIndexAny(cand[:end], " -\t\n") {
 			if isbn := strings.TrimRight(cand[:end], " -"); validISBN(isbn) {
 				return isbn
 			}

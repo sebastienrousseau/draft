@@ -45,17 +45,17 @@ func runReschedule(argv []string, stdout, stderr io.Writer) int {
 
 func parseRescheduleArgs(argv []string, stderr io.Writer) (setArg, toStr string, code int, ok bool) {
 	var flagsFirst, positional []string
-	for i := 0; i < len(argv); i++ {
-		if argv[i] == "--to" && i+1 < len(argv) {
-			flagsFirst = append(flagsFirst, argv[i], argv[i+1])
-			i++
-			continue
+	for rest := argv; len(rest) > 0; {
+		n := 1
+		if rest[0] == "--to" && len(rest) > 1 {
+			n = 2 // with its date
 		}
-		if strings.HasPrefix(argv[i], "-") {
-			flagsFirst = append(flagsFirst, argv[i])
-			continue
+		if strings.HasPrefix(rest[0], "-") {
+			flagsFirst = append(flagsFirst, rest[:n]...)
+		} else {
+			positional = append(positional, rest[0])
 		}
-		positional = append(positional, argv[i])
+		rest = rest[n:]
 	}
 	fs := flag.NewFlagSet("draft reschedule", flag.ContinueOnError)
 	fs.SetOutput(stderr)

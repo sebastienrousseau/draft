@@ -111,13 +111,12 @@ func (r *Runner) finishLedger(ctx context.Context, path string, records []claims
 
 // sections reads and splits every source file. A source that cannot be read is
 // skipped with a note rather than failing the run, but if nothing at all could
-// be read the reason is returned — and when every failure was a missing text
-// layer, the returned error preserves pdf.ErrNoTextLayer so the caller can
-// surface its OCR advice instead of a generic "no text" message.
+// be read the first reason is returned. For a scan that is pdf.ErrNoTextLayer,
+// so the caller can surface its OCR advice instead of a generic "no text"
+// message.
 func (r *Runner) sections(ctx context.Context, sources []string) ([]pdf.Section, error) {
 	var all []pdf.Section
 	var firstErr error
-	scanned, failed := 0, 0
 
 	for _, src := range sources {
 		secs, err := r.readSource(ctx, src)
@@ -129,29 +128,16 @@ func (r *Runner) sections(ctx context.Context, sources []string) ([]pdf.Section,
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 			return nil, err
 		}
-		failed++
-		if errors.Is(err, pdf.ErrNoTextLayer) {
-			scanned++
-		}
 		if firstErr == nil {
 			firstErr = err
 		}
 		r.warn(fmt.Sprintf("skipped %s: %v", filepath.Base(src), err))
 	}
 
-	if len(all) == 0 && failed > 0 {
-		return nil, emptySourcesError(scanned, failed, firstErr)
+	if len(all) == 0 && firstErr != nil {
+		return nil, fmt.Errorf("no readable text extracted from the source(s): %w", firstErr)
 	}
 	return all, nil
-}
-
-func emptySourcesError(scanned, failed int, firstErr error) error {
-	if scanned == failed {
-		// Every source was a scan: %w keeps errors.Is working for callers
-		// and keeps the remediation text in the message.
-		return fmt.Errorf("no readable text extracted from the source(s): %w", pdf.ErrNoTextLayer)
-	}
-	return fmt.Errorf("no readable text extracted from the source(s): %w", firstErr)
 }
 
 // readSource reads and splits one source, and records its digest, what its

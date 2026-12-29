@@ -53,15 +53,13 @@ func universalisesScope(c, q string) bool {
 }
 
 func flippedDenial(c, q string) bool {
-	cn := len(entailDenial.FindAllString(c, -1))
-	qn := len(entailDenial.FindAllString(q, -1))
-	return (cn == 0) != (qn == 0)
+	return entailDenial.MatchString(c) != entailDenial.MatchString(q)
 }
 
 func trimSnippet(s string) string {
 	s = strings.TrimSpace(s)
 	if len(s) > 80 {
-		return s[:80] + "..."
+		return strings.ToValidUTF8(s[:80], "") + "..." // a cut inside a character drops it
 	}
 	return s
 }

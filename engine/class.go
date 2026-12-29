@@ -97,25 +97,23 @@ func classifyHTTPStatus(code int) Class {
 }
 
 func classifyACPError(rpc *acpError) Class {
-	switch rpc.Code {
-	case -32029:
+	if rpc.Code == -32029 {
 		return RateLimited
-	case -32002, -32003:
+	}
+	if rpc.Code == -32002 || rpc.Code == -32003 {
 		return Transient
 	}
 	var meta struct {
 		Status     int `json:"status"`
 		HTTPStatus int `json:"httpStatus"`
 	}
-	if len(rpc.Data) > 0 && json.Unmarshal(rpc.Data, &meta) == nil {
-		if meta.Status > 0 {
-			return classifyHTTPStatus(meta.Status)
-		}
-		if meta.HTTPStatus > 0 {
-			return classifyHTTPStatus(meta.HTTPStatus)
-		}
+	if json.Unmarshal(rpc.Data, &meta) != nil {
+		return Unclassified
 	}
-	return Unclassified
+	if meta.Status > 0 {
+		return classifyHTTPStatus(meta.Status)
+	}
+	return classifyHTTPStatus(meta.HTTPStatus)
 }
 
 // isAuthenticationError recognises credentials absent locally and ACP's

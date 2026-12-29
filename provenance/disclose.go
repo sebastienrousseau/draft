@@ -15,8 +15,8 @@ import (
 //go:embed profiles/*.json
 var profileFS embed.FS
 
-// ProfileMaxAge is the freshness ceiling for venue policy profiles (180 days).
-const ProfileMaxAge = 180 * 24 * time.Hour
+// ProfileMaxAgeDays is how old a check of a venue's policy may be.
+const ProfileMaxAgeDays = 180
 
 // VenueProfile describes one venue's AI-disclosure policy metadata.
 type VenueProfile struct {
@@ -46,14 +46,14 @@ func LoadVenueProfile(venue string) (VenueProfile, error) {
 }
 
 // ProfileFreshAt reports whether p.Checked is a valid YYYY-MM-DD date not
-// older than ProfileMaxAge relative to ref and not more than 24h after ref.
+// older than ProfileMaxAgeDays relative to ref and not more than 24h after ref.
 func ProfileFreshAt(p VenueProfile, ref time.Time) error {
 	checked, err := time.Parse("2006-01-02", p.Checked)
 	if err != nil {
 		return fmt.Errorf("venue %s: invalid checked date %q: %w", p.Venue, p.Checked, err)
 	}
 	age := ref.UTC().Sub(checked.UTC())
-	if age > ProfileMaxAge {
+	if age > ProfileMaxAgeDays*24*time.Hour {
 		return fmt.Errorf("venue %s: policy checked on %s is older than 180 days", p.Venue, p.Checked)
 	}
 	if age < -24*time.Hour {

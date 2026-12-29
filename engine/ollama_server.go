@@ -26,7 +26,7 @@ var startCommand = exec.Command
 
 // ollamaStartWait is how long EnsureOllamaRunning waits for a server it
 // started to answer; a variable so tests need not wait the full time.
-var ollamaStartWait = 3 * time.Second
+var ollamaStartWait = func() time.Duration { return 3 * time.Second }
 
 // IsOnline probes public DNS endpoints with a short timeout to check for network connectivity.
 var IsOnline = func() bool {
@@ -149,11 +149,11 @@ func EnsureOllamaRunning(host string) error {
 	}
 	exited := make(chan struct{})
 	go func() { _ = cmd.Wait(); close(exited) }()
-	if waitForOllama(host, ollamaStartWait) {
+	if waitForOllama(host, ollamaStartWait()) {
 		return nil
 	}
 	stopUnanswered(cmd, exited)
-	return fmt.Errorf("started 'ollama serve' but server at %s did not respond within %s", host, ollamaStartWait)
+	return fmt.Errorf("started 'ollama serve' but server at %s did not respond within %s", host, ollamaStartWait())
 }
 
 func checkAutostartHost(host string) error {
@@ -179,8 +179,9 @@ func waitForOllama(host string, wait time.Duration) bool {
 
 func stopUnanswered(cmd *exec.Cmd, exited <-chan struct{}) {
 	_ = cmd.Process.Kill()
+	limit := time.After(2 * time.Second)
 	select {
 	case <-exited:
-	case <-time.After(2 * time.Second):
+	case <-limit:
 	}
 }

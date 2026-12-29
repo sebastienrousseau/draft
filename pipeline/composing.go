@@ -103,9 +103,7 @@ func thinSourceBudget(sourceWords, minWords, maxWords int) (int, int) {
 	if capWords >= maxWords {
 		return minWords, maxWords
 	}
-	lo := min(minWords, capWords*3/4)
-	hi := max(lo+150, capWords)
-	return lo, hi
+	return min(minWords, capWords*3/4), capWords
 }
 
 // writeNumPredict converts a word budget into an output-token cap (roughly 1.8

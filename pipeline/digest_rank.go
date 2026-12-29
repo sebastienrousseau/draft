@@ -126,7 +126,7 @@ func frequentSourceFigures(secBySrcFig map[string]map[string]map[string]bool, mi
 }
 
 func hasHeadlineFigure(quote string, headlines map[string]bool) bool {
-	return len(headlines) > 0 && slices.ContainsFunc(headlineFigures(quote), func(f string) bool { return headlines[f] })
+	return slices.ContainsFunc(headlineFigures(quote), func(f string) bool { return headlines[f] })
 }
 
 // headlineFigures are the figures in a quote that could be its finding, with

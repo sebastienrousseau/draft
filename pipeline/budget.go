@@ -46,10 +46,7 @@ func WithBudget(ctx context.Context, d time.Duration) (context.Context, context.
 // step-boundary power/thermal check.
 func WithSlicePolicy(ctx context.Context, d time.Duration, check func() error) (context.Context, context.CancelFunc) {
 	ctx, cancel := context.WithCancelCause(ctx)
-	b := &budget{hasEnds: d > 0, check: check, stop: cancel}
-	if d > 0 {
-		b.ends = timeNow().Add(d)
-	}
+	b := &budget{hasEnds: d > 0, ends: timeNow().Add(d), check: check, stop: cancel}
 	return context.WithValue(ctx, budgetKey{}, b), func() { cancel(nil) }
 }
 

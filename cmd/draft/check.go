@@ -124,10 +124,12 @@ func parseCheck(argv []string, stderr io.Writer) (checkOptions, int) {
 	case !check.ValidFailOn(o.failOn):
 		fmt.Fprintf(stderr, "draft check: --fail-on %q: want fabricated, unsupported or any\n", o.failOn)
 		return o, check.ExitUsage
-	case countFormats(o.jsonOut, o.sarifOut, o.htmlOut) > 1:
+	}
+	if countFormats(o.jsonOut, o.sarifOut, o.htmlOut) > 1 {
 		fmt.Fprintln(stderr, "draft check: choose at most one of --json, --sarif and --html")
 		return o, check.ExitUsage
-	case o.recordPath != "" && len(o.files) != 1:
+	}
+	if o.recordPath != "" && len(o.files) != 1 {
 		fmt.Fprintln(stderr, "draft check: --record accepts exactly one manuscript")
 		return o, check.ExitUsage
 	}

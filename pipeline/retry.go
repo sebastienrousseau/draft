@@ -63,10 +63,10 @@ func retryWait(err error) (time.Duration, bool) {
 	case engine.RateLimited:
 		// An ACP agent reports its limit with no HTTP answer behind it.
 		var he *engine.HTTPError
-		switch {
-		case !errors.As(err, &he) || he.RetryAfter == 0:
+		if !errors.As(err, &he) || he.RetryAfter == 0 {
 			return defaultRateLimitWait, true
-		case he.RetryAfter > maxRateLimitWait:
+		}
+		if he.RetryAfter > maxRateLimitWait {
 			return 0, false
 		}
 		return he.RetryAfter, true
