@@ -42,25 +42,24 @@ var (
 )
 
 // defaultProviders returns the built-in registry of supported session CLIs in
-// auto-selection preference order. Verified Agent Client Protocol (ACP)
-// adapters lead so long-lived pooled sessions with typed stop reasons and
-// fail-closed tool checks are chosen ahead of one-shot subprocess invocations
-// (plan item P1.16).
+// auto-selection preference order. One-shot claude leads because it is started
+// with no tools; its ACP adapter keeps its own tools and the user's settings,
+// so it follows until it is shown to run without them (plan decision D24).
 func defaultProviders() []Provider {
 	return []Provider{
-		{Name: "claude-acp", Bin: "claude-agent-acp", AltBins: []string{"claude-code-acp"}, DefaultModel: "sonnet", ACP: true, Credentials: claudeCredentials},
-		{Name: "copilot", Bin: "copilot", Args: []string{"--acp", "--disable-builtin-mcps", "--no-custom-instructions"}, ACP: true, Credentials: []string{"COPILOT_*", "GH_*", "GITHUB_*"}},
 		{Name: "claude", Bin: "claude", Args: append([]string{"-p", "--output-format", "stream-json", "--include-partial-messages", "--verbose"}, claudeHermetic...), ModelFlag: "--model", DefaultModel: "sonnet", PromptViaStdin: true, StreamJSON: true, SchemaFlag: "--json-schema", Credentials: claudeCredentials},
+		{Name: "copilot", Bin: "copilot", Args: []string{"--acp", "--disable-builtin-mcps", "--no-custom-instructions"}, ACP: true, Credentials: []string{"COPILOT_*", "GH_*", "GITHUB_*"}},
 		{Name: "codex", Bin: "codex", Args: append([]string{"exec"}, codexHermetic...), ModelFlag: "--model", PromptViaStdin: true, SchemaFlag: "--output-schema", SchemaFile: true, Credentials: codexCredentials},
 		{Name: "agy", Bin: "agy", Args: append([]string{"--input-format", "stream-json", "--output-format", "stream-json"}, agyHermetic...), ModelFlag: "--model", StreamJSONInput: true, Credentials: googleCredentials},
-		{Name: "gemini-acp", Bin: "gemini", Args: []string{"--experimental-acp"}, ACP: true, Experimental: true, Credentials: googleCredentials},
-		{Name: "codex-acp", Bin: "codex-acp", ACP: true, Experimental: true, Credentials: codexCredentials},
 		{Name: "cursor-agent", Bin: "cursor-agent", Args: []string{"-p", "--output-format", "text"}, ModelFlag: "--model", PromptViaStdin: true, Experimental: true, Credentials: []string{"CURSOR_*"}},
 		{Name: "amp", Bin: "amp", Args: []string{"-x"}, Experimental: true, Credentials: []string{"AMP_*"}},
 		{Name: "crush", Bin: "crush", Args: []string{"run"}, Experimental: true, Credentials: append([]string{"CRUSH_*"}, anyModelCredentials...)},
 		{Name: "goose", Bin: "goose", Args: []string{"run", "--no-session", "-i", "-"}, PromptViaStdin: true, Experimental: true, Credentials: append([]string{"GOOSE_*"}, anyModelCredentials...)},
 		{Name: "grok", Bin: "grok", Args: []string{"--output-format", "plain", "--single"}, PromptFileFlag: "--prompt-file", Experimental: true, Credentials: []string{"XAI_*", "GROK_*"}},
 		{Name: "qwen", Bin: "qwen", Args: []string{"-p"}, Experimental: true, Credentials: append([]string{"QWEN_*", "DASHSCOPE_*", "BAILIAN_*"}, anyModelCredentials...)},
+		{Name: "claude-acp", Bin: "claude-agent-acp", AltBins: []string{"claude-code-acp"}, DefaultModel: "sonnet", ACP: true, Credentials: claudeCredentials},
+		{Name: "gemini-acp", Bin: "gemini", Args: []string{"--experimental-acp"}, ACP: true, Experimental: true, Credentials: googleCredentials},
+		{Name: "codex-acp", Bin: "codex-acp", ACP: true, Experimental: true, Credentials: codexCredentials},
 	}
 }
 

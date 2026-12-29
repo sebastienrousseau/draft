@@ -15,6 +15,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -42,31 +43,27 @@ func TestLookupProvider(t *testing.T) {
 
 func TestProviderNames(t *testing.T) {
 	names := ProviderNames()
-	if len(names) != len(Providers()) || names[0] != "claude-acp" {
+	if len(names) != len(Providers()) || names[0] != "claude" {
 		t.Errorf("unexpected provider names: %v", names)
 	}
 }
 
-func TestAutoPrefersACPAdapter(t *testing.T) {
-	withAvailable(map[string]bool{"claude-agent-acp": true, "claude": true, "codex": true}, func() {
-		p, ok := FirstAvailableProvider(false)
-		if !ok || p.Name != "claude-acp" {
-			t.Fatalf("FirstAvailableProvider = %+v, %v; want claude-acp first", p, ok)
-		}
-		chain := Chain(config.Config{Engine: config.EngineAuto})
-		got := names(chain)
-		if len(got) < 3 || got[0] != "claude-acp" || got[1] != "claude" {
-			t.Errorf("Chain(auto) = %v, want claude-acp ahead of claude", got)
+// One-shot claude is started with no tools. Its ACP adapter keeps its own
+// tools and the user's settings, and can run an allowed one before draft fails
+// the turn, so auto reaches it last of the engines it may pick (D24).
+func TestAutoTriesOneShotClaudeBeforeItsAdapter(t *testing.T) {
+	all := map[string]bool{"claude-agent-acp": true, "claude": true, "copilot": true, "codex": true, "agy": true}
+	withAvailable(all, func() {
+		got := names(Chain(config.Config{Engine: config.EngineAuto}))
+		want := []string{"claude", "copilot", "codex", "agy", "claude-acp"}
+		if len(got) < len(want) || !slices.Equal(got[:len(want)], want) {
+			t.Errorf("Chain(auto) = %v, want it to start %v", got, want)
 		}
 	})
-	// AltBins fallback: claude-code-acp also satisfies claude-acp when claude-agent-acp is absent.
-	withAvailable(map[string]bool{"claude-code-acp": true, "claude": true}, func() {
-		if !IsAvailable("claude-acp") {
-			t.Error("claude-acp should be available via AltBins claude-code-acp")
-		}
-		p, ok := FirstAvailableProvider(false)
-		if !ok || p.Name != "claude-acp" {
-			t.Errorf("AltBins FirstAvailableProvider = %+v, %v", p, ok)
+	// The adapter's older name still finds it when nothing else is installed.
+	withAvailable(map[string]bool{"claude-code-acp": true}, func() {
+		if p, ok := FirstAvailableProvider(false); !ok || p.Name != "claude-acp" {
+			t.Errorf("FirstAvailableProvider = %+v, %v; want claude-acp by its older name", p, ok)
 		}
 	})
 }

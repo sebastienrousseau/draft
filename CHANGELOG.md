@@ -73,11 +73,8 @@ series until `0.0.999`.
 
 ### Changed
 
-- **Breaking (`!`): ACP adapters come first in `--engine auto`.** Automatic
-  provider selection now prefers verified ACP adapters (`claude-acp`, `copilot`)
-  ahead of one-shot session CLIs (`claude`, `codex`, `agy`), and passes `--bare`
-  to one-shot `claude` when `ANTHROPIC_API_KEY` is set. Pin `--engine claude` to
-  keep the previous binary preference.
+- **One-shot `claude` is passed `--bare` when `ANTHROPIC_API_KEY` is set.** The
+  order `--engine auto` tries engines in is unchanged from 0.0.63.
 - **Breaking (`!`): stricter faithfulness and `draft check` inspection.** Drafts
   or manuscripts carrying reversed numeric comparisons, polarity inversions,
   relocated manner adverbs, or hidden-layer PDF prompt injections now fail

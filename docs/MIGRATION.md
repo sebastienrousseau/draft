@@ -7,12 +7,6 @@ For detailed provider, retry and reader notes since `0.0.59`, read
 
 ## Upgrading to 0.0.64
 
-- **ACP-first automatic provider selection (`--engine auto`).** Automatic
-  selection now prefers verified Agent Client Protocol (ACP) adapters
-  (`claude-acp` when `claude-agent-acp` or `claude-code-acp` is on `PATH`, then
-  `copilot`) ahead of one-shot session CLIs (`claude`, `codex`, `agy`). Pin a
-  specific engine with `--engine claude` or `DRAFT_ENGINE=claude` when a
-  workflow expects a fixed binary.
 - **One-shot Claude isolation with `ANTHROPIC_API_KEY`.** When the `claude` CLI
   runs with `ANTHROPIC_API_KEY` set in its environment, `draft` now passes
   `--bare` alongside its tool-stripping flags so user plugins and workspace
