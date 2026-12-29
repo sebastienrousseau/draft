@@ -21,8 +21,17 @@ func runFrontmatter(o options, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "draft: --frontmatter takes no source arguments")
 		return 2
 	}
-	site := config.Load(o.flags).Site
-	bodyPath, fmPath, finalPath, err := frontmatter.ProcessFileWithSite(o.frontmatterPath, time.Now(), site)
+	cfg := config.Load(o.flags)
+	if err := frontmatter.ValidateProfile(cfg.FrontmatterProfile); err != nil {
+		fmt.Fprintln(stderr, "draft: --frontmatter-profile:", err)
+		return 2
+	}
+	site := cfg.Site
+	bodyPath, fmPath, finalPath, changes, err := frontmatter.ProcessFileWithOptions(o.frontmatterPath, time.Now(), frontmatter.Options{
+		Site:           &site,
+		Profile:        cfg.FrontmatterProfile,
+		RefreshCurated: o.refreshCurated,
+	})
 	if err != nil {
 		fmt.Fprintln(stderr, "draft:", err)
 		return 1
@@ -31,5 +40,8 @@ func runFrontmatter(o options, stdout, stderr io.Writer) int {
 	fmt.Fprintln(stdout, "  Body file:       ", bodyPath)
 	fmt.Fprintln(stdout, "  Frontmatter file:", fmPath)
 	fmt.Fprintln(stdout, "  Final article:   ", finalPath)
+	for _, c := range changes {
+		fmt.Fprintf(stdout, "  ~ %s: %s -> %s\n", c.Key, c.Before, c.After)
+	}
 	return 0
 }

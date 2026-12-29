@@ -19,29 +19,23 @@ import (
 // serveStdin is what `draft serve` reads on stdio; a test replaces it.
 var serveStdin io.Reader = os.Stdin
 
+var subcommandTable = map[string]func([]string, io.Writer, io.Writer) int{
+	"factcheck":  runFactcheck,
+	"run":        runBatch,
+	"queue":      runQueue,
+	"reschedule": runReschedule,
+	"check":      runCheck,
+	"serve":      runServe,
+	"review":     runReview,
+}
+
 // subcommand returns the handler for the subcommand argv names, or nil
 // when it names none and is a run over sources.
 func subcommand(argv []string) func([]string, io.Writer, io.Writer) int {
-	if len(argv) > 0 && argv[0] == "factcheck" {
-		return runFactcheck
+	if len(argv) == 0 {
+		return nil
 	}
-	switch {
-	case len(argv) > 0 && argv[0] == "run":
-		return runBatch
-	case len(argv) > 0 && argv[0] == "queue":
-		return runQueue
-	case isCheck(argv):
-		return runCheck
-	case isServe(argv):
-		return runServe
-	case isReview(argv):
-		return runReview
-	}
-	return nil
-}
-
-func isServe(argv []string) bool {
-	return len(argv) > 0 && strings.TrimSpace(argv[0]) == "serve"
+	return subcommandTable[strings.TrimSpace(argv[0])]
 }
 
 // runServe is `draft serve`: draft's checks as tools an agent calls over

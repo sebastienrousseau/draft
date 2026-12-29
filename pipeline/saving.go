@@ -84,6 +84,7 @@ func (r *Runner) save(ctx context.Context, outputDir, markdown string, records [
 		Model:   r.writerModel(),
 		Version: r.cfg.Version,
 		Review:  r.reviewStatus(),
+		Profile: r.cfg.FrontmatterProfile,
 	})
 	// The last gate before disk, and the only one that sees the frontmatter.
 	// It is generated from the body and the site configuration, and a theme

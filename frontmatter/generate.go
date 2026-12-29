@@ -48,6 +48,12 @@ type Options struct {
 	// Review says whether a person still has to read the article: NeedsReview
 	// for one a local model wrote, or "" for no field.
 	Review string
+	// Profile selects the frontmatter schema: jekyll-report (default), hugo,
+	// astro, ghost or none.
+	Profile string
+	// RefreshCurated regenerates body-derived summary fields (title, subtitle,
+	// description, excerpt) even when Existing already holds them.
+	RefreshCurated bool
 }
 
 // The values of draft_review: what draft saves, and what a recorded review
@@ -77,12 +83,28 @@ func Generate(markdown string, date time.Time) string {
 // opts.Existing values over generated ones so curated metadata survives
 // regeneration.
 func GenerateWithOptions(markdown string, opts Options) string {
+	profile := normaliseProfile(opts.Profile)
+	if profile == ProfileNone {
+		return ""
+	}
+	if opts.RefreshCurated {
+		opts.Existing = stripRefreshable(opts.Existing)
+	}
 	g := newGenerator(markdown, opts)
 	g.b.WriteString("---\n\n")
-	g.page()
-	g.rss()
-	g.platforms()
-	g.humans()
+	switch profile {
+	case ProfileHugo:
+		g.hugo()
+	case ProfileAstro:
+		g.astro()
+	case ProfileGhost:
+		g.ghost()
+	default:
+		g.page()
+		g.rss()
+		g.platforms()
+		g.humans()
+	}
 	g.others()
 	g.b.WriteString("---")
 	return g.b.String()
@@ -92,6 +114,7 @@ func GenerateWithOptions(markdown string, opts Options) string {
 type generator struct {
 	b                             strings.Builder
 	opts                          Options
+	date                          time.Time
 	meta                          Metadata
 	site                          Site
 	sf                            siteFields
@@ -115,7 +138,7 @@ func newGenerator(markdown string, opts Options) *generator {
 	}
 	dateStr := date.Format("2006-01-02")
 	return &generator{
-		opts: opts, meta: meta, site: site, written: make(map[string]bool),
+		opts: opts, date: date, meta: meta, site: site, written: make(map[string]bool),
 		sf:          site.fields(dateStr+"-"+meta.Slug, meta.Slug, date.Year()),
 		dateStr:     dateStr,
 		dateDisplay: date.Format("January 2, 2006"),
@@ -127,7 +150,7 @@ func newGenerator(markdown string, opts Options) *generator {
 func (g *generator) field(key, generated string) {
 	g.written[key] = true
 	if v, ok := g.opts.Existing[key]; ok {
-		g.b.WriteString(key + ": " + v + "\n")
+		g.writeKeyVal(key, v)
 		return
 	}
 	g.b.WriteString(key + ": " + quoteYAML(generated) + "\n")
@@ -280,7 +303,8 @@ func (g *generator) humans() {
 func (g *generator) others() {
 	var keys []string
 	for k, v := range g.opts.Existing {
-		if !g.written[k] && !strings.HasPrefix(v, "|") && !strings.HasPrefix(v, ">") {
+		unterminatedBlock := (strings.HasPrefix(v, "|") || strings.HasPrefix(v, ">")) && !strings.Contains(v, "\n")
+		if !g.written[k] && !unterminatedBlock {
 			keys = append(keys, k)
 		}
 	}
@@ -290,7 +314,7 @@ func (g *generator) others() {
 	sort.Strings(keys)
 	g.b.WriteString("# Your own fields\n")
 	for _, k := range keys {
-		g.b.WriteString(k + ": " + g.opts.Existing[k] + "\n")
+		g.writeKeyVal(k, g.opts.Existing[k])
 	}
 	g.b.WriteString("\n")
 }
@@ -311,43 +335,65 @@ func ProcessFile(inputPath string, date time.Time) (bodyPath, frontmatterPath, f
 
 // ProcessFileWithSite is ProcessFile with the publisher identity given.
 func ProcessFileWithSite(inputPath string, date time.Time, site Site) (bodyPath, frontmatterPath, finalPath string, err error) {
+	bodyPath, frontmatterPath, finalPath, _, err = ProcessFileWithOptions(inputPath, date, Options{Site: &site})
+	return bodyPath, frontmatterPath, finalPath, err
+}
+
+// ProcessFileWithOptions regenerates the body/yaml/final trio honouring
+// opts.Profile and opts.RefreshCurated, returning any refreshed field diffs.
+func ProcessFileWithOptions(inputPath string, date time.Time, opts Options) (bodyPath, frontmatterPath, finalPath string, changes []FieldChange, err error) {
+	if err := ValidateProfile(opts.Profile); err != nil {
+		return "", "", "", nil, err
+	}
 	ext := filepath.Ext(inputPath)
 	if strings.EqualFold(ext, ".yaml") || strings.EqualFold(ext, ".yml") {
-		return "", "", "", fmt.Errorf("%s is a frontmatter file, not an article body", inputPath)
+		return "", "", "", nil, fmt.Errorf("%s is a frontmatter file, not an article body", inputPath)
 	}
 	data, err := readCapped(inputPath, MaxArticleBytes)
 	if err != nil {
-		return "", "", "", err
+		return "", "", "", nil, err
 	}
 	fmBlock, body := Split(string(data))
 	body = strings.TrimSpace(body)
 	if body == "" {
-		return "", "", "", fmt.Errorf("no article body found in %s", inputPath)
+		return "", "", "", nil, fmt.Errorf("no article body found in %s", inputPath)
 	}
 
 	stem, bodyPath, frontmatterPath, finalPath := setPaths(inputPath)
 	slug, date := identityFromStem(stem, date)
 	existing := existingFields(frontmatterPath, fmBlock)
-	fmYAML := GenerateWithOptions(body, Options{Date: date, Slug: slug, Existing: existing, Site: &site})
+	genOpts := opts
+	genOpts.Date = date
+	genOpts.Slug = slug
+	genOpts.Existing = existing
+	fmYAML := GenerateWithOptions(body, genOpts)
+	if opts.RefreshCurated {
+		changes = diffRefreshedFields(existing, parseFields(fmYAML))
+	}
+	if err := writeSetFiles(bodyPath, frontmatterPath, finalPath, body, fmYAML); err != nil {
+		return "", "", "", nil, err
+	}
+	return bodyPath, frontmatterPath, finalPath, changes, nil
+}
 
-	// Write the trio as a unit. Three sequential os.WriteFile calls truncate
-	// the user's existing files one at a time, so a failure after the first
-	// left the set disagreeing with itself — breaking the guarantee that the
-	// body, frontmatter and final document are always in step.
+func writeSetFiles(bodyPath, frontmatterPath, finalPath, body, fmYAML string) error {
+	finalDoc := body + "\n"
+	fmFileBytes := []byte("---\n---\n")
+	if fmYAML != "" {
+		finalDoc = Combine(fmYAML, body) + "\n"
+		fmFileBytes = []byte(fmYAML + "\n")
+	}
 	set := map[string][]byte{
 		bodyPath:        []byte(body + "\n"),
-		frontmatterPath: []byte(fmYAML + "\n"),
-		finalPath:       []byte(Combine(fmYAML, body) + "\n"),
+		frontmatterPath: fmFileBytes,
+		finalPath:       []byte(finalDoc),
 	}
 	for p := range set {
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-			return "", "", "", err
+			return err
 		}
 	}
-	if err := atomicfile.WriteSet(set, 0o644); err != nil {
-		return "", "", "", err
-	}
-	return bodyPath, frontmatterPath, finalPath, nil
+	return atomicfile.WriteSet(set, 0o644)
 }
 
 // setPaths returns the article's stem, stripped of any -body, -final or

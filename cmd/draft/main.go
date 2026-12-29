@@ -25,6 +25,7 @@ import (
 
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
+	"github.com/sebastienrousseau/draft/frontmatter"
 	"github.com/sebastienrousseau/draft/internal/extractcache"
 	"github.com/sebastienrousseau/draft/internal/pdf"
 	"github.com/sebastienrousseau/draft/internal/tui"
@@ -145,7 +146,7 @@ func checkRunnable(cfg config.Config, o options, stderr io.Writer) int {
 type options struct {
 	flags                                                    config.Flags
 	showVersion, headless, jsonOut, dryRun                   bool
-	requireSignature                                         bool
+	requireSignature, refreshCurated, verbose                bool
 	clearCache, doctor, manPage, trustConfig, stats          bool
 	reviewPath, frontmatterPath, completionShell, verifyPath string
 	attestPath, reviewedBy, seoPath, format, role, trustList string
@@ -198,10 +199,14 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.StringVar(&o.reviewPath, "review", "", "enhance an existing draft with surgical edits grounded in the sources")
 	fs.StringVar(&o.frontmatterPath, "frontmatter", "", "generate/regenerate frontmatter and combined final article from a Markdown draft")
 	fs.StringVar(&o.frontmatterPath, "combine", "", "alias for --frontmatter")
+	fs.StringVar(&o.flags.FrontmatterProfile, "frontmatter-profile", "", "frontmatter schema: jekyll-report (default), hugo, astro, ghost or none")
+	fs.BoolVar(&o.refreshCurated, "refresh-curated", false, "with --frontmatter: regenerate title, subtitle, description and excerpt, printing changed fields")
 	fs.BoolVar(&o.headless, "print", false, "run without the TUI; print draft paths to stdout")
 	fs.BoolVar(&o.jsonOut, "json", false, "run without the TUI; print one JSON object per job to stdout")
 	fs.BoolVar(&o.stats, "stats", false, "summarise the cost and time of runs from the records --json wrote, per engine, and exit")
-	fs.StringVar(&o.verifyPath, "verify", "", "check an article against the provenance written beside it, and exit")
+	fs.StringVar(&o.verifyPath, "verify", "", "check an article or directory of sets against provenance, and exit")
+	fs.BoolVar(&o.verbose, "verbose", false, "with --verify <dir>: print each set's full verification report")
+	fs.BoolVar(&o.verbose, "v", false, "shorthand for --verbose")
 	fs.BoolVar(&o.requireSignature, "require-signature", false, "with --verify: fail a set that has no valid signed credential")
 	fs.StringVar(&o.requireReviews, "require-reviews", "", "with --verify: fail unless this text was reviewed in each of these comma-separated roles")
 	fs.StringVar(&o.trustList, "trust-list", "", "with --verify: a PEM file of trusted roots the credential must chain to")
@@ -297,6 +302,10 @@ func checkConfig(cfg config.Config, stderr io.Writer) int {
 	}
 	if cfg.ProfileErr != nil {
 		fmt.Fprintln(stderr, "draft: --profile:", cfg.ProfileErr)
+		return 2
+	}
+	if err := frontmatter.ValidateProfile(cfg.FrontmatterProfile); err != nil {
+		fmt.Fprintln(stderr, "draft: --frontmatter-profile:", err)
 		return 2
 	}
 	if cfg.SkeletonErr != nil {

@@ -28,7 +28,7 @@ var (
 	slugRepeatPat       = regexp.MustCompile(`-{2,}`)
 	frontmatterBlockPat = regexp.MustCompile(`(?s)^---\r?\n(.*?)\r?\n---\r?\n?`)
 	datePrefixPat       = regexp.MustCompile(`^(\d{4}-\d{2}-\d{2})-`)
-	fieldLinePat        = regexp.MustCompile(`(?m)^([A-Za-z][A-Za-z0-9_-]*):[ \t]+(\S.*)$`)
+	topFieldLinePat     = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9_-]*):(?:[ \t]+(.*))?$`)
 
 	financePat  = regexp.MustCompile(`(?i)\b(bank\w*|finan\w*|fiduciary|ledger\w*)\b`)
 	securityPat = regexp.MustCompile(`(?i)\b(security|dora|crypto\w*|audit\w*)\b`)
@@ -187,12 +187,51 @@ func keyTerms(title, body string) []string {
 	return kw
 }
 
-// parseFields extracts single-line "key: value" pairs from a frontmatter
-// block, keeping values raw (quoting included) so they round-trip verbatim.
+// parseFields extracts top-level "key: value" pairs (including multi-line YAML
+// block scalars and indented list items) from a frontmatter block, keeping
+// values raw so curated fields round-trip verbatim.
 func parseFields(fm string) map[string]string {
 	fields := make(map[string]string)
-	for _, m := range fieldLinePat.FindAllStringSubmatch(fm, -1) {
-		fields[m[1]] = strings.TrimRight(m[2], " \t")
+	lines := strings.Split(strings.ReplaceAll(fm, "\r\n", "\n"), "\n")
+	for i := 0; i < len(lines); i++ {
+		m := topFieldLinePat.FindStringSubmatch(lines[i])
+		if m == nil {
+			continue
+		}
+		key, val := m[1], strings.TrimSpace(m[2])
+		block, last := readBlockContinuation(lines, i+1)
+		if len(block) > 0 {
+			fields[key] = val + "\n" + strings.Join(block, "\n")
+			i = last
+		} else if val != "" {
+			fields[key] = val
+		}
 	}
 	return fields
+}
+
+func readBlockContinuation(lines []string, start int) ([]string, int) {
+	var block []string
+	j := start
+	for j < len(lines) && isBlockContinuation(lines, j) {
+		block = append(block, strings.TrimRight(lines[j], " \t"))
+		j++
+	}
+	return block, j - 1
+}
+
+func isBlockContinuation(lines []string, at int) bool {
+	line := lines[at]
+	if strings.HasPrefix(line, " ") || strings.HasPrefix(line, "\t") {
+		return strings.TrimSpace(line) != ""
+	}
+	if strings.TrimSpace(line) == "" {
+		for k := at + 1; k < len(lines); k++ {
+			if strings.TrimSpace(lines[k]) == "" {
+				continue
+			}
+			return strings.HasPrefix(lines[k], " ") || strings.HasPrefix(lines[k], "\t")
+		}
+	}
+	return false
 }

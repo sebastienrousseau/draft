@@ -621,7 +621,10 @@ read: export the table to CSV first.
 | `--write-engine <m>`        | Backend for writing the article (default: `--engine`)                                                              |
 | `--review <draft>`          | Enhance an existing draft with surgical edits                                                                      |
 | `--frontmatter <f>`         | Regenerate frontmatter + final document from an article                                                            |
-| `--verify <f>`              | Check an article against its provenance, and exit                                                                  |
+| `--frontmatter-profile <p>` | Frontmatter schema: `jekyll-report` (default), `hugo`, `astro`, `ghost` or `none`                                  |
+| `--refresh-curated`         | With `--frontmatter`, regenerate `title`, `subtitle`, `description` and `excerpt`, printing changed fields         |
+| `--verify <f>`              | Check an article or directory of sets against its provenance, and exit                                             |
+| `--verbose`                 | With `--verify <dir>`, print each set's full verification report (`-v`)                                            |
 | `--require-signature`       | With `--verify`, fail a set with no valid signed credential                                                        |
 | `--require-reviews <roles>` | With `--verify`, fail unless this text was reviewed in each role (`editor,legal`)                                  |
 | `--trust-list <file>`       | With `--verify`, fail a credential that does not chain to a root in this PEM file                                  |
