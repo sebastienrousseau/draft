@@ -43,6 +43,7 @@ type Reference struct {
 	YearLetter string `json:"year_letter,omitempty"`
 	DOI        string `json:"doi,omitempty"`
 	ArXiv      string `json:"arxiv,omitempty"`
+	ISBN       string `json:"isbn,omitempty"`
 	URL        string `json:"url,omitempty"`
 	// Abstract and File come from a BibTeX entry's abstract and file
 	// fields: what the user's own library holds of the work. They are not

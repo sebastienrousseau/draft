@@ -65,6 +65,10 @@ path = [
   "prompt/testdata/*.golden",
   # The prompt-injection corpus. JSON admits no comment syntax.
   "prompt/testdata/injection/*.json",
+  # Golden reference-parsing corpus, venue disclosure profiles and MCP metadata.
+  "refs/testdata/golden/*.json",
+  "provenance/profiles/*.json",
+  "glama.json",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Sebastien Rousseau"

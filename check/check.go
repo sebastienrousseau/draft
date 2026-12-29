@@ -132,6 +132,10 @@ type Options struct {
 	MissingFrom JournalChecker
 	// Data is the text of a data file every stated number must appear in.
 	Data string
+	// AlternateText is an optional second reader's extraction (for example
+	// Docling beside pdftotext) compared to detect hidden white-on-white
+	// planted instructions (plan item P1.20).
+	AlternateText string
 	// Generator names the program, for the report.
 	Generator string
 }
@@ -140,6 +144,7 @@ type Options struct {
 func Check(ctx context.Context, name, text string, opts Options) Report {
 	rep := Report{Schema: Schema, Source: name, Generator: opts.Generator, Findings: []Finding{}}
 	rep.add(injections(text)...)
+	rep.add(hiddenInjections(text, opts.AlternateText)...)
 	doc := pdf.SplitDocument(name, text)
 	list := append(refs.Parse(doc.References, name), opts.Bib...)
 	rep.Summary.References = len(list)

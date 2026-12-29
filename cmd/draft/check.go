@@ -4,14 +4,19 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -30,9 +35,31 @@ import (
 
 // checkOptions is what `draft check` is asked to do.
 type checkOptions struct {
-	sources, bib, data, zotero, reader, failOn string
-	offline, jsonOut, sarifOut, noSupport      bool
-	files                                      []string
+	sources, bib, data, zotero, reader, failOn, recordPath string
+	offline, jsonOut, sarifOut, htmlOut, noSupport         bool
+	files                                                  []string
+}
+
+var invisiblePDFCue = regexp.MustCompile(`\b(?:3\s+Tr|0(?:\.0+)?\s+Tf|1(?:\.0+)?\s+1(?:\.0+)?\s+1(?:\.0+)?\s+rg|1(?:\.0+)?\s+g)\b`)
+
+// checkAlternateExtract extracts layout text from a PDF when invisible-ink
+// rendering operators appear in the file and Docling is installed (P1.20).
+var checkAlternateExtract = func(ctx context.Context, path, primaryReader string) string {
+	if primaryReader != pdf.ReaderPDFToText || !strings.EqualFold(filepath.Ext(path), ".pdf") {
+		return ""
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil || !invisiblePDFCue.Match(raw) {
+		return ""
+	}
+	if _, err := exec.LookPath("docling"); err != nil {
+		return ""
+	}
+	alt, err := pdf.ExtractReader(ctx, path, pdf.ReaderDocling, pdf.OCRServer{})
+	if err != nil {
+		return ""
+	}
+	return alt
 }
 
 // checkHTTP is the HTTP client `draft check` asks lookups with, and
@@ -75,7 +102,15 @@ func checkWith(ctx context.Context, argv []string, stdout, stderr io.Writer) int
 			fmt.Fprintf(stderr, "draft check: %s: %v\n", f, err)
 			return check.ExitUsage
 		}
-		reports = append(reports, check.Check(ctx, f, text, opts))
+		fileOpts := opts
+		fileOpts.AlternateText = checkAlternateExtract(ctx, f, cfg.Reader)
+		reports = append(reports, check.Check(ctx, f, text, fileOpts))
+	}
+	if o.recordPath != "" {
+		if err := writeCheckRecordFile(reports[0], o.files[0], o.failOn, o.recordPath); err != nil {
+			fmt.Fprintln(stderr, "draft check:", err)
+			return check.ExitUsage
+		}
 	}
 	if err := writeReports(reports, o, stdout); err != nil {
 		fmt.Fprintln(stderr, "draft check:", err)
@@ -100,11 +135,33 @@ func parseCheck(argv []string, stderr io.Writer) (checkOptions, int) {
 	case !check.ValidFailOn(o.failOn):
 		fmt.Fprintf(stderr, "draft check: --fail-on %q: want fabricated, unsupported or any\n", o.failOn)
 		return o, check.ExitUsage
-	case o.jsonOut && o.sarifOut:
-		fmt.Fprintln(stderr, "draft check: choose one of --json and --sarif")
+	case countFormats(o.jsonOut, o.sarifOut, o.htmlOut) > 1:
+		fmt.Fprintln(stderr, "draft check: choose at most one of --json, --sarif and --html")
+		return o, check.ExitUsage
+	case o.recordPath != "" && len(o.files) != 1:
+		fmt.Fprintln(stderr, "draft check: --record accepts exactly one manuscript")
 		return o, check.ExitUsage
 	}
 	return o, -1
+}
+
+func countFormats(flags ...bool) int {
+	n := 0
+	for _, f := range flags {
+		if f {
+			n++
+		}
+	}
+	return n
+}
+
+func writeCheckRecordFile(rep check.Report, sourcePath, failOn, recordPath string) error {
+	raw, err := os.ReadFile(sourcePath)
+	if err != nil {
+		return err
+	}
+	sum := sha256.Sum256(bytes.Clone(raw))
+	return rep.WriteRecord(recordPath, hex.EncodeToString(sum[:]), failOn)
 }
 
 // newCheckFlagSet declares the subcommand's flags, storing each into o.
@@ -120,6 +177,8 @@ func newCheckFlagSet(o *checkOptions, stderr io.Writer) *flag.FlagSet {
 	fs.BoolVar(&o.offline, "offline", false, "use local sources only (--bib, --zotero, --sources); send nothing over the network")
 	fs.BoolVar(&o.jsonOut, "json", false, "write the report as JSON (draft.check-report/v1)")
 	fs.BoolVar(&o.sarifOut, "sarif", false, "write the report as SARIF 2.1.0, for code scanning")
+	fs.BoolVar(&o.htmlOut, "html", false, "write a self-contained HTML report")
+	fs.StringVar(&o.recordPath, "record", "", "write a draft.verification-record/v1 check receipt to this file")
 	fs.BoolVar(&o.noSupport, "no-support", false, "do not ask a model whether cited works support their sentences")
 	return fs
 }
@@ -229,6 +288,9 @@ func (c chainSupporter) Support(ctx context.Context, claim string, passages []st
 func writeReports(reports []check.Report, o checkOptions, w io.Writer) error {
 	if o.sarifOut {
 		return check.WriteSARIF(w, version, reports...)
+	}
+	if o.htmlOut {
+		return check.WriteHTML(w, o.failOn, reports...)
 	}
 	for _, r := range reports {
 		var err error

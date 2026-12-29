@@ -1108,6 +1108,8 @@ abstract. `--no-support` skips it.
 | `--fail-on <l>`   | Exit 1 at `fabricated` (default), `unsupported` (any error, and `CITE-UNSUPPORTED`) or `any`                                     |
 | `--json`          | Write `draft.check-report/v1` ([schema](https://github.com/sebastienrousseau/draft/blob/main/docs/schemas/check-report-v1.json)) |
 | `--sarif`         | Write SARIF 2.1.0                                                                                                                |
+| `--html`          | Write a self-contained HTML report                                                                                               |
+| `--record <file>` | Write a `draft.verification-record/v1` check receipt to `<file>`                                                                 |
 | `--reader <name>` | Document reader: `pdftotext` (default), `docling`, `olmocr` or `auto`                                                            |
 | `--no-support`    | Do not ask a model whether cited works support their sentences                                                                   |
 

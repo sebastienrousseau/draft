@@ -57,6 +57,7 @@ func fields(text string) Reference {
 	ref := Reference{
 		DOI:   pageOfDOI.ReplaceAllString(strings.TrimRight(firstMatch(doiPat, text, 0), trailing), "$1"),
 		ArXiv: strings.TrimRight(firstNonEmpty(firstMatch(arxivPat, text, 1), firstMatch(mirrored, text, 1)), trailing),
+		ISBN:  firstISBN(text),
 	}
 	ref.URL = firstLink(text)
 	ref.Title = firstNonEmpty(linkedTitle(text), title(doubleStop.ReplaceAllString(text, "$1 ")))
@@ -100,7 +101,7 @@ func yearOutside(title, text string) (int, string) {
 // letter is the letter a list adds to tell one author's works of a year
 // apart: "a" for "2025a".
 func year(text string) (int, string) {
-	plain := blank(text, doiPat, arxivPat, urlPat, accessed)
+	plain := blank(text, doiPat, arxivPat, urlPat, isbnCandidatePat, accessed)
 	for _, pat := range yearSet {
 		if m := pat.FindStringSubmatch(plain); m != nil {
 			return atoi(m[1]), m[2]

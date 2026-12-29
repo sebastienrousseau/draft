@@ -23,6 +23,9 @@ var (
 	// dotLabel opens an entry of a list numbered "12. Author...". Three digits
 	// at most: "2023. URL ..." then "2024. URL ..." are years, not entries.
 	dotLabel = regexp.MustCompile(`^\s*(\d{1,3})\.\s+`)
+	// superFootnote opens a policy-document footnote entry marked with Unicode
+	// superscript digits ("¹ European Banking Authority...").
+	superFootnote = regexp.MustCompile(`^\s*([¹²³⁴⁵⁶⁷⁸⁹⁰]{1,3})\s+`)
 	// bullet opens an entry of a Markdown list, as Docling writes one.
 	bullet = regexp.MustCompile(`^\s*[-*•]\s+`)
 	// inlineLabel is a numbered label inside a line, after an entry's full
@@ -47,7 +50,7 @@ func splitEntries(list string) []entry {
 		return splitBibitems(list)
 	}
 	lines := listLines(list)
-	for _, split := range []func([]string) ([]entry, bool){splitBracketed, splitDotted, splitBullets} {
+	for _, split := range []func([]string) ([]entry, bool){splitBracketed, splitDotted, splitSuperscripts, splitBullets} {
 		if entries, ok := split(lines); ok {
 			return entries
 		}
@@ -96,6 +99,28 @@ func splitBracketed(lines []string) ([]entry, bool) {
 // splitDotted splits a list numbered "1. ", "2. ", which must count up.
 func splitDotted(lines []string) ([]entry, bool) {
 	return splitLabelled(lines, dotLabel)
+}
+
+var superToASCII = strings.NewReplacer(
+	"⁰", "0", "¹", "1", "²", "2", "³", "3", "⁴", "4",
+	"⁵", "5", "⁶", "6", "⁷", "7", "⁸", "8", "⁹", "9",
+)
+
+func splitSuperscripts(lines []string) ([]entry, bool) {
+	norm := make([]string, len(lines))
+	matched := false
+	for i, line := range lines {
+		if m := superFootnote.FindStringSubmatchIndex(line); m != nil {
+			matched = true
+			norm[i] = superToASCII.Replace(line[m[2]:m[3]]) + ". " + line[m[1]:]
+		} else {
+			norm[i] = line
+		}
+	}
+	if !matched {
+		return nil, false
+	}
+	return splitDotted(norm)
 }
 
 func splitLabelled(lines []string, pat *regexp.Regexp) ([]entry, bool) {
@@ -227,5 +252,17 @@ func fold(lines []string) string {
 }
 
 func joinsTight(prev, line string) bool {
-	return strings.HasSuffix(prev, "/") || strings.HasSuffix(prev, "https:") || strings.HasSuffix(prev, "http:") || strings.HasPrefix(line, "//")
+	return strings.HasSuffix(prev, "/") || strings.HasSuffix(prev, "https:") || strings.HasSuffix(prev, "http:") || strings.HasPrefix(line, "//") || hyphenBrokenURL(prev)
+}
+
+func hyphenBrokenURL(prev string) bool {
+	if !strings.HasSuffix(prev, "-") {
+		return false
+	}
+	lastWord := prev
+	if sp := strings.LastIndexByte(prev, ' '); sp >= 0 {
+		lastWord = prev[sp+1:]
+	}
+	lastWord = strings.TrimPrefix(lastWord, "<")
+	return strings.HasPrefix(lastWord, "https://") || strings.HasPrefix(lastWord, "http://")
 }

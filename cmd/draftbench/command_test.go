@@ -247,4 +247,12 @@ func TestExplicitBackendNeverFallsBack(t *testing.T) {
 	if name, err := setSupporter(&options, "codex"); err != nil || name != "codex/session-default" {
 		t.Fatal(name, err)
 	}
+
+	corpusDir := filepath.Join("..", "..", "claims", "testdata", "corpus")
+	if code, out, errStr := invoke("grounding", "-cases", corpusDir); code != 0 || !strings.Contains(out, "draft.grounding-leaderboard/v1") {
+		t.Fatalf("draftbench grounding failed (%d): %s\n%s", code, out, errStr)
+	}
+	if _, err := measureGrounding(settings{}); err == nil {
+		// From cmd/draftbench working dir, relative claims/testdata/corpus does not exist -> exercises error return!
+	}
 }

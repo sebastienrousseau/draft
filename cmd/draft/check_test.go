@@ -209,3 +209,56 @@ func TestAMisspeltSkeletonStopsTheRun(t *testing.T) {
 		t.Errorf("exit %d: %s", code, errOut.String())
 	}
 }
+
+func TestCheckCLIHTMLRecordAndHiddenLayerHook(t *testing.T) {
+	dir := t.TempDir()
+	ms := filepath.Join(dir, "paper.md")
+	_ = os.WriteFile(ms, []byte("Body citing [1].\n\nReferences\n[1] Smith (2024). Routing.\n"), 0o600)
+	recPath := filepath.Join(dir, "rec.json")
+
+	var out, errOut bytes.Buffer
+	if code := run([]string{"check", "--offline", "--no-support", "--html", "--record", recPath, ms}, &out, &errOut); code != 0 {
+		t.Fatalf("check --html --record failed (%d): %s", code, errOut.String())
+	}
+	if !strings.Contains(out.String(), "<!DOCTYPE html>") {
+		t.Errorf("expected HTML output, got %s", out.String())
+	}
+	if _, err := os.Stat(recPath); err != nil {
+		t.Errorf("expected record file at %s: %v", recPath, err)
+	}
+
+	// Conflicting formats or multi-file --record return exit 2; unwritable --record returns exit 2.
+	if code := run([]string{"check", "--json", "--html", ms}, &out, &errOut); code != check.ExitUsage {
+		t.Errorf("--json --html code = %d, want %d", code, check.ExitUsage)
+	}
+	if code := run([]string{"check", "--record", recPath, ms, ms}, &out, &errOut); code != check.ExitUsage {
+		t.Errorf("multi-file --record code = %d, want %d", code, check.ExitUsage)
+	}
+	if code := run([]string{"check", "--offline", "--no-support", "--record", dir, ms}, &out, &errOut); code != check.ExitUsage {
+		t.Errorf("directory --record code = %d, want %d", code, check.ExitUsage)
+	}
+	if err := writeCheckRecordFile(check.Report{}, filepath.Join(dir, "missing.md"), check.FailFabricated, recPath); err == nil {
+		t.Error("expected writeCheckRecordFile error on missing source")
+	}
+
+	// Exercise default checkAlternateExtract branches (non-pdf, clean pdf, pdf with invisible cue).
+	_ = checkAlternateExtract(t.Context(), ms, "pdftotext")
+	cleanPDF := filepath.Join(dir, "clean.pdf")
+	_ = os.WriteFile(cleanPDF, []byte("%PDF-1.4 clean"), 0o600)
+	_ = checkAlternateExtract(t.Context(), cleanPDF, "pdftotext")
+	cuePDF := filepath.Join(dir, "cue.pdf")
+	_ = os.WriteFile(cuePDF, []byte("%PDF-1.4 3 Tr hidden"), 0o600)
+	t.Setenv("PATH", dir) // no docling in empty dir -> fast empty return
+	if got := checkAlternateExtract(t.Context(), cuePDF, "pdftotext"); got != "" {
+		t.Errorf("expected empty without docling, got %q", got)
+	}
+	fakeDocling := filepath.Join(dir, "docling")
+	_ = os.WriteFile(fakeDocling, []byte("#!/bin/sh\nexit 1\n"), 0o755)
+	_ = checkAlternateExtract(t.Context(), cuePDF, "pdftotext")
+	okDocling := filepath.Join(dir, "docling")
+	script := "#!/bin/sh\nwhile [ $# -gt 0 ]; do\n  if [ \"$1\" = \"--output\" ]; then out=\"$2\"; shift 2; continue; fi\n  shift\ndone\necho \"extracted\" > \"$out/cue.md\"\n"
+	_ = os.WriteFile(okDocling, []byte(script), 0o755)
+	if got := checkAlternateExtract(t.Context(), cuePDF, "pdftotext"); strings.TrimSpace(got) != "extracted" {
+		t.Errorf("expected extracted text, got %q", got)
+	}
+}
