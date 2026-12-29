@@ -185,6 +185,8 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.BoolVar(&o.flags.Experimental, "experimental", false, "let auto mode use experimental (unverified) providers")
 	fs.BoolVar(&o.flags.StrictNumbers, "strict-numbers", false, "fail a draft that contains a number found in no verified claim")
 	fs.BoolVar(&o.flags.SecondGate, "second-gate", false, "run an opt-in semantic second pass; drop verified claims a local model finds unsupported by their quote")
+	fs.StringVar(&o.flags.Entailment, "entailment", "", "opt-in warning-only entailment check over verified claims: local or none")
+	fs.IntVar(&o.flags.Refine, "refine", 0, "run up to N (max 4) gated critique-and-edit rounds, rejecting any regression")
 	fs.BoolVar(&o.flags.ResolveRefs, "resolve-refs", false, "check cited references with arXiv, Crossref and OpenAlex, sending their entries, so the article can cite them")
 	fs.BoolVar(&o.flags.AllowUncheckedRefs, "allow-unchecked-refs", false, "let the article cite references that could not be checked")
 	fs.StringVar(&o.flags.Skeleton, "skeleton", "", "article shape: article (default; digest with --offline), landscape, related-work, brief, explainer, digest, or a .json file")
@@ -302,6 +304,10 @@ func checkConfig(cfg config.Config, stderr io.Writer) int {
 	}
 	if cfg.ProfileErr != nil {
 		fmt.Fprintln(stderr, "draft: --profile:", cfg.ProfileErr)
+		return 2
+	}
+	if cfg.EntailmentErr != nil {
+		fmt.Fprintln(stderr, "draft: --entailment:", cfg.EntailmentErr)
 		return 2
 	}
 	if err := frontmatter.ValidateProfile(cfg.FrontmatterProfile); err != nil {

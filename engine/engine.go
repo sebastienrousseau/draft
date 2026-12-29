@@ -205,7 +205,7 @@ func autoChain(cfg config.Config) []Engine {
 		if p.Experimental && !cfg.Experimental {
 			continue
 		}
-		if !available(p.Bin) {
+		if _, ok := resolveProviderBin(p); !ok {
 			continue
 		}
 		if e, ok := NewEngine(p.Name, cfg); ok {
@@ -285,7 +285,7 @@ func engineSettings(cfg config.Config) []engineSetting {
 func CheckInstalled(cfg config.Config) error {
 	for _, s := range engineSettings(cfg) {
 		p, ok := LookupProvider(s.name)
-		if ok && !available(p.Bin) {
+		if _, installed := resolveProviderBin(p); ok && !installed {
 			return fmt.Errorf("%s: %s is not installed (%s is not on PATH); install it or choose another engine (draft --doctor lists those installed)",
 				s.setting, p.Name, p.Bin)
 		}

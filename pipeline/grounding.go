@@ -101,6 +101,7 @@ func (r *Runner) finishLedger(ctx context.Context, path string, records []claims
 	// actually supports its claim. Off by default and fail-open, so it can only
 	// tighten the ledger, never weaken it.
 	records = r.secondGate(ctx, records)
+	r.checkLocalEntailment(records)
 	if err := ctx.Err(); err != nil {
 		return nil, 0, err
 	}

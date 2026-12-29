@@ -4,6 +4,7 @@
 package engine
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -11,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -40,8 +42,74 @@ func TestLookupProvider(t *testing.T) {
 
 func TestProviderNames(t *testing.T) {
 	names := ProviderNames()
-	if len(names) != len(Providers()) || names[0] != "claude" {
+	if len(names) != len(Providers()) || names[0] != "claude-acp" {
 		t.Errorf("unexpected provider names: %v", names)
+	}
+}
+
+func TestAutoPrefersACPAdapter(t *testing.T) {
+	withAvailable(map[string]bool{"claude-agent-acp": true, "claude": true, "codex": true}, func() {
+		p, ok := FirstAvailableProvider(false)
+		if !ok || p.Name != "claude-acp" {
+			t.Fatalf("FirstAvailableProvider = %+v, %v; want claude-acp first", p, ok)
+		}
+		chain := Chain(config.Config{Engine: config.EngineAuto})
+		got := names(chain)
+		if len(got) < 3 || got[0] != "claude-acp" || got[1] != "claude" {
+			t.Errorf("Chain(auto) = %v, want claude-acp ahead of claude", got)
+		}
+	})
+	// AltBins fallback: claude-code-acp also satisfies claude-acp when claude-agent-acp is absent.
+	withAvailable(map[string]bool{"claude-code-acp": true, "claude": true}, func() {
+		if !IsAvailable("claude-acp") {
+			t.Error("claude-acp should be available via AltBins claude-code-acp")
+		}
+		p, ok := FirstAvailableProvider(false)
+		if !ok || p.Name != "claude-acp" {
+			t.Errorf("AltBins FirstAvailableProvider = %+v, %v", p, ok)
+		}
+	})
+}
+
+func TestClaudeUsesBareWhenAPIKeyIsSet(t *testing.T) {
+	var capturedArgs []string
+	orig := execCommand
+	t.Cleanup(func() { execCommand = orig })
+	execCommand = func(ctx context.Context, name string, args ...string) *exec.Cmd {
+		capturedArgs = append([]string(nil), args...)
+		return fakeExec("default")(ctx, name, args...)
+	}
+
+	t.Setenv("ANTHROPIC_API_KEY", "")
+	s, _ := NewSession("claude", config.Config{})
+	_, _ = s.Generate(t.Context(), Request{Prompt: "hello"})
+	if containsRun(capturedArgs, []string{"--bare"}) {
+		t.Errorf("keyless claude must not pass --bare: %v", capturedArgs)
+	}
+
+	t.Setenv("ANTHROPIC_API_KEY", "sk-ant-test")
+	_, _ = s.Generate(t.Context(), Request{Prompt: "hello"})
+	if !containsRun(capturedArgs, []string{"--bare"}) {
+		t.Errorf("keyed claude must pass --bare: %v", capturedArgs)
+	}
+}
+
+func TestClassifyACPErrors(t *testing.T) {
+	cases := []struct {
+		err  *acpError
+		want Class
+	}{
+		{&acpError{Code: -32000, Message: "auth required"}, Auth},
+		{&acpError{Code: -32029, Message: "rate limit"}, RateLimited},
+		{&acpError{Code: -32002, Message: "gateway timeout"}, Transient},
+		{&acpError{Code: -32603, Message: "429", Data: []byte(`{"status":429}`)}, RateLimited},
+		{&acpError{Code: -32603, Message: "503", Data: []byte(`{"httpStatus":503}`)}, Transient},
+		{&acpError{Code: -32603, Message: "other", Data: []byte(`{}`)}, Unclassified},
+	}
+	for _, c := range cases {
+		if got := Classify(c.err); got != c.want {
+			t.Errorf("Classify(%v) = %v, want %v", c.err, got, c.want)
+		}
 	}
 }
 

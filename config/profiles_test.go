@@ -84,4 +84,17 @@ func TestLoadAppliesProfileAndHonoursExplicitOverrides(t *testing.T) {
 	if bad.ProfileErr == nil || !strings.Contains(bad.ProfileErr.Error(), "unknown profile") {
 		t.Fatalf("expected ProfileErr for unknown profile, got %v", bad.ProfileErr)
 	}
+
+	refCfg := Load(Flags{Refine: 3, Entailment: "local"})
+	if refCfg.Refine != 3 || refCfg.Entailment != EntailmentLocal || refCfg.EntailmentErr != nil {
+		t.Fatalf("refine/entailment = (%d, %q, %v)", refCfg.Refine, refCfg.Entailment, refCfg.EntailmentErr)
+	}
+	noneEnt := Load(Flags{Entailment: "none"})
+	if noneEnt.Entailment != EntailmentNone {
+		t.Errorf("Entailment(none) = %q", noneEnt.Entailment)
+	}
+	badEnt := Load(Flags{Entailment: "magic"})
+	if badEnt.EntailmentErr == nil {
+		t.Error("expected EntailmentErr on unknown mode")
+	}
 }

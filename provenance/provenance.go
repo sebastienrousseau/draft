@@ -296,6 +296,22 @@ type ManifestInput struct {
 	// Offline records a run made under --offline, with the network cut
 	// off (ADR 0023).
 	Offline bool
+	// Refinement records gated critique-and-edit rounds when --refine > 0
+	// (plan item P2.7). Omitted when empty so ordinary manifests are unchanged.
+	Refinement []RefineRound
+}
+
+// RefineLabel is the C2PA assertion label recording gated refinement rounds.
+const RefineLabel = "com.draftlib.refine"
+
+// RefineRound records one gated refinement iteration in the manifest.
+type RefineRound struct {
+	Round    int      `json:"round"`
+	Issues   []string `json:"issues,omitempty"`
+	Proposed int      `json:"proposed"`
+	Applied  int      `json:"applied"`
+	Accepted bool     `json:"accepted"`
+	Reason   string   `json:"reason,omitempty"`
 }
 
 // Manifest is a C2PA manifest definition in the shape c2patool reads: the
@@ -427,20 +443,28 @@ func NewManifest(in ManifestInput) Manifest {
 		ClaimGeneratorInfo: []Generator{{Name: "draft", Version: in.Version}},
 		Title:              in.Title,
 		Format:             "text/markdown",
-		Assertions: []Assertion{
-			{Label: "c2pa.actions", Data: map[string]any{"actions": []map[string]any{{
-				"action":            "c2pa.created",
-				"digitalSourceType": digitalSourceType,
-				"softwareAgent":     map[string]string{"name": "draft", "version": in.Version},
-				"when":              when.UTC().Format(time.RFC3339),
-			}}}},
-			{Label: AIDisclosureLabel, Data: newAIDisclosure(in.Model)},
-			{Label: GroundingLabel, Data: g},
-		},
+		Assertions:         manifestAssertions(in, g, when),
 	}
 	for _, s := range in.Sources {
 		m.Ingredients = append(m.Ingredients, Ingredient{Title: baseName(s.Path), Relationship: "inputTo", Format: formatOf(s.Path), DocumentID: s.URL})
 	}
 	m.Ingredients = append(m.Ingredients, referenceIngredients(in.References)...)
 	return m
+}
+
+func manifestAssertions(in ManifestInput, g Grounding, when time.Time) []Assertion {
+	out := []Assertion{
+		{Label: "c2pa.actions", Data: map[string]any{"actions": []map[string]any{{
+			"action":            "c2pa.created",
+			"digitalSourceType": digitalSourceType,
+			"softwareAgent":     map[string]string{"name": "draft", "version": in.Version},
+			"when":              when.UTC().Format(time.RFC3339),
+		}}}},
+		{Label: AIDisclosureLabel, Data: newAIDisclosure(in.Model)},
+		{Label: GroundingLabel, Data: g},
+	}
+	if len(in.Refinement) > 0 {
+		out = append(out, Assertion{Label: RefineLabel, Data: map[string]any{"rounds": in.Refinement}})
+	}
+	return out
 }

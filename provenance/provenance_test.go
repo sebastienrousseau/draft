@@ -294,4 +294,21 @@ func TestASentenceListsTheSourcesItsClaimsComeFrom(t *testing.T) {
 	if len(single.Sentences[0].Sources) != 0 {
 		t.Error("a single-source article lists sources")
 	}
+
+	m := NewManifest(ManifestInput{
+		Title: "Refined",
+		Body:  body,
+		Refinement: []RefineRound{
+			{Round: 1, Issues: []string{"tighten wording"}, Proposed: 1, Applied: 1, Accepted: true},
+		},
+	})
+	found := false
+	for _, a := range m.Assertions {
+		if a.Label == RefineLabel {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("expected %s assertion in manifest", RefineLabel)
+	}
 }

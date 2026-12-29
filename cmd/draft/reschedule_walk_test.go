@@ -230,6 +230,9 @@ func TestVerifyDirSummaryVerboseJSONAndAttestDir(t *testing.T) {
 	if code := run([]string{"--frontmatter-profile", "bogus", "paper.pdf"}, &out, &errb); code != 2 {
 		t.Errorf("checkConfig bogus frontmatter profile code = %d, want 2", code)
 	}
+	if code := run([]string{"--entailment", "bogus", "paper.pdf"}, &out, &errb); code != 2 {
+		t.Errorf("checkConfig bogus entailment code = %d, want 2", code)
+	}
 	// Removing final.md exercises discoverSets falling back to source/*-body.md, and removing body.md exercises evaluateSetRecord loadSet failure.
 	_ = os.Remove(set2)
 	_ = os.Remove(body2)

@@ -31,6 +31,7 @@ import (
 	"github.com/sebastienrousseau/draft/internal/render"
 	"github.com/sebastienrousseau/draft/internal/sandbox"
 	"github.com/sebastienrousseau/draft/prompt"
+	"github.com/sebastienrousseau/draft/provenance"
 	"github.com/sebastienrousseau/draft/refs/resolve"
 	"github.com/sebastienrousseau/draft/rules"
 	"github.com/sebastienrousseau/draft/skeleton"
@@ -183,10 +184,11 @@ type runState struct {
 	// runLog records the job for the log saved beside its article; outputDir
 	// is the day folder once made, stem the saved set's name, and words its
 	// length (see runlog.go).
-	runLog    *runLog
-	outputDir string
-	stem      string
-	words     int
+	runLog       *runLog
+	outputDir    string
+	stem         string
+	words        int
+	refineRounds []provenance.RefineRound
 }
 
 // withSkeleton defaults the style and the skeleton, and sets the word band
@@ -384,6 +386,7 @@ func (r *Runner) validateAndSave(ctx context.Context, outputDir, writePrompt, ma
 		r.phase(PhaseSave, "failed")
 		return r.saveFailure(outputDir, markdown, verr)
 	}
+	markdown = r.refineDraft(ctx, markdown, records, style)
 	outputPath, words, err := r.save(ctx, outputDir, markdown, records)
 	if err != nil {
 		r.phase(PhaseSave, "failed")

@@ -11,5 +11,5 @@ import (
 
 func ExampleProviderNames() {
 	fmt.Println(engine.ProviderNames()[0])
-	// Output: claude
+	// Output: claude-acp
 }

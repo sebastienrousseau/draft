@@ -188,3 +188,25 @@ func modelExplicit(stageEnv, fileKey string, fc fileConfig) bool {
 		strings.TrimSpace(os.Getenv("DRAFT_MODEL")) != "" ||
 		fc.get(fileKey, "") != ""
 }
+
+// Entailment modes (plan item P2.3).
+const (
+	EntailmentNone  = ""
+	EntailmentLocal = "local"
+)
+
+func (c *Config) applyRefineAndEntailment(warn func(string, ...any), flags Flags, fc fileConfig) {
+	c.Refine = envInt(warn, "DRAFT_REFINE", 0, 0, 4)
+	if flags.Refine != 0 {
+		c.Refine = flagInt(warn, "--refine", flags.Refine, c.Refine, 0, 4)
+	}
+	raw := strings.ToLower(strings.TrimSpace(firstNonEmpty(flags.Entailment, firstNonEmpty(os.Getenv("DRAFT_ENTAILMENT"), fc.get("entailment", "")))))
+	switch raw {
+	case "", "none", "off":
+		c.Entailment = EntailmentNone
+	case EntailmentLocal:
+		c.Entailment = EntailmentLocal
+	default:
+		c.EntailmentErr = fmt.Errorf("unknown entailment mode %q (want local or none)", raw)
+	}
+}

@@ -40,4 +40,6 @@ type Flags struct {
 	Offline            bool
 	NoFallback         bool
 	FrontmatterProfile string
+	Refine             int
+	Entailment         string
 }

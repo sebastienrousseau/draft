@@ -222,7 +222,10 @@ type Config struct {
 	// than fatal: an unreadable home directory, an out-of-range tunable, a
 	// non-loopback Ollama host. The CLI prints them to stderr so a silent
 	// fallback is never mistaken for the configuration the user asked for.
-	Warnings []string
+	Warnings      []string
+	Refine        int
+	Entailment    string
+	EntailmentErr error
 }
 
 var (
@@ -270,6 +273,7 @@ func Load(flags Flags) Config {
 	// Flags win over environment.
 	c.applyBackendFlags(flags)
 	c.applyProfile(flags, fc)
+	c.applyRefineAndEntailment(warn, flags, fc)
 	c.FrontmatterProfile = firstNonEmpty(flags.FrontmatterProfile, firstNonEmpty(os.Getenv("DRAFT_FRONTMATTER_PROFILE"), fc.get("frontmatter-profile", "")))
 	c.OCR = resolveOCR(warn, c.OllamaHost, c.Reader)
 	c.Style, c.StylePath = resolveStyle(warn, firstNonEmpty(flags.Style, firstNonEmpty(os.Getenv("DRAFT_STYLE"), fc.get("style", ""))), home)

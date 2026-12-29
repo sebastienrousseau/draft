@@ -591,6 +591,8 @@ read: export the table to CSV first.
 | `--experimental`            | Let auto mode use experimental providers                                                                           |
 | `--strict-numbers`          | Fail a draft carrying a number found in no verified claim                                                          |
 | `--second-gate`             | Drop verified claims a local model finds unsupported                                                               |
+| `--entailment <mode>`       | Warning-only entailment check over verified claims (`local` or `none`)                                             |
+| `--refine <n>`              | Run up to `n` (max `4`) gated critique-and-edit rounds, rejecting any regression                                   |
 | `--resolve-refs`            | Check cited references with arXiv, Crossref and OpenAlex                                                           |
 | `--no-fallback`             | Stop at the first engine's failure instead of falling back to the next                                             |
 | `--offline`                 | No network: Ollama on loopback, every helper sandboxed; refuses anything else                                      |
@@ -1559,6 +1561,8 @@ module, no TOML library.
 | `DRAFT_MEMORY_PROCESS`      | `ollama runner`                     | `pgrep -f` pattern for the model server the guard measures         |
 | `DRAFT_PROFILE`             | none                                | Named local memory profile (`tight`, `8gb`, `16gb`, `32gb`, `legacy`) |
 | `DRAFT_FRONTMATTER_PROFILE` | `jekyll-report`                     | Frontmatter output schema profile                                  |
+| `DRAFT_ENTAILMENT`          | none                                | Warning-only entailment check mode (`local` or `none`)             |
+| `DRAFT_REFINE`              | `0`                                 | Gated critique-and-edit refinement rounds (`0` to `4`)             |
 | `DRAFT_LOCAL_MODEL`         | the server's loaded model           | Model ID `api:local` asks for, as the server lists it              |
 | `DRAFT_SHOW_LOGO`           | none                                | `0` to suppress the logo in the CLI and dashboard                  |
 | `DRAFT_SITE_*`              | see below                           | Frontmatter publisher identity                                     |

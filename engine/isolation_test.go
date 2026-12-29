@@ -131,9 +131,15 @@ var requiredRestrictions = map[string][][]string{
 		{"--settings", `{"allowNonWorkspaceAccess":false,"enableTerminalSandbox":true,"permissions":{"deny":["command(*)","read_file(*)","write_file(*)","read_url(*)","mcp(*)"]}}`},
 	},
 	"copilot": {
+		{"--acp"},
 		{"--disable-builtin-mcps"},
 		{"--no-custom-instructions"},
 	},
+	"claude-acp": {},
+	"gemini-acp": {
+		{"--experimental-acp"},
+	},
+	"codex-acp": {},
 }
 
 func TestProvidersKeepTheirRestrictions(t *testing.T) {

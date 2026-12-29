@@ -27,7 +27,7 @@ var helpSections = []struct {
 		"DRAFT_SITE_* (publisher identity), DRAFT_SHOW_LOGO=0, OLLAMA_HOST,",
 		"DRAFT_OCR_URL, DRAFT_OCR_MODEL, DRAFT_OFFLINE, DRAFT_WRITE_MODE,",
 		"DRAFT_LOCAL_URL, DRAFT_LOCAL_MODEL, DRAFT_MEMORY_BUDGET, DRAFT_MEMORY_PROCESS,",
-		"DRAFT_PROFILE, DRAFT_FRONTMATTER_PROFILE",
+		"DRAFT_PROFILE, DRAFT_FRONTMATTER_PROFILE, DRAFT_REFINE, DRAFT_ENTAILMENT",
 	}},
 	{"CONFIG", []string{
 		"~/.config/draft/config.toml (user), or a draft.toml (project) once trusted with",
@@ -70,6 +70,8 @@ var flagHelp = [][2]string{
 	{"--experimental", "let auto mode use experimental providers"},
 	{"--strict-numbers", "fail on a number found in no verified claim"},
 	{"--second-gate", "semantic second pass: drop claims a local model finds unsupported"},
+	{"--entailment <mode>", "warning-only entailment check over verified claims: local or none"},
+	{"--refine <n>", "run up to n (max 4) gated critique-and-edit rounds"},
 	{"--resolve-refs", "check cited references with arXiv, Crossref and OpenAlex, so the article can cite them"},
 	{"--no-fallback", "stop at the first engine's failure; never fall back"},
 	{"--offline", "no network: Ollama on loopback, every helper sandboxed; refuses anything else"},
