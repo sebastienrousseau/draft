@@ -107,6 +107,31 @@ func TestAShareKeepsItsWhole(t *testing.T) {
 			t.Errorf("%q: %q, want %q", said, got, want)
 		}
 	}
+
+	// F98: manner/scaling adverbs must stay attached to their clause and never be added.
+	const expQuote = "Attack cost grows exponentially while signature size remains constant across rounds."
+	for said, want := range map[string]string{
+		"Signature size remains exponentially constant across the attack cost rounds.":        `moves "exponentially" onto another clause`,
+		"Signature size remains constant across the attack cost rounds exponentially.":        `moves "exponentially" onto another clause`,
+		"Signature size grows linearly across the attack cost rounds.":                        `adds "linearly"`,
+		"Across rounds, attack cost grows exponentially while signature size stays constant.": "",
+	} {
+		if got := RestatementFault(said, expQuote); got != want {
+			t.Errorf("adverb %q: got %q, want %q", said, got, want)
+		}
+	}
+
+	// F110: "expose tools without authentication" must not become "lack authentication tools".
+	const authQuote = "Across the registry, 81 remote servers expose tools without authentication."
+	for said, want := range map[string]string{
+		"Across the registry, 81 remote servers lack authentication tools.":                   "changes what is lacking",
+		"81 remote servers in the registry expose tools without authentication.":              "",
+		"In the registry, 81 remote servers operate without authentication on exposed tools.": "",
+	} {
+		if got := RestatementFault(said, authQuote); got != want {
+			t.Errorf("without-object %q: got %q, want %q", said, got, want)
+		}
+	}
 }
 
 func TestTurnsComparison(t *testing.T) {

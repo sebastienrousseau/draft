@@ -89,4 +89,8 @@ func TestAFigureSharesTheSettingBeforeIt(t *testing.T) {
 	if kept, err := digestRunner(t, &quoter{}).digestible(records, []pdf.Section{section}); err == nil || !strings.Contains(err.Error(), "0") {
 		t.Errorf("kept %v, %v", kept, err)
 	}
+	scoped := "In the 2-server configuration, tasks queue locally. Standard DDPG records a 23.4% drop."
+	if !sharesUnsetChange("Standard DDPG records a 23.4% drop.", scoped) {
+		t.Error("expected narrow topology lead-in to scope following figure sentence")
+	}
 }

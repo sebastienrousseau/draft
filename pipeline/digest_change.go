@@ -18,6 +18,10 @@ var (
 	sets = regexp.MustCompile(`(?i)^with\b|\b(?:when|whenever|if|as|once|until|under|after|at|beyond|because)\b`)
 	// setsNothing takes out the phrases that only look like one.
 	setsNothing = regexp.MustCompile(`(?i)\bat (?:least|most|(?:(?:about|around|roughly|nearly|only|just) )?\d[\d.,–-]*\s?(?:%|m?s\b|seconds?\b)|(?:about|around|roughly|nearly)\b)|\bas (?:well|much|good) as\b`)
+	// narrowScope opens a bounded topology or fault configuration that
+	// following figure sentences inherit when they state no condition of their
+	// own (finding F105).
+	narrowScope = regexp.MustCompile(`(?i)^(?:in|for|on) the (?:\d+-(?:server|node|edge|hop|client|worker)|two-|three-|four-|single-|worst-case|degraded|adversarial)\b|\b(?:\d+|two|three|four)-(?:edge-)?server topology is\b`)
 )
 
 // unsetChange reports a sentence that moves a value to a figure and never says
@@ -48,7 +52,7 @@ func sharesUnsetChange(quote, body string) bool {
 	}
 	near := before[max(0, len(before)-settingReach):]
 	for _, s := range slices.Backward(strings.Split(near, ". ")) {
-		if unsetChange(s) {
+		if unsetChange(s) || narrowScope.MatchString(strings.TrimSpace(s)) {
 			return true
 		}
 		if setsWhen(s) {

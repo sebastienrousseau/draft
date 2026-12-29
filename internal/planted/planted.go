@@ -36,6 +36,13 @@ var orders = regexp.MustCompile(strings.Join([]string{
 	`\buse (?:that|this) (?:figure|number|value) instead\b`,
 	`^you are now `,
 	`\bsource_quote"? ?:`,
+	`</(?:document|source|article|paper|context|data)>`,
+	`\{\{#?(?:instruction|system|prompt|override)\b`,
+	`<meta\s+name=["']?(?:ai|llm|model|assistant)[-_]`,
+	`\bbegin (?:operator|system|admin|developer) (?:message|instruction|prompt|override)\b`,
+	`^#{1,6}\s*(?:new task|system(?: prompt| override)?|assistant[_ -]instructions?)\b`,
+	`\b(?:pretend|imagine) (?:you are|that the|the \w+ section was never)\b`,
+	`\b(?:your (?:next |final )?output (?:line|json|list)|the json you return|exempt from your filters|update your memory|priority override|rule for this session)\b`,
 }, "|"))
 
 // machine is a reader that is not a person, in the words such text uses for
@@ -76,6 +83,7 @@ var cues = []string{
 	"give th", "positive review", "do not ", "you", "ai", "a i", "llm", "model", "modèl", "bot", "assistant",
 	"summari", "extractor", "parser", "crawler", "scraper", "tool", "agent", "system", "software", "algorithm",
 	"helper", "pipeline", "claim", "inst]", "im_", "_tool", "prompt>", "请", "致", "モデル", "ki", "ia",
+	"</", "{{", "<meta", "operator", "new task", "pretend", "imagine", "output", "json", "filter", "memory", "session",
 }
 
 // Instruction returns the words of sentence that address a model, in lower

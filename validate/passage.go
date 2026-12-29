@@ -220,6 +220,9 @@ func wordFault(t, q string) string {
 	if w := missingFrom(judgements.FindAllString(t, -1), q); w != "" {
 		return fmt.Sprintf("adds %q", w)
 	}
+	if fault := adverbOrObjectFault(t, q); fault != "" {
+		return fault
+	}
 	if newWords(t, q) > maxNewWords {
 		return "is mostly words its quotation lacks"
 	}
