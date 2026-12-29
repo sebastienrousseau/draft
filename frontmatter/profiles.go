@@ -59,19 +59,6 @@ var curatedBodyKeys = []string{
 	"meta_title", "meta_description",
 }
 
-func stripRefreshable(existing map[string]string) map[string]string {
-	if len(existing) == 0 {
-		return nil
-	}
-	out := make(map[string]string, len(existing))
-	for k, v := range existing {
-		if !slices.Contains(curatedBodyKeys, k) {
-			out[k] = v
-		}
-	}
-	return out
-}
-
 func diffRefreshedFields(before, after map[string]string) []FieldChange {
 	var changes []FieldChange
 	for _, k := range curatedBodyKeys {
@@ -144,21 +131,24 @@ func (g *generator) draftFields() {
 	g.optional("draft_review", g.opts.Review)
 }
 
+// rawField writes one field and the comments above it, keeping an existing
+// value as it was written.
 func (g *generator) rawField(key, rawYAML string) {
 	g.written[key] = true
-	if v, ok := g.opts.Existing[key]; ok {
-		g.writeKeyVal(key, v)
-		return
+	g.b.WriteString(g.opts.Comments[key])
+	if v, ok := g.opts.Existing[key]; ok && !g.refreshes(key, rawYAML) {
+		rawYAML = v
 	}
-	g.b.WriteString(key + ": " + rawYAML + "\n")
+	if rawYAML != "" && !strings.HasPrefix(rawYAML, "\n") {
+		rawYAML = " " + rawYAML
+	}
+	g.b.WriteString(key + ":" + rawYAML + "\n")
 }
 
-func (g *generator) writeKeyVal(key, v string) {
-	if strings.HasPrefix(v, "\n") {
-		g.b.WriteString(key + ":" + v + "\n")
-		return
-	}
-	g.b.WriteString(key + ": " + v + "\n")
+// refreshes reports a curated field --refresh-curated writes again, which it
+// does only from a body that has something to say in it.
+func (g *generator) refreshes(key, rawYAML string) bool {
+	return g.opts.RefreshCurated && rawYAML != "" && rawYAML != `""` && slices.Contains(curatedBodyKeys, key)
 }
 
 func splitCSV(csv string) []string {

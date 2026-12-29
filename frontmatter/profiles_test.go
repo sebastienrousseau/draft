@@ -106,9 +106,7 @@ func TestAstroGhostNoneAndValidation(t *testing.T) {
 func TestMultilineCustomFieldsRoundTrip(t *testing.T) {
 	fm := `---
 title: "Router-S"
-invalid key: skipped
 nospace:skipped
-1bad: skipped
 topic_clusters:
   - "ai-governance"
   - "mcp-security"
@@ -119,8 +117,8 @@ editorial_note: |
   Second paragraph.
 ---`
 	parsed := parseFields(fm)
-	if _, bad := parsed["invalid key"]; bad {
-		t.Error("parsed key with space")
+	if len(parsed) != 3 {
+		t.Errorf("read %d fields, want 3: %v", len(parsed), parsed)
 	}
 	got := GenerateWithOptions("# Router-S\n\nBody.\n", Options{
 		Date:     time.Date(2026, 7, 29, 0, 0, 0, 0, time.UTC),
@@ -139,10 +137,6 @@ editorial_note: |
 		Existing: parseFields(got),
 	}); again != got {
 		t.Error("second regeneration altered multi-line custom fields")
-	}
-	// Empty stripRefreshable returns nil cleanly.
-	if stripRefreshable(nil) != nil {
-		t.Error("stripRefreshable(nil) != nil")
 	}
 	// Existing block sequence on a standard field (e.g. tags in Hugo) writes cleanly via writeKeyVal.
 	hugoList := GenerateWithOptions("# Router-S\n\nBody.\n", Options{
@@ -197,5 +191,80 @@ func TestRewriteDatesRewritesEveryDateField(t *testing.T) {
 		if !strings.Contains(rewritten, "2026-08-15") && !strings.Contains(rewritten, "August 15, 2026") {
 			t.Errorf("profile %s missing new date:\n%s", prof, rewritten)
 		}
+	}
+}
+
+// F137: a rewrite lost lists written at their key's indent, quoted and dotted
+// keys, empty values and comments.
+func TestEveryLayoutSurvivesARewrite(t *testing.T) {
+	layouts := []string{
+		"redirect_from:\n- /old/\n- /older/",
+		"redirect_from:\n- /old/\n\n# moved in May\n- /older/",
+		"redirect_from: [\n  /old/,\n]",
+		"\"og:title\": \"Shared\"",
+		"'it''s': yes",
+		"og:title: Shared",
+		"params.math: true",
+		"reading time: 4",
+		"cover:",
+		"cover: \"\"",
+		"# Checked by Ada.\n# Twice.\nweight: 3 # above the fold",
+		"weight: 3\n# The end.",
+		"nested:\n  a: 1\n\n  b:\n  - 2",
+	}
+	for _, profile := range []string{ProfileJekyllReport, ProfileHugo, ProfileAstro, ProfileGhost} {
+		for _, layout := range layouts {
+			dir := t.TempDir()
+			src := filepath.Join(dir, "a-body.md")
+			_ = os.WriteFile(src, []byte("---\n\"title\": 'Mine'\n"+layout+"\n---\n\n# T\n\nText.\n"), 0o644)
+			_, fmPath, _, _, err := ProcessFileWithOptions(src, time.Unix(0, 0), Options{Profile: profile})
+			if err != nil {
+				t.Fatal(err)
+			}
+			once, _ := os.ReadFile(fmPath)
+			if !strings.Contains(string(once), "\n"+layout+"\n") || strings.Count(string(once), "title: 'Mine'\n") != 1 {
+				t.Errorf("%s: lost %q:\n%s", profile, layout, once)
+			}
+			if _, _, _, _, err := ProcessFileWithOptions(src, time.Unix(0, 0), Options{Profile: profile}); err != nil {
+				t.Fatal(err)
+			}
+			if twice, _ := os.ReadFile(fmPath); string(twice) != string(once) {
+				t.Errorf("%s: a second rewrite changed %q:\n%s", profile, layout, twice)
+			}
+		}
+	}
+}
+
+// F137: the none profile emptied a curated file without a word.
+func TestTheNoneProfileDeletesNoFields(t *testing.T) {
+	dir := t.TempDir()
+	src, fm := filepath.Join(dir, "a-body.md"), filepath.Join(dir, "a-frontmatter.yaml")
+	const curated = "---\ntitle: Mine\n---\n"
+	_ = os.WriteFile(src, []byte("# T\n\nText.\n"), 0o644)
+	_ = os.WriteFile(fm, []byte(curated), 0o644)
+	if _, _, _, _, err := ProcessFileWithOptions(src, time.Time{}, Options{Profile: ProfileNone}); err == nil || !strings.Contains(err.Error(), "1 frontmatter field") {
+		t.Errorf("err = %v, want a refusal", err)
+	}
+	if got, _ := os.ReadFile(fm); string(got) != curated {
+		t.Errorf("the curated file is now %q", got)
+	}
+}
+
+// A refresh writes a curated field only from a body that has it, and leaves
+// one the profile does not write.
+func TestARefreshEmptiesNothing(t *testing.T) {
+	got := GenerateWithOptions("# New\n\nText.\n", Options{Profile: ProfileHugo, RefreshCurated: true,
+		Existing: map[string]string{"title": "Old", "subtitle": "Mine", "twitter_title": "Mine too"}})
+	for _, want := range []string{"title: \"New\"\n", "subtitle: Mine\n", "twitter_title: Mine too\n"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q:\n%s", want, got)
+		}
+	}
+}
+
+// A block with no closing line ends its last value at the end of the text.
+func TestAValueEndsWithTheText(t *testing.T) {
+	if got := parseFields("---\ntitle: Mine\n\n# done\n"); len(got) != 1 || got["title"] != "Mine" {
+		t.Errorf("fields = %v", got)
 	}
 }

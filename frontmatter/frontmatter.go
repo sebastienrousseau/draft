@@ -8,6 +8,7 @@ package frontmatter
 import (
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -28,7 +29,11 @@ var (
 	slugRepeatPat       = regexp.MustCompile(`-{2,}`)
 	frontmatterBlockPat = regexp.MustCompile(`(?s)^---\r?\n(.*?)\r?\n---\r?\n?`)
 	datePrefixPat       = regexp.MustCompile(`^(\d{4}-\d{2}-\d{2})-`)
-	topFieldLinePat     = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9_-]*):(?:[ \t]+(.*))?$`)
+	// topFieldLinePat is a top-level "key: value" line. A key can be quoted, or
+	// hold dots, spaces and colons ("og:title"); its colon ends the line or has
+	// a space after it.
+	topFieldLinePat = regexp.MustCompile(`^("(?:[^"\\]|\\.)+"|'(?:[^']|\'\')+'|[^\s#"'&*!|>%@` + "`" + `\[\]{},?:-][^#]*?)[ \t]*:(?:[ \t]+(.*))?$`)
+	plainKeyPat     = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]*$`)
 
 	financePat  = regexp.MustCompile(`(?i)\b(bank\w*|finan\w*|fiduciary|ledger\w*)\b`)
 	securityPat = regexp.MustCompile(`(?i)\b(security|dora|crypto\w*|audit\w*)\b`)
@@ -187,27 +192,51 @@ func keyTerms(title, body string) []string {
 	return kw
 }
 
-// parseFields extracts top-level "key: value" pairs (including multi-line YAML
-// block scalars and indented list items) from a frontmatter block, keeping
-// values raw so curated fields round-trip verbatim.
+// parseFields is the values parseBlock reads.
 func parseFields(fm string) map[string]string {
-	fields := make(map[string]string)
+	fields, _ := parseBlock(fm)
+	return fields
+}
+
+// parseBlock reads every top-level field of a frontmatter block, its value
+// raw so a curated one is written back as it was: an empty one, a block
+// scalar and a list, indented or not. comments is the comment lines above
+// each field, by its key, and under "" those after the last one; draft's own
+// headings are not among them, as it writes them again.
+func parseBlock(fm string) (fields, comments map[string]string) {
+	fields, comments = make(map[string]string), make(map[string]string)
+	above := ""
 	lines := strings.Split(strings.ReplaceAll(fm, "\r\n", "\n"), "\n")
 	for i := 0; i < len(lines); i++ {
+		above += ownComment(lines[i])
 		m := topFieldLinePat.FindStringSubmatch(lines[i])
 		if m == nil {
 			continue
 		}
-		key, val := m[1], strings.TrimSpace(m[2])
+		key := plainKey(m[1])
 		block, last := readBlockContinuation(lines, i+1)
-		if len(block) > 0 {
-			fields[key] = val + "\n" + strings.Join(block, "\n")
-			i = last
-		} else if val != "" {
-			fields[key] = val
-		}
+		fields[key] = strings.Join(append([]string{strings.TrimSpace(m[2])}, block...), "\n")
+		comments[key], above, i = above, "", last
 	}
-	return fields
+	comments[""] = above
+	return fields, comments
+}
+
+// ownComment is line and its line end when it is a comment of the user's.
+func ownComment(line string) string {
+	if !strings.HasPrefix(line, "#") || slices.Contains(ownHeadings, line) {
+		return ""
+	}
+	return strings.TrimRight(line, " \t") + "\n"
+}
+
+// plainKey is a key without quotes it does not need, so "title" and title are
+// one field; any other stays as it was written.
+func plainKey(key string) string {
+	if bare := strings.Trim(key, `"'`); plainKeyPat.MatchString(bare) {
+		return bare
+	}
+	return key
 }
 
 func readBlockContinuation(lines []string, start int) ([]string, int) {
@@ -220,18 +249,20 @@ func readBlockContinuation(lines []string, start int) ([]string, int) {
 	return block, j - 1
 }
 
+// isBlockContinuation reports a line of the value above it. A blank line or a
+// comment is one only when the value goes on after it.
 func isBlockContinuation(lines []string, at int) bool {
-	line := lines[at]
-	if strings.HasPrefix(line, " ") || strings.HasPrefix(line, "\t") {
-		return strings.TrimSpace(line) != ""
-	}
-	if strings.TrimSpace(line) == "" {
-		for k := at + 1; k < len(lines); k++ {
-			if strings.TrimSpace(lines[k]) == "" {
-				continue
-			}
-			return strings.HasPrefix(lines[k], " ") || strings.HasPrefix(lines[k], "\t")
+	for _, line := range lines[at:] {
+		if strings.TrimSpace(line) != "" && !strings.HasPrefix(line, "#") {
+			return continuesValue(line)
 		}
 	}
 	return false
+}
+
+// continuesValue reports an indented line, an item of a list written at its
+// key's own indent, or the bracket that closes a list.
+func continuesValue(line string) bool {
+	return strings.HasPrefix(line, " ") || strings.HasPrefix(line, "\t") ||
+		line == "-" || strings.HasPrefix(line, "- ") || line[0] == ']' || line[0] == '}'
 }
