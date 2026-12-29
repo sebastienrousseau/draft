@@ -672,7 +672,11 @@ digests to full session-backed articles.
 `draft reschedule <set-file> --to YYYY-MM-DD` moves an entire article set to an
 unoccupied target day folder, rewrites every generated date field in its
 frontmatter profile, regenerates the combined final document, and re-verifies
-provenance before committing the move.
+provenance before committing the move. Translations of that article, in
+`translations/<language>/`, move and are re-dated with it; they are recognised
+by the article's address in their feed links. Other articles and your own files
+stay in the old day folder, and `draft` says so. If any step fails before the
+new day is in place, the original is left as it was.
 
 #### Correcting an article set
 

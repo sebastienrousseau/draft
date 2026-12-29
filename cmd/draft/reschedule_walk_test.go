@@ -122,15 +122,6 @@ func TestRescheduleRefusesOccupiedDayAndBadInputs(t *testing.T) {
 	if err := ensureUnoccupiedDay(fileDay); err == nil {
 		t.Error("expected error when target day is a regular file")
 	}
-	// Read-only drafts root fails MkdirTemp in rescheduleSet.
-	roRoot := filepath.Join(root, "ro-drafts")
-	roSet := makeRealSet(t, roRoot, "2026-09-05")
-	_ = os.Chmod(roRoot, 0o500)
-	if _, err := rescheduleSet(roSet, parseTestDate("2026-09-06")); err == nil {
-		t.Error("expected MkdirTemp error on read-only drafts root")
-	}
-	_ = os.Chmod(roRoot, 0o755)
-
 	// Missing frontmatter or body in stageRescheduledSet returns an error.
 	brokenSet := makeRealSet(t, drafts, "2026-09-07")
 	brokenStem := strings.TrimSuffix(filepath.Base(brokenSet), "-final.md")
@@ -142,15 +133,6 @@ func TestRescheduleRefusesOccupiedDayAndBadInputs(t *testing.T) {
 	if _, err := rescheduleSet(brokenSet, parseTestDate("2026-09-08")); err == nil {
 		t.Error("expected error when body file is missing")
 	}
-	// collectSiblingFiles handles missing directory and unreadable file gracefully.
-	collectSiblingFiles(reschedulePlan{oldDay: filepath.Join(root, "no-such-day")}, root, "provenance", map[string][]byte{})
-	unreadableDir := filepath.Join(root, "unreadable-day", "provenance")
-	_ = os.MkdirAll(unreadableDir, 0o755)
-	unreadableFile := filepath.Join(unreadableDir, "bad.json")
-	_ = os.WriteFile(unreadableFile, []byte("{}"), 0o000)
-	t.Cleanup(func() { _ = os.Chmod(unreadableFile, 0o600) })
-	collectSiblingFiles(reschedulePlan{oldDay: filepath.Join(root, "unreadable-day")}, root, "provenance", map[string][]byte{})
-
 	// Pre-commit verification failure leaves original set untouched when body was tampered with.
 	bodyPath := filepath.Join(drafts, "2026-09-01", "source", strings.TrimSuffix(filepath.Base(set1), "-final.md")+"-body.md")
 	_ = os.WriteFile(bodyPath, []byte("# Tampered\n\nTampered body.\n"), 0o644)

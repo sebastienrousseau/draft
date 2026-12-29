@@ -31,12 +31,15 @@ func runReschedule(argv []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "draft reschedule: invalid --to %q (want YYYY-MM-DD)\n", toStr)
 		return 2
 	}
-	finalPath, err := rescheduleSet(setArg, newDate)
+	moved, err := rescheduleSet(setArg, newDate)
 	if err != nil {
 		fmt.Fprintln(stderr, "draft reschedule:", err)
 		return 1
 	}
-	fmt.Fprintln(stdout, finalPath)
+	if moved.othersIn != "" {
+		fmt.Fprintf(stderr, "draft reschedule: files that are not part of this article were left in %s\n", moved.othersIn)
+	}
+	fmt.Fprintln(stdout, moved.final)
 	return 0
 }
 
@@ -73,31 +76,40 @@ type reschedulePlan struct {
 	oldDate, newDate           time.Time
 }
 
-func rescheduleSet(setArg string, newDate time.Time) (string, error) {
+// rescheduled is where a moved set now is, and the day it came from if that
+// still holds files that are not the set's.
+type rescheduled struct{ final, othersIn string }
+
+func rescheduleSet(setArg string, newDate time.Time) (rescheduled, error) {
 	plan, err := planReschedule(setArg, newDate)
 	if err != nil {
-		return "", err
+		return rescheduled{}, err
 	}
 	if err := ensureUnoccupiedDay(plan.newDay); err != nil {
-		return "", err
+		return rescheduled{}, err
 	}
-	staging, err := os.MkdirTemp(plan.draftsRoot, ".reschedule-*")
+	staging, err := rescheduleTempDir(plan.draftsRoot, ".reschedule-*")
 	if err != nil {
-		return "", err
+		return rescheduled{}, err
 	}
 	defer func() { _ = os.RemoveAll(staging) }()
 
-	stagedFinal, err := stageRescheduledSet(plan, staging)
+	moves := setMoves(plan)
+	stagedFinal, err := stageRescheduledSet(plan, staging, moves)
 	if err != nil {
-		return "", err
+		return rescheduled{}, err
 	}
 	if _, ok := evaluateSetRecord(stagedFinal, verifyOptions{}); !ok {
-		return "", errors.New("rescheduled set failed provenance verification; original left untouched")
+		return rescheduled{}, errors.New("rescheduled set failed provenance verification; original left untouched")
 	}
-	_ = os.Remove(plan.newDay)
-	_ = os.Rename(staging, plan.newDay)
-	_ = os.RemoveAll(plan.oldDay)
-	return filepath.Join(plan.newDay, "final", plan.newStem+"-final.md"), nil
+	if err := publishRescheduled(plan, staging, moves); err != nil {
+		return rescheduled{}, err
+	}
+	moved := rescheduled{final: filepath.Join(plan.newDay, "final", plan.newStem+"-final.md")}
+	if pruneDay(plan.oldDay) {
+		moved.othersIn = plan.oldDay
+	}
+	return moved, nil
 }
 
 func planReschedule(setArg string, newDate time.Time) (reschedulePlan, error) {
@@ -159,55 +171,73 @@ func ensureUnoccupiedDay(dayDir string) error {
 	return nil
 }
 
-func stageRescheduledSet(p reschedulePlan, staging string) (string, error) {
-	bodyBytes, err := os.ReadFile(filepath.Join(p.oldDay, "source", p.oldStem+"-body.md"))
+// stageRescheduledSet writes the set as it will be on the new day into the
+// staging folder. Every file must be read in full: a file left out here
+// would be missing from the new day.
+func stageRescheduledSet(p reschedulePlan, staging string, moves map[string]string) (string, error) {
+	body := filepath.Join("source", p.oldStem+"-body.md")
+	matter := filepath.Join("yaml", p.oldStem+"-frontmatter.yaml")
+	for _, need := range []string{body, matter} {
+		if _, ok := moves[need]; !ok {
+			return "", fmt.Errorf("the set has no %s", need)
+		}
+	}
+	paths := make([]string, 0, len(moves))
+	for from := range moves {
+		paths = append(paths, filepath.Join(p.oldDay, from))
+	}
+	files, err := captureCorrectionFiles(paths)
 	if err != nil {
 		return "", err
-	}
-	fmBytes, err := os.ReadFile(filepath.Join(p.oldDay, "yaml", p.oldStem+"-frontmatter.yaml"))
-	if err != nil {
-		return "", err
-	}
-	rewrittenFM := strings.TrimSpace(frontmatter.RewriteDates(string(fmBytes), p.oldDate, p.newDate))
-	bodyTrim := strings.TrimSpace(string(bodyBytes))
-	finalDoc := bodyTrim + "\n"
-	if rewrittenFM != "" && rewrittenFM != "---\n---" {
-		finalDoc = frontmatter.Combine(rewrittenFM, bodyTrim)
 	}
 
-	stagedFinal := filepath.Join(staging, "final", p.newStem+"-final.md")
-	writes := map[string][]byte{
-		filepath.Join(staging, "source", p.newStem+"-body.md"):        bodyBytes,
-		filepath.Join(staging, "yaml", p.newStem+"-frontmatter.yaml"): []byte(rewrittenFM + "\n"),
-		stagedFinal: []byte(finalDoc),
+	writes := stagedFiles{}
+	for from, to := range moves {
+		f := files[filepath.Join(p.oldDay, from)]
+		writes.add(filepath.Join(staging, to), f.mode, redateTranslation(p, from, f.data))
 	}
-	for _, sub := range []string{"provenance", "final", ""} {
-		collectSiblingFiles(p, staging, sub, writes)
-	}
-	for dst := range writes {
-		_ = os.MkdirAll(filepath.Dir(dst), 0o755)
-	}
-	return stagedFinal, atomicfile.WriteSet(writes, 0o644)
+	// The two files that carry dates replace the copies just added.
+	oldMatter, bodyFile := files[filepath.Join(p.oldDay, matter)], files[filepath.Join(p.oldDay, body)]
+	newMatter, finalDoc := redate(p, string(oldMatter.data), string(bodyFile.data))
+	final := filepath.Join(staging, "final", p.newStem+"-final.md")
+	writes.add(filepath.Join(staging, moves[matter]), oldMatter.mode, []byte(newMatter))
+	writes.add(final, bodyFile.mode, []byte(finalDoc))
+	return final, writes.write()
 }
 
-func collectSiblingFiles(p reschedulePlan, staging, sub string, writes map[string][]byte) {
-	srcDir := filepath.Join(p.oldDay, sub)
-	entries, err := os.ReadDir(srcDir)
-	if err != nil {
-		return
+// redate returns the set's frontmatter with its dates moved to the new day,
+// and the final document rebuilt from it.
+func redate(p reschedulePlan, matter, body string) (newMatter, final string) {
+	newMatter = strings.TrimSpace(frontmatter.RewriteDates(matter, p.oldDate, p.newDate))
+	body = strings.TrimSpace(body)
+	final = body + "\n"
+	if newMatter != "" && newMatter != "---\n---" {
+		final = frontmatter.Combine(newMatter, body)
 	}
-	for _, e := range entries {
-		if e.IsDir() || (sub == "final" && strings.HasSuffix(e.Name(), "-final.md")) {
-			continue
+	return newMatter + "\n", final
+}
+
+// stagedFiles is what to write, by path, keeping each file's permission so a
+// private correction log stays private.
+type stagedFiles map[string]correctionFile
+
+func (s stagedFiles) add(path string, mode os.FileMode, data []byte) {
+	s[path] = correctionFile{data: data, mode: mode}
+}
+
+func (s stagedFiles) write() error {
+	byMode := map[os.FileMode]map[string][]byte{}
+	for path, f := range s {
+		_ = os.MkdirAll(filepath.Dir(path), 0o755)
+		if byMode[f.mode] == nil {
+			byMode[f.mode] = map[string][]byte{}
 		}
-		data, err := os.ReadFile(filepath.Join(srcDir, e.Name()))
-		if err != nil {
-			continue
-		}
-		dstName := e.Name()
-		if strings.HasPrefix(dstName, p.oldStem) {
-			dstName = p.newStem + strings.TrimPrefix(dstName, p.oldStem)
-		}
-		writes[filepath.Join(staging, sub, dstName)] = data
+		byMode[f.mode][path] = f.data
 	}
+	for mode, files := range byMode {
+		if err := atomicfile.WriteSet(files, mode); err != nil {
+			return err
+		}
+	}
+	return nil
 }

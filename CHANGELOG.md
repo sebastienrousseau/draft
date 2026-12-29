@@ -26,7 +26,9 @@ series until `0.0.999`.
   `--refresh-curated` regenerates curated fields with a printed field diff.
   `draft --verify <dir>` and `draft --attest <dir>` walk publication trees, and
   `draft reschedule <set> --to YYYY-MM-DD` moves an article set across day
-  folders while rewriting generated dates and re-verifying provenance.
+  folders while rewriting generated dates and re-verifying provenance. It moves
+  only that article's files and its translations, and removes the originals
+  only once the new day is in place.
 - **Gated refinement (`--refine`, `DRAFT_REFINE`) and local entailment warnings
   (`--entailment local`, `DRAFT_ENTAILMENT`).** Up to four critique-and-edit
   rounds apply only surgical edits whose quotes verify and that never worsen any
