@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -251,6 +252,9 @@ func TestCheckCLIHTMLRecordAndHiddenLayerHook(t *testing.T) {
 	t.Setenv("PATH", dir) // no docling in empty dir -> fast empty return
 	if got := checkAlternateExtract(t.Context(), cuePDF, "pdftotext"); got != "" {
 		t.Errorf("expected empty without docling, got %q", got)
+	}
+	if runtime.GOOS == "windows" {
+		return // the stand-in for docling below is a shell script
 	}
 	fakeDocling := filepath.Join(dir, "docling")
 	_ = os.WriteFile(fakeDocling, []byte("#!/bin/sh\nexit 1\n"), 0o755)

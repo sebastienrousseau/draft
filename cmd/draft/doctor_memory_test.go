@@ -93,7 +93,9 @@ func TestDoctorReportsProfileLowFreeRAMAndOlmOCRWarning(t *testing.T) {
 	if !strings.Contains(strings.Join(rows, "\n"), "@7f3251fa6878") {
 		t.Errorf("8gb profile row lacks digest: %v", rows)
 	}
-	doctorProfileRow(cfg, nil, func(_, _, _ string) { t.Error("nil memory probe emitted row") })
+	noRow := func(_, _, _ string) { t.Error("a memory probe with no answer emitted a row") }
+	doctorProfileRow(cfg, nil, noRow)
+	doctorProfileRow(cfg, func() (uint64, error) { return 0, errors.New("no sysctl") }, noRow)
 	if got := profileBudgetBytes("not-a-budget", 8<<30); got != 0 {
 		t.Errorf("invalid budget bytes = %d, want 0", got)
 	}

@@ -6,6 +6,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -227,15 +228,17 @@ func TestQueueErrorsAndUsage(t *testing.T) {
 		t.Errorf("loadQueue zero schema = %+v, %v", q, err)
 	}
 
-	// loadQueue error on a directory (EISDIR != ErrNotExist), and saveQueue error in a read-only parent directory.
+	// loadQueue error on a directory (EISDIR != ErrNotExist).
 	if _, err := loadQueue(emptyDir); err == nil {
 		t.Error("expected loadQueue on directory to fail")
 	}
-	roDir := filepath.Join(dir, "readonly")
-	_ = os.MkdirAll(roDir, 0o500)
-	t.Cleanup(func() { _ = os.Chmod(roDir, 0o700) })
-	if code := run([]string{"queue", "add", "--queue", filepath.Join(roDir, "q.json"), "2604.05018"}, &out, &errb); code != 1 {
-		t.Errorf("read-only saveQueue code = %d, want 1", code)
+	if runtime.GOOS != "windows" { // where a folder's mode does not stop a write
+		roDir := filepath.Join(dir, "readonly")
+		_ = os.MkdirAll(roDir, 0o500)
+		t.Cleanup(func() { _ = os.Chmod(roDir, 0o700) })
+		if code := run([]string{"queue", "add", "--queue", filepath.Join(roDir, "q.json"), "2604.05018"}, &out, &errb); code != 1 {
+			t.Errorf("read-only saveQueue code = %d, want 1", code)
+		}
 	}
 	// Forcing an uninstalled provider fails CheckInstalled with exit 2.
 	t.Setenv("PATH", emptyDir)
