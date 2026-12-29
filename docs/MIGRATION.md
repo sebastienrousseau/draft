@@ -17,8 +17,8 @@ For detailed provider, retry and reader notes since `0.0.59`, read
   the previous `gemma3:4b` local default.
 - **Stricter faithfulness and `draft check` inspection.** Validation now flags
   reversed numeric comparison directions, stance and security polarity
-  inversions, relocated manner adverbs, and distinctive figures retold five or
-  more times across three or more sections. When Docling is installed,
+  inversions, relocated manner adverbs, and distinctive figures retold in seven
+  or more sentences across three or more sections. When Docling is installed,
   `draft check` compares `pdftotext` and layout extraction on PDFs carrying
   invisible-ink operators and raises `INJECTION` on hidden instructions.
 
