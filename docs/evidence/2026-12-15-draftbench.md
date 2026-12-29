@@ -25,13 +25,13 @@ permissions. Four IDs per source/task/gold stratum were selected before
 prediction. Intervals below are 95% Wilson intervals, with no claim that this
 small stratified slice estimates a wider population.
 
-| Task | Source | Cases | Precision [95% interval] | Recall [95% interval] | Abstentions |
-| --- | --- | --- | --- | --- | --- |
-| fabrication | citeme | 12 | Undefined | 0.000 [0.000, 0.490] | 5 |
-| reference_error | citecheck-2026 | 12 | 1.000 [0.439, 1.000] | 0.375 [0.137, 0.694] | 5 |
-| reference_error | citeme | 12 | 1.000 [0.207, 1.000] | 0.125 [0.022, 0.471] | 5 |
-| reference_error | citetracer | 36 | 1.000 [0.510, 1.000] | 0.167 [0.067, 0.359] | 9 |
-| support | citecheck-support | 8 | 0.500 [0.215, 0.785] | 1.000 [0.510, 1.000] | 0 |
+| Task            | Source            | Cases | Precision [95% interval] | Recall [95% interval] | Abstentions |
+| --------------- | ----------------- | ----- | ------------------------ | --------------------- | ----------- |
+| fabrication     | citeme            | 12    | Undefined                | 0.000 [0.000, 0.490]  | 5           |
+| reference_error | citecheck-2026    | 12    | 1.000 [0.439, 1.000]     | 0.375 [0.137, 0.694]  | 5           |
+| reference_error | citeme            | 12    | 1.000 [0.207, 1.000]     | 0.125 [0.022, 0.471]  | 5           |
+| reference_error | citetracer        | 36    | 1.000 [0.510, 1.000]     | 0.167 [0.067, 0.359]  | 9           |
+| support         | citecheck-support | 8     | 0.500 [0.215, 0.785]     | 1.000 [0.510, 1.000]  | 0           |
 
 Fabrication recall is 0/4. The checker made no fabrication predictions, so
 precision is undefined. This falls short of the plan's 0.99 precision and

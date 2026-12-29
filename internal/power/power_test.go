@@ -51,10 +51,10 @@ func TestDarwinPowerAndThermalParsing(t *testing.T) {
 
 func TestLinuxAndOtherPowerAndThermalParsing(t *testing.T) {
 	files := map[string]string{
-		"/sys/class/power_supply/BAT0/capacity":   "55\n",
-		"/sys/class/power_supply/BAT0/status":     "Discharging\n",
-		"/sys/class/power_supply/AC/online":       "0\n",
-		"/sys/class/thermal/thermal_zone0/temp":   "87000\n",
+		"/sys/class/power_supply/BAT0/capacity": "55\n",
+		"/sys/class/power_supply/BAT0/status":   "Discharging\n",
+		"/sys/class/power_supply/AC/online":     "0\n",
+		"/sys/class/thermal/thermal_zone0/temp": "87000\n",
 	}
 	p := Probe{
 		GOOS: "linux",

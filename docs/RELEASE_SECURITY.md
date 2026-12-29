@@ -92,13 +92,13 @@ keys. The 0.0.59 tag's verified signer fingerprint is
 
 Every tagged release meets **SLSA Build Level 3** under SLSA v1.0 / v1.2:
 
-| Requirement | Mechanism in `draft` |
-| --- | --- |
-| Scripted, isolated build | Ephemeral GitHub-hosted runners in `.github/workflows/release.yml`, triggered exclusively on signed `v*` tags |
-| Non-falsifiable provenance | `actions/attest-build-provenance` bound to GitHub OIDC (`https://token.actions.githubusercontent.com`) and exact tag ref |
-| Signed checksum manifest | Keyless Sigstore `cosign sign-blob` bundle (`checksums.txt.sigstore.json`) verified on a clean runner in `verify-release` |
+| Requirement                | Mechanism in `draft`                                                                                                             |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Scripted, isolated build   | Ephemeral GitHub-hosted runners in `.github/workflows/release.yml`, triggered exclusively on signed `v*` tags                    |
+| Non-falsifiable provenance | `actions/attest-build-provenance` bound to GitHub OIDC (`https://token.actions.githubusercontent.com`) and exact tag ref         |
+| Signed checksum manifest   | Keyless Sigstore `cosign sign-blob` bundle (`checksums.txt.sigstore.json`) verified on a clean runner in `verify-release`        |
 | Reproducible static builds | `CGO_ENABLED=0` with `-trimpath` and deterministic ldflags, checked by double-build SHA-256 parity in `.github/workflows/ci.yml` |
-| Dependency pinning | Every GitHub Action pinned to a 40-character commit SHA; `go.sum` and hash-pinned Python tool requirements verified in CI |
+| Dependency pinning         | Every GitHub Action pinned to a 40-character commit SHA; `go.sum` and hash-pinned Python tool requirements verified in CI        |
 
 For the **SLSA v1.2 Source Track**:
 

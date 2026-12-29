@@ -37,10 +37,10 @@ type Ollama struct {
 	schemaOK   bool
 	// slots bounds the generations in flight to OllamaParallelism; see
 	// acquireSlot.
-	slots   chan struct{}
-	extract string
-	write   string
-	edit    string
+	slots        chan struct{}
+	extract      string
+	write        string
+	edit         string
 	fallback     string
 	fallbackOnce sync.Once
 	numCtx       int

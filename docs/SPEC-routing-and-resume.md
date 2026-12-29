@@ -40,14 +40,14 @@ That has two consequences:
 
 Ranked by value ÷ effort:
 
-| #   | Change                    | Lever                                      | Status                                    |
-| --- | ------------------------- | ------------------------------------------ | ----------------------------------------- |
-| 1   | Per-`Kind` engine routing | ~13 session calls per paper → 1            | shipped 0.0.29                            |
-| 2   | Ledger resume             | A failed run costs seconds, not 10 minutes | shipped 0.0.29                            |
-| 3   | `--dry-run`               | Stop committing to a long run blind        | shipped 0.0.29                            |
-| 4   | Queue-sticky fallback     | Removes N× repeated dead-provider retries  | shipped 0.0.29                            |
-| 5   | Extraction ETA            | Tells you if this is 2 or 20 minutes       | shipped 0.0.29                            |
-| 6   | Extraction batching       | 3–4× off the dominant cost                 | **proposed**: needs the recall experiment |
+| # | Change                    | Lever                                      | Status                                    |
+| - | ------------------------- | ------------------------------------------ | ----------------------------------------- |
+| 1 | Per-`Kind` engine routing | ~13 session calls per paper → 1            | shipped 0.0.29                            |
+| 2 | Ledger resume             | A failed run costs seconds, not 10 minutes | shipped 0.0.29                            |
+| 3 | `--dry-run`               | Stop committing to a long run blind        | shipped 0.0.29                            |
+| 4 | Queue-sticky fallback     | Removes N× repeated dead-provider retries  | shipped 0.0.29                            |
+| 5 | Extraction ETA            | Tells you if this is 2 or 20 minutes       | shipped 0.0.29                            |
+| 6 | Extraction batching       | 3–4× off the dominant cost                 | **proposed**: needs the recall experiment |
 
 ---
 

@@ -651,7 +651,7 @@ absent from `draft --help`, and may be removed in a future release.
 
 ---
 
-#### Batch drafting
+#### Batch drafting and offline queueing
 
 `draft run batch.conf` runs explicit jobs or one merged job per topic folder,
 reserves publishing days and archives successful inputs. Failed jobs leave
@@ -659,6 +659,20 @@ originals in place and the batch continues. Private JSON job records retain
 actual providers, warnings, timing and provenance and work with `--stats`.
 Preview with `draft run --dry-run batch.conf`. See the
 [manifest, limits and recovery contract](docs/batch.md).
+
+For sliced laptop travel runs, `draft queue add <source>...` enqueues sources
+and `draft queue run --offline --budget 20m --min-battery 25` processes them in
+resumable slices, pausing cleanly between model calls on low DC battery or
+serious thermal pressure and unloading the local Ollama model when a slice ends.
+Rerunning `draft queue run` online upgrades completed `needs review` offline
+digests to full session-backed articles.
+
+#### Rescheduling an article set
+
+`draft reschedule <set-file> --to YYYY-MM-DD` moves an entire article set to an
+unoccupied target day folder, rewrites every generated date field in its
+frontmatter profile, regenerates the combined final document, and re-verifies
+provenance before committing the move.
 
 #### Correcting an article set
 
@@ -859,6 +873,20 @@ until the text as it stands was reviewed in each role.
 draft --attest <file> --reviewed-by "Ada Example" --role editor
 draft --attest <file> --reviewed-by "Bo Example" --role legal
 draft --verify <file> --require-reviews editor,legal
+```
+
+Point `--verify` or `--attest` at a directory (`draft --verify ~/Drop/Drafts/`)
+to walk every set under it in lexical order. Add `--report art50` (and optional
+`--format html`) to emit a factual CSV or CSP-pinned HTML inventory of AI
+marking, oversight level, reviewers and signatures across a folder, citing
+Regulation (EU) 2024/1689 in the Official Journal without legal conclusions. For
+conference and journal submissions, `draft disclose --venue iclr <file>` (or
+`acl`, `neurips`, `journal`, `eu-art50`) renders a disclosure paragraph from the
+manifest naming every model, reader, citation check and human review.
+
+```sh
+draft --verify --report art50 ~/Drop/Drafts/ > art50.csv
+draft disclose --venue iclr 2026-07-29/final/2026-07-29-<slug>-final.md
 ```
 
 To review sentence by sentence, `draft review --html <file>` writes a
@@ -1517,62 +1545,62 @@ module, no TOML library.
 <details>
 <summary><strong>Environment variables</strong></summary>
 
-| Variable                    | Default                             | Purpose                                                            |
-| --------------------------- | ----------------------------------- | ------------------------------------------------------------------ |
-| `DRAFT_ENGINE`              | `auto`                              | Backend selection (auto, ollama, provider)                         |
-| `DRAFT_EXTRACT_ENGINE`      | none                                | Backend for claim extraction (default: `DRAFT_ENGINE`)             |
-| `DRAFT_READER`              | `pdftotext`                         | Reader: `pdftotext`, `docling`, `olmocr` or `auto`                 |
-| `DRAFT_STYLE`               | none                                | JSON house-style file (word band, vocabulary, language)            |
-| `DRAFT_WRITE_ENGINE`        | none                                | Backend for writing the article                                    |
-| `DRAFT_EDIT_ENGINE`         | none                                | Backend for `--review` edits                                       |
-| `DRAFT_MODEL_SESSION`       | none                                | Session-provider model override                                    |
-| `DRAFT_MODEL`               | none                                | Sets all Ollama models at once                                     |
-| `DRAFT_WRITE_MODEL`         | `qwen3.5:4b`                        | Ollama writing model                                               |
-| `DRAFT_EXTRACT_MODEL`       | `qwen3.5:4b`                        | Ollama claim-extraction model                                      |
-| `DRAFT_EDIT_MODEL`          | `qwen3.5:4b`                        | Ollama surgical-review model                                       |
-| `DRAFT_NUM_CTX`             | `8192`                              | Least Ollama context; a call that needs more gets it, up to 32,768 |
-| `DRAFT_NUM_PREDICT`         | `6000`                              | Ollama output-token ceiling (auto-scaled per draft)                |
-| `DRAFT_WRITE_RETRIES`       | `2`                                 | Rewrite attempts on rule violations                                |
-| `DRAFT_MAX_CONTINUE`        | `3`                                 | Max continuations on a length-limited stop                         |
-| `DRAFT_EXTRACT_CONCURRENCY` | `4`                                 | Parallel extraction workers (session engines)                      |
-| `DRAFT_CALL_TIMEOUT`        | `1800`                              | Seconds bounding a single generation call; `0` disables            |
-| `DRAFT_EXPERIMENTAL`        | none                                | `1` to let auto use experimental providers                         |
-| `DRAFT_STRICT_NUMBERS`      | none                                | `1` to fail a draft carrying an ungrounded number                  |
-| `DRAFT_SECOND_GATE`         | none                                | `1` for an opt-in semantic second pass (see below)                 |
-| `DRAFT_STRUCTURED_OUTPUT`   | on with `--offline`, else off       | `1` or `0`: schema-held JSON extraction                            |
-| `DRAFT_SENTENCE_PICKS`      | on with `--offline`, else off       | `1` or `0`: the model picks sentences by number, draft copies them |
-| `DRAFT_RESOLVE_REFS`        | none                                | `1` to check cited references online (`--resolve-refs`)            |
-| `DRAFT_OFFLINE`             | none                                | `1` to run with no network (`--offline`)                           |
-| `DRAFT_CROSSREF_MAILTO`     | none                                | Contact address sent to Crossref when set, never else              |
-| `DRAFT_ZOTERO`              | none                                | Zotero data folder (`--zotero`)                                    |
-| `DRAFT_SKELETON`            | `article`; offline `digest`         | Article shape (`--skeleton`)                                       |
-| `DRAFT_CHECK_CITATIONS`     | none                                | `1` to check cited works support their claims                      |
-| `SEMANTIC_SCHOLAR_API_KEY`  | none                                | Lets `--resolve-refs` ask Semantic Scholar too                     |
-| `OPENALEX_API_KEY`          | none                                | Raises the daily OpenAlex allowance; sent to OpenAlex only         |
-| `DRAFT_C2PA_CERT`           | none                                | PEM certificate chain for signing the C2PA credential              |
-| `DRAFT_C2PA_KEY`            | none                                | PEM private key paired with `DRAFT_C2PA_CERT`                      |
-| `DRAFT_C2PA_ALG`            | `es256`                             | Signature algorithm when signing is configured                     |
-| `DRAFT_CONFIG`              | none                                | Explicit config file (skips project/user discovery)                |
-| `DRAFT_NO_CONFIG`           | none                                | `1` to disable the config-file layer                               |
-| `DRAFT_DRAFTS_DIR`          | `~/Drop/Drafts`                     | Where finished drafts are written                                  |
-| `DRAFT_SOURCES_DIR`         | `~/Drop/Drafts/Sources`             | Where bare filenames resolve from                                  |
-| `DRAFT_CACHE_DIR`           | `$XDG_CACHE_HOME/draft/extract`     | Cached claim extractions                                           |
-| `DRAFT_NO_CACHE`            | none                                | `1` to ignore the extraction cache                                 |
-| `DRAFT_NO_POOL`             | none                                | `1` to draft from this run's claims only (`--no-pool`)             |
-| `DRAFT_WRITE_MODE`          | `sections` for Ollama, else `whole` | `sections` or `whole`: write by section or in one call             |
-| `DRAFT_LOCAL_URL`           | `http://127.0.0.1:8080/v1`          | Loopback OpenAI-compatible server for `api:local`                  |
-| `DRAFT_MEMORY_BUDGET`       | none                                | Cap a local run's memory: `1/3` of RAM or a size (`2.6G`)          |
-| `DRAFT_MEMORY_PROCESS`      | `ollama runner`                     | `pgrep -f` pattern for the model server the guard measures         |
+| Variable                    | Default                             | Purpose                                                               |
+| --------------------------- | ----------------------------------- | --------------------------------------------------------------------- |
+| `DRAFT_ENGINE`              | `auto`                              | Backend selection (auto, ollama, provider)                            |
+| `DRAFT_EXTRACT_ENGINE`      | none                                | Backend for claim extraction (default: `DRAFT_ENGINE`)                |
+| `DRAFT_READER`              | `pdftotext`                         | Reader: `pdftotext`, `docling`, `olmocr` or `auto`                    |
+| `DRAFT_STYLE`               | none                                | JSON house-style file (word band, vocabulary, language)               |
+| `DRAFT_WRITE_ENGINE`        | none                                | Backend for writing the article                                       |
+| `DRAFT_EDIT_ENGINE`         | none                                | Backend for `--review` edits                                          |
+| `DRAFT_MODEL_SESSION`       | none                                | Session-provider model override                                       |
+| `DRAFT_MODEL`               | none                                | Sets all Ollama models at once                                        |
+| `DRAFT_WRITE_MODEL`         | `qwen3.5:4b`                        | Ollama writing model                                                  |
+| `DRAFT_EXTRACT_MODEL`       | `qwen3.5:4b`                        | Ollama claim-extraction model                                         |
+| `DRAFT_EDIT_MODEL`          | `qwen3.5:4b`                        | Ollama surgical-review model                                          |
+| `DRAFT_NUM_CTX`             | `8192`                              | Least Ollama context; a call that needs more gets it, up to 32,768    |
+| `DRAFT_NUM_PREDICT`         | `6000`                              | Ollama output-token ceiling (auto-scaled per draft)                   |
+| `DRAFT_WRITE_RETRIES`       | `2`                                 | Rewrite attempts on rule violations                                   |
+| `DRAFT_MAX_CONTINUE`        | `3`                                 | Max continuations on a length-limited stop                            |
+| `DRAFT_EXTRACT_CONCURRENCY` | `4`                                 | Parallel extraction workers (session engines)                         |
+| `DRAFT_CALL_TIMEOUT`        | `1800`                              | Seconds bounding a single generation call; `0` disables               |
+| `DRAFT_EXPERIMENTAL`        | none                                | `1` to let auto use experimental providers                            |
+| `DRAFT_STRICT_NUMBERS`      | none                                | `1` to fail a draft carrying an ungrounded number                     |
+| `DRAFT_SECOND_GATE`         | none                                | `1` for an opt-in semantic second pass (see below)                    |
+| `DRAFT_STRUCTURED_OUTPUT`   | on with `--offline`, else off       | `1` or `0`: schema-held JSON extraction                               |
+| `DRAFT_SENTENCE_PICKS`      | on with `--offline`, else off       | `1` or `0`: the model picks sentences by number, draft copies them    |
+| `DRAFT_RESOLVE_REFS`        | none                                | `1` to check cited references online (`--resolve-refs`)               |
+| `DRAFT_OFFLINE`             | none                                | `1` to run with no network (`--offline`)                              |
+| `DRAFT_CROSSREF_MAILTO`     | none                                | Contact address sent to Crossref when set, never else                 |
+| `DRAFT_ZOTERO`              | none                                | Zotero data folder (`--zotero`)                                       |
+| `DRAFT_SKELETON`            | `article`; offline `digest`         | Article shape (`--skeleton`)                                          |
+| `DRAFT_CHECK_CITATIONS`     | none                                | `1` to check cited works support their claims                         |
+| `SEMANTIC_SCHOLAR_API_KEY`  | none                                | Lets `--resolve-refs` ask Semantic Scholar too                        |
+| `OPENALEX_API_KEY`          | none                                | Raises the daily OpenAlex allowance; sent to OpenAlex only            |
+| `DRAFT_C2PA_CERT`           | none                                | PEM certificate chain for signing the C2PA credential                 |
+| `DRAFT_C2PA_KEY`            | none                                | PEM private key paired with `DRAFT_C2PA_CERT`                         |
+| `DRAFT_C2PA_ALG`            | `es256`                             | Signature algorithm when signing is configured                        |
+| `DRAFT_CONFIG`              | none                                | Explicit config file (skips project/user discovery)                   |
+| `DRAFT_NO_CONFIG`           | none                                | `1` to disable the config-file layer                                  |
+| `DRAFT_DRAFTS_DIR`          | `~/Drop/Drafts`                     | Where finished drafts are written                                     |
+| `DRAFT_SOURCES_DIR`         | `~/Drop/Drafts/Sources`             | Where bare filenames resolve from                                     |
+| `DRAFT_CACHE_DIR`           | `$XDG_CACHE_HOME/draft/extract`     | Cached claim extractions                                              |
+| `DRAFT_NO_CACHE`            | none                                | `1` to ignore the extraction cache                                    |
+| `DRAFT_NO_POOL`             | none                                | `1` to draft from this run's claims only (`--no-pool`)                |
+| `DRAFT_WRITE_MODE`          | `sections` for Ollama, else `whole` | `sections` or `whole`: write by section or in one call                |
+| `DRAFT_LOCAL_URL`           | `http://127.0.0.1:8080/v1`          | Loopback OpenAI-compatible server for `api:local`                     |
+| `DRAFT_MEMORY_BUDGET`       | none                                | Cap a local run's memory: `1/3` of RAM or a size (`2.6G`)             |
+| `DRAFT_MEMORY_PROCESS`      | `ollama runner`                     | `pgrep -f` pattern for the model server the guard measures            |
 | `DRAFT_PROFILE`             | none                                | Named local memory profile (`tight`, `8gb`, `16gb`, `32gb`, `legacy`) |
-| `DRAFT_FRONTMATTER_PROFILE` | `jekyll-report`                     | Frontmatter output schema profile                                  |
-| `DRAFT_ENTAILMENT`          | none                                | Warning-only entailment check mode (`local` or `none`)             |
-| `DRAFT_REFINE`              | `0`                                 | Gated critique-and-edit refinement rounds (`0` to `4`)             |
-| `DRAFT_LOCAL_MODEL`         | the server's loaded model           | Model ID `api:local` asks for, as the server lists it              |
-| `DRAFT_SHOW_LOGO`           | none                                | `0` to suppress the logo in the CLI and dashboard                  |
-| `DRAFT_SITE_*`              | see below                           | Frontmatter publisher identity                                     |
-| `OLLAMA_HOST`               | `http://127.0.0.1:11434`            | Ollama server address                                              |
-| `DRAFT_OCR_URL`             | `$OLLAMA_HOST/v1`                   | Where `olmocr` and `auto` send page images                         |
-| `DRAFT_OCR_MODEL`           | olmOCR-2 7B Q4 (Ollama)             | The vision model they ask (`olmocr` on vLLM)                       |
+| `DRAFT_FRONTMATTER_PROFILE` | `jekyll-report`                     | Frontmatter output schema profile                                     |
+| `DRAFT_ENTAILMENT`          | none                                | Warning-only entailment check mode (`local` or `none`)                |
+| `DRAFT_REFINE`              | `0`                                 | Gated critique-and-edit refinement rounds (`0` to `4`)                |
+| `DRAFT_LOCAL_MODEL`         | the server's loaded model           | Model ID `api:local` asks for, as the server lists it                 |
+| `DRAFT_SHOW_LOGO`           | none                                | `0` to suppress the logo in the CLI and dashboard                     |
+| `DRAFT_SITE_*`              | see below                           | Frontmatter publisher identity                                        |
+| `OLLAMA_HOST`               | `http://127.0.0.1:11434`            | Ollama server address                                                 |
+| `DRAFT_OCR_URL`             | `$OLLAMA_HOST/v1`                   | Where `olmocr` and `auto` send page images                            |
+| `DRAFT_OCR_MODEL`           | olmOCR-2 7B Q4 (Ollama)             | The vision model they ask (`olmocr` on vLLM)                          |
 
 Every numeric variable is clamped at both ends. A value outside its range is
 not silently ignored: the default is used and a warning is printed to stderr,

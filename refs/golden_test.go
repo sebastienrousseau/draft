@@ -112,14 +112,14 @@ func TestISBNChecksumsAndBoundaries(t *testing.T) {
 	}
 
 	invalid := []string{
-		"ISBN 0-306-40615-3",          // bad ISBN-10 check digit
-		"ISBN 0-8044-2957-9",          // bad ISBN-10 where X is required
-		"ISBN 0-306-4061A-2",          // non-digit in body
-		"ISBN 0-306-40615-Z",          // invalid check char
-		"ISBN 978-0-306-40615-8",      // bad ISBN-13 check digit
-		"ISBN 977-0-306-40615-0",      // ISSN 977 prefix is not ISBN-13
-		"ISBN 978-0-306-4061A-7",      // non-digit in ISBN-13
-		"ISBN 12345-67890-1",          // length 11 (neither 10 nor 13)
+		"ISBN 0-306-40615-3",     // bad ISBN-10 check digit
+		"ISBN 0-8044-2957-9",     // bad ISBN-10 where X is required
+		"ISBN 0-306-4061A-2",     // non-digit in body
+		"ISBN 0-306-40615-Z",     // invalid check char
+		"ISBN 978-0-306-40615-8", // bad ISBN-13 check digit
+		"ISBN 977-0-306-40615-0", // ISSN 977 prefix is not ISBN-13
+		"ISBN 978-0-306-4061A-7", // non-digit in ISBN-13
+		"ISBN 12345-67890-1",     // length 11 (neither 10 nor 13)
 		"Plain text with 2026 numbers",
 	}
 	for _, s := range invalid {

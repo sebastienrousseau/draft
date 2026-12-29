@@ -4,13 +4,13 @@ The maintainer has deferred the work below. This changes the execution
 schedule; it does not turn an unverified result into a pass, raise a score
 or establish a Gold badge.
 
-| Work | Next environment or prerequisite | Current evidence |
-| --- | --- | --- |
-| Fresh local-engine runs on three papers, long-PDF OCR and RAM profiles | Maintainer's M1, with its actual RAM, model digests and configuration recorded | Current laptop trials remain recorded failures; no successful RAM profile is certified |
-| Authenticated Cursor verification | Maintainer's M1 and an authenticated native session | Current laptop's native request returned `Authentication required` |
-| Remaining native ecosystem and Nix verification | Maintainer's M1 or a suitable environment selected there, with named tool approvals retained | Six Linux/macOS/Windows architecture jobs already pass; native Arch/Nix and the source vendor hash remain unverified |
-| Independent human and security review | Maintainer finds a genuine reviewer | The full-release review packet is prepared; no human approval or security certification is supplied |
-| Gold participation and assessment completion | Genuine contributors, maintainer continuity, review history and applicable owner actions | The 145 criterion assessments remain evidence dispositions, not an awarded badge |
+| Work                                                                   | Next environment or prerequisite                                                             | Current evidence                                                                                                     |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Fresh local-engine runs on three papers, long-PDF OCR and RAM profiles | Maintainer's M1, with its actual RAM, model digests and configuration recorded               | Current laptop trials remain recorded failures; no successful RAM profile is certified                               |
+| Authenticated Cursor verification                                      | Maintainer's M1 and an authenticated native session                                          | Current laptop's native request returned `Authentication required`                                                   |
+| Remaining native ecosystem and Nix verification                        | Maintainer's M1 or a suitable environment selected there, with named tool approvals retained | Six Linux/macOS/Windows architecture jobs already pass; native Arch/Nix and the source vendor hash remain unverified |
+| Independent human and security review                                  | Maintainer finds a genuine reviewer                                                          | The full-release review packet is prepared; no human approval or security certification is supplied                  |
+| Gold participation and assessment completion                           | Genuine contributors, maintainer continuity, review history and applicable owner actions     | The 145 criterion assessments remain evidence dispositions, not an awarded badge                                     |
 
 No new deadline or release version is assigned to these deferred activities.
 Do not repeat the failed laptop inference campaign merely to satisfy the

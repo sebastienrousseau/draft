@@ -6,6 +6,81 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+### Added
+
+- **Memory profiles and free-RAM diagnostics (`--profile`, `DRAFT_PROFILE`).**
+  Named local profiles (`tight`, `8gb`, `16gb`, `32gb`, `legacy`) set model
+  pins, context floors and automatic `qwen3.5:4b` fallback when a larger tag is
+  not pulled. `draft --doctor` reports the active profile, warns when free
+  memory is below 1.5 GiB before a local run, and warns before running local
+  `olmocr` below 16 GiB.
+- **Power-aware offline queue (`draft queue`, `--min-battery`).**
+  `draft queue add|list|run` persists queued jobs atomically, pauses between
+  model calls when DC battery charge drops below `--min-battery`, when macOS
+  reports serious or critical thermal pressure, or when `--budget` expires,
+  unloads the Ollama model at slice boundaries, and upgrades `needs review`
+  offline sets when rerun online.
+- **Frontmatter profiles, folder verification and `draft reschedule`.**
+  `--frontmatter-profile` (`DRAFT_FRONTMATTER_PROFILE`) adds `hugo`, `astro`,
+  `ghost` and `none` alongside the byte-identical `jekyll-report` default, and
+  `--refresh-curated` regenerates curated fields with a printed field diff.
+  `draft --verify <dir>` and `draft --attest <dir>` walk publication trees, and
+  `draft reschedule <set> --to YYYY-MM-DD` moves an article set across day
+  folders while rewriting generated dates and re-verifying provenance.
+- **Gated refinement (`--refine`, `DRAFT_REFINE`) and local entailment warnings
+  (`--entailment local`, `DRAFT_ENTAILMENT`).** Up to four critique-and-edit
+  rounds apply only surgical edits whose quotes verify and that never worsen any
+  validation or unattributed-sentence count, recorded under `com.draftlib.refine`
+  ([ADR 0028](docs/adr/0028-gated-refinement.md)). `--entailment local` adds a
+  deterministic, warning-only check for hedged or narrow-scope quotes overstated
+  with universal claims ([ADR 0029](docs/adr/0029-local-entailment-warnings.md)).
+- **Golden reference corpus, `draft check --record` / `--html`, and
+  `draftbench grounding`.** Checksum-verified ISBN-10 and ISBN-13 extraction,
+  superscript footnote splitting and line-wrap URL folding reach >= 0.95 field
+  accuracy across a 30-list golden corpus in five styles. `draft check` adds
+  `--record <file>` (`draft.verification-record/v1`), CSP-pinned `--html`
+  reports, and reader-diff hidden-text `INJECTION` checks comparing `pdftotext`
+  and `docling`. `draftbench grounding` scores quote validity, precision, recall
+  and faithfulness against an ungated baseline.
+- **Venue AI disclosures and Article 50 provenance inventory.**
+  `draft disclose --venue <iclr|acl|neurips|journal|eu-art50> <set>` renders
+  venue-specific disclosure prose naming every recorded engine, model, reader,
+  refinement pass, citation status and human review.
+  `draft --verify --report art50` emits CSV or CSP-pinned HTML inventories
+  citing Regulation (EU) 2024/1689 in the Official Journal without legal
+  conclusions.
+
+### Fixed
+
+- **Thin-source word bands and custom YAML block frontmatter.** Runs whose
+  verified claims carry too few facts for the full style floor scale their word
+  band and section count proportionally instead of padding unsupported prose.
+  `draft --frontmatter` now preserves multi-line YAML block lists and scalars in
+  user-defined frontmatter fields.
+- **Planted instructions, comparison reversals, polarity flips and digest
+  scoping.** Planted-instruction filters catch subtle editorial imperatives;
+  validation flags reversed numeric comparison directions, stance and security
+  polarity inversions, relocated manner adverbs, object-head swaps after
+  `without`, and distinctive figures retold five or more times across three or
+  more sections; quoting-digest selection boosts multi-section headline figures
+  and retains narrow topology scopes.
+- **Zero complexity baseline and cached GBNF grammars.** Refactored
+  `pipeline/grounding.go` to clear the last two entries from
+  `complexity-baseline.txt`, and cached compiled GBNF grammars per Ollama engine
+  instance.
+
+### Changed
+
+- **Breaking (`!`): ACP adapters come first in `--engine auto`.** Automatic
+  provider selection now prefers verified ACP adapters (`claude-acp`, `copilot`)
+  ahead of one-shot session CLIs (`claude`, `codex`, `agy`), and passes `--bare`
+  to one-shot `claude` when `ANTHROPIC_API_KEY` is set. Pin `--engine claude` to
+  keep the previous binary preference.
+- **Breaking (`!`): stricter faithfulness and `draft check` inspection.** Drafts
+  or manuscripts carrying reversed numeric comparisons, polarity inversions,
+  relocated manner adverbs, or hidden-layer PDF prompt injections now fail
+  validation or raise `INJECTION`.
+
 ## [0.0.63] - 2026-12-27
 
 ### Added

@@ -17,6 +17,7 @@ import (
 // Thermal describes host thermal pressure.
 type Thermal int
 
+// Host thermal pressure levels, from unthrottled to critical.
 const (
 	ThermalNominal Thermal = iota
 	ThermalFair

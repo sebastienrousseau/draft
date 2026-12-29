@@ -7,7 +7,7 @@ Show HN: Draft - Quote-verified research drafts and offline manuscript checks
 
 Hi HN,
 
-I built `draft` (https://github.com/sebastienrousseau/draft), a Go CLI and
+I built `draft` (<https://github.com/sebastienrousseau/draft>), a Go CLI and
 library that turns research PDFs, LaTeX, HTML, EPUB and CSV/JSON result tables
 into Markdown drafts under one hard rule: no claim reaches the writing prompt
 unless its supporting quote occurs verbatim in the source section it came from.

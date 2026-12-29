@@ -253,6 +253,6 @@ func TestExplicitBackendNeverFallsBack(t *testing.T) {
 		t.Fatalf("draftbench grounding failed (%d): %s\n%s", code, out, errStr)
 	}
 	if _, err := measureGrounding(settings{}); err == nil {
-		// From cmd/draftbench working dir, relative claims/testdata/corpus does not exist -> exercises error return!
+		t.Fatal("expected missing relative corpus error from cmd/draftbench working directory")
 	}
 }

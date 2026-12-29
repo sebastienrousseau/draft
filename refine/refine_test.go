@@ -55,10 +55,10 @@ func TestApplyEditsUniquenessAndOverlap(t *testing.T) {
 	body := "Alpha beta gamma delta. Alpha repeats."
 	got, n := ApplyEdits(body, []Edit{
 		{Find: "", Replace: "x"},
-		{Find: "beta", Replace: "beta"},              // no-op
-		{Find: "Alpha", Replace: "First"},            // non-unique (2 matches)
-		{Find: "missing", Replace: "none"},           // 0 matches
-		{Find: "beta gamma", Replace: "BETA GAMMA"},  // overlaps with "gamma delta" below!
+		{Find: "beta", Replace: "beta"},               // no-op
+		{Find: "Alpha", Replace: "First"},             // non-unique (2 matches)
+		{Find: "missing", Replace: "none"},            // 0 matches
+		{Find: "beta gamma", Replace: "BETA GAMMA"},   // overlaps with "gamma delta" below!
 		{Find: "gamma delta", Replace: "GAMMA DELTA"}, // later start wins bottom-to-top
 	})
 	if n != 1 || got != "Alpha beta GAMMA DELTA. Alpha repeats." {

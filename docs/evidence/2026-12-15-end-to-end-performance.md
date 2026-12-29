@@ -6,17 +6,17 @@ the [measurement record](https://github.com/sebastienrousseau/draft/blob/v0.0.60
 The explicit local candidate was the installed `qwen3.5:4b` digest recorded
 there; no model defaults changed and no weights were downloaded.
 
-| Paper | Engine | Wall seconds | Peak RSS MiB | Result | Reported USD |
-| --- | --- | --- | --- | --- | --- |
-| 2402.00159v2 | claude | 117.535 | 186.5 | Completed | 1.111225 |
-| 2402.00159v2 | codex | 315.189 | 119.2 | Completed | Unknown |
-| 2402.00159v2 | ollama | 239.248 | 21.3 | Extraction deadline | Unknown |
-| 2502.18443v3 | claude | 88.417 | 179.8 | Completed | 0.537693 |
-| 2502.18443v3 | codex | 249.625 | 114.3 | Completed | Unknown |
-| 2502.18443v3 | ollama | 189.881 | 20.9 | Extraction deadline | Unknown |
-| 2510.19817v1 | claude | 67.788 | 195.1 | Completed | 0.385209 |
-| 2510.19817v1 | codex | 189.439 | 133.9 | Completed | Unknown |
-| 2510.19817v1 | ollama | 494.584 | 19.4 | Extraction deadline | Unknown |
+| Paper        | Engine | Wall seconds | Peak RSS MiB | Result              | Reported USD |
+| ------------ | ------ | ------------ | ------------ | ------------------- | ------------ |
+| 2402.00159v2 | claude | 117.535      | 186.5        | Completed           | 1.111225     |
+| 2402.00159v2 | codex  | 315.189      | 119.2        | Completed           | Unknown      |
+| 2402.00159v2 | ollama | 239.248      | 21.3         | Extraction deadline | Unknown      |
+| 2502.18443v3 | claude | 88.417       | 179.8        | Completed           | 0.537693     |
+| 2502.18443v3 | codex  | 249.625      | 114.3        | Completed           | Unknown      |
+| 2502.18443v3 | ollama | 189.881      | 20.9         | Extraction deadline | Unknown      |
+| 2510.19817v1 | claude | 67.788       | 195.1        | Completed           | 0.385209     |
+| 2510.19817v1 | codex  | 189.439      | 133.9        | Completed           | Unknown      |
+| 2510.19817v1 | ollama | 494.584      | 19.4         | Extraction deadline | Unknown      |
 
 RSS covers the CLI and spawned helpers, excluding the already-running local
 model server and remote inference. Each paper/engine pair has one observation;

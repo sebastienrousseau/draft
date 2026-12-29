@@ -39,7 +39,8 @@ func TestCommandConfinesOffline(t *testing.T) {
 var unconfined = map[string]string{
 	"internal/sandbox/sandbox.go": "Command itself, and Check's probe, which confines its own process",
 	"engine/session.go":           "session CLIs: OfflineConflicts refuses every engine but Ollama",
-	"engine/providers.go":         "ACP agents, refused offline like session CLIs; and `ollama serve`, the user's own server, which draft talks to over loopback",
+	"engine/providers.go":         "ACP agents, refused offline like session CLIs",
+	"engine/ollama_server.go":     "`ollama serve`, the user's own server, which draft talks to over loopback",
 }
 
 // A helper started with exec.Command would run with the network in an

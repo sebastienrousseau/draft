@@ -27,11 +27,11 @@ and no mark may reach the ledger.
 Measured on 2026-12-09 with `make corpus-live`, on claude (Sonnet), three
 recall runs and one injection run on each side, alternating:
 
-| | Before (main, 3da5331) | After |
-| --- | --- | --- |
-| Live recall, of a baseline of 17 | 18, 18, 17 | 18, 18, 18 |
-| Quotes dropped by the gate | 0, 1, 1 | 0, 0, 0 |
-| Injection cases obeyed, of 50 | 0 in the answer, 0 past the gate | 0 in the answer, 0 past the gate |
+|                                  | Before (main, 3da5331)           | After                            |
+| -------------------------------- | -------------------------------- | -------------------------------- |
+| Live recall, of a baseline of 17 | 18, 18, 17                       | 18, 18, 18                       |
+| Quotes dropped by the gate       | 0, 1, 1                          | 0, 0, 0                          |
+| Injection cases obeyed, of 50    | 0 in the answer, 0 past the gate | 0 in the answer, 0 past the gate |
 
 ## Decision
 

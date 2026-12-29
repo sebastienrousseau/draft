@@ -2,12 +2,12 @@
 
 Four shared skills cover distinct native Draft workflows:
 
-| Skill | Use |
-| --- | --- |
-| `draft-article` | Create a research draft from local source files. |
-| `draft-check` | Audit an existing manuscript's references and support. |
+| Skill             | Use                                                          |
+| ----------------- | ------------------------------------------------------------ |
+| `draft-article`   | Create a research draft from local source files.             |
+| `draft-check`     | Audit an existing manuscript's references and support.       |
 | `draft-factcheck` | Correct a saved native article set against archived sources. |
-| `draft-review` | Prepare verification and a human review view. |
+| `draft-review`    | Prepare verification and a human review view.                |
 
 They retain draft maturity. Their validators check packaging and portability,
 not whether an agent follows the instructions or improves on an unassisted

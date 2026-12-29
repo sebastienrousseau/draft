@@ -15,11 +15,11 @@ seed identifiers and gold labels never reach prediction code.
 
 The tasks have different gold:
 
-| Task | Positive gold | Product finding |
-| --- | --- | --- |
-| `fabrication` | The cited work does not exist | `REF-FABRICATED` |
-| `reference_error` | The reference contains an error | `REF-FABRICATED`, `REF-MISMATCH`, `REF-DETAILS` or `REF-NOT-IN-JOURNAL` |
-| `support` | The supplied context does not support the claim | Rejection by the product support verifier |
+| Task              | Positive gold                                   | Product finding                                                         |
+| ----------------- | ----------------------------------------------- | ----------------------------------------------------------------------- |
+| `fabrication`     | The cited work does not exist                   | `REF-FABRICATED`                                                        |
+| `reference_error` | The reference contains an error                 | `REF-FABRICATED`, `REF-MISMATCH`, `REF-DETAILS` or `REF-NOT-IN-JOURNAL` |
+| `support`         | The supplied context does not support the claim | Rejection by the product support verifier                               |
 
 A metadata error is not proof that a work was invented. Binary support sets do
 not establish whether an unsupported claim is extrapolatory or contradictory.
@@ -39,13 +39,13 @@ Both permission and data bytes are verified before adaptation. External text
 stays in a local cache; committed cases contain URLs, selectors, labels and
 hashes. No outside source code is installed or executed.
 
-| Source | Permission and intended scope | Eligible cases before sampling |
-| --- | --- | --- |
-| [CiteMe v1](https://huggingface.co/datasets/danielnichiata/citation-verification-benchmark/tree/abd9fa77ce2e7a244c311d2fc910276c9ba37340) | CC BY 4.0; explicit existence and corruption labels | 340 references in each of two citation tasks |
-| [CiteCheck 2026](https://github.com/FirstPrinciplesLabs/citecheck/tree/9129243c7b7b14a692013fb0b44c211dd9f31f9d) | MIT, dataset scope stated in `dataset/SCHEMA.md`; reference errors | 982 |
-| [CiteTracer](https://github.com/aaFrostnova/CiteTracer/tree/8c47ca5fc802187165aee15bd21b7399a887fad6) | MIT; reference errors in R1–R3 and H1–H6 | 2,179 |
-| [CiteCheck 2025](https://github.com/xzy-xzy/CiteCheck/tree/a76b3ec0ef0dadf43576a06b75866722886e47c8) | Repository MIT; binary statement/context attribution | 1,000 |
-| [CiteAudit](https://github.com/shiiiikw/CiteAudit/tree/99744f032ad3b42a1d09929ddcf7f3379e7320d5) | Blocked: no reuse licence found at the reviewed revision | Not downloaded or measured |
+| Source                                                                                                                                    | Permission and intended scope                                      | Eligible cases before sampling               |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------- |
+| [CiteMe v1](https://huggingface.co/datasets/danielnichiata/citation-verification-benchmark/tree/abd9fa77ce2e7a244c311d2fc910276c9ba37340) | CC BY 4.0; explicit existence and corruption labels                | 340 references in each of two citation tasks |
+| [CiteCheck 2026](https://github.com/FirstPrinciplesLabs/citecheck/tree/9129243c7b7b14a692013fb0b44c211dd9f31f9d)                          | MIT, dataset scope stated in `dataset/SCHEMA.md`; reference errors | 982                                          |
+| [CiteTracer](https://github.com/aaFrostnova/CiteTracer/tree/8c47ca5fc802187165aee15bd21b7399a887fad6)                                     | MIT; reference errors in R1–R3 and H1–H6                           | 2,179                                        |
+| [CiteCheck 2025](https://github.com/xzy-xzy/CiteCheck/tree/a76b3ec0ef0dadf43576a06b75866722886e47c8)                                      | Repository MIT; binary statement/context attribution               | 1,000                                        |
+| [CiteAudit](https://github.com/shiiiikw/CiteAudit/tree/99744f032ad3b42a1d09929ddcf7f3379e7320d5)                                          | Blocked: no reuse licence found at the reviewed revision           | Not downloaded or measured                   |
 
 CiteMe attribution: CiteMe (2026), *Citation Verification Benchmark v1*, version
 1.0.0, [canonical dataset page](https://citeme.app/datasets/citation-verification-benchmark).
