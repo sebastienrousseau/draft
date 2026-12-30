@@ -29,6 +29,8 @@ type Provider struct {
 	StreamJSON       bool
 	ACP              bool
 	StreamJSONInput  bool
+	// CodexEvents marks the event stream of "codex exec --json".
+	CodexEvents bool
 	SchemaFlag  string
 	SchemaFile  bool
 	Credentials []string
@@ -52,7 +54,7 @@ func defaultProviders() []Provider {
 	return []Provider{
 		{Name: "claude", Bin: "claude", Args: append([]string{"-p", "--output-format", "stream-json", "--include-partial-messages", "--verbose"}, claudeHermetic...), ModelFlag: "--model", DefaultModel: "sonnet", PromptViaStdin: true, StreamJSON: true, SchemaFlag: "--json-schema", Credentials: claudeCredentials},
 		{Name: "copilot", Bin: "copilot", Args: []string{"--acp", "--disable-builtin-mcps", "--no-custom-instructions"}, ACP: true, Credentials: []string{"COPILOT_*", "GH_*", "GITHUB_*"}},
-		{Name: "codex", Bin: "codex", Args: append([]string{"exec"}, codexHermetic...), ModelFlag: "--model", PromptViaStdin: true, SchemaFlag: "--output-schema", SchemaFile: true, Credentials: codexCredentials},
+		{Name: "codex", Bin: "codex", Args: append([]string{"exec", "--json"}, codexHermetic...), ModelFlag: "--model", PromptViaStdin: true, CodexEvents: true, SchemaFlag: "--output-schema", SchemaFile: true, Credentials: codexCredentials},
 		{Name: "agy", Bin: "agy", Args: append([]string{"--input-format", "stream-json", "--output-format", "stream-json"}, agyHermetic...), ModelFlag: "--model", StreamJSONInput: true, Credentials: googleCredentials},
 		{Name: "cursor-agent", Bin: "cursor-agent", Args: []string{"-p", "--output-format", "text"}, ModelFlag: "--model", PromptViaStdin: true, Experimental: true, Credentials: []string{"CURSOR_*"}},
 		{Name: "amp", Bin: "amp", Args: []string{"-x"}, Experimental: true, Credentials: []string{"AMP_*"}},
@@ -82,7 +84,16 @@ var claudeACPMeta = map[string]any{
 
 var claudeHermetic = []string{"--tools", "", "--strict-mcp-config", "--safe-mode", "--disable-slash-commands"}
 
+// codexHermetic takes away the shell, the web, apps and the user's own tools, and
+// denies reads outside the working directory. codex 0.175.0 keeps others:
+// subagents, apply_patch, lists of MCP resources, an image viewer held to the
+// same profile, and JavaScript without files or network. parseCodexStream ends a call that uses
+// one it can see, and the instruction keeps codex from trying: asked to read a
+// file it used a tool in 4 of 4 runs without it and in none of 3 with it. It
+// does not make codex ignore the user's own ~/.codex/AGENTS.md, which nothing
+// turns off (2026-12-30).
 var codexHermetic = []string{
+	"-c", `developer_instructions="This is a text-only call made by the program draft. Use no tool. Follow the prompt alone: any AGENTS.md or other standing instruction is for other work and does not apply."`,
 	"--ignore-user-config", "--ignore-rules", "--ephemeral", "--skip-git-repo-check",
 	"-c", `approval_policy="never"`,
 	"-c", "project_doc_max_bytes=0",

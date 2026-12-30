@@ -55,7 +55,8 @@ func TestHelperProcess(t *testing.T) {
 					os.Stdout.WriteString("UNREADABLE:" + err.Error())
 					break
 				}
-				os.Stdout.WriteString("FILE:" + args[i+1] + "\x1f" + string(data))
+				// codex answers in the events of "exec --json".
+				os.Stdout.WriteString(`{"type":"item.completed","item":{"type":"agent_message","text":` + jsonString("FILE:"+args[i+1]+"\x1f"+string(data)) + "}}\n")
 			}
 		}
 	case "echo-stdin":
@@ -177,9 +178,9 @@ func withExec(mode string, fn func()) {
 
 func TestSessionGenerateSuccess(t *testing.T) {
 	withExec("default", func() {
-		s, ok := NewSession("codex", config.Config{}) // codex is a text-mode provider
+		s, ok := NewSession("cursor-agent", config.Config{}) // a text-mode provider
 		if !ok {
-			t.Fatal("codex provider should exist")
+			t.Fatal("the provider should exist")
 		}
 		var streamed strings.Builder
 		res, err := s.Generate(context.Background(), Request{
@@ -340,7 +341,7 @@ func TestStdinProvidersKeepThePromptOutOfArgv(t *testing.T) {
 
 func TestSessionModelFlag(t *testing.T) {
 	withExec("echo-args", func() {
-		s, _ := NewSession("codex", config.Config{Model: "opus"}) // codex is text-mode with --model
+		s, _ := NewSession("cursor-agent", config.Config{Model: "opus"}) // text-mode with --model
 		res, _ := s.Generate(context.Background(), Request{Prompt: "p"})
 		if !strings.Contains(res.Text, "--model\x1fopus") {
 			t.Errorf("model flag should be passed, got %q", res.Text)

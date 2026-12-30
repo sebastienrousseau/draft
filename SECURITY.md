@@ -100,8 +100,16 @@ A paid edition would take on those obligations from its first sale. The
 Online, `draft` drives an AI coding-agent CLI in its non-interactive mode and
 asks it only for text. What that agent can do depends on the provider:
 
-- `claude` and `codex` are started with no tools at all, and none of your own
-  hooks, plugins or MCP servers.
+- `claude` is started with no tools at all, and none of your own hooks, plugins
+  or MCP servers.
+- `codex` is started without its shell, web search, apps, browser, and your own
+  hooks, plugins and MCP servers, and is denied reads outside its working
+  directory, system files excepted. codex 0.175.0 keeps other tools:
+  subagents, `apply_patch`, lists of MCP resources, an image viewer under the
+  same limits, and JavaScript without files or network. draft tells it to use
+  none, and throws its answer away when its record shows that it did; the
+  record leaves out the last two. codex also reads your own `~/.codex/AGENTS.md`, and
+  has no switch for that: what you wrote there can affect an article.
 - An agent driven over ACP (`copilot`, `claude-acp`, …) is refused every
   permission it asks for, and a turn in which it runs a tool anyway is
   cancelled and its answer thrown away.

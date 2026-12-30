@@ -79,10 +79,18 @@ canary file outside its working directory):
   `--safe-mode`: no built-in tools, no MCP servers, no hooks, plugins or
   `CLAUDE.md`. `--bare` would be stricter but reads only `ANTHROPIC_API_KEY`
   and would break the logged-in session.
-- **`codex`** runs with its shell and every other built-in tool disabled, the
-  user's `config.toml`, rules and project instructions ignored, and a
+- **`codex`** runs without its shell, web search, apps and browser, with the
+  user's `config.toml`, rules and project instructions ignored, and with a
   permissions profile that denies reads outside the working directory. A
   read-only sandbox alone is not enough: it stops writes, not reads.
+  codex 0.175.0 was found to keep subagents, `apply_patch`, lists of MCP
+  resources, an image viewer held to the same profile (it refused a picture in
+  the home folder) and a JavaScript runner without files or network (2026-12-30).
+  Since 0.0.64 draft tells it to use no tool, reads its event stream
+  (`exec --json`) and discards the answer (`ErrToolUse`) when it used one; the
+  stream does not show the last two. The user's global `~/.codex/AGENTS.md` still
+  reaches it: no setting stops that, and a separate `CODEX_HOME` would need a
+  copy of the sign-in.
 - **Every ACP agent** (`copilot`, `claude-acp`, `gemini-acp`, `codex-acp`)
   fails closed: a tool call reported by the agent cancels the turn and
   discards the answer (`ErrToolUse`), because a tool that runs despite draft

@@ -121,6 +121,8 @@ var requiredRestrictions = map[string][][]string{
 		{"--safe-mode"}, // no hooks, plugins, MCP servers or CLAUDE.md
 	},
 	"codex": {
+		{"--json"},               // or a tool it runs goes unseen
+		{"-c", codexHermetic[1]}, // use no tool
 		{"--ignore-user-config"},
 		{"--disable", "shell_tool"},
 		{"--disable", "unified_exec"},

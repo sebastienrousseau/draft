@@ -256,6 +256,8 @@ func (s *Session) parse(r io.Reader, onChunk func(string)) (res Result, err erro
 		res.Text, res.Usage, err = parseAgyStreamJSON(r, onChunk)
 	case s.provider.StreamJSON:
 		res.Text, res.Truncated, res.Usage, err = parseStreamJSON(r, onChunk)
+	case s.provider.CodexEvents:
+		res.Text, res.Usage, err = parseCodexStream(r, onChunk)
 	default:
 		res.Text, err = streamAll(r, onChunk)
 	}
