@@ -127,6 +127,11 @@ func (rep Report) verdict(level string) string {
 	if rep.Summary.Warnings > 0 {
 		return fmt.Sprintf("no errors at --fail-on %s, %d warning(s)", level, rep.Summary.Warnings)
 	}
+	if rep.Summary.Unchecked > 0 {
+		// Offline with nothing to check against, all are: "clean" said that
+		// a paper was in order of which not one reference was looked at.
+		return fmt.Sprintf("nothing wrong found, but %d of %d references were not checked", rep.Summary.Unchecked, rep.Summary.References)
+	}
 	return "clean"
 }
 
