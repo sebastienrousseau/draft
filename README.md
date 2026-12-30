@@ -569,7 +569,7 @@ draft [flags] <source> [more-sources...]
 A source is a file (PDF, DOCX, TeX, Markdown, text, a saved web page
 (`.html`), an EPUB book, or a CSV, TSV or JSON results file), or an address
 `draft` downloads first: an arXiv identifier (`2604.05018`,
-`arxiv:hep-th/9901001`), a DOI (`doi:10.…`, fetched from the open-access
+`arxiv:hep-th/9901001`), a DOI (`10.…` or `doi:10.…`, fetched from the open-access
 copy OpenAlex lists, never from behind a paywall) or an `https` URL to a
 PDF. The download is saved in the Sources directory as
 `<name>-<sha8>.pdf` and its address is recorded in the manifest. A file

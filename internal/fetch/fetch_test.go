@@ -29,6 +29,9 @@ func TestAnArgumentIsReadAsARemoteReference(t *testing.T) {
 		{"arXiv:hep-th/9901001", KindArXiv, "hep-th/9901001", true},
 		{"math.GT/0309136", KindArXiv, "math.GT/0309136", true},
 		{"doi:10.1038/s41586-020-2649-2", KindDOI, "10.1038/s41586-020-2649-2", true},
+		{"10.1038/s41586-020-2649-2", KindDOI, "10.1038/s41586-020-2649-2", true},
+		{"10.48550/arXiv.2604.05018", KindArXiv, "2604.05018", true},
+		{"10.1038", "", "", false},
 		{"https://doi.org/10.1038/s41586-020-2649-2", KindDOI, "10.1038/s41586-020-2649-2", true},
 		{"doi:10.48550/arXiv.2604.05018", KindArXiv, "2604.05018", true},
 		{"doi:10.48550/arXiv.nonsense", KindDOI, "10.48550/arXiv.nonsense", true},
@@ -301,6 +304,25 @@ func TestRedirectLoopsAndPlainHTTPAreRefused(t *testing.T) {
 	got, err := c.Fetch(ctx, Remote{Kind: KindURL, ID: srv.URL + "/once"}, t.TempDir())
 	if err != nil || got.URL != srv.URL+"/a.pdf" {
 		t.Errorf("one redirect: %+v, %v", got, err)
+	}
+}
+
+// nature.com sent its reader round by "?error=cookies_not_supported&code=...",
+// and the manifest published that code (2026-12-30).
+func TestTheRecordedAddressHoldsNothingPrivate(t *testing.T) {
+	for _, c := range [][3]string{
+		{"https://h/a.pdf", "https://h/a.pdf", "https://h/a.pdf"},
+		{"https://h/a.pdf", "https://cdn/b.pdf", "https://cdn/b.pdf"},
+		{"https://h/a.pdf", "https://cdn/b.pdf?X-Signature=secret", "https://h/a.pdf"},
+		{"https://h/get?id=5", "https://h/get?id=5", "https://h/get?id=5"},
+		{"https://h/get?id=5", "https://h/get?id=5&code=x", "https://h/get?id=5"},
+		{"https://ada:pw@h/a.pdf", "https://ada:pw@h/a.pdf", "https://h/a.pdf"},
+		{"https://ada:pw@h/a.pdf", "https://h/a.pdf?code=x", "https://h/a.pdf"},
+		{"https://h/a.pdf", "https://h/%zz", ""},
+	} {
+		if got := publicAddress(c[0], c[1]); got != c[2] {
+			t.Errorf("asked %s, answered from %s: recorded %q, want %q", c[0], c[1], got, c[2])
+		}
 	}
 }
 

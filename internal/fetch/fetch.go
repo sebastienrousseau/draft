@@ -74,7 +74,7 @@ func NewClient(userAgent string, allow func(netip.Addr) bool, lookup Lookup) *Cl
 // Fetched is a source downloaded to disk.
 type Fetched struct {
 	Path   string // where it was saved
-	URL    string // the address its bytes came from, after redirects
+	URL    string // the address its bytes came from; see publicAddress
 	SHA256 string
 }
 
@@ -102,7 +102,7 @@ func (c *Client) Fetch(ctx context.Context, r Remote, dir string) (Fetched, erro
 	if err := atomicfile.Write(dest, body, 0o644); err != nil {
 		return Fetched{}, err
 	}
-	return Fetched{Path: dest, URL: final, SHA256: digest}, nil
+	return Fetched{Path: dest, URL: publicAddress(addr, final), SHA256: digest}, nil
 }
 
 // pdfURL is the address of the PDF r names.
@@ -189,6 +189,23 @@ func or(s, fallback string) string {
 		return fallback
 	}
 	return s
+}
+
+// publicAddress is the address to record for a document asked for at one
+// address and answered from another. The record is published with the article,
+// so it holds no name or password, and no query a redirect added: that is a
+// session's code or the signature of an address that opens for one reader.
+func publicAddress(asked, final string) string {
+	a, errA := url.Parse(asked)
+	f, errF := url.Parse(final)
+	if errA != nil || errF != nil {
+		return ""
+	}
+	if f.RawQuery != "" && f.RawQuery != a.RawQuery {
+		f = a
+	}
+	f.User = nil
+	return f.String()
 }
 
 // redacted drops a URL's credentials before it reaches a message.
