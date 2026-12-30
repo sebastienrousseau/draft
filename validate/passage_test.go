@@ -288,3 +288,89 @@ func TestBelowKicker(t *testing.T) {
 		t.Errorf("an article may have one: %q", errs)
 	}
 }
+
+// "Models discover attacks that point towards genuine capabilities" was
+// restated as a fact in a digest on 2026-12-30.
+func TestARestatementKeepsASign(t *testing.T) {
+	const quote = "Models discover different sources of attack that point towards genuine cryptanalysis capabilities beyond memorization."
+	for said, want := range map[string]string{
+		"Beyond memorization, models discover genuine cryptanalysis capabilities.":                        `drops "point towards"`,
+		"Beyond memorization, attack sources models discover suggest genuine cryptanalysis capabilities.": "",
+		"Beyond memorization, attack sources models discover may be genuine cryptanalysis capabilities.":  "",
+	} {
+		if got := RestatementFault(said, quote); got != want {
+			t.Errorf("RestatementFault(%q) = %q, want %q", said, got, want)
+		}
+	}
+}
+
+// Two lines of a digest of 2605.22333 on 2026-12-30: one share taken of the
+// wrong whole, which opened the digest, and one with the tool as who did it.
+func TestARestatementKeepsTheWholeAndWhoDidIt(t *testing.T) {
+	for _, tc := range []struct{ said, quote, want string }{
+		{
+			"Of the 115 servers, 96.6% showed at least one such flaw.", "115 of 119 servers (96.6%) exhibited at least one such flaw.",
+			"takes a share of 115, which its quotation does not",
+		},
+		{
+			"Mainstream search engines identify 7,973 live remote servers.", "Using mainstream search engines, we identify 7,973 live remote servers.",
+			`drops "using"`,
+		},
+		{
+			"Nine vendors acknowledged reports, with 9 vulnerabilities receiving CVE IDs.",
+			"Several vendors have acknowledged or confirmed our reports, and 9 confirmed vulnerabilities have been assigned CVE IDs.", `drops "several"`,
+		},
+		{
+			"The nine flaws were found by scanning 9 servers in turn.", "By scanning 9 servers in turn, the flaws were found.", `adds "nine"`,
+		},
+		{
+			"The frontier may soon match or exceed the published state.", "The frontier may soon match, and in places exceed, the published state.", `drops "in places"`,
+		},
+		{
+			"The benchmark has 191 tasks from four NIST competitions.", "The benchmark has 191 tasks, drawn primarily from four NIST competitions.", `drops "primarily"`,
+		},
+		{
+			"The proposed agent reaches 1.027 s as its minimum latency among learning methods.",
+			"The proposed agent achieves the lowest latency among the learning methods, 1.027 s.", `adds "minimum"`,
+		},
+		{"The 7,973 live remote servers were identified with mainstream search engines.", "Using mainstream search engines, we identify 7,973 live remote servers.", ""},
+	} {
+		if got := RestatementFault(tc.said, tc.quote); got != tc.want {
+			t.Errorf("RestatementFault(%q) = %q, want %q", tc.said, got, tc.want)
+		}
+	}
+}
+
+// Each quotation is from a paper, and each false restatement is what the local
+// model made of it (2608.08809, 2611.13214 and 2605.22333, 2026-12-30).
+func TestARestatementKeepsUnitsBoundsAndDuties(t *testing.T) {
+	const (
+		timing = "We report document encoding (offline, batch 128, length 512, documents/second) and query encoding (request path, batch 1, latency/query)."
+		chirp  = "In particular, a chirp is affected only if an interfering signal falls within the ADC observation bandwidth during its reception interval."
+		duty   = "The MCP specification should elevate PKCE enforcement and DCR redirectURI restrictions from SHOULD to MUST-level requirements."
+		months = "Follow-up took 18, 13, and 9 months in the three patients."
+		year   = "In 2019, models of this kind needed four days of training."
+	)
+	for _, c := range []struct {
+		said, quote, fault string
+	}{
+		{"The authors report document encoding at 512 documents per second and query latency.", timing, "gives 512 a unit"},
+		{"The authors report document encoding, offline at length 512, and query encoding by latency.", timing, ""},
+		{"Only a chirp is affected if an interfering signal falls within the ADC bandwidth.", chirp, `moves "only if"`},
+		{"Interference reaches a chirp only if its signal falls within the ADC bandwidth.", chirp, ""},
+		{"The MCP specification must elevate the PKCE and DCR redirectURI rules from SHOULD.", duty, "turns should into must"},
+		{"PKCE and DCR redirectURI rules should rise from SHOULD to MUST in the MCP specification.", duty, ""},
+		{"The three patients had follow-up for 18 months, 13 months and 9 months.", months, ""},
+		{"Four days of training were needed by 2019 models of this kind.", year, ""},
+		{"The MCP specification should elevate PKCE enforcement and every DCR redirectURI restriction.", duty, `adds "every"`},
+		{"In the three patients, seven had follow-up of 18, 13, and 9 months.", months, `adds "seven"`},
+		// The fault is in the second figure, and the second place a figure stands.
+		{"In 2019 models of this kind encoded 512 documents each second.", "In 2019, models of this kind encoded text (length 512, documents/second).", "gives 512 a unit"},
+		{"The authors report document encoding at 512 documents per second.", "We report document encoding (offline, length 512, at 512 documents per second).", ""},
+	} {
+		got := RestatementFault(c.said, c.quote)
+		if c.fault == "" && got != "" || !strings.Contains(got, c.fault) {
+			t.Errorf("%q: %q, want %q", c.said, got, c.fault)
+		}
+	}
+}

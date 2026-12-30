@@ -93,11 +93,24 @@ const minRestatedWords, maxRestatedWords = 5, 30
 // qualifiers are words that limit a statement. One the quotation has and its
 // said drops makes it say more: "at least as good as" became
 // "outperforms", and "essentially correct" "correct" (2026-12-25).
-var qualifiers = regexp.MustCompile(`\b(?:at least|at most|up to|only|about|around|roughly|approximately|nearly|almost|essentially|typically|generally|usually|often|sometimes|some|most|may|might|can|likely|partly|partially|mainly|except|excluding|unless)\b`)
+var qualifiers = regexp.MustCompile(`\b(?:at least|at most|up to|in places|in part|in (?:some|many|most) cases|only|about|around|roughly|approximately|nearly|almost|essentially|typically|generally|usually|often|sometimes|several|primarily|mostly|largely|some|most|may|might|can|likely|partly|partially|mainly|except|excluding|unless)\b`)
 
 // wholes say that a statement holds for each of its subjects: "solved by all
 // five models" came back as "five models solve them together".
 var wholes = regexp.MustCompile(`\b(?:all|any|both|each|every)\b`)
+
+// signs say that something is evidence and not proof: attacks that "point
+// towards genuine cryptanalysis capabilities" came back as "models find
+// genuine cryptanalysis capabilities" (2607.18538, 2026-12-30).
+var signs = regexp.MustCompile(`\b(?:points? (?:to|towards?)|pointing (?:to|towards?)|suggest\w*|indicate[sd]?|indicating|appears? to|seems? to|hints? at)\b`)
+
+// means says what somebody used to do a thing. Without it the means does it:
+// "using search engines, we identify 7,973 servers" came back as "search
+// engines identify 7,973 servers" (2605.22333, 2026-12-30).
+var means = regexp.MustCompile(`\b(?:using|with|by|through|via)\b`)
+
+// usingWe opens a sentence with the means and goes on with who used it.
+var usingWe = regexp.MustCompile(`^(?:by )?using\b[^.]*, we\b`)
 
 // lostWhole is the "all" of q that t leaves out, or "".
 func lostWhole(t, q string) string {
@@ -137,7 +150,12 @@ func crosses(side string, there, here []string) bool {
 
 // judgements are comparisons and numbers written out. One the quotation does
 // not have is the model's own.
-var judgements = regexp.MustCompile(`\b(?:higher|lower|better|worse|best|worst|greater|smaller|larger|fewer|faster|slower|stronger|weaker|more|less|highest|lowest|outperform\w*|because|proves?|always|never|every|everywhere|all|none|must|should|\w+teen|(?:twen|thir|for|fif|six|seven|eigh|nine)ty(?:-\w+)?|hundred|thousand|million|half|double|twice)\b`)
+var judgements = regexp.MustCompile(`\b(?:higher|lower|better|worse|best|worst|greater|smaller|larger|fewer|faster|slower|stronger|weaker|more|less|highest|lowest|outperform\w*|because|proves?|always|never|every|everywhere|all|none|must|should|minimum|maximum|\w+teen|(?:twen|thir|for|fif|six|seven|eigh|nine)ty(?:-\w+)?|hundred|thousand|million|half|double|twice)\b`)
+
+// counts are small numbers written out, which no check on figures sees:
+// "several vendors, and 9 vulnerabilities" came back as "nine vendors"
+// (2605.22333, 2026-12-30).
+var counts = regexp.MustCompile(`\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b`)
 
 // denials are the ways to say no. One more or one fewer than the quotation has
 // turns it round: "far from saturated" came back as "not far from saturated".
@@ -200,24 +218,91 @@ func voiceFault(t, q string) string {
 	return ""
 }
 
-// wordFault is what is wrong with the words t keeps, drops and adds.
-func wordFault(t, q string) string {
-	if strings.Contains(joinWords(q), joinWords(t)) || longestRun(t, q) >= copiedRun {
-		return "only repeats its quotation"
-	}
+// dropFault is what t leaves out of q that its statement rests on.
+func dropFault(t, q string) string {
 	if w := missingFrom(qualifiers.FindAllString(q, -1), t); w != "" {
 		return fmt.Sprintf("drops %q", w)
 	}
 	if w := lostWhole(t, q); w != "" {
 		return fmt.Sprintf("drops %q", w)
 	}
+	if signs.MatchString(q) && !signs.MatchString(t) && !hedges.MatchString(t) {
+		return fmt.Sprintf("drops %q", signs.FindString(q))
+	}
+	if usingWe.MatchString(q) && !means.MatchString(t) {
+		return `drops "using"`
+	}
 	if w := lostField(t, q); w != "" {
 		return fmt.Sprintf("drops what %q is measured among", w)
+	}
+	return ""
+}
+
+var (
+	// onlyBound is "only" with the word it limits, and shouldDo a duty.
+	onlyBound = regexp.MustCompile(`\bonly (?:if|when|where|after|before|at|for|with|by|in)\b`)
+	shouldDo  = regexp.MustCompile(`\bshould \p{Ll}`)
+	mustDo    = regexp.MustCompile(`\bmust \p{Ll}`)
+	// countOfThings is a figure and the word after it, and listedFigure one
+	// that a comma or a bracket closes, with nothing it counts.
+	countOfThings = regexp.MustCompile(`\b(\d[\d,.]*) (\p{Ll}+)`)
+	closesFigure  = regexp.MustCompile(`^[,;)]`)
+	moreFigures   = regexp.MustCompile(`^(?:[,.]\d|, ?(?:(?:and|or) )?\d)`)
+	aYear         = regexp.MustCompile(`^(?:19|20)\d\d$`)
+)
+
+// boundFault is what t does to a condition, a duty or a bare figure of q:
+// "affected only if" came back as "only a chirp is affected if", and "length
+// 512, documents/second" as "512 documents per second" (2026-12-30).
+func boundFault(t, q string) string {
+	if w := onlyBound.FindString(q); w != "" && !strings.Contains(t, w) && strings.Contains(t, "only") {
+		return fmt.Sprintf("moves %q", w)
+	}
+	if shouldDo.MatchString(q) && !mustDo.MatchString(q) && mustDo.MatchString(t) && !shouldDo.MatchString(t) {
+		return "turns should into must"
+	}
+	return madeUpUnit(t, q)
+}
+
+// madeUpUnit is what is wrong with a figure t counts things with and q does not.
+func madeUpUnit(t, q string) string {
+	for _, m := range countOfThings.FindAllStringSubmatch(t, -1) {
+		if !linkWords[m[2]] && !aYear.MatchString(m[1]) && standsBare(m[1], q) {
+			return "gives " + m[1] + " a unit"
+		}
+	}
+	return ""
+}
+
+// standsBare reports that q has the figure n, and that each time a comma or a
+// bracket closes it. One in a list of figures shares the unit of the last.
+func standsBare(n, q string) bool {
+	found := false
+	for _, loc := range regexp.MustCompile(`(?:^|[^\d.,])`+regexp.QuoteMeta(n)+`\b`).FindAllStringIndex(q, -1) {
+		rest := q[loc[1]:]
+		if moreFigures.MatchString(rest) || !closesFigure.MatchString(rest) {
+			return false
+		}
+		found = true
+	}
+	return found
+}
+
+// wordFault is what is wrong with the words t keeps, drops and adds.
+func wordFault(t, q string) string {
+	if strings.Contains(joinWords(q), joinWords(t)) || longestRun(t, q) >= copiedRun {
+		return "only repeats its quotation"
+	}
+	if fault := dropFault(t, q); fault != "" {
+		return fault
+	}
+	if fault := boundFault(t, q); fault != "" {
+		return fault
 	}
 	if turnsComparison(t, q) {
 		return "changes which of two things is compared with the other"
 	}
-	if w := missingFrom(judgements.FindAllString(t, -1), q); w != "" {
+	if w := missingFrom(append(judgements.FindAllString(t, -1), counts.FindAllString(t, -1)...), q); w != "" {
 		return fmt.Sprintf("adds %q", w)
 	}
 	if fault := adverbOrObjectFault(t, q); fault != "" {
@@ -276,7 +361,7 @@ func figureFault(said, quote string) string {
 
 // outOf is what a share is a share of. "102 of 119 servers (85.7%)" came
 // back as "85.7% of the 102 servers": each figure right, and the claim not.
-var outOf = regexp.MustCompile(`\bof (?:the |all |its |these )?(\d[\d,.]*\d|\d)`)
+var outOf = regexp.MustCompile(`(?i)\bof (?:the |all |its |these )?(\d[\d,.]*\d|\d)`)
 
 // joinWords is lowered text as its words alone, spaced, with one at each end
 // so that a word is only ever found whole.

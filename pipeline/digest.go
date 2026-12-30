@@ -70,44 +70,15 @@ type finding struct {
 // digests says whether this run writes a quoting digest.
 func (r *Runner) digests() bool { return r.cfg.Skeleton.Digest }
 
-// leansOn is a quotation that reads as nothing on its own: it opens on a word
-// for something said before it, points back at it, or names a part of the
-// source the reader does not have. It is wide, because a paper gives many
-// times the quotations a digest has room for.
-var leansOn = regexp.MustCompile(`(?i)^(?:as a result|that|it|its|they|their|such|here|but|and|yet|so|however|also|then|both|he|she|furthermore|moreover|finally|additionally|similarly|consequently|crucially|in addition|in contrast|among them)\b|\b(?:in (?:that|each|such) \w+|this|therefore|thus|hence|instead|the former|the latter|a similar|the corresponding|the following|as follows|these|those|(?:do(?:es)?|did) so|it alone|(?:both|each|all|either) cases?)\b|\b(?:section|figure|fig\.|table|appendix|equation|algorithm|line) ?\(?(?:\d|[A-Z]\b)|\b(?:tables?|figures?|lists?|examples?|shown|listed|given|described|reported|discussed) (?:below|above)\b`)
-
-// lostRaise is a raised figure the PDF's text put on the line: "up to 2 to the
-// 64th messages" is read as "up to 264 messages", and a note's number sticks
-// to its word ("noted in4"). The power is told by its size alone, so an honest
-// 264 is passed over too; a source has many more sentences to quote.
-var lostRaise = regexp.MustCompile(`\b2(?:6\d|80|96|112|128|160|192|256|384|512)\b|\b\p{Ll}{2,}\d+\b`)
-
-// markup holds the characters Markdown or HTML would read as something else,
-// and the marks that would end the quotation early.
-const markup = "\"“”<>[]*_`|\\"
-
-// quoteOf is a claim's quotation on one line.
-func quoteOf(rec claims.Record) string { return strings.Join(strings.Fields(rec.SourceQuote), " ") }
-
-// quotable reports a claim whose quotation can be printed on its own.
-func quotable(rec claims.Record) bool {
-	q := quoteOf(rec)
-	n := len(strings.Fields(q))
-	if rec.Kind != "" || n < minQuoteWords || n > maxQuoteWords || strings.ContainsAny(q, markup) {
-		return false
-	}
-	// A letter from the mathematical planes is a formula the reader flattened.
-	if strings.ContainsFunc(q, func(c rune) bool { return utf8.RuneLen(c) == utf8.UTFMax }) {
-		return false
-	}
-	first := []rune(q)[0]
-	return (unicode.IsUpper(first) || unicode.IsDigit(first)) && !leansOn.MatchString(q) && !lostRaise.MatchString(q) && !unsetChange(q)
-}
-
 // closesSentence reports that quote runs to the end of a sentence in body, and
 // does not begin in the middle of one: "81 integrate with external" is
 // verbatim, and half a statement.
+//
+// Nor does it describe what another paper proposed as the source's own.
 func closesSentence(quote, body string) bool {
+	if before := textBefore(quote, body); !opensSentence(before) || saidOfOthers(quote, before) {
+		return false
+	}
 	quote, body = claims.Normalise(quote), claims.Normalise(body)
 	at := strings.Index(body, quote)
 	if at < 0 {
