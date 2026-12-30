@@ -170,7 +170,7 @@ func TestRunRejectsLimitationDropHedgeUpgradeAndAcceptsCleanEdit(t *testing.T) {
 	if history[0].Accepted || history[0].Reason != "dropped a stated limitation" {
 		t.Errorf("round 1 = %+v, want limitation rejection", history[0])
 	}
-	if history[1].Accepted || history[1].Reason != "upgraded a hedged claim" {
+	if history[1].Accepted || history[1].Reason != "every edit says more than the text it replaces" {
 		t.Errorf("round 2 = %+v, want hedge-upgrade rejection", history[1])
 	}
 	if history[2].Accepted || history[2].Applied != 0 {
@@ -221,5 +221,90 @@ func TestRunZeroRoundsEarlyStopAndStepError(t *testing.T) {
 	})
 	if !errors.Is(err, wantErr) || got != "b" || len(histErr) != 1 {
 		t.Errorf("step error = (%q, %+v, %v)", got, histErr, err)
+	}
+}
+
+// Over three articles of 2026-12-30 every one of six rounds was refused whole
+// for one of its edits, so --refine changed nothing.
+func TestOneBadEditDoesNotCostTheGoodOnes(t *testing.T) {
+	const doc = "one bad two bad three"
+	eval := func(text string) Metrics {
+		var m Metrics
+		if strings.Contains(text, "WORSE") {
+			m.Errors = []string{"says WORSE"}
+		}
+		if len(text) < len(doc) {
+			m.Errors = append(m.Errors, "is too short")
+		}
+		return m
+	}
+	propose := func(edits ...Edit) StepFunc {
+		return func(context.Context, string, int) ([]string, []Edit, error) { return []string{"i"}, edits, nil }
+	}
+	for _, tc := range []struct {
+		name, want string
+		edits      []Edit
+		applied    int
+		accepted   bool
+		reason     string
+	}{
+		{"all pass", "ONE bad TWO bad three", []Edit{{Find: "one", Replace: "ONE"}, {Find: "two", Replace: "TWO"}}, 2, true, ""},
+		{"one is refused", "ONE bad two bad THREE", []Edit{{Find: "one", Replace: "ONE"}, {Find: "two", Replace: "WORSE"}, {Find: "three", Replace: "THREE"}}, 2, true,
+			"left out 1 edit(s); with all of them the text breaks a rule: says WORSE"},
+		{"what is added pays for a cut", "one bad bad three and more", []Edit{{Find: "two ", Replace: ""}, {Find: "three", Replace: "three and more"}, {Find: "one", Replace: "WORSE"}}, 2, true,
+			"left out 1 edit(s); with all of them the text breaks a rule: says WORSE"},
+		{"a long cut waits for a short addition", "one and bad two three", []Edit{{Find: "o bad three", Replace: "o three"}, {Find: "bad tw", Replace: "WORSE"}, {Find: "one", Replace: "one and"}}, 2, true,
+			"left out 1 edit(s); with all of them the text breaks a rule: says WORSE"},
+		{"an edit that no longer applies", "ONE bad two bad three", []Edit{{Find: "one", Replace: "ONE"}, {Find: "one bad", Replace: "one"}, {Find: "three", Replace: "WORSE"}}, 1, true,
+			"left out 1 edit(s); with all of them the text breaks a rule: says WORSE"},
+		{"none passes", doc, []Edit{{Find: "one", Replace: "WORSE"}, {Find: "two", Replace: "WORSE"}}, 2, false, "breaks a rule: says WORSE"},
+	} {
+		got, history, err := Run(t.Context(), doc, 1, eval, propose(tc.edits...))
+		if err != nil || got != tc.want {
+			t.Errorf("%s: %q, %v; want %q", tc.name, got, err, tc.want)
+		}
+		if r := history[0]; r.Applied != tc.applied || r.Accepted != tc.accepted || r.Reason != tc.reason || r.Proposed != len(tc.edits) {
+			t.Errorf("%s: %+v", tc.name, r)
+		}
+	}
+}
+
+// What a round kept is what the next one is compared with.
+func TestTheNextRoundStartsFromWhatWasKept(t *testing.T) {
+	eval := func(text string) Metrics { return Metrics{Attributed: strings.Count(text, "x")} }
+	got, history, _ := Run(t.Context(), "x a b", 2, eval, func(_ context.Context, draft string, round int) ([]string, []Edit, error) {
+		if round == 1 {
+			return []string{"i"}, []Edit{{Find: "a", Replace: "xx"}, {Find: "x a b", Replace: ""}, {Find: "b", Replace: "c"}}, nil
+		}
+		return []string{"i"}, []Edit{{Find: draft, Replace: "x x"}}, nil
+	})
+	if got != "x xx c" || !history[0].Accepted || history[1].Accepted || history[1].Reason != "reduced attributed sentences" {
+		t.Errorf("%q, %+v", got, history)
+	}
+}
+
+func TestAnEditMayNotSayMoreThanItReplaces(t *testing.T) {
+	const doc = "The setting appears consistent. The cached pump is faster than the plain pump on cold days. It is slow."
+	for _, tc := range []struct {
+		name, find, replace string
+		refused             bool
+	}{
+		{"a dropped hedge", "The setting appears consistent.", "The setting is consistent.", true},
+		{"a hedge cut out", "appears", "", true},
+		{"a comparison turned round", "The cached pump is faster than the plain pump on cold days.", "The cached pump is slower than the plain pump on cold days.", true},
+		{"a stronger word", "It is slow.", "It is always slow.", true},
+		{"another hedge", "The setting appears consistent.", "The setting seems consistent.", false},
+		{"a hedged sentence cut whole", "The setting appears consistent. ", "", false},
+		{"fewer words", "It is slow.", "It lags.", false},
+	} {
+		_, history, err := Run(t.Context(), doc, 1, func(string) Metrics { return Metrics{} }, func(context.Context, string, int) ([]string, []Edit, error) {
+			return []string{"i"}, []Edit{{Find: tc.find, Replace: tc.replace}}, nil
+		})
+		if err != nil || history[0].Accepted == tc.refused || history[0].Proposed != 1 {
+			t.Errorf("%s: %+v, %v", tc.name, history[0], err)
+		}
+		if tc.refused && history[0].Reason != "every edit says more than the text it replaces" {
+			t.Errorf("%s: %q", tc.name, history[0].Reason)
+		}
 	}
 }

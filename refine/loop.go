@@ -4,9 +4,14 @@
 package refine
 
 import (
+	"cmp"
 	"context"
+	"fmt"
+	"slices"
 	"sort"
 	"strings"
+
+	"github.com/sebastienrousseau/draft/internal/contrast"
 )
 
 // MaxRounds caps how many critique-and-edit iterations one run may execute.
@@ -74,7 +79,8 @@ func ApplyEdits(body string, edits []Edit) (string, int) {
 }
 
 // Run executes up to rounds (clamped to MaxRounds) critique-and-edit iterations
-// over initial, keeping only rounds that pass Accept.
+// over initial. A round that Accept refuses keeps those of its edits that pass
+// without the others.
 func Run(ctx context.Context, initial string, rounds int, eval func(string) Metrics, step StepFunc) (string, []Round, error) {
 	if rounds <= 0 {
 		return initial, nil, nil
@@ -108,13 +114,69 @@ type evaluatedCandidate struct {
 }
 
 func evaluateRound(idx int, current string, baseline Metrics, issues []string, edits []Edit, eval func(string) Metrics) (evaluatedCandidate, Round) {
+	rec := Round{Index: idx, Issues: issues, Proposed: len(edits)}
+	edits = slices.DeleteFunc(slices.Clone(edits), Edit.saysMore)
+	if len(edits) == 0 {
+		rec.Reason = "every edit says more than the text it replaces"
+		return evaluatedCandidate{}, rec
+	}
 	candidate, applied := ApplyEdits(current, edits)
 	if applied == 0 {
-		return evaluatedCandidate{}, Round{Index: idx, Issues: issues, Proposed: len(edits), Applied: 0, Accepted: false, Reason: "no unique edits matched"}
+		rec.Reason = "no unique edits matched"
+		return evaluatedCandidate{}, rec
 	}
+	rec.Applied = applied
 	after := eval(candidate)
-	ok, why := Accept(baseline, after)
-	return evaluatedCandidate{text: candidate, metrics: after}, Round{
-		Index: idx, Issues: issues, Proposed: len(edits), Applied: applied, Accepted: ok, Reason: why,
+	if rec.Accepted, rec.Reason = Accept(baseline, after); rec.Accepted {
+		return evaluatedCandidate{text: candidate, metrics: after}, rec
 	}
+	kept, n := keepPassing(current, baseline, edits, eval)
+	if n > 0 {
+		rec.Applied, rec.Accepted = n, true
+		rec.Reason = fmt.Sprintf("left out %d edit(s); with all of them the text %s", applied-n, rec.Reason)
+	}
+	return kept, rec
 }
+
+// keepPassing goes through the edits of a refused round one at a time and keeps
+// each that leaves a text Accept takes, so that one bad edit does not cost the
+// good ones. The edits that add most go first: cuts can then use up what they
+// add before the article is under its least length.
+func keepPassing(current string, baseline Metrics, edits []Edit, eval func(string) Metrics) (evaluatedCandidate, int) {
+	best := evaluatedCandidate{text: current, metrics: baseline}
+	edits = slices.Clone(edits)
+	slices.SortStableFunc(edits, func(a, b Edit) int { return cmp.Compare(b.added(), a.added()) })
+	var kept []Edit
+	for _, e := range edits {
+		tried := append(slices.Clone(kept), e)
+		text, applied := ApplyEdits(current, tried)
+		if applied != len(tried) {
+			continue
+		}
+		metrics := eval(text)
+		if ok, _ := Accept(baseline, metrics); ok {
+			kept, best = tried, evaluatedCandidate{text: text, metrics: metrics}
+		}
+	}
+	return best, len(kept)
+}
+
+// saysMore reports an edit that drops a hedge of the text it replaces, or
+// overstates or reverses it. The rules for a whole article miss most of these:
+// "appears consistent" became "is consistent" in one they accepted. A sentence
+// may still go as a whole.
+func (e Edit) saysMore() bool {
+	if e.Replace == "" && strings.ContainsAny(lastByte(e.Find), ".!?") {
+		return false
+	}
+	return contrast.Hedges(e.Replace) < contrast.Hedges(e.Find) || contrast.Overstates(e.Replace, e.Find) != "" ||
+		contrast.Reverses(contrast.Read(e.Replace), contrast.Read(e.Find))
+}
+
+func lastByte(s string) string {
+	s = strings.TrimSpace(s)
+	return s[max(len(s)-1, 0):]
+}
+
+// added is how many bytes the edit adds, less than none for a cut.
+func (e Edit) added() int { return len(e.Replace) - len(e.Find) }
