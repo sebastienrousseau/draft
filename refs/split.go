@@ -212,7 +212,10 @@ func hiddenEntries(body []string, first, end int) ([]string, []entry) {
 	var found []entry
 	own := body
 	rest := body
-	for n := first; n < end; n++ {
+	for n := range end {
+		if n < first {
+			continue
+		}
 		pat := regexp.MustCompile(`(?:^|\s)\[?\d{0,2}?` + strconv.Itoa(n) + `[\].]\s*(["“‘']?\p{Lu}.*)$`)
 		at, text := lineWith(pat, rest)
 		if at < 0 {
@@ -292,7 +295,7 @@ func splitDated(lines []string) ([]entry, bool) {
 	var out []entry
 	var body []string
 	for _, line := range lines {
-		if len(body) > 0 && opensDated(line) && hasYear.MatchString(fold(body)) && !awaitsEditors.MatchString(fold(body)) {
+		if opensDated(line) && hasYear.MatchString(fold(body)) && !awaitsEditors.MatchString(fold(body)) {
 			out = append(out, entry{text: fold(body)})
 			body = nil
 		}

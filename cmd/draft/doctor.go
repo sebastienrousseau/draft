@@ -155,18 +155,17 @@ func doctorBackends(cfg config.Config, p probes, row func(status, label, detail 
 	}
 	// Ollama counts once it is installed: draft starts a server that is not
 	// responding.
-	switch _, err := p.lookPath("ollama"); {
-	case p.ollamaUp(cfg.OllamaHost): // on PATH or not: a run only asks the server
+	if p.ollamaUp(cfg.OllamaHost) { // on PATH or not: a run only asks the server
 		row("ok", "ollama", "responding at "+cfg.OllamaHost)
 		// Every call to a model that is not pulled fails, so Ollama counts
 		// as a backend only with all of its models.
 		return doctorOllamaModels(cfg, p, row) || installed > 0
-	case err != nil:
+	}
+	if _, err := p.lookPath("ollama"); err != nil {
 		row("--", "ollama", "not on PATH — no offline fallback")
 		return installed > 0
-	default:
-		row("--", "ollama", "installed but not responding at "+cfg.OllamaHost+" (draft will start it)")
 	}
+	row("--", "ollama", "installed but not responding at "+cfg.OllamaHost+" (draft will start it)")
 	return true
 }
 

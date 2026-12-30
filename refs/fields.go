@@ -236,11 +236,10 @@ const vancouverName = `(?:[\p{L}'’‐-]+\s){1,4}\p{Lu}{1,3}`
 // A surname is one word, so a full name ("Waleed Hilal, S. Andrew
 // Gadsden") does not read as a surname and its initials.
 const (
-	surnameName = `(?:\p{Ll}{1,4}\s){0,3}\p{Lu}[\p{L}'’-]+` + initialsAfter
+	surnameName = `(?:\p{Ll}{1,4}\s){0,3}\p{Lu}[\p{L}'’-]+,\s\p{Lu}\.(?:\s?-?\p{Lu}\.)*`
 	// laterSurname may be two words ("Selva Ganesan, S."). At the head of a
 	// list two words are a name in full: "Waleed Hilal, S. Andrew Gadsden".
-	laterSurname  = `(?:\p{Ll}{1,4}\s){0,3}\p{Lu}[\p{L}'’-]+(?:\s\p{Lu}[\p{L}'’-]+)?` + initialsAfter
-	initialsAfter = `,\s\p{Lu}\.(?:\s?-?\p{Lu}\.)*`
+	laterSurname = `(?:\p{Ll}{1,4}\s){0,3}\p{Lu}[\p{L}'’-]+(?:\s\p{Lu}[\p{L}'’-]+)?,\s\p{Lu}\.(?:\s?-?\p{Lu}\.)*`
 )
 
 // initialsFirstAuthors is where an initials-first author list ends, or 0

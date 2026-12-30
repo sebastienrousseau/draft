@@ -6,7 +6,8 @@ package main
 import (
 	"bytes"
 	"errors"
-	"runtime"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -46,7 +47,18 @@ func TestAToolOutsideThePathIsFoundWhereTheSystemKeepsIt(t *testing.T) {
 	if got := systemTool("no-such-tool"); got != "no-such-tool" {
 		t.Errorf("systemTool = %q", got)
 	}
-	if got := systemTool("sysctl"); runtime.GOOS == "darwin" && got != "/usr/sbin/sysctl" {
-		t.Errorf("sysctl = %q", got)
+	if _, err := os.Stat("/usr/sbin/sysctl"); err != nil {
+		t.Skip("this system keeps no sysctl in /usr/sbin")
+	}
+	if got := systemTool("sysctl"); got != "/usr/sbin/sysctl" {
+		t.Errorf("sysctl off the PATH = %q", got)
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "sysctl"), []byte("#!/bin/sh\n"), 0o700); err != nil { //nolint:gosec // a test's own tool
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+	if got := systemTool("sysctl"); got != "sysctl" {
+		t.Errorf("sysctl on the PATH = %q", got)
 	}
 }
