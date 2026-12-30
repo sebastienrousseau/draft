@@ -22,7 +22,9 @@ series until `0.0.999`.
   said to be on arXiv that is not, an unknown title whose authors have another paper there,
   an arXiv or Nature address at another site, and a link that leads nowhere.
   What one source shows is reported when another could not be asked; the check
-  still ends as incomplete.
+  still ends as incomplete. On 300 wrong references it had not seen it reports
+  287 (95.7%) against 146 for 0.0.61, and 7 of 150 right ones against 9
+  ([method](docs/draftbench.md#references-not-seen-before)).
 - **Memory profiles and free-RAM diagnostics (`--profile`, `DRAFT_PROFILE`).**
   Named local profiles (`tight`, `8gb`, `16gb`, `32gb`, `legacy`) set model
   pins, context floors and automatic `qwen3.5:4b` fallback when another tag is

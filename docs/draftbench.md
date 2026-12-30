@@ -87,6 +87,35 @@ Registry requests use existing product guards, rate limits, body limits,
 two bounded attempts and response caching. A campaign has a 30-minute deadline
 by default, capped at 45 minutes. There are no new dependencies.
 
+## References not seen before
+
+The pinned sample is small, and draft's rules were written with it. Recall was
+therefore also measured on references never fetched, replayed or read before.
+Each sample was drawn at random from the CiteCheck, CiteTracer and CiteME rows
+left, its rules were fixed before a verdict was seen, and it was scored once.
+0.0.61 is scored on the same text and the same saved answers.
+
+| Sample | Date       | Wrong ones reported | By 0.0.61 | Right ones reported | By 0.0.61 |
+| ------ | ---------- | ------------------- | --------- | ------------------- | --------- |
+| 1      | 2026-12-29 | 151 of 200 (75.5%)  | 104       | 9 of 100            | 7         |
+| 2      | 2026-12-29 | 178 of 200 (89%)    | 91        | 6 of 100            | 9         |
+| 3      | 2026-12-29 | 186 of 200 (93%)    | 97        | 4 of 100            | 5         |
+| 4      | 2026-12-30 | 287 of 300 (95.7%)  | 146       | 7 of 150            | 9         |
+
+After each of the first three, the misses were studied and rules added, so only
+the fourth measures the checker as released. Its 95% intervals are 92.7% to
+97.5% for the wrong ones and 2.3% to 9.3% for the right ones. A reference counts
+as reported when it has a `REF-FABRICATED`, `REF-MISMATCH`, `REF-DETAILS`,
+`REF-NOT-IN-JOURNAL` or `REF-RETRACTED` finding, whether or not that finding
+names the planted error. From the second sample on, the checker is given the
+publisher and place a reference prints, so the first figure is not directly
+comparable with the later ones.
+
+Of the 13 missed in the fourth, 6 are listed as "no record found"
+(`REF-UNVERIFIABLE`), which a reader sees but which does not count here. Most
+errors in these sets were made on purpose from real references. How often
+`draft check` finds the errors people make has not been measured.
+
 ## Nightly comparison
 
 `make draftbench` evaluates the complete authored corpus and the pinned external

@@ -1173,7 +1173,12 @@ is described in [docs/check-report.md](docs/check-report.md).
 
 The [pinned external measurements][citation-measurements] cover 80 task cases.
 Fabrication recall is 0/4 and precision is undefined because no fabrication was
-flagged. Reference-error recall is 8/40. The deterministic support baseline has
+flagged. Reference-error recall is 40/40 since 0.0.64, on cases its rules were
+written with. On 300 wrong references it had not seen, `draft check` reported
+287 (95.7%, 95% interval 92.7% to 97.5%), and 7 of 150 right ones; most errors
+in them are synthetic
+([method](docs/draftbench.md#references-not-seen-before)). The deterministic
+support baseline has
 precision 0.50 and recall 1.00; a separate eight-case Codex support sample scored
 1.00 on both, with wide intervals. These small stratified samples do not
 establish accuracy across real manuscripts. A file named `check` in the sources
