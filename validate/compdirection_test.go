@@ -42,6 +42,7 @@ func TestComparisonDirections(t *testing.T) {
 		"Router-S ran at 1.05 s latency, faster than the baseline at 4.20 s.",
 		"A 28.7% share is not higher than 35.4%.",
 		"Equal numbers 28.7% is higher than 28.7% are ignored.",
+		"Equal numbers 28.7% is lower than 28.7% are ignored.",
 		"Unrelated claims 28.7 is higher than 1.05 across different units.",
 		"Throughput was 28.7% higher than 35.4% in an unlinked delta.",
 	}
@@ -64,6 +65,7 @@ func TestComparisonDirectionsReadsOnlyMeasuredValues(t *testing.T) {
 		{"With 4 workers, throughput was higher than with 16 workers.", "With 4 workers, throughput was higher than with 16 workers."},
 		{"Throughput fell as load rose from 10% to 50%.", "At 10% load, throughput was higher than at 50% load."},
 		{"Throughput fell as load rose from 10% to 50%.", "Throughput at 10% was higher than at 50%."},
+		{"Throughput fell as load rose from 10% to 50%.", "A 10% load kept throughput higher than 50%."},
 		{"Dropout of 10% beat dropout of 50% on accuracy.", "With 10% dropout, accuracy was higher than with 50% dropout."},
 		{"The hybrid had a 2.1% error and the baseline a 3.4% error.", "With a 2.1% error, accuracy was higher than the baseline at 3.4%."},
 		{"The 5% model failed more often than the 10% model.", "The 5% model had a failure rate worse than the 10% model."},

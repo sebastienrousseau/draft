@@ -113,7 +113,10 @@ func (c twoValues) reversed() bool {
 	a, _ := strconv.ParseFloat(c.a, 64)
 	b, _ := strconv.ParseFloat(c.b, 64)
 	up, known := c.wantsMore()
-	return known && a != b && (a > b) != up
+	if up {
+		return known && a < b
+	}
+	return known && a > b
 }
 
 // wantsMore reports whether the comparison word says the first value is the
