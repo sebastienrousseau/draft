@@ -259,3 +259,21 @@ func TestDeriveRuleOnlyWhenTheClaimsCarryValues(t *testing.T) {
 		t.Error("a ledger with values must get the derive rule, first draft and continuation alike")
 	}
 }
+
+// Every prompt that asks for article text says that the source's own result
+// is what the article is about, and that the claims are not all of the source.
+func TestTheWriterIsToldWhatTheClaimsAre(t *testing.T) {
+	sk := skeleton.Article()
+	for name, p := range map[string]string{
+		"article":      Writing("", "L", 100, 200),
+		"continuation": ContinueWriting("P", "L"),
+		"section":      SectionWriting("", "L", rules.DefaultStyle(), sk, 200, false),
+		"opening":      Opening("", "L", "S", rules.DefaultStyle(), sk, 200),
+	} {
+		for _, rule := range []string{"Report the main ones in the opening", "a selection from the source, not all of it"} {
+			if !strings.Contains(p, rule) {
+				t.Errorf("the %s prompt lacks %q", name, rule)
+			}
+		}
+	}
+}

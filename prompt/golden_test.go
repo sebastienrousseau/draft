@@ -14,7 +14,9 @@ import (
 
 // The golden files were written by the prompts as they were before
 // skeletons existed (v0.0.56), with the nonce pinned, plus the four Reader
-// View lines the article skeleton's limits added in v0.0.61. The "article"
+// View lines the article skeleton's limits added in v0.0.61 and the two
+// grounding rules of v0.0.64: report the source's own results, and do not
+// describe the source from a selection of its claims. The "article"
 // skeleton must reproduce them byte for byte, so no draft changes shape
 // without the goldens, and their diff, saying so.
 func TestTheArticleSkeletonReproducesThePromptsByteForByte(t *testing.T) {
