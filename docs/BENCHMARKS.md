@@ -88,6 +88,36 @@ different job (see [COMPARISON](COMPARISON.md)).
 
 [po-paper]: https://arxiv.org/abs/2604.05018
 
+### Three papers, three engines
+
+Three papers of 7 to 11 pages, all CC BY 4.0, on the same laptop on
+30 December 2026, from each run's `--json` record:
+
+| Paper                                | `claude`       | `codex`        | `ollama` (`qwen3.5:4b`) |
+| ------------------------------------ | -------------- | -------------- | ----------------------- |
+| arXiv:2611.13214, radar interference | 399 s, $0.60   | 352 s          | 161 s                   |
+| PMC13869760, CAR-T cells in MS       | 960 s, $0.73   | 512 s          | 270 s                   |
+| arXiv:2608.08809, elastic retrievers | 210 s, $1.11   | 491 s          | 490 s                   |
+| What it wrote                        | An article     | An article     | A quoting digest        |
+| Words                                | 2,276 to 2,344 | 2,307 to 2,464 | 500 to 667              |
+
+- **The local column is another job.** On a local model draft writes a short
+  digest of quotations, not an article, and each one has to be read against
+  its paper.
+- **One run each, and not alone.** `claude` and `codex` ran at the same time as
+  each other and as other work, so their times are high. The local runs had
+  the laptop to themselves.
+- **`codex` reports tokens and no price.** Three later runs, the same day and at
+  the same time as each other, used 167,000 in, 16,000 out;
+  197,000 in, 20,000 out; and 244,000 in, 33,000 out,
+  in the order of the table. Its input counts are high because the CLI sends some
+  12,000 tokens of its own with each call. The dollar figures are what the
+  `claude` CLI reports.
+- **These runs came before a fix.** claude wrote two of the three articles again for
+  their length alone. draft now asks for the middle of its range, which 9 of 12
+  later runs met the first time. Those cost $0.19 to $0.39 each, claims cached and
+  up to two refinement rounds included.
+
 ## How that compares
 
 Document-understanding toolkits do far more than pull out text (layout

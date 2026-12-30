@@ -8,6 +8,21 @@ series until `0.0.999`.
 
 ### Added
 
+- **`draft check` finds more wrong references.** It also searches arXiv by
+  title and OpenAlex by authors for the work an entry gets wrong, asks PubMed
+  about its own numbers, and opens the page an entry links (`--no-links` stops
+  that). It now reports other people's names on a real title, one author too
+  many or too few among namesakes, a title with a word dropped or added, a year
+  outside those a work was published in, authors in another order, another
+  publisher or conference city, a title rewritten over the same authors, year
+  and pages, an identifier that names another paper although the title exists,
+  a journal that was at another volume, a conference that has no such paper
+  that year, a paper that NeurIPS, ICML, ICLR or the Journal of Machine
+  Learning Research does not list for its year or lists in another volume, one
+  said to be on arXiv that is not, an unknown title whose authors have another paper there,
+  an arXiv or Nature address at another site, and a link that leads nowhere.
+  What one source shows is reported when another could not be asked; the check
+  still ends as incomplete.
 - **Memory profiles and free-RAM diagnostics (`--profile`, `DRAFT_PROFILE`).**
   Named local profiles (`tight`, `8gb`, `16gb`, `32gb`, `legacy`) set model
   pins, context floors and automatic `qwen3.5:4b` fallback when another tag is
@@ -37,15 +52,20 @@ series until `0.0.999`.
   (`--entailment local`, `DRAFT_ENTAILMENT`).** Up to four critique-and-edit
   rounds apply only surgical edits whose quotes verify. The edited article goes
   through every check a new one does: a round that breaks a rule, drops a
-  citation or adds a sentence no claim supports is put back. Each round, and the
+  citation or adds a sentence no claim supports keeps only the edits that do
+  not. An edit may not drop a hedge or say more than the text it replaces. On six
+  articles it cut or sharpened a few sentences each. Each round, and the
   model that proposed it, is recorded under `com.draftlib.refine`
   ([ADR 0028](docs/adr/0028-gated-refinement.md)). `--entailment local` adds a
-  deterministic, warning-only check for hedged or narrow-scope quotes overstated
-  with universal claims ([ADR 0029](docs/adr/0029-local-entailment-warnings.md)).
+  warning-only check for claims that reverse or overstate their quote. On 748
+  claims written to test it, it found 174 of 374 wrong ones and flagged 13 of 374
+  right ones ([ADR 0029](docs/adr/0029-local-entailment-warnings.md)). It also
+  compares each sentence of the article with its closest claim; on articles by
+  claude those warnings were all wrong, so use it for local models.
 - **Golden reference corpus, `draft check --record` / `--html`, and
   `draftbench grounding`.** Checksum-verified ISBN-10 and ISBN-13 extraction,
   superscript footnote splitting and line-wrap URL folding reach >= 0.95 field
-  accuracy across 30 reference lists written in five styles, and a year after an
+  accuracy across 30 generated reference lists in five styles, and a year after an
   ISBN is still read. `draft check` adds
   `--record <file>` (`draft.verification-record/v1`), CSP-pinned `--html`
   reports, and hidden-text `INJECTION` checks for PDFs: each page is drawn with
@@ -65,6 +85,61 @@ series until `0.0.999`.
 
 ### Fixed
 
+- **The model's own note no longer ends an article.** When an article's reference
+  list ended on a file name, draft took it for cut off, asked the model to go on,
+  and added the answer: "The article is already complete: it ends with the
+  reference list". 4 of 15 articles written with claude held such a line. A list
+  may now end that way, and an article with such a line is refused. **Look at the
+  last line of articles you wrote with an earlier version.**
+- **An online article is seldom written twice for its length.** claude ends a
+  little under the length it is asked for. draft asked for the least it accepts,
+  so 7 of 9 articles were written again, and 2 failed, one 20 words short. It now
+  asks for the middle of the range: of 12 articles, 3 needed one rewrite and none
+  failed.
+- The house style no longer forbids the bold labels its own template puts on the
+  key takeaways; a review removed them.
+- **Reference lists in published PDFs are read in full.** On 30 published papers
+  in five styles, draft read about 70% of the fields: entry numbers set in a
+  column of their own, the other column under the heading, a page's header or
+  footer inside an entry, a DOI cut by a line break and APA entries without a
+  full stop each lost entries, and an entry never read is never checked. The
+  list is now also read in the order the page was drawn (a second `pdftotext`
+  run), and these causes are fixed. On 20 papers not used before, scored once,
+  96% of titles, 99% of years and authors, 94% of DOIs and 92% of arXiv numbers
+  were right; what caused most of those misses was fixed afterwards.
+- **`draft check` no longer reports sound citations.** On the same 30 papers,
+  reports of citations that name nothing and entries nobody cites fell from 878
+  to 60, and on the other 20 from 741 to 33. It reads `[Koza, 1994, Mnih et al.,
+  2015]`, `Artin [2011]`, `Lee, Kim & Fox, 2020`, `2001, 2004` and `2026a, b`,
+  takes superscript numbers as a sign that an entry is cited and reports those
+  it misses in one note, and passes over numbered items, meeting names, months
+  and running headers. When it recognises no citation at all it says so once.
+- **`codex` is stopped when it uses a tool, and its tokens are recorded.** codex
+  0.175.0 keeps some tools under draft's restrictions, which draft's documents
+  denied and draft could not see. It now reads the events of `codex exec --json`, throws
+  away an answer for which a tool ran, gives the reason of a failed turn, and
+  shows the tokens in `--json` and `--stats`. codex still reads your own
+  `~/.codex/AGENTS.md` ([SECURITY.md](SECURITY.md#agent-trust-surface)).
+- **`claude-acp` starts without tools.** The claude behind the adapter loaded
+  its own tools, your settings and your account's connectors, and relied on
+  draft refusing each request. It now starts with none of them ([ADR
+  0004](docs/adr/0004-no-tools-granted-to-providers.md)).
+- **A digest no longer prints a flattened power** ("a runtime of 290
+  operations" for 2 to the 90th), restates "points towards" as a fact, or quotes
+  a sentence that opens with "Others" or "Fourth,". Nor does it give a bare
+  figure a unit, move an "only", turn "should" into "must", quote the end of a
+  sentence as a whole one, or give another paper's work as the source's own. A
+  digest from a local model can still mislead: read each against its source.
+- `draft check` no longer reports an entry that cites a preprint for the year
+  of the version published later, a publisher's or OpenAlex's own way to write a
+  conference's name, or an author a record files under a given name. A preprint
+  on SSRN, bioRxiv and five other servers beside its published version is no
+  longer ambiguous.
+- `draft check` stopped with a crash when arXiv answered with an entry that has
+  no address. Such an entry is passed over.
+- A title with an apostrophe is found on arXiv, one with a quoted word inside it
+  is read whole, and a decade in a title ("the 1930s") is no longer read as the
+  year.
 - **Thin-source word bands and custom YAML block frontmatter.** Runs whose
   verified claims carry too few facts for the full style floor scale their word
   band and section count proportionally instead of padding unsupported prose.
