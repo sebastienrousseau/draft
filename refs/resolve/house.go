@@ -31,6 +31,20 @@ var houses = map[string]*regexp.Regexp{
 
 func house(names string) *regexp.Regexp { return regexp.MustCompile(`^(?i:` + names + `)$`) }
 
+// houseHints are what a text that names one of houses holds one of, in small
+// letters; see venue.
+var houseHints = []string{
+	"aaai", "advancement of", "acl", "computational lingui", "acm", "computing machinery", "cambridge", "cup", "evier", "academic", "morgan",
+	"pergamon", "north", "cell pre", "ieee", "electrical and electronic", "mit pre", "oxford", "oup", "pringer", "nature p", "palgrave",
+	"biomed central", "bir", "wiley", "well",
+}
+
+// holdsAny reports whether text, in small letters, holds one of hints.
+func holdsAny(text string, hints []string) bool {
+	small := strings.ToLower(text)
+	return slices.ContainsFunc(hints, func(h string) bool { return strings.Contains(small, h) })
+}
+
 // houseOf is the publisher a name is of, or "".
 func houseOf(name string) string {
 	for h, pat := range houses {
@@ -65,6 +79,9 @@ func isVenue(name string) bool { return len(words(name)) == 1 && len(venuesIn(na
 // withoutHouses is what an entry says after its title without its publisher,
 // whose name can hold a conference's: "... Artificial Intelligence (AAAI)".
 func withoutHouses(text string) string {
+	if !holdsAny(text, houseHints) {
+		return text
+	}
 	for _, p := range piece.Split(text, -1) {
 		if houseOf(p) != "" && !isVenue(p) {
 			text = strings.ReplaceAll(text, strings.TrimSpace(p), " ")
@@ -125,7 +142,7 @@ func otherCity(text string, w Work) string {
 // than the record of the same version of the work.
 func publicationDifferences(ref refs.Reference, w Work) []string {
 	text := strings.TrimSpace(afterTitle(ref))
-	if isPreprint(w) && len(venuesIn(w.Venue)) == 0 || !share(venuesIn(withoutHouses(text)), venuesIn(w.Venue)) && !inOnePlace(ref, w, text) {
+	if isPreprint(w) && len(venuesIn(w.Venue)) == 0 || !AtVenue(ref, w) && !inOnePlace(ref, w, text) {
 		return nil
 	}
 	return slices.DeleteFunc([]string{otherHouse(text, w), otherCity(text, w)}, func(s string) bool { return s == "" })

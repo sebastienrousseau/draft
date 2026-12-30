@@ -8,11 +8,14 @@ import (
 	"strings"
 )
 
-var isbnCandidatePat = regexp.MustCompile(`(?i)\bISBN(?:-1[03])?[:\s]+([0-9][0-9\s-]{8,16}[0-9Xx])\b|\b(97[89]-[0-9][0-9-]{8,13}[0-9])\b`)
+var isbnCandidatePat = hint(regexp.MustCompile(`(?i)\bISBN(?:-1[03])?[:\s]+([0-9][0-9\s-]{8,16}[0-9Xx])\b|\b(97[89]-[0-9][0-9-]{8,13}[0-9])\b`), `bn`, `978-`, `979-`)
 
 // firstISBN is the first valid ISBN-10 or ISBN-13 in text, exactly as written
 // there, so every parsed field stays a verbatim substring of Raw.
 func firstISBN(text string) string {
+	if !isbnCandidatePat.in(text) {
+		return ""
+	}
 	for _, m := range isbnCandidatePat.FindAllStringSubmatch(text, -1) {
 		cand := firstNonEmpty(m[1], m[2])
 		// "0-201-89685-0 1998": digits can run on into the year (F138).

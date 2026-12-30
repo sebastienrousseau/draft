@@ -357,16 +357,14 @@ func (m Marker) Unresolved(list []Reference) []string {
 	return out
 }
 
-// Mentioned is the IDs of every entry a citation in text can mean, those it
+// Mentioned is the IDs of every entry of list the marker can mean, those it
 // shares an author and year with included.
-func Mentioned(text string, list []Reference) map[string]bool {
-	out := map[string]bool{}
-	for _, m := range Markers(text) {
-		for _, p := range m.parts() {
-			for _, r := range list {
-				if p.matches(r) {
-					out[r.ID] = true
-				}
+func (m Marker) Mentioned(list []Reference) []string {
+	var out []string
+	for _, p := range m.parts() {
+		for _, r := range list {
+			if p.matches(r) {
+				out = append(out, r.ID)
 			}
 		}
 	}

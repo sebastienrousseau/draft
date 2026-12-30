@@ -16,29 +16,29 @@ import (
 // "ICLR" for one is "International Conference on Learning Representations" for
 // the other. Two venues are told apart only when both are in this list, since
 // a journal's name is shortened in ways no rule can follow.
-var venues = map[string]*regexp.Regexp{
-	"AAAI":        regexp.MustCompile(`\bAAAI\b`),
-	"ACL":         regexp.MustCompile(`\bACL\b|(?i:Annual Meeting of the Association for Computational Linguistics)`),
-	"COLING":      regexp.MustCompile(`\bCOLING\b|(?i:International Conference on Computational Linguistics)`),
-	"CVPR":        regexp.MustCompile(`\bCVPR\b|(?i:Computer Vision and Pattern Recognition)`),
-	"EACL":        regexp.MustCompile(`\bEACL\b|(?i:European Chapter of the Association for Computational Linguistics)`),
-	"ECCV":        regexp.MustCompile(`\bECCV\b|(?i:European Conference on Computer Vision)`),
-	"EMNLP":       regexp.MustCompile(`\bEMNLP\b|(?i:Empirical Methods in Natural Language Processing)`),
-	"ICASSP":      regexp.MustCompile(`\bICASSP\b|(?i:Acoustics, Speech,? and Signal Processing)`),
-	"ICCV":        regexp.MustCompile(`\bICCV\b|(?i:International Conference on Computer Vision)`),
-	"ICLR":        regexp.MustCompile(`\bICLR\b|(?i:International Conference on Learning Representations)`),
-	"ICML":        regexp.MustCompile(`\bICML\b|(?i:International Conference on Machine Learning)`),
-	"IJCAI":       regexp.MustCompile(`\bIJCAI\b|(?i:International Joint Conferences? on Artificial Intelligence)`),
-	"Interspeech": regexp.MustCompile(`(?i:\binterspeech\b)`),
-	"KDD":         regexp.MustCompile(`\bKDD\b|(?i:Knowledge Discovery (?:and|&) Data Mining)`),
-	"NAACL":       regexp.MustCompile(`\bNAACL\b|(?i:North American Chapter of the Association for Computational Linguistics)`),
-	"NeurIPS":     regexp.MustCompile(`\bNeurIPS\b|\bNIPS\b|(?i:Neural Information Processing Systems)`),
-	"SIGIR":       regexp.MustCompile(`\bSIGIR\b`),
+var venues = map[string]venue{
+	"AAAI":        {regexp.MustCompile(`\bAAAI\b`), []string{"aaai"}},
+	"ACL":         {regexp.MustCompile(`\bACL\b|(?i:Annual Meeting of the Association for Computational Linguistics)`), []string{"acl", "ociation for"}},
+	"COLING":      {regexp.MustCompile(`\bCOLING\b|(?i:International Conference on Computational Linguistics)`), []string{"coling", "on computational"}},
+	"CVPR":        {regexp.MustCompile(`\bCVPR\b|(?i:Computer Vision and Pattern Recognition)`), []string{"cvpr", "computer vi"}},
+	"EACL":        {regexp.MustCompile(`\bEACL\b|(?i:European Chapter of the Association for Computational Linguistics)`), []string{"eacl", "european chapter"}},
+	"ECCV":        {regexp.MustCompile(`\bECCV\b|(?i:European Conference on Computer Vision)`), []string{"eccv", "on computer vi"}},
+	"EMNLP":       {regexp.MustCompile(`\bEMNLP\b|(?i:Empirical Methods in Natural Language Processing)`), []string{"emnlp", "empirical"}},
+	"ICASSP":      {regexp.MustCompile(`\bICASSP\b|(?i:Acoustics, Speech,? and Signal Processing)`), []string{"icassp", "peech"}},
+	"ICCV":        {regexp.MustCompile(`\bICCV\b|(?i:International Conference on Computer Vision)`), []string{"iccv", "on computer vi"}},
+	"ICLR":        {regexp.MustCompile(`\bICLR\b|(?i:International Conference on Learning Representations)`), []string{"iclr", "on learning"}},
+	"ICML":        {regexp.MustCompile(`\bICML\b|(?i:International Conference on Machine Learning)`), []string{"icml", "on machine learning"}},
+	"IJCAI":       {regexp.MustCompile(`\bIJCAI\b|(?i:International Joint Conferences? on Artificial Intelligence)`), []string{"ijcai", "joint conference"}},
+	"Interspeech": {regexp.MustCompile(`(?i:\binterspeech\b)`), []string{"inter"}},
+	"KDD":         {regexp.MustCompile(`\bKDD\b|(?i:Knowledge Discovery (?:and|&) Data Mining)`), []string{"kdd", "data mining"}},
+	"NAACL":       {regexp.MustCompile(`\bNAACL\b|(?i:North American Chapter of the Association for Computational Linguistics)`), []string{"naacl", "north american"}},
+	"NeurIPS":     {regexp.MustCompile(`\bNeurIPS\b|\bNIPS\b|(?i:Neural Information Processing Systems)`), []string{"neurip", "nip", "neural information"}},
+	"SIGIR":       {regexp.MustCompile(`\bSIGIR\b`), []string{"sigir"}},
 	// Journals a conference paper is wrongly placed in. The name must stand
 	// alone: "Nature Communications" is another journal.
-	"Nature":  regexp.MustCompile(`^\W*Nature\W*(?:\d|$)`),
-	"Science": regexp.MustCompile(`^\W*Science\W*(?:\d|$)`),
-	"WWW":     regexp.MustCompile(`\bWWW\b|World Wide Web|ACM Web Conference`),
+	"Nature":  {regexp.MustCompile(`^\W*Nature\W*(?:\d|$)`), []string{"nature"}},
+	"Science": {regexp.MustCompile(`^\W*Science\W*(?:\d|$)`), []string{"cience"}},
+	"WWW":     {regexp.MustCompile(`\bWWW\b|World Wide Web|ACM Web Conference`), []string{"www", "world wide web", "web conference"}},
 }
 
 // atConference is a record's venue held at a conference, whose papers are cited
@@ -51,7 +51,11 @@ var series = regexp.MustCompile(`(?i)^(?:Proceedings of Machine Learning Researc
 
 // AtVenue reports a record of the conference an entry names.
 func AtVenue(ref refs.Reference, w Work) bool {
-	return share(venuesIn(withoutHouses(afterTitle(ref))), venuesIn(w.Venue))
+	theirs := venuesIn(w.Venue)
+	if len(theirs) == 0 {
+		return false
+	}
+	return share(venuesIn(withoutHouses(afterTitle(ref))), theirs)
 }
 
 // besideConference is a paper at an event beside a conference: "ML4H@NeurIPS".
@@ -65,17 +69,26 @@ func ofVersion(ref refs.Reference, w Work) bool { return AtVenue(ref, w) || loca
 // title and first author, or nil.
 func Version(ref refs.Reference, works []Work) *Work {
 	for i, w := range works {
-		if firstAuthorMatches(ref, w) && titleShare(w.Title, ref.Raw) >= MinTitleShare && ofVersion(ref, w) {
+		if ofVersion(ref, w) && firstAuthorMatches(ref, w) && titleShare(w.Title, ref.Raw) >= MinTitleShare {
 			return &works[i]
 		}
 	}
 	return nil
 }
 
+// venue is how a conference or a journal is named. A text that names it holds one
+// of hints in small letters, which is far quicker to look for. A hint for a name
+// in any letters has no "k" and no "s", which in Unicode have a third form.
+type venue struct {
+	name  *regexp.Regexp
+	hints []string
+}
+
 func venuesIn(text string) []string {
 	var out []string
-	for name, pat := range venues {
-		if pat.MatchString(text) {
+	small := strings.ToLower(text)
+	for name, v := range venues {
+		if slices.ContainsFunc(v.hints, func(h string) bool { return strings.Contains(small, h) }) && v.name.MatchString(text) {
 			out = append(out, name)
 		}
 	}
@@ -105,6 +118,9 @@ var (
 	number   = regexp.MustCompile(`^\d+$`)
 )
 
+// addressHints are what a text with one of addresses holds one of.
+var addressHints = []string{"http", "10.", "arxiv"}
+
 // afterTitle is what an entry says after its title: a title can name a
 // conference or give a range of its own. It is the whole entry when the title
 // is not found, without links and identifiers.
@@ -112,6 +128,9 @@ func afterTitle(ref refs.Reference) string {
 	text := ref.Raw
 	if _, after, found := strings.Cut(text, ref.Title); found {
 		text = after
+	}
+	if !holdsAny(text, addressHints) {
+		return text
 	}
 	return addresses.ReplaceAllString(text, " ")
 }
@@ -205,7 +224,7 @@ func inNatureOrScience(text string) bool {
 	if onSite.MatchString(text) {
 		return false
 	}
-	return venues["Nature"].MatchString(text) || venues["Science"].MatchString(text)
+	return venues["Nature"].name.MatchString(text) || venues["Science"].name.MatchString(text)
 }
 
 // startsAt reports an entry that gives the record's first page: the same

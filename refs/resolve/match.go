@@ -5,6 +5,7 @@ package resolve
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -120,13 +121,13 @@ func titleShare(title, entry string) float64 {
 	if len(ws) == 0 {
 		return 0
 	}
-	if t := strings.Join(ws, ""); len(t) >= minSquashed && strings.Contains(strings.Join(words(entry), ""), t) {
+	in := words(entry)
+	if t := strings.Join(ws, ""); len(t) >= minSquashed && strings.Contains(strings.Join(in, ""), t) {
 		return 1
 	}
-	in := wordSet(entry)
 	found := 0
 	for _, w := range ws {
-		if in[w] {
+		if slices.Contains(in, w) {
 			found++
 		}
 	}

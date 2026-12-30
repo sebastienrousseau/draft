@@ -75,18 +75,18 @@ func Differences(ref refs.Reference, w Work) []string {
 	if replaced(in, ref.Title, w.Title) || slipped(ref.Title, w.Title) || lengthened(ref, w) || reworded(ref, w) || otherNumbered(ref, w) {
 		out = append(out, fmt.Sprintf("the record's title is %q", w.Title))
 	}
-	out = append(out, authorDifferences(ref, w)...)
+	out = append(out, authorDifferences(ref, w, in)...)
 	out = append(out, placeDifferences(ref, w)...)
 	return append(out, publicationDifferences(ref, w)...)
 }
 
 // authorDifferences is the author an entry misspells, those it leaves out, or
-// those it adds.
-func authorDifferences(ref refs.Reference, w Work) []string {
+// those it adds. in is the entry's words.
+func authorDifferences(ref refs.Reference, w Work, in []string) []string {
 	if wrong := misspelt(ref, w); wrong != "" {
 		return []string{wrong}
 	}
-	left := unnamed(words(ref.Raw), w)
+	left := unnamed(in, w)
 	if len(left) == len(w.Authors) {
 		if other := otherPeople(ref, w); other != "" {
 			return []string{other}

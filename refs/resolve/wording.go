@@ -79,8 +79,11 @@ func slipped(ours, theirs string) bool {
 // has the same words and the entry's has more, in another order: neither is the
 // other with a subtitle.
 func reworded(ref refs.Reference, w Work) bool {
+	if !locatedIn(ref, w) {
+		return false
+	}
 	ours, theirs := squash(ref.Title), squash(w.Title)
-	if ours == "" || !locatedIn(ref, w) || strings.Contains(squash(ref.Raw), theirs) || strings.Contains(theirs, ours) {
+	if ours == "" || strings.Contains(squash(ref.Raw), theirs) || strings.Contains(theirs, ours) {
 		return false
 	}
 	return slices.ContainsFunc(words(ref.Title), func(s string) bool { return len(s) > 5 && lacks([]string{s}, words(w.Title)) })
@@ -89,9 +92,12 @@ func reworded(ref refs.Reference, w Work) bool {
 // otherNumbered reports the very work an entry's identifier names, with one word
 // of its title in the plural in one of the two and not in the other.
 func otherNumbered(ref refs.Reference, w Work) bool {
+	if !SameID(ref, w) {
+		return false
+	}
 	ours, theirs := words(ref.Title), words(w.Title)
 	head := shared(ours, theirs)
-	if !SameID(ref, w) || head == len(ours) || head == len(theirs) || !slices.Equal(ours[head+1:], theirs[head+1:]) {
+	if head == len(ours) || head == len(theirs) || !slices.Equal(ours[head+1:], theirs[head+1:]) {
 		return false
 	}
 	return ours[head] == theirs[head]+"s" || theirs[head] == ours[head]+"s"

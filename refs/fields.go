@@ -12,16 +12,16 @@ import (
 )
 
 var (
-	doiPat = regexp.MustCompile(`\b10\.\d{4,9}/[^\s"<>]+`)
+	doiPat = hint(regexp.MustCompile(`\b10\.\d{4,9}/[^\s"<>]+`), `10.`)
 	// pageOfDOI is a DOI with the page of it a publisher's link names:
 	// "10.3389/fphy.2019.00245/full".
 	pageOfDOI = regexp.MustCompile(`^(10\.\d+/.+)/(?:abstract|e?pdf|full|fulltext|html)$`)
 	// arxivPat is a new-style id after "arXiv:" or in an arxiv.org link,
 	// or an old-style one ("hep-th/9711200").
-	arxivPat = regexp.MustCompile(`(?i)(?:arxiv[:\s]*|\b(?:arxiv|corr),?\s*abs/|10\.48550/arxiv\.|arxiv\.org/(?:abs|pdf|html)/(?:[a-z-]+/)?)(\d{4}\.\d{4,5}(?:v\d+)?|[a-z-]+(?:\.[A-Z]{2})?/\d{7})`)
-	urlPat   = regexp.MustCompile(`https?://[^\s"<>]+`)
+	arxivPat = hint(regexp.MustCompile(`(?i)(?:arxiv[:\s]*|\b(?:arxiv|corr),?\s*abs/|10\.48550/arxiv\.|arxiv\.org/(?:abs|pdf|html)/(?:[a-z-]+/)?)(\d{4}\.\d{4,5}(?:v\d+)?|[a-z-]+(?:\.[A-Z]{2})?/\d{7})`), `xiv`, `corr`)
+	urlPat   = hint(regexp.MustCompile(`https?://[^\s"<>]+`), `http`)
 	// accessed is a retrieval date, whose year is not the entry's.
-	accessed = regexp.MustCompile(`(?i)(?:accessed|retrieved|visited)(?: on)?:?\s*[^.;]*`)
+	accessed = hint(regexp.MustCompile(`(?i)(?:accessed|retrieved|visited)(?: on)?:?\s*[^.;]*`), `acce`, `etrie`, `ited`)
 	// yearIn are the places a year of publication sits, strongest first:
 	// "(2020)" in APA and Nature, ". 2026. " in ACM and ACL, whose full
 	// stop some lists double.
@@ -39,17 +39,17 @@ var (
 	// quotedTitle is a title in quotation marks, as IEEE sets it. After a word
 	// without a stop, the quotation marks are inside the title: 'The
 	// "Ethiopian" System'.
-	quotedTitle = regexp.MustCompile(`(?:^|[^\p{L}\s-]\s*|\b(?:and|al|eds?)\s+)[“"]([^”"]{8,300}?)[,.]?[”"]`)
+	quotedTitle = hint(regexp.MustCompile(`(?:^|[^\p{L}\s-]\s*|\b(?:and|al|eds?)\s+)[“"]([^”"]{8,300}?)[,.]?[”"]`), `“`, `"`)
 	// singleQuoted is a title in single quotation marks after a year, as
 	// Harvard sets it: "(2018) 'Title', Journal". The closing mark comes
 	// before punctuation, so an apostrophe does not end the title.
-	singleQuoted = regexp.MustCompile(`\(\d{4}[a-z]?\)[.,]?\s['‘](.{8,300}?)[,.]?['’][,.]\s`)
+	singleQuoted = hint(regexp.MustCompile(`\(\d{4}[a-z]?\)[.,]?\s['‘](.{8,300}?)[,.]?['’][,.]\s`), `'`, `‘`)
 	// doubleStop is the full stop of "et al." with the one that ends the
 	// author list after it. Read as two, the title after them is missed.
-	doubleStop = regexp.MustCompile(`(\bet al\.)\.\s`)
+	doubleStop = hint(regexp.MustCompile(`(\bet al\.)\.\s`), `et al..`)
 	// honorific is a title before an author's name, whose full stop would end
 	// the list: "Dr. Ana Reyes, Prof. Ben Holt".
-	honorific = regexp.MustCompile(`(^|,\s(?:and\s)?|\sand\s)(?:Dr|Prof)\.\s`)
+	honorific = hint(regexp.MustCompile(`(^|,\s(?:and\s)?|\sand\s)(?:Dr|Prof)\.\s`), `dr.`, `prof.`)
 	// notATitle opens text that is a link, an identifier or punctuation.
 	// Pages after a year (". 2024. 2712-2727") are not one either, nor is a
 	// publisher.
@@ -64,12 +64,12 @@ var (
 func fields(text string) Reference {
 	ref := Reference{
 		DOI:   doiIn(text),
-		ArXiv: strings.TrimRight(firstNonEmpty(firstMatch(arxivPat, text, 1), firstMatch(mirrored, text, 1), firstMatch(listedID, text, 1)), trailing),
+		ArXiv: strings.TrimRight(firstNonEmpty(arxivPat.first(text, 1), firstMatch(mirrored, text, 1), firstMatch(listedID, text, 1)), trailing),
 		ISBN:  firstISBN(text),
 	}
 	ref.URL = firstLink(text)
-	text = honorific.ReplaceAllString(text, "$1")
-	ref.Title = firstNonEmpty(linkedTitle(text), title(doubleStop.ReplaceAllString(text, "$1 ")), bareTitle(text))
+	text = honorific.replace(text, "$1")
+	ref.Title = firstNonEmpty(linkedTitle(text), title(doubleStop.replace(text, "$1 ")), bareTitle(text))
 	ref.Year, ref.YearLetter = yearOutside(ref.Title, text)
 	ref.FirstAuthor = firstAuthor(text)
 	return ref
@@ -77,7 +77,7 @@ func fields(text string) Reference {
 
 var (
 	// doiGap is a space the page's text puts after a DOI's prefix.
-	doiGap = regexp.MustCompile(`\b(10\.\d{4,9})\s/(\S)`)
+	doiGap = hint(regexp.MustCompile(`\b(10\.\d{4,9})\s/(\S)`), " /", "\t/", "\n/", "\f/", "\r/")
 	// afterDOI is what else can stand against a DOI: the DOI again, another
 	// one from the page's footer, or the page's number ("16/20").
 	afterDOI = regexp.MustCompile(`(?i)[.,;]?(?:https?:|doi:|10\.\d{4,9}/).*$|\.\d{1,3}/\d{1,3}$`)
@@ -85,7 +85,7 @@ var (
 
 // doiIn is the first DOI in text.
 func doiIn(text string) string {
-	doi := strings.TrimRight(firstMatch(doiPat, doiGap.ReplaceAllString(text, "$1/$2"), 0), trailing)
+	doi := strings.TrimRight(doiPat.first(doiGap.replace(text, "$1/$2"), 0), trailing)
 	if prefix, suffix, ok := strings.Cut(doi, "/"); ok {
 		doi = strings.TrimRight(prefix+"/"+afterDOI.ReplaceAllString(suffix, ""), trailing)
 	}
@@ -144,8 +144,11 @@ func year(text string) (int, string) {
 
 // blank replaces what each pattern matches with spaces of the same length,
 // so positions in the result are positions in text.
-func blank(text string, pats ...*regexp.Regexp) string {
+func blank(text string, pats ...hinted) string {
 	for _, pat := range pats {
+		if !pat.in(text) {
+			continue
+		}
 		text = pat.ReplaceAllStringFunc(text, func(m string) string { return strings.Repeat(" ", len(m)) })
 	}
 	return text
@@ -192,7 +195,7 @@ func title(text string) string {
 var (
 	// quotedOpening is a title that opens with a quotation and goes on: "“Why
 	// Should I Trust You?”: Explaining the Predictions of Any Classifier".
-	quotedOpening = regexp.MustCompile(`\.\s["“][^"“”]{4,120}["”]:\s[^.?!]{8,}`)
+	quotedOpening = hint(regexp.MustCompile(`\.\s["“][^"“”]{4,120}["”]:\s[^.?!]{8,}`), `“`, `"`)
 	// lncsAuthors is an author list that ends in an initial and a colon.
 	lncsAuthors = regexp.MustCompile(`^[^:]{0,300}?\p{Lu}\.:\s`)
 	// vancouverAuthors is a list of two authors or more that gives initials
@@ -262,10 +265,11 @@ func listEnd(list, more *regexp.Regexp, text string) int {
 // oneVancouver is where the only author of a journal reference set as
 // medicine does ends, or 0.
 func oneVancouver(text string) int {
-	if !yearAndVolume.MatchString(text) {
+	end := afterPattern(loneAuthor)(text)
+	if end == 0 || !yearAndVolume.MatchString(text) {
 		return 0
 	}
-	return afterPattern(loneAuthor)(text)
+	return end
 }
 
 // clause is s up to its first comma or full stop, if it reads as a
@@ -347,10 +351,10 @@ var (
 
 // quoted is a title the entry sets in quotation marks, or "".
 func quoted(text string) string {
-	if m := quotedOpening.FindString(text); m != "" {
+	if m := quotedOpening.first(text, 0); m != "" {
 		return strings.TrimSpace(m[strings.IndexAny(m, "\"“"):])
 	}
-	return strings.TrimSpace(firstNonEmpty(firstMatch(quotedTitle, text, 1), firstMatch(singleQuoted, text, 1)))
+	return strings.TrimSpace(firstNonEmpty(quotedTitle.first(text, 1), singleQuoted.first(text, 1)))
 }
 
 // yearNext is the year that follows a single author: "Lee S. 2025. A trial".

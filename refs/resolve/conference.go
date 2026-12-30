@@ -88,9 +88,10 @@ func (c *Crossref) missingAt(ctx context.Context, ref refs.Reference) (*Holding,
 // Unplaced reports an entry that names a conference, where no work the lookups
 // returned under its title was published there or anywhere else but arXiv.
 func Unplaced(ref refs.Reference, works []Work) bool {
-	return conferenceOf(ref) != "" && !slices.ContainsFunc(works, func(w Work) bool {
-		return titleShare(w.Title, ref.Raw) >= MinTitleShare && w.Venue != "arXiv"
-	})
+	if slices.ContainsFunc(works, func(w Work) bool { return w.Venue != "arXiv" && titleShare(w.Title, ref.Raw) >= MinTitleShare }) {
+		return false
+	}
+	return conferenceOf(ref) != ""
 }
 
 // SamePeople is the paper an entry's authors, all of them and in its order,

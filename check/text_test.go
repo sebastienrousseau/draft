@@ -44,7 +44,7 @@ func TestIntervalsAndTemplatesAreNotDanglingCitations(t *testing.T) {
 		{line: 2, text: `A template \cite{{key}} is left unfilled.`},
 		{line: 3, text: "The method is described elsewhere [9]."},
 	}
-	got := danglingCitations(body, list)
+	got := danglingCitations(withMarks(body), list)
 	if len(got) != 1 || got[0].Line != 3 || got[0].Code != CiteDangling {
 		t.Errorf("findings = %+v", got)
 	}

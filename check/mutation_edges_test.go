@@ -57,7 +57,7 @@ func TestClipStopsBeforeAnInvalidLeadingSequence(t *testing.T) {
 func TestCitationsExcludeUncitedSentences(t *testing.T) {
 	body := []sentence{{1, "No citation here."}, {2, "Evidence [1]."}}
 	list := []refs.Reference{{ID: "first", Label: "1"}}
-	got := citations(body, list)
+	got := citations(withMarks(body), list)
 	if len(got) != 1 || got[0].line != 2 || got[0].refs[0].ID != "first" {
 		t.Fatalf("citations = %+v", got)
 	}

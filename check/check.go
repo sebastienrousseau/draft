@@ -170,9 +170,10 @@ func Check(ctx context.Context, name, text string, opts Options) Report {
 		rep.Notes = append(rep.Notes, "no reference list was found")
 	}
 	body := bodyLines(text, doc, entries)
-	cites := citations(body, list)
-	rep.add(danglingCitations(body, list)...)
-	rep.addUncited(list, body, name)
+	read := withMarks(body)
+	cites := citations(read, list)
+	rep.add(danglingCitations(read, list)...)
+	rep.addUncited(list, read, name)
 	checked := resolveAll(ctx, list, opts)
 	rep.add(referenceFindings(checked)...)
 	rep.count(checked)
@@ -193,7 +194,7 @@ func Check(ctx context.Context, name, text string, opts Options) Report {
 // addUncited counts the entries that are cited and reports the others. When no citation at all was
 // read, that says more about the reading than about the paper; and a
 // superscript is easily lost, so a paper that cites that way gets a count.
-func (rep *Report) addUncited(list []refs.Reference, body []sentence, name string) {
+func (rep *Report) addUncited(list []refs.Reference, body []marked, name string) {
 	raised := superscripts(body, list)
 	seen := citedIn(body, list, raised)
 	rep.Summary.Cited = len(seen)

@@ -4,6 +4,7 @@
 package refs
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -238,7 +239,7 @@ func TestRaisedNumbersAreReadAsCitations(t *testing.T) {
 
 func TestMentionedCountsEveryEntryThatFits(t *testing.T) {
 	list := []Reference{{ID: "f1", FirstAuthor: "Fox", Year: 2020}, {ID: "f2", FirstAuthor: "Fox", Year: 2020}, {ID: "n", FirstAuthor: "Nye", Year: 2020}}
-	if got := Mentioned("As shown (X. Fox et al., 2020).", list); len(got) != 2 || got["n"] {
+	if got := Markers("As shown (X. Fox et al., 2020).")[0].Mentioned(list); len(got) != 2 || slices.Contains(got, "n") {
 		t.Errorf("Mentioned = %v", got)
 	}
 }

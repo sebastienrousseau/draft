@@ -21,13 +21,29 @@ type citation struct {
 	refs []refs.Reference
 }
 
+// marked is a sentence and the citation markers in it.
+type marked struct {
+	sentence
+	marks []refs.Marker
+}
+
+// withMarks is each sentence of body with its markers, read once for all that
+// look at them.
+func withMarks(body []sentence) []marked {
+	out := make([]marked, len(body))
+	for i, s := range body {
+		out[i] = marked{s, refs.Markers(s.text)}
+	}
+	return out
+}
+
 // citations is every sentence that cites an entry of list.
-func citations(body []sentence, list []refs.Reference) []citation {
+func citations(body []marked, list []refs.Reference) []citation {
 	var out []citation
 	for _, s := range body {
 		var cited []refs.Reference
 		seen := map[string]bool{}
-		for _, m := range refs.Markers(s.text) {
+		for _, m := range s.marks {
 			for _, r := range m.Entries(list) {
 				if !seen[r.ID] {
 					seen[r.ID] = true
@@ -36,7 +52,7 @@ func citations(body []sentence, list []refs.Reference) []citation {
 			}
 		}
 		if len(cited) > 0 {
-			out = append(out, citation{s, cited})
+			out = append(out, citation{s.sentence, cited})
 		}
 	}
 	return out
@@ -44,7 +60,7 @@ func citations(body []sentence, list []refs.Reference) []citation {
 
 // danglingCitations is each citation marker part that names no entry. With
 // no reference list at all there is nothing to name, so nothing is reported.
-func danglingCitations(body []sentence, list []refs.Reference) []Finding {
+func danglingCitations(body []marked, list []refs.Reference) []Finding {
 	if len(list) == 0 {
 		return nil
 	}
@@ -62,9 +78,9 @@ func danglingCitations(body []sentence, list []refs.Reference) []Finding {
 }
 
 // danglingIn is the dangling citations of one sentence.
-func danglingIn(s sentence, list []refs.Reference) []Finding {
+func danglingIn(s marked, list []refs.Reference) []Finding {
 	var out []Finding
-	for _, m := range refs.Markers(s.text) {
+	for _, m := range s.marks {
 		if numbersAnItem(s.text, m.Text) {
 			continue
 		}
@@ -98,7 +114,7 @@ func numbersAnItem(sentence, marker string) bool {
 // superscripts is the labels of list that the body cites as superscripts, or
 // nil when the paper does not cite that way: most of a numbered list has to be
 // cited so, or "covid19," in a paper with bracketed citations would count.
-func superscripts(body []sentence, list []refs.Reference) map[string]bool {
+func superscripts(body []marked, list []refs.Reference) map[string]bool {
 	raised := map[string]bool{}
 	for _, s := range body {
 		for _, label := range refs.Superscripts(s.text) {
@@ -119,11 +135,13 @@ func superscripts(body []sentence, list []refs.Reference) map[string]bool {
 
 // citedIn is the IDs of the entries that a marker in body can mean, or a raised
 // number names.
-func citedIn(body []sentence, list []refs.Reference, raised map[string]bool) map[string]bool {
+func citedIn(body []marked, list []refs.Reference, raised map[string]bool) map[string]bool {
 	seen := map[string]bool{}
 	for _, s := range body {
-		for id := range refs.Mentioned(s.text, list) {
-			seen[id] = true
+		for _, m := range s.marks {
+			for _, id := range m.Mentioned(list) {
+				seen[id] = true
+			}
 		}
 	}
 	for _, r := range list {
