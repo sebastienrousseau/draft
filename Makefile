@@ -91,7 +91,7 @@ bench-readers: ## Score the readers on the pinned olmOCR-Bench subset (needs BEN
 	"$(or $(BENCH_PY),python3)" -m olmocr.bench.benchmark --dir "$(or $(OUT),.gen/bench-readers)"
 
 .PHONY: mutation
-MUTATION_PACKAGES := ./claims ./internal/claimpool ./internal/journal ./internal/datamark ./internal/picks ./data ./refs ./refs/bibtex ./refs/resolve ./refs/support ./check ./skeleton ./factcheck ./provenance ./refine
+MUTATION_PACKAGES := ./claims ./internal/claimpool ./internal/journal ./internal/datamark ./internal/picks ./internal/contrast ./data ./refs ./refs/bibtex ./refs/resolve ./refs/support ./check ./skeleton ./factcheck ./provenance ./refine
 
 # A cached test result makes gremlins see a fraction of the mutants and still
 # report 100%, so the gate would pass having tested almost nothing.

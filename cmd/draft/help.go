@@ -70,7 +70,7 @@ var flagHelp = [][2]string{
 	{"--experimental", "let auto mode use experimental providers"},
 	{"--strict-numbers", "fail on a number found in no verified claim"},
 	{"--second-gate", "semantic second pass: drop claims a local model finds unsupported"},
-	{"--entailment <mode>", "warning-only entailment check over verified claims: local or none"},
+	{"--entailment <mode>", "warn where a claim, or a sentence of the article, contradicts its evidence: local or none"},
 	{"--refine <n>", "run up to n (max 4) gated critique-and-edit rounds"},
 	{"--resolve-refs", "check cited references with arXiv, Crossref and OpenAlex, so the article can cite them"},
 	{"--no-fallback", "stop at the first engine's failure; never fall back"},

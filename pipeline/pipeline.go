@@ -452,7 +452,7 @@ func (r *Runner) Close() error {
 
 // validateOptions is the validation policy for this run.
 func (r *Runner) validateOptions() validate.Options {
-	opts := validate.Options{StrictNumbers: r.cfg.StrictNumbers, Derived: derivedNumbers(r.derived)}
+	opts := validate.Options{StrictNumbers: r.cfg.StrictNumbers, Derived: derivedNumbers(r.derived), Contrary: r.cfg.Entailment == config.EntailmentLocal}
 	if len(r.sources) > 1 {
 		opts.SourceNames = map[string][]string{}
 		for name, info := range r.sources {

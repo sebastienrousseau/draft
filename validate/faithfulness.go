@@ -37,6 +37,10 @@ type Options struct {
 	// block the save instead of merely warning. See unsourcedQuotations.
 	StrictQuotes bool
 
+	// Contrary warns about a sentence that says the opposite of its claim, in
+	// whatever words. It is opt-in: see contraryToClaims.
+	Contrary bool
+
 	// SourceNames maps each source of a merged article to the words that
 	// name it in prose, for the comparison-sentence rule. Fewer than two
 	// sources means there is nothing to compare.
@@ -99,6 +103,9 @@ func FaithfulnessWithOptions(article string, records []claims.Record, opts Optio
 	att := newAttribution(article, records)
 	warnings = append(warnings, separatePopulations(att)...)
 	warnings = append(warnings, misplacedFigures(article, records, opts.Derived)...)
+	if opts.Contrary {
+		warnings = append(warnings, contraryToClaims(article, records)...)
+	}
 	errs = append(errs, comparisons(att, opts.SourceNames)...)
 	errs = append(errs, oppositeRates(article, records)...)
 	errs = append(errs, comparisonDirections(article, records)...)
