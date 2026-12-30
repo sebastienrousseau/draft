@@ -215,7 +215,7 @@ func (r *Runner) saveProvenance(outputDir, stem, title, saved string, records []
 		path := filepath.Join(dir, stem+name)
 		b, err := json.MarshalIndent(v, "", "  ")
 		if err == nil {
-			err = os.WriteFile(path, append(b, '\n'), 0o644)
+			err = atomicfile.Write(path, append(b, '\n'), 0o644)
 		}
 		if err != nil {
 			r.warn(fmt.Sprintf("could not save %s: %v", filepath.Base(path), err))
@@ -247,12 +247,17 @@ func extractedBy(records []claims.Record) []string {
 	return out
 }
 
+// minStatedWords is the fewest words that can state something.
+const minStatedWords = 3
+
 // listUnsupported names the sentences that rest on no claim. Most are framing,
 // but a false statement without a figure looks the same and no check catches
-// it, so the reader is shown what to read against the source.
+// it, so the reader is shown what to read against the source. A scrap of a
+// word or two states nothing: the file name of the reference list, or the
+// "C.F." that initials leave of a sentence.
 func (r *Runner) listUnsupported(att provenance.Attribution) {
 	for _, s := range att.Sentences {
-		if len(s.Claims) == 0 {
+		if len(s.Claims) == 0 && len(strings.Fields(s.Text)) >= minStatedWords {
 			r.emit(UnsupportedEvent(s.Text))
 		}
 	}

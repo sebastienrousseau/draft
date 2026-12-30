@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/sebastienrousseau/draft/internal/atomicfile"
 )
 
 // A draft.toml in the working directory arrives with whatever folder the user
@@ -143,5 +145,5 @@ func writeTrust(record string, records map[string]string) error {
 	if err := os.MkdirAll(filepath.Dir(record), 0o700); err != nil {
 		return err
 	}
-	return os.WriteFile(record, []byte(b.String()), 0o600)
+	return atomicfile.Write(record, []byte(b.String()), 0o600)
 }
