@@ -29,9 +29,12 @@ type Provider struct {
 	StreamJSON       bool
 	ACP              bool
 	StreamJSONInput  bool
-	SchemaFlag       string
-	SchemaFile       bool
-	Credentials      []string
+	SchemaFlag  string
+	SchemaFile  bool
+	Credentials []string
+	// SessionMeta is sent as _meta with an ACP agent's session/new: the only
+	// way to take the tools of an agent whose command line has no flag for it.
+	SessionMeta map[string]any
 }
 
 var (
@@ -42,9 +45,9 @@ var (
 )
 
 // defaultProviders returns the built-in registry of supported session CLIs in
-// auto-selection preference order. One-shot claude leads because it is started
-// with no tools; its ACP adapter keeps its own tools and the user's settings,
-// so it follows until it is shown to run without them (plan decision D24).
+// auto-selection preference order. One-shot claude leads (plan decision D24).
+// Its ACP adapter runs without tools too, by claudeACPMeta, and follows: it
+// starts an agent for each session, so it is no faster.
 func defaultProviders() []Provider {
 	return []Provider{
 		{Name: "claude", Bin: "claude", Args: append([]string{"-p", "--output-format", "stream-json", "--include-partial-messages", "--verbose"}, claudeHermetic...), ModelFlag: "--model", DefaultModel: "sonnet", PromptViaStdin: true, StreamJSON: true, SchemaFlag: "--json-schema", Credentials: claudeCredentials},
@@ -57,10 +60,24 @@ func defaultProviders() []Provider {
 		{Name: "goose", Bin: "goose", Args: []string{"run", "--no-session", "-i", "-"}, PromptViaStdin: true, Experimental: true, Credentials: append([]string{"GOOSE_*"}, anyModelCredentials...)},
 		{Name: "grok", Bin: "grok", Args: []string{"--output-format", "plain", "--single"}, PromptFileFlag: "--prompt-file", Experimental: true, Credentials: []string{"XAI_*", "GROK_*"}},
 		{Name: "qwen", Bin: "qwen", Args: []string{"-p"}, Experimental: true, Credentials: append([]string{"QWEN_*", "DASHSCOPE_*", "BAILIAN_*"}, anyModelCredentials...)},
-		{Name: "claude-acp", Bin: "claude-agent-acp", AltBins: []string{"claude-code-acp"}, DefaultModel: "sonnet", ACP: true, Credentials: claudeCredentials},
+		{Name: "claude-acp", Bin: "claude-agent-acp", AltBins: []string{"claude-code-acp"}, DefaultModel: "sonnet", ACP: true, Credentials: claudeCredentials, SessionMeta: claudeACPMeta},
 		{Name: "gemini-acp", Bin: "gemini", Args: []string{"--experimental-acp"}, ACP: true, Experimental: true, Credentials: googleCredentials},
 		{Name: "codex-acp", Bin: "codex-acp", ACP: true, Experimental: true, Credentials: codexCredentials},
 	}
+}
+
+// claudeACPMeta starts the claude behind the ACP adapter with no tools and
+// without the user's settings, MCP servers, hooks and plugins. The adapter adds
+// "--tools default" itself, which outranks a "--tools ”" sent with it: 18
+// tools were left when only the flags of claudeHermetic were sent. A rule that
+// denies every tool leaves none.
+var claudeACPMeta = map[string]any{
+	"disableBuiltInTools": true,
+	"claudeCode": map[string]any{"options": map[string]any{
+		"settingSources":  []string{},
+		"disallowedTools": []string{"*"},
+		"extraArgs":       map[string]any{"safe-mode": nil, "strict-mcp-config": nil},
+	}},
 }
 
 var claudeHermetic = []string{"--tools", "", "--strict-mcp-config", "--safe-mode", "--disable-slash-commands"}

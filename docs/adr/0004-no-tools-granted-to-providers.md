@@ -137,3 +137,20 @@ provider is given.
 This is still not the allowlist rejected above: anything not shaped like a
 credential passes, so proxies, locales and provider settings keep working.
 `TestProviderGetsOnlyItsOwnCredentials` pins it.
+
+## Amendment, 2026-12-30: the claude ACP adapter
+
+`claude-acp` relied on the refusal alone. The claude behind it started with
+every built-in tool, the user's settings and the connectors of their account,
+and a tool approved by those settings could run before `draft` cancelled the
+turn. The adapter has no flags for this, so `draft` now sends the restriction
+as `_meta` with each `session/new`: no settings sources, `--safe-mode`,
+`--strict-mcp-config`, and a rule that denies every tool.
+
+The rule is what counts. The adapter adds `--tools default` itself, and with
+the flags of `claude` alone 18 tools were left. With the rule, claude reports
+no tools and no MCP servers, and answers that it has no access when told to
+read a canary file. Checked against `claude-code-acp` 0.16.2, through `draft`'s
+own engine. Its successor `claude-agent-acp` has not been checked. A turn that
+runs a tool still fails. `TestTheClaudeAdapterIsStartedWithoutTools` pins what
+is sent.

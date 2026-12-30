@@ -15,7 +15,11 @@ func (a *ACP) newSession(ctx context.Context, conn *acpConn, dir string) (string
 	var created struct {
 		SessionID string `json:"sessionId"`
 	}
-	if err := conn.call(ctx, "session/new", map[string]any{"cwd": dir, "mcpServers": []any{}}, &created); err != nil {
+	params := map[string]any{"cwd": dir, "mcpServers": []any{}}
+	if a.provider.SessionMeta != nil {
+		params["_meta"] = a.provider.SessionMeta
+	}
+	if err := conn.call(ctx, "session/new", params, &created); err != nil {
 		return "", fmt.Errorf("%s: session/new: %w", a.provider.Name, err)
 	}
 	if a.model == "" || a.model == "default" {

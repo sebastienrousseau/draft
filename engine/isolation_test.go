@@ -5,6 +5,7 @@ package engine
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"os/exec"
@@ -140,6 +141,34 @@ var requiredRestrictions = map[string][][]string{
 		{"--experimental-acp"},
 	},
 	"codex-acp": {},
+}
+
+// The claude ACP adapter has no flags: what takes its tools away is sent with
+// each new session. Checked against claude-code-acp 0.16.2 on 2026-12-30, whose
+// claude then reports no tools and no MCP servers, and answers NO-ACCESS when
+// told to read a canary file. Without the "*" rule 18 tools were left.
+func TestTheClaudeAdapterIsStartedWithoutTools(t *testing.T) {
+	params := filepath.Join(t.TempDir(), "params.json")
+	t.Setenv("HELPER_ACP_NEWPARAMS", params)
+	withExec("acp-agent", func() {
+		if _, err := acpEngine(t, config.Config{}).Generate(context.Background(), Request{Prompt: "x"}); err != nil {
+			t.Fatal(err)
+		}
+	})
+	raw, err := os.ReadFile(params)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sent struct {
+		Meta json.RawMessage `json:"_meta"`
+	}
+	if err := json.Unmarshal(raw, &sent); err != nil {
+		t.Fatal(err)
+	}
+	const want = `{"claudeCode":{"options":{"disallowedTools":["*"],"extraArgs":{"safe-mode":null,"strict-mcp-config":null},"settingSources":[]}},"disableBuiltInTools":true}`
+	if string(sent.Meta) != want {
+		t.Errorf("session/new was sent _meta %s\nwant %s", sent.Meta, want)
+	}
 }
 
 func TestProvidersKeepTheirRestrictions(t *testing.T) {
