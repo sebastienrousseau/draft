@@ -130,7 +130,8 @@ type openAlexWork struct {
 	} `json:"authorships"`
 	Location struct {
 		Source *struct {
-			Name string `json:"display_name"`
+			Name  string `json:"display_name"`
+			House string `json:"host_organization_name"`
 		} `json:"source"`
 	} `json:"primary_location"`
 	Biblio struct {
@@ -151,14 +152,20 @@ func (it openAlexWork) work() Work {
 	w := Work{Title: strings.Join(strings.Fields(it.Title), " "), Year: it.Year, URL: it.ID,
 		DOI: doiOf(it.DOI), Volume: it.Biblio.Volume, Page: it.Biblio.Page, Abstract: invertedText(it.Abstract), Retracted: it.Retracted}
 	if it.Location.Source != nil {
-		w.Venue = it.Location.Source.Name
+		w.Venue, w.Publisher = it.Location.Source.Name, it.Location.Source.House
 	}
 	if it.OA != nil {
 		w.FullText = it.OA.PDF
 	}
 	for _, a := range it.Authors {
 		if f := strings.Fields(a.Author.Name); len(f) > 0 {
-			w.Authors = append(w.Authors, f[len(f)-1])
+			// Some names end in an initial, their surname lost or before it.
+			last := len(f) - 1
+			if last > 0 && lettersOnly.MatchString(f[last]) && !lettersOnly.MatchString(f[last-1]) {
+				last--
+			}
+			w.Authors = append(w.Authors, f[last])
+			w.Names = append(w.Names, a.Author.Name)
 		}
 	}
 	return w

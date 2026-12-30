@@ -81,7 +81,8 @@ func TestMissingFromSaysNothingWithoutEvidence(t *testing.T) {
 	noISSN := `{"title":"Ocean and Coast Letters","breakdowns":{"dois-by-issued-year":[` + heldYears + `]}}`
 	for _, c := range []struct{ name, list, works string }{
 		{"no such journal", journals(journal("Ocean Letters", heldYears)), other},
-		{"two journals of the name", journals(journal(name, heldYears), strings.Replace(strings.Replace(journal(name, heldYears), "1111-2222", "5555-6666", 1), "3333-4444", "7777-8888", 1)), other},
+		{"two journals of the name, one not held", journals(journal(name, heldYears), namesake(name, "5555-6666", "[2016,2]")), other},
+		{"four journals of the name", journals(journal(name, heldYears), namesake(name, "5555-6666", heldYears), namesake(name, "6666-7777", heldYears), namesake(name, "7777-8888", heldYears)), other},
 		{"no ISSN to ask by", journals(noISSN), other},
 		{"few works that year", journals(journal(name, "[2017,30],[2016,19],[2015,30]")), other},
 		{"none the year before", journals(journal(name, "[2017,30],[2016,30]")), other},
@@ -94,6 +95,24 @@ func TestMissingFromSaysNothingWithoutEvidence(t *testing.T) {
 		if got, err := x.MissingFrom(context.Background(), ref(invented)); got != nil || err != nil {
 			t.Errorf("%s: %+v, %v", c.name, got, err)
 		}
+	}
+}
+
+// namesake is another journal of a name, under one ISSN.
+func namesake(name, issn, years string) string {
+	return fmt.Sprintf(`{"title":%q,"ISSN":[%q],"breakdowns":{"dois-by-issued-year":[%s]}}`, name, issn, years)
+}
+
+// An entry is in none of up to three journals of one name when each lacks it.
+func TestMissingFromEveryJournalOfTheName(t *testing.T) {
+	const name = "Ocean and Coast Letters"
+	list := journals(journal(name, heldYears), namesake(name, "5555-6666", heldYears), namesake(name, "6666-7777", heldYears))
+	x, asked := crossrefWith(t, list, titled("Salt marsh recovery after storms"))
+	if got, err := x.MissingFrom(context.Background(), ref(invented)); err != nil || got == nil || got.Works != 20 {
+		t.Errorf("%+v, %v", got, err)
+	}
+	if len(*asked) != 4 {
+		t.Errorf("asked %q", *asked)
 	}
 }
 
@@ -153,6 +172,7 @@ func TestJournalOf(t *testing.T) {
 		"Kane, B. (2016). Rethinking coastal tides. Ocean Letters, 24(1), 211-514.":                        "Ocean Letters",
 		"Kane B, Voss E. Rethinking coastal tides. Ocean Letters. 1999;8(2):112-534.":                      "Ocean Letters",
 		"Kane, Bo, et al. \"Rethinking coastal tides.\" Ocean Letters, vol. 44, no. 2, 2008, pp. 192-518.": "Ocean Letters",
+		"kane, b. (2016). rethinking coastal tides. ocean letters, 24(1), 211-514.":                        "ocean letters",
 		"Kane, B. (2016). Rethinking coastal tides. Harbour Press.":                                        "",
 	} {
 		if got := journalOf(ref(entry)); got != want {

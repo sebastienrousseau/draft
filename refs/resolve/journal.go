@@ -4,6 +4,7 @@
 package resolve
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -23,9 +24,16 @@ type Holding struct {
 	Year    int
 	// Works is how many of the journal's works Crossref dates to Year.
 	Works int
-	// Volume is the highest volume among works later than Year, in
-	// VolumeYear, when the entry gives Year a higher one. Works is then 0.
+	// Volume is one the journal was at in VolumeYear, when that rules out the
+	// entry's: another in the same year, a lower one later, or a higher one
+	// before. Works is then 0.
 	Volume, VolumeYear int
+	// Conference is set when Journal is a conference, whose Works are those of
+	// its papers seen.
+	Conference bool
+	// Page is the venue's own list of its papers, when that is what lacks the
+	// entry, and not Crossref.
+	Page string
 }
 
 const (
@@ -34,16 +42,15 @@ const (
 	minHeld = 20
 	// journalRows is how many journals or works are read from each answer.
 	journalRows = 5
-	// laterRows is how many later works are read for their volumes, and
-	// minLater how many must have one for them to say anything.
-	laterRows = 20
-	minLater  = 5
+	// maxNamesakes is how many journals of one name are asked about. The entry
+	// is in none of them only when each says so.
+	maxNamesakes = 3
 )
 
 // journalName is the journal an entry gives after its title, up to its volume
 // or year: "Sustainability, 24(1)", "Chemical Geology. 2009;13(1)",
 // "Discourse, vol. 44" and "Terra Livre, v. 15".
-var journalName = regexp.MustCompile(`^[\s.,;'"’”]*(\p{Lu}[^.,;:()\d]{3,120}?)[.,]?\s+(?:(?i:vol(?:ume|\.)?|v\.)\s*)?\d`)
+var journalName = regexp.MustCompile(`^[\s.,;'"’”]*(\p{L}[^.,;:()\d]{3,120}?)[.,]?\s+(?:(?i:vol(?:ume|\.)?|v\.)\s*)?\d`)
 
 func journalOf(ref refs.Reference) string {
 	text := afterTitle(ref)
@@ -55,61 +62,48 @@ func journalOf(ref refs.Reference) string {
 }
 
 // MissingFrom asks whether the journal an entry names lacks it. It answers
-// only when that is evidence: Crossref lists one journal of exactly that name,
-// holds its works for the entry's year and for the years on both sides, and
-// finds no title near the entry's among them; or it holds too little of those
-// years, and the journal's later works are in lower volumes than the entry's.
-// Otherwise it is nil.
+// only when that is evidence: Crossref holds the journal's works for the entry's
+// year and for the years on both sides, and finds no title near the entry's
+// among them; or the journal's volumes in that year, or before or after it, rule
+// the entry's out. When journals share the name, each must say so. Otherwise it
+// is nil.
 func (c *Crossref) MissingFrom(ctx context.Context, ref refs.Reference) (*Holding, error) {
 	name := journalOf(ref)
 	if name == "" || ref.Year == 0 {
-		return nil, nil
+		return c.missingAt(ctx, ref)
 	}
 	// Crossref's search finds no journal for a name with "&" in it.
 	body, err := c.Fetcher.Get(ctx, c.address("/journals", url.Values{"query": {strings.Join(strings.Fields(strings.ReplaceAll(name, "&", " ")), " ")}, "rows": {strconv.Itoa(journalRows)}}))
 	if err != nil {
 		return nil, err
 	}
-	j, err := journalNamed(body, name)
-	if j == nil || err != nil {
+	named, err := journalsNamed(body, name)
+	if err != nil || len(named) > maxNamesakes {
 		return nil, err
 	}
-	held := j.holding(ref.Year)
-	if held == nil {
-		return c.notYetAt(ctx, j, ref)
+	var found *Holding
+	for i := range named {
+		h, err := c.missingFrom(ctx, &named[i], ref)
+		if h == nil || err != nil {
+			return nil, err
+		}
+		found = cmp.Or(found, h)
 	}
-	if lacks, err := c.lacks(ctx, j.ISSN, ref); !lacks || err != nil {
-		return nil, err
-	}
-	return held, nil
+	return found, nil
 }
 
-// notYetAt is the journal's highest volume after the entry's year, when the
-// entry gives a higher one: a journal's volumes only go up.
-func (c *Crossref) notYetAt(ctx context.Context, j *crossrefJournal, ref refs.Reference) (*Holding, error) {
-	// A journal name is read only from an entry with a volume.
-	given, _ := strconv.Atoi(volumesIn(afterTitle(ref))[0])
-	q := url.Values{"filter": {fmt.Sprintf("from-pub-date:%d", ref.Year+1)}, "sort": {"published"}, "order": {"asc"},
-		"rows": {strconv.Itoa(laterRows)}, "select": {"volume,issued"}}
-	works, err := c.journalWorks(ctx, j.ISSN[0], q)
-	if err != nil {
-		return nil, err
-	}
-	top, counted := Holding{Journal: j.Title, Year: ref.Year}, 0
-	for _, w := range works {
-		v, err := strconv.Atoi(w.Volume)
+// missingFrom is what shows that one journal lacks the entry, or nil.
+func (c *Crossref) missingFrom(ctx context.Context, j *crossrefJournal, ref refs.Reference) (*Holding, error) {
+	if held := j.holding(ref.Year); held != nil {
+		lacks, err := c.lacks(ctx, j.ISSN, ref)
 		if err != nil {
-			continue
+			return nil, err
 		}
-		counted++
-		if v > top.Volume {
-			top.Volume, top.VolumeYear = v, w.Year
+		if lacks {
+			return held, nil
 		}
 	}
-	if counted < minLater || top.Volume >= given {
-		return nil, nil
-	}
-	return &top, nil
+	return c.otherVolume(ctx, j, ref)
 }
 
 // lacks reports a journal with works around the entry's year, none of them
@@ -164,9 +158,9 @@ type crossrefJournal struct {
 	} `json:"breakdowns"`
 }
 
-// journalNamed is the one journal called name in Crossref's answer, or nil
-// when there is no such journal or more than one.
-func journalNamed(body []byte, name string) (*crossrefJournal, error) {
+// journalsNamed are the journals called name in Crossref's answer. Crossref
+// lists some twice: two that share an ISSN are one.
+func journalsNamed(body []byte, name string) ([]crossrefJournal, error) {
 	var r struct {
 		Message struct {
 			Items []crossrefJournal `json:"items"`
@@ -175,14 +169,15 @@ func journalNamed(body []byte, name string) (*crossrefJournal, error) {
 	if err := json.Unmarshal(body, &r); err != nil {
 		return nil, err
 	}
-	for i := range r.Message.Items {
-		r.Message.Items[i].Title = plainText(r.Message.Items[i].Title)
+	var out []crossrefJournal
+	for _, j := range r.Message.Items {
+		j.Title = plainText(j.Title)
+		listed := slices.ContainsFunc(out, func(o crossrefJournal) bool { return share(o.ISSN, j.ISSN) })
+		if plainName(j.Title) == plainName(name) && len(j.ISSN) > 0 && !listed {
+			out = append(out, j)
+		}
 	}
-	j, ok := oneJournal(r.Message.Items, name)
-	if !ok {
-		return nil, nil
-	}
-	return &j, nil
+	return out, nil
 }
 
 // holding is what Crossref holds of the journal's year, or nil when that is
@@ -196,16 +191,6 @@ func (j *crossrefJournal) holding(year int) *Holding {
 		return nil
 	}
 	return &Holding{Journal: j.Title, Year: year, Works: held[year]}
-}
-
-// oneJournal is the journal called name, when just one is. Crossref lists some
-// journals twice; two that only share a name share no ISSN.
-func oneJournal(items []crossrefJournal, name string) (crossrefJournal, bool) {
-	same := slices.DeleteFunc(items, func(j crossrefJournal) bool { return plainName(j.Title) != plainName(name) || len(j.ISSN) == 0 })
-	if len(same) == 0 || slices.ContainsFunc(same, func(j crossrefJournal) bool { return !share(j.ISSN, same[0].ISSN) }) {
-		return crossrefJournal{}, false
-	}
-	return same[0], true
 }
 
 // plainName is a journal's name without what entries and records differ in:

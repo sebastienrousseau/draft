@@ -92,6 +92,7 @@ type crossrefItem struct {
 	Title  []string `json:"title"`
 	URL    string   `json:"URL"`
 	Author []struct {
+		Given  string `json:"given"`
 		Family string `json:"family"`
 		Name   string `json:"name"`
 	} `json:"author"`
@@ -103,9 +104,33 @@ type crossrefItem struct {
 	UpdatedBy []struct {
 		Type string `json:"type"`
 	} `json:"updated-by"`
-	Issued struct {
-		DateParts [][]int `json:"date-parts"`
-	} `json:"issued"`
+	Issued crossrefDate `json:"issued"`
+	Print  crossrefDate `json:"published-print"`
+	Online crossrefDate `json:"published-online"`
+	// Created is when the DOI was registered: before the date of issue for an
+	// article that was online first, long after it for an old one.
+	Created   crossrefDate `json:"created"`
+	Publisher string       `json:"publisher"`
+	Event     struct {
+		Location string `json:"location"`
+	} `json:"event"`
+	Issue struct {
+		Print  crossrefDate `json:"published-print"`
+		Online crossrefDate `json:"published-online"`
+	} `json:"journal-issue"`
+}
+
+// crossrefDate is a date as Crossref writes one: [[2020, 8, 28]].
+type crossrefDate struct {
+	DateParts [][]int `json:"date-parts"`
+}
+
+// year is the date's year, or 0 without one.
+func (d crossrefDate) year() int {
+	if len(d.DateParts) == 0 || len(d.DateParts[0]) == 0 {
+		return 0
+	}
+	return d.DateParts[0][0]
 }
 
 func crossrefWork(body []byte) ([]Work, error) {
@@ -136,7 +161,7 @@ func crossrefList(body []byte) ([]Work, error) {
 
 func (it crossrefItem) work() Work {
 	w := Work{DOI: it.DOI, URL: it.URL, Title: first(it.Title), Venue: first(it.Container), Volume: it.Volume, Page: firstNonBlank(it.Page, it.Article),
-		Abstract: StripMarkup(it.Abstract)}
+		Abstract: StripMarkup(it.Abstract), Publisher: it.Publisher, Place: it.Event.Location}
 	for _, u := range it.UpdatedBy {
 		if strings.EqualFold(u.Type, "retraction") {
 			w.Retracted = true
@@ -145,10 +170,17 @@ func (it crossrefItem) work() Work {
 	for _, a := range it.Author {
 		if name := firstNonBlank(a.Family, a.Name); name != "" {
 			w.Authors = append(w.Authors, name)
+			w.Names = append(w.Names, strings.TrimSpace(a.Given+" "+name))
 		}
 	}
-	if len(it.Issued.DateParts) != 0 && len(it.Issued.DateParts[0]) != 0 {
-		w.Year = it.Issued.DateParts[0][0]
+	w.Year = it.Issued.year()
+	for _, d := range []crossrefDate{it.Issued, it.Print, it.Online, it.Issue.Print, it.Issue.Online} {
+		if y := d.year(); y != 0 {
+			w.Years = append(w.Years, y)
+		}
+	}
+	if y := it.Created.year(); y != 0 && y < w.Year {
+		w.Years = append(w.Years, y)
 	}
 	return w
 }

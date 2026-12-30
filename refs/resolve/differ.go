@@ -44,11 +44,21 @@ func isClose(ref refs.Reference, w Work) bool {
 	return share >= minCloseShare && named >= 2 && named == len(w.Authors) && abs(ref.Year-w.Year) <= 1
 }
 
-// nearer prefers the fuller title, then the nearer year: one title can have
+// nearer prefers the fuller title, then the version the entry names, then
+// the nearer year: one title can have
 // a preprint and a published record.
 func nearer(ref refs.Reference, a, b Work) bool {
 	sa, sb := titleShare(a.Title, ref.Raw), titleShare(b.Title, ref.Raw)
-	return cmp.Or(cmp.Compare(sa, sb), cmp.Compare(abs(ref.Year-b.Year), abs(ref.Year-a.Year))) > 0
+	return cmp.Or(cmp.Compare(sa, sb), cmp.Compare(named(ref, a), named(ref, b)), cmp.Compare(abs(ref.Year-b.Year), abs(ref.Year-a.Year))) > 0
+}
+
+// named is 1 for a record of the version an entry names, arXiv's or a
+// conference's, and 0 for any other.
+func named(ref refs.Reference, w Work) int {
+	if w.Venue == "arXiv" && onArXiv(ref) || AtVenue(ref, w) {
+		return 1
+	}
+	return 0
 }
 
 // Differences says how an entry differs from the record of its work, in
@@ -58,15 +68,16 @@ func nearer(ref refs.Reference, a, b Work) bool {
 // another conference, volume or first page.
 func Differences(ref refs.Reference, w Work) []string {
 	var out []string
-	if ref.Year != 0 && w.Year != 0 && abs(ref.Year-w.Year) > 1 && !laterVersion(ref, w) {
-		out = append(out, fmt.Sprintf("the entry gives the year %d, the record %d", ref.Year, w.Year))
+	if d := yearDifference(ref, w); d != "" {
+		out = append(out, d)
 	}
 	in := words(ref.Raw)
-	if replaced(in, ref.Title, w.Title) || slipped(ref.Title, w.Title) {
+	if replaced(in, ref.Title, w.Title) || slipped(ref.Title, w.Title) || lengthened(ref, w) || reworded(ref, w) || otherNumbered(ref, w) {
 		out = append(out, fmt.Sprintf("the record's title is %q", w.Title))
 	}
 	out = append(out, authorDifferences(ref, w)...)
-	return append(out, placeDifferences(ref, w)...)
+	out = append(out, placeDifferences(ref, w)...)
+	return append(out, publicationDifferences(ref, w)...)
 }
 
 // authorDifferences is the author an entry misspells, those it leaves out, or
@@ -76,28 +87,67 @@ func authorDifferences(ref refs.Reference, w Work) []string {
 		return []string{wrong}
 	}
 	left := unnamed(words(ref.Raw), w)
+	if len(left) == len(w.Authors) {
+		if other := otherPeople(ref, w); other != "" {
+			return []string{other}
+		}
+		return nil
+	}
 	if len(left) > 0 {
-		if len(left) == len(w.Authors) || shortened.MatchString(ref.Raw) {
-			return nil
-		}
-		in := words(ref.Raw)
-		left = slices.DeleteFunc(left, func(a string) bool { return oneSurname(in, words(a)) })
-		if len(left) == 0 {
-			return nil
-		}
-		return []string{"the entry leaves out " + strings.Join(left, ", ")}
+		return leftOut(ref, w, left)
 	}
 	if added := addedAuthors(ref, w); len(added) > 0 {
 		return []string{"the record does not have the author " + strings.Join(added, " or ")}
 	}
-	return nil
+	if other := onePerName(ref, w); other != nil {
+		return other
+	}
+	return reordered(ref, w)
 }
 
-// laterVersion reports that the record is a preprint older than the entry,
-// which may name a published version the lookups do not have. arXiv's own
-// record keeps the preprint's year when it names the published version.
-func laterVersion(ref refs.Reference, w Work) bool {
-	return (isPreprint(w) || w.Venue == "arXiv") && w.Year < ref.Year
+// leftOut says which of the record's authors, of those the entry does not
+// name, its list should have.
+func leftOut(ref refs.Reference, w Work, left []string) []string {
+	if shortened.MatchString(ref.Raw) || oneLead.MatchString(listOf(ref)) || stopsEarly(ref, w) || !latin([]string{listOf(ref)}) {
+		return nil
+	}
+	in, listed := words(ref.Raw), listedNames(listOf(ref))
+	left = slices.DeleteFunc(left, func(a string) bool { return oneSurname(in, words(a)) || underOtherName(listed, a, w) })
+	if len(left) == 0 {
+		return nil
+	}
+	return []string{"the entry leaves out " + strings.Join(left, ", ")}
+}
+
+// underOtherName reports an author of the record whom the entry has by another
+// part of the name than the record takes for the surname: "D. Navon" for a
+// "Navon, Dan" filed under Dan, or "Valencia JG" for "Jenny García" cut short.
+func underOtherName(listed []string, author string, w Work) bool {
+	i := slices.Index(w.Authors, author)
+	if i >= len(w.Names) {
+		return false
+	}
+	full := words(w.Names[i])
+	return len(full) > 1 && slices.ContainsFunc(listed, func(n string) bool {
+		given := words(n)
+		return len(given) > 1 && (given[len(given)-1] == firstLetters(full) || oneSurname([]string{surnameOf(n)}, full))
+	})
+}
+
+// onePerName compares the lists name by name, for two authors with one surname:
+// a "Zhang" too many, or a "Yu" too few, is hidden by the other.
+func onePerName(ref refs.Reference, w Work) []string {
+	added, missing, ok := unmatched(ref, w)
+	if !ok || len(added) > maxAdded || len(missing) > maxAdded {
+		return nil
+	}
+	if len(added) > 0 {
+		return []string{"the record does not have the author " + strings.Join(added, " or ")}
+	}
+	if len(missing) > 0 && !stopsEarly(ref, w) {
+		return []string{"the entry leaves out " + strings.Join(missing, ", ")}
+	}
+	return nil
 }
 
 // replaced reports that the entry, whose words are in, has other words in
@@ -127,11 +177,15 @@ func lacks(ws, in []string) bool {
 	})
 }
 
-// respelt reports two spellings of one long word: of the same length, and
-// different in one letter.
+// respelt reports two spellings of one word: long, of the same length and
+// different in one letter, or different where British and American English are:
+// "disc" and "disk", "analyse" and "analyze".
 func respelt(a, b string) bool {
-	if len(a) != len(b) || len(a) < 6 {
+	if len(a) != len(b) {
 		return false
+	}
+	if len(a) < 6 {
+		return regional.Replace(a) == regional.Replace(b)
 	}
 	n := 0
 	for i := range len(a) {
@@ -141,6 +195,9 @@ func respelt(a, b string) bool {
 	}
 	return n <= 1
 }
+
+// regional writes the letters the two spellings differ in as one.
+var regional = strings.NewReplacer("k", "c", "z", "s")
 
 // unnamed are the record's authors that in, an entry's words, does not name.
 func unnamed(in []string, w Work) []string {

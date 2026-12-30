@@ -20,6 +20,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"regexp"
 	"strings"
 	"time"
 
@@ -47,7 +48,19 @@ type Work struct {
 	// Authors are family names, in order.
 	Authors []string `json:"authors,omitempty"`
 	Year    int      `json:"year,omitempty"`
-	Venue   string   `json:"venue,omitempty"`
+	// Names are the authors' names in full where the source gives them, one
+	// for each of Authors, and Years every year it dates the work to: online,
+	// in print, and by its issue. Like Abstract they are read afresh.
+	Names []string `json:"-"`
+	Years []int    `json:"-"`
+	// Published is set when Years has those of the published version of a
+	// preprint, so that no later one is left to be the entry's.
+	Published bool   `json:"-"`
+	Venue     string `json:"venue,omitempty"`
+	// Publisher and Place are who published it and where its conference was
+	// held. Like Names they are read afresh.
+	Publisher string `json:"-"`
+	Place     string `json:"-"`
 	// Volume and Page locate a journal article: "96" and "181602" for
 	// Phys. Rev. Lett. 96, 181602. Page is the first page or article number.
 	Volume string `json:"volume,omitempty"`
@@ -175,10 +188,15 @@ func published(a, b Work) Work {
 	return a
 }
 
-// isPreprint reports a record that says it is a preprint: arXiv's own DOI
-// (10.48550), or an arXiv id and no other DOI.
+// preprints are the DOI prefixes of the servers that hold only preprints:
+// arXiv, bioRxiv and medRxiv, SSRN, Research Square, Preprints.org, ChemRxiv,
+// TechRxiv and OSF.
+var preprints = regexp.MustCompile(`^10\.(?:48550|1101/20|2139/ssrn|21203/rs|20944/preprints|26434/chemrxiv|36227/techrxiv|31219/osf|31234/osf)`)
+
+// isPreprint reports a record that says it is a preprint: a preprint server's
+// DOI, or an arXiv id and no other DOI.
 func isPreprint(w Work) bool {
-	return strings.HasPrefix(strings.ToLower(w.DOI), "10.48550/") || (w.DOI == "" && w.ArXiv != "")
+	return preprints.MatchString(strings.ToLower(w.DOI)) || (w.DOI == "" && w.ArXiv != "")
 }
 
 func firstOf(authors []string) string {

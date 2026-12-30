@@ -27,11 +27,17 @@ var (
 // journal that shortens its name keeps the start of a word of it.
 func otherJournal(ref refs.Reference, w Work) bool {
 	name := journalOf(ref)
-	if name == "" || cutShort.MatchString(name) || acronym.MatchString(name) || !SameID(ref, w) && !locatedIn(ref, w) {
+	if name == "" || cutShort.MatchString(name) || acronym.MatchString(name) || !SameID(ref, w) && !locatedIn(ref, w) && !sameVolume(ref, w) {
 		return false
 	}
 	theirs := words(w.Venue)
 	return !slices.ContainsFunc(words(name), func(a string) bool {
 		return !anyJournal.MatchString(a) && slices.ContainsFunc(theirs, func(b string) bool { return strings.HasPrefix(a, b) || strings.HasPrefix(b, a) })
 	})
+}
+
+// sameVolume reports an entry that has the whole title, the year and the volume
+// of a record without pages, so that only the journal can be another.
+func sameVolume(ref refs.Reference, w Work) bool {
+	return w.Page == "" && w.Volume != "" && ref.Year == w.Year && squash(ref.Title) == squash(w.Title) && slices.Contains(volumesIn(afterTitle(ref)), w.Volume)
 }

@@ -18,21 +18,21 @@ import (
 // a journal's name is shortened in ways no rule can follow.
 var venues = map[string]*regexp.Regexp{
 	"AAAI":        regexp.MustCompile(`\bAAAI\b`),
-	"ACL":         regexp.MustCompile(`\bACL\b|Annual Meeting of the Association for Computational Linguistics`),
-	"COLING":      regexp.MustCompile(`\bCOLING\b|International Conference on Computational Linguistics`),
-	"CVPR":        regexp.MustCompile(`\bCVPR\b|Computer Vision and Pattern Recognition`),
-	"EACL":        regexp.MustCompile(`\bEACL\b|European Chapter of the Association for Computational Linguistics`),
-	"ECCV":        regexp.MustCompile(`\bECCV\b|European Conference on Computer Vision`),
-	"EMNLP":       regexp.MustCompile(`\bEMNLP\b|Empirical Methods in Natural Language Processing`),
-	"ICASSP":      regexp.MustCompile(`\bICASSP\b|Acoustics, Speech,? and Signal Processing`),
-	"ICCV":        regexp.MustCompile(`\bICCV\b|International Conference on Computer Vision`),
-	"ICLR":        regexp.MustCompile(`\bICLR\b|International Conference on Learning Representations`),
-	"ICML":        regexp.MustCompile(`\bICML\b|International Conference on Machine Learning`),
-	"IJCAI":       regexp.MustCompile(`\bIJCAI\b|International Joint Conferences? on Artificial Intelligence`),
+	"ACL":         regexp.MustCompile(`\bACL\b|(?i:Annual Meeting of the Association for Computational Linguistics)`),
+	"COLING":      regexp.MustCompile(`\bCOLING\b|(?i:International Conference on Computational Linguistics)`),
+	"CVPR":        regexp.MustCompile(`\bCVPR\b|(?i:Computer Vision and Pattern Recognition)`),
+	"EACL":        regexp.MustCompile(`\bEACL\b|(?i:European Chapter of the Association for Computational Linguistics)`),
+	"ECCV":        regexp.MustCompile(`\bECCV\b|(?i:European Conference on Computer Vision)`),
+	"EMNLP":       regexp.MustCompile(`\bEMNLP\b|(?i:Empirical Methods in Natural Language Processing)`),
+	"ICASSP":      regexp.MustCompile(`\bICASSP\b|(?i:Acoustics, Speech,? and Signal Processing)`),
+	"ICCV":        regexp.MustCompile(`\bICCV\b|(?i:International Conference on Computer Vision)`),
+	"ICLR":        regexp.MustCompile(`\bICLR\b|(?i:International Conference on Learning Representations)`),
+	"ICML":        regexp.MustCompile(`\bICML\b|(?i:International Conference on Machine Learning)`),
+	"IJCAI":       regexp.MustCompile(`\bIJCAI\b|(?i:International Joint Conferences? on Artificial Intelligence)`),
 	"Interspeech": regexp.MustCompile(`(?i:\binterspeech\b)`),
-	"KDD":         regexp.MustCompile(`\bKDD\b|Knowledge Discovery (?:and|&) Data Mining`),
-	"NAACL":       regexp.MustCompile(`\bNAACL\b|North American Chapter of the Association for Computational Linguistics`),
-	"NeurIPS":     regexp.MustCompile(`\bNeurIPS\b|\bNIPS\b|Neural Information Processing Systems`),
+	"KDD":         regexp.MustCompile(`\bKDD\b|(?i:Knowledge Discovery (?:and|&) Data Mining)`),
+	"NAACL":       regexp.MustCompile(`\bNAACL\b|(?i:North American Chapter of the Association for Computational Linguistics)`),
+	"NeurIPS":     regexp.MustCompile(`\bNeurIPS\b|\bNIPS\b|(?i:Neural Information Processing Systems)`),
 	"SIGIR":       regexp.MustCompile(`\bSIGIR\b`),
 	// Journals a conference paper is wrongly placed in. The name must stand
 	// alone: "Nature Communications" is another journal.
@@ -44,6 +44,33 @@ var venues = map[string]*regexp.Regexp{
 // atConference is a record's venue held at a conference, whose papers are cited
 // by the conference's name: "BlackboxNLP@EMNLP".
 var atConference = regexp.MustCompile(`(?i)\bworkshops?\b|\bcompanion\b`)
+
+// series is a venue that prints the papers of many conferences and workshops,
+// and so contradicts none of them.
+var series = regexp.MustCompile(`(?i)^(?:Proceedings of Machine Learning Research|PMLR|Lecture Notes in .*|CEUR .*)$`)
+
+// AtVenue reports a record of the conference an entry names.
+func AtVenue(ref refs.Reference, w Work) bool {
+	return share(venuesIn(withoutHouses(afterTitle(ref))), venuesIn(w.Venue))
+}
+
+// besideConference is a paper at an event beside a conference: "ML4H@NeurIPS".
+var besideConference = regexp.MustCompile(`(?i)\bworkshops?\b|\bcompanion\b|\bsymposium\b|\bfindings\b|@`)
+
+// ofVersion reports a record of the version of a work an entry names: at its
+// conference, or in its volume and on its page.
+func ofVersion(ref refs.Reference, w Work) bool { return AtVenue(ref, w) || locatedIn(ref, w) }
+
+// Version is the record of the version an entry names, among those with its
+// title and first author, or nil.
+func Version(ref refs.Reference, works []Work) *Work {
+	for i, w := range works {
+		if firstAuthorMatches(ref, w) && titleShare(w.Title, ref.Raw) >= MinTitleShare && ofVersion(ref, w) {
+			return &works[i]
+		}
+	}
+	return nil
+}
 
 func venuesIn(text string) []string {
 	var out []string
@@ -101,10 +128,12 @@ func volumesIn(text string) []string {
 	return out
 }
 
-func firstPagesIn(text string) []string {
+// firstPagesIn are the first pages of the ranges in text. A range from the
+// entry's own year is one of years.
+func firstPagesIn(text string, year int) []string {
 	var out []string
 	for _, m := range pagesIn.FindAllStringSubmatch(text, -1) {
-		if !yearLike.MatchString(m[1]) {
+		if !yearLike.MatchString(m[1]) || year != 0 && abs(atoiPrefix(m[1])-year) > 1 {
 			out = append(out, m[1])
 		}
 	}
@@ -120,23 +149,23 @@ func placeDifferences(ref refs.Reference, w Work) []string {
 		return nil
 	}
 	text := afterTitle(ref)
-	ours, theirs := venuesIn(text), venuesIn(w.Venue)
+	ours, theirs := venuesIn(withoutHouses(text)), venuesIn(w.Venue)
 	same := share(ours, theirs)
 	// OpenAlex gives a conference paper its preprint's DOI beside the
-	// conference's own volume and page, which are no preprint's.
-	if isPreprint(w) && !same {
+	// conference's own name, volume and page, which are no preprint's.
+	if isPreprint(w) && len(theirs) == 0 {
 		return nil
 	}
-	if !same && len(ours) > 0 && elsewhere(text, theirs, w) || otherJournal(ref, w) {
+	if !same && len(ours) > 0 && elsewhere(text, ref.Year, theirs, w) || otherJournal(ref, w) {
 		return []string{fmt.Sprintf("the record's venue is %q", w.Venue)}
 	}
 	// A paper can have a conference version and a journal version, so volume
 	// and pages are compared only within one venue or one identifier.
 	if same {
-		return numberDifferences(text, inSeries(w))
+		return numberDifferences(text, ref.Year, inSeries(w))
 	}
 	if inOnePlace(ref, w, text) {
-		return numberDifferences(text, w)
+		return numberDifferences(text, ref.Year, w)
 	}
 	return nil
 }
@@ -158,27 +187,43 @@ func inSeries(w Work) Work {
 
 // elsewhere reports a record, not of the venue an entry names, that is no
 // other version of the work: its venue is known too, or its first page is the
-// entry's.
-func elsewhere(text string, theirs []string, w Work) bool {
-	return !atConference.MatchString(w.Venue) && (len(theirs) > 0 || startsAt(text, w))
+// entry's and it is no series.
+func elsewhere(text string, year int, theirs []string, w Work) bool {
+	if atConference.MatchString(w.Venue) {
+		return len(theirs) > 0 && startsAt(text, year, w)
+	}
+	return len(theirs) > 0 || startsAt(text, year, w) && !series.MatchString(w.Venue) || inNatureOrScience(text) && w.Venue != "arXiv"
+}
+
+// onSite is the dash before the name of the site a page is on: "- Nature" ends
+// the title of every page of nature.com, whichever journal it is from.
+var onSite = regexp.MustCompile(`^\W*[-–|]\s`)
+
+// inNatureOrScience reports an entry that names one of the two alone. They print
+// no paper that appeared elsewhere under its title.
+func inNatureOrScience(text string) bool {
+	if onSite.MatchString(text) {
+		return false
+	}
+	return venues["Nature"].MatchString(text) || venues["Science"].MatchString(text)
 }
 
 // startsAt reports an entry that gives the record's first page: the same
 // version of the work, whatever the entry calls its venue.
-func startsAt(text string, w Work) bool {
+func startsAt(text string, year int, w Work) bool {
 	page := firstPage(w.Page)
-	return number.MatchString(page) && slices.Contains(firstPagesIn(text), page)
+	return number.MatchString(page) && slices.Contains(firstPagesIn(text, year), page)
 }
 
 // numberDifferences compares the volume and the first page. A record that
 // starts at page 1 often numbers the article on its own, so it is passed over.
-func numberDifferences(text string, w Work) []string {
+func numberDifferences(text string, year int, w Work) []string {
 	var out []string
 	if given, differs := otherNumber(text, volumesIn(text), w.Volume); differs {
 		out = append(out, fmt.Sprintf("the entry gives the volume %s, the record %s", given, w.Volume))
 	}
 	page := firstPage(w.Page)
-	if given, differs := otherNumber(text, firstPagesIn(text), page); differs && page != "1" {
+	if given, differs := otherNumber(text, firstPagesIn(text, year), page); differs && (page != "1" || otherLength(text, w.Page)) {
 		out = append(out, fmt.Sprintf("the entry starts at page %s, the record at %s", given, page))
 	}
 	return out
@@ -192,3 +237,18 @@ func otherNumber(text string, given []string, recorded string) (string, bool) {
 	}
 	return given[0], true
 }
+
+// otherLength reports an entry whose pages are not as many as the record's: not
+// the same article numbered from its own page 1.
+func otherLength(text, pages string) bool {
+	theirs := rangeIn.FindStringSubmatch(pages)
+	ours := rangeIn.FindAllStringSubmatch(text, -1)
+	if theirs == nil || len(ours) == 0 {
+		return false
+	}
+	last := ours[len(ours)-1]
+	return atoiPrefix(last[2])-atoiPrefix(last[1]) != atoiPrefix(theirs[2])-atoiPrefix(theirs[1])
+}
+
+// rangeIn is a range of pages, both ends in full.
+var rangeIn = regexp.MustCompile(`\b(\d{1,6})\s?[-–—‐]\s?(\d{1,6})\b`)

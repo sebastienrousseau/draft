@@ -80,6 +80,9 @@ func SameID(ref refs.Reference, w Work) bool {
 	if w.PubMed != "" && w.PubMed == PubMedID(ref) {
 		return true
 	}
+	if w.URL != "" && w.URL == ref.URL { // read from the page the entry links
+		return true
+	}
 	return ref.ArXiv != "" && w.ArXiv != "" && arxivBase(ref.ArXiv) == arxivBase(w.ArXiv)
 }
 
@@ -134,6 +137,14 @@ func titleShare(title, entry string) float64 {
 // pdftotext gives "veriﬁcation" where Crossref has "verification".
 var ligatures = strings.NewReplacer("ﬁ", "fi", "ﬂ", "fl", "ﬀ", "ff", "ﬃ", "ffi", "ﬄ", "ffl")
 
+// greek are the letters titles have as a sign or by name: "Low-Γ" is
+// "Low-{Gamma}" where a database cannot print it.
+var greek = strings.NewReplacer(
+	"α", "alpha", "β", "beta", "γ", "gamma", "δ", "delta", "ε", "epsilon", "ζ", "zeta",
+	"η", "eta", "θ", "theta", "κ", "kappa", "λ", "lambda", "μ", "mu", "ν", "nu",
+	"ξ", "xi", "π", "pi", "ρ", "rho", "σ", "sigma", "τ", "tau", "φ", "phi",
+	"χ", "chi", "ψ", "psi", "ω", "omega")
+
 // accents are the accented letters of European names, which records and
 // entries keep or drop: "Álvarez" and "Alvarez" are one author.
 var accents = strings.NewReplacer(
@@ -146,15 +157,30 @@ var accents = strings.NewReplacer(
 	"ú", "u", "ù", "u", "û", "u", "ü", "u", "ū", "u", "ů", "u", "ű", "u", "ý", "y", "ÿ", "y",
 	"ź", "z", "ż", "z", "ž", "z", "æ", "ae", "œ", "oe")
 
+// texAccent is a letter with its accent as TeX sets it: "Costa-juss\`a".
+var texAccent = regexp.MustCompile("\\\\[`'^\"~=.]\\{?(\\p{L})\\}?")
+
 // words are the matching words of s, lower-cased, ligatures spelled out and
 // accents dropped. A word is letters and digits, so "LLM-as-a-judge" and
 // "LLM-as-a-Judge" agree, and punctuation PDFs move does not count.
 func words(s string) []string {
 	s = strings.ToLower(s)
+	if strings.Contains(s, `\`) {
+		s = texAccent.ReplaceAllString(s, "$1")
+	}
 	if utf8.RuneCountInString(s) != len(s) { // not all ASCII
-		s = accents.Replace(ligatures.Replace(s))
+		s = greek.Replace(accents.Replace(ligatures.Replace(strings.Map(withoutMarks, s))))
 	}
 	return strings.FieldsFunc(s, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.Is(unicode.N, r) })
+}
+
+// withoutMarks drops an accent written as a character of its own after its
+// letter, which would break the word there.
+func withoutMarks(r rune) rune {
+	if unicode.Is(unicode.Mn, r) {
+		return -1
+	}
+	return r
 }
 
 func wordSet(s string) map[string]bool {

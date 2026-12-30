@@ -29,7 +29,9 @@ func TestDifferences(t *testing.T) {
 		{"name inside a word", "A. Alvarez and M. de Rijke. KaneTides: Measuring Coastal Tides with Cheap Pressure Sensors. Ocean Letters, 2019.", "the entry leaves out Kane"},
 		{"only an initial of the name", "A. Alvarez, M. de Rijke and K. Smith. Measuring Coastal Tides with Cheap Pressure Sensors. Ocean Letters, 2019.", "the entry leaves out Kane"},
 		{"et al.", "A. Alvarez et al. Measuring Coastal Tides with Cheap Pressure Sensors. Ocean Letters, 2019.", ""},
-		{"no author matches", "Q. Nobody. Measuring Coastal Tides with Cheap Pressure Sensors. Ocean Letters, 2019.", ""},
+		{"no author matches", "Q. Nobody. Measuring Coastal Tides with Cheap Pressure Sensors. Ocean Letters, 2019.", "the entry names Nobody, the record Álvarez, de Rijke, Kane"},
+		{"an institute for the author", "University, 2019, Measuring Coastal Tides with Cheap Pressure Sensors", ""},
+		{"one of the authors alone", "Kane, 2019, Measuring Coastal Tides with Cheap Pressure Sensors", ""},
 	} {
 		got := strings.Join(Differences(entry(c.entry), tides), "; ")
 		if (c.want == "") != (got == "") || !strings.Contains(got, c.want) {

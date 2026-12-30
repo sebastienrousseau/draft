@@ -137,11 +137,19 @@ func TestAConferenceRecordWithAPreprintDOI(t *testing.T) {
 		{"right", "ICML. 2019. 5132-5143", "119", ""},
 		{"series volume", "ICML, vol. 97, 2019, 5132-5143", "1", ""},
 		{"the preprint", "arXiv preprint arXiv:1910.06378, 2019", "119", ""},
-		{"another conference", "NeurIPS. 2019. 8096-8111", "119", ""},
+		{"another conference", "NeurIPS. 2019. 8096-8111", "119", `the record's venue is "International Conference on Machine Learning"`},
 	} {
 		w.Volume = c.volume
 		if got := strings.Join(Differences(entry(tidesBy+c.text), w), "; "); got != c.want {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)
 		}
+	}
+}
+
+func TestAPreprintsRecordSaysNothingOfTheVenue(t *testing.T) {
+	w := tides
+	w.DOI, w.Venue, w.Page = "10.48550/arxiv.1910.06378", "arXiv", "5132"
+	if got := Differences(entry(tidesBy+"NeurIPS. 2019. 8096-8111"), w); got != nil {
+		t.Errorf("%q", got)
 	}
 }
