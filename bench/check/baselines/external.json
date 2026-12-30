@@ -78,53 +78,53 @@
     "reference_error": {
       "finding": "REFERENCE-ERROR",
       "overall": {
-        "abstentions": 3,
+        "abstentions": 1,
         "coverage": {
-          "value": 0.95,
-          "low": 0.8629948352365147,
-          "high": 0.9828504978356043,
+          "value": 0.9833333333333333,
+          "low": 0.9114487027240993,
+          "high": 0.9970518402052136,
           "defined": true
         },
-        "true_positive": 35,
+        "true_positive": 40,
         "false_positive": 0,
-        "false_negative": 5,
+        "false_negative": 0,
         "true_negative": 20,
         "precision": {
           "value": 1,
-          "low": 0.9010990076755959,
-          "high": 0.9999999999999999,
+          "low": 0.9123783988027135,
+          "high": 1,
           "defined": true
         },
         "recall": {
-          "value": 0.875,
-          "low": 0.738878801611489,
-          "high": 0.945404997490546,
+          "value": 1,
+          "low": 0.9123783988027135,
+          "high": 1,
           "defined": true
         }
       },
       "sets": {
         "citecheck-2026@9129243c7b7b14a692013fb0b44c211dd9f31f9d": {
-          "abstentions": 1,
+          "abstentions": 0,
           "coverage": {
-            "value": 0.9166666666666666,
-            "low": 0.646120088858883,
-            "high": 0.9851349055950829,
+            "value": 1,
+            "low": 0.7575059933447592,
+            "high": 1,
             "defined": true
           },
-          "true_positive": 7,
+          "true_positive": 8,
           "false_positive": 0,
-          "false_negative": 1,
+          "false_negative": 0,
           "true_negative": 4,
           "precision": {
             "value": 1,
-            "low": 0.6456695649333126,
+            "low": 0.6755924351161198,
             "high": 1,
             "defined": true
           },
           "recall": {
-            "value": 0.875,
-            "low": 0.5291118177871464,
-            "high": 0.9775825085499433,
+            "value": 1,
+            "low": 0.6755924351161198,
+            "high": 1,
             "defined": true
           }
         },
@@ -136,45 +136,45 @@
             "high": 0.9851349055950829,
             "defined": true
           },
-          "true_positive": 7,
+          "true_positive": 8,
           "false_positive": 0,
-          "false_negative": 1,
+          "false_negative": 0,
           "true_negative": 4,
           "precision": {
             "value": 1,
-            "low": 0.6456695649333126,
+            "low": 0.6755924351161198,
             "high": 1,
             "defined": true
           },
           "recall": {
-            "value": 0.875,
-            "low": 0.5291118177871464,
-            "high": 0.9775825085499433,
+            "value": 1,
+            "low": 0.6755924351161198,
+            "high": 1,
             "defined": true
           }
         },
         "citetracer@8c47ca5fc802187165aee15bd21b7399a887fad6": {
-          "abstentions": 1,
+          "abstentions": 0,
           "coverage": {
-            "value": 0.9722222222222222,
-            "low": 0.8583028134672612,
-            "high": 0.9950795928601894,
+            "value": 1,
+            "low": 0.9035813714055363,
+            "high": 1,
             "defined": true
           },
-          "true_positive": 21,
+          "true_positive": 24,
           "false_positive": 0,
-          "false_negative": 3,
+          "false_negative": 0,
           "true_negative": 12,
           "precision": {
             "value": 1,
-            "low": 0.8453609810751531,
+            "low": 0.8620237953250198,
             "high": 1,
             "defined": true
           },
           "recall": {
-            "value": 0.875,
-            "low": 0.6899611872949993,
-            "high": 0.9565566591987655,
+            "value": 1,
+            "low": 0.8620237953250198,
+            "high": 1,
             "defined": true
           }
         }
@@ -188,7 +188,7 @@
           },
           "hallucinated_minor": {
             "cases": 4,
-            "flagged": 3
+            "flagged": 4
           },
           "valid": {
             "cases": 4,
@@ -202,7 +202,7 @@
           },
           "EXISTS_CORRUPTED": {
             "cases": 4,
-            "flagged": 3
+            "flagged": 4
           },
           "FABRICATED": {
             "cases": 4,
@@ -220,7 +220,7 @@
           },
           "H3": {
             "cases": 4,
-            "flagged": 3
+            "flagged": 4
           },
           "H4": {
             "cases": 4,
@@ -232,7 +232,7 @@
           },
           "H6": {
             "cases": 4,
-            "flagged": 2
+            "flagged": 4
           },
           "R1": {
             "cases": 4,
