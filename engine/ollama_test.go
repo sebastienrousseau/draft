@@ -79,7 +79,7 @@ func TestOllamaHonoursNumPredictAndKeepAlive(t *testing.T) {
 	}
 }
 
-func TestOllamaTruncated(t *testing.T) {
+func TestALengthStopMarksTheAnswerTruncated(t *testing.T) {
 	o := ollamaFor(t, func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(`{"response":"partial","done":true,"done_reason":"length"}` + "\n"))
 	})
@@ -110,7 +110,7 @@ func TestOllamaHTTPError(t *testing.T) {
 	}
 }
 
-func TestOllamaUnreachable(t *testing.T) {
+func TestAClosedOllamaServerIsUnreachable(t *testing.T) {
 	o := NewOllama(config.Config{OllamaHost: "http://127.0.0.1:0"})
 	if _, err := o.Generate(context.Background(), Request{}); err == nil || !strings.Contains(err.Error(), "unreachable") {
 		t.Errorf("expected unreachable error, got %v", err)

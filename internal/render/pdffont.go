@@ -20,19 +20,19 @@ func (l *layout) writeFont(f *pdfFile, face, first int) {
 	glyphs := slices.Sorted(maps.Keys(l.used[face]))
 	name := subsetTag(face, glyphs) + "+" + faceNames[face]
 	per := func(v int) int { return v * 1000 / tt.unitsPerEm }
-	f.obj(fmt.Sprintf("<< /Type /Font /Subtype /Type0 /BaseFont /%s /Encoding /Identity-H /DescendantFonts [%d 0 R] /ToUnicode %d 0 R >>",
+	f.object(fmt.Sprintf("<< /Type /Font /Subtype /Type0 /BaseFont /%s /Encoding /Identity-H /DescendantFonts [%d 0 R] /ToUnicode %d 0 R >>",
 		name, first+1, first+4))
 	var w strings.Builder
 	for _, g := range glyphs {
 		fmt.Fprintf(&w, " %d [%d]", g, per(tt.advances[g]))
 	}
-	f.obj(fmt.Sprintf("<< /Type /Font /Subtype /CIDFontType2 /BaseFont /%s /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor %d 0 R /W [%s ] /CIDToGIDMap /Identity >>",
+	f.object(fmt.Sprintf("<< /Type /Font /Subtype /CIDFontType2 /BaseFont /%s /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor %d 0 R /W [%s ] /CIDToGIDMap /Identity >>",
 		name, first+2, w.String()))
 	flags := 32 // non-symbolic: the font's own encoding is Unicode
 	if tt.italic != 0 {
 		flags |= 64
 	}
-	f.obj(fmt.Sprintf("<< /Type /FontDescriptor /FontName /%s /Flags %d /FontBBox [%d %d %d %d] /ItalicAngle %d /Ascent %d /Descent %d /CapHeight %d /StemV 80 /FontFile2 %d 0 R >>",
+	f.object(fmt.Sprintf("<< /Type /FontDescriptor /FontName /%s /Flags %d /FontBBox [%d %d %d %d] /ItalicAngle %d /Ascent %d /Descent %d /CapHeight %d /StemV 80 /FontFile2 %d 0 R >>",
 		name, flags, per(tt.bbox[0]), per(tt.bbox[1]), per(tt.bbox[2]), per(tt.bbox[3]), tt.italic, per(tt.ascent), per(tt.descent), per(tt.capHeight), first+3))
 	sub := tt.subset(glyphs)
 	f.stream(fmt.Sprintf(" /Length1 %d", len(sub)), deflate(string(sub)))

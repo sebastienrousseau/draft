@@ -167,7 +167,7 @@ func TestTheContactAddressGoesWithJournalQuestions(t *testing.T) {
 	}
 }
 
-func TestJournalOf(t *testing.T) {
+func TestTheJournalIsReadFromAnEntry(t *testing.T) {
 	for entry, want := range map[string]string{
 		"Kane, B. (2016). Rethinking coastal tides. Ocean Letters, 24(1), 211-514.":                        "Ocean Letters",
 		"Kane B, Voss E. Rethinking coastal tides. Ocean Letters. 1999;8(2):112-534.":                      "Ocean Letters",

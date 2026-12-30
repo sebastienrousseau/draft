@@ -34,7 +34,7 @@ func TestAMisspeltAuthor(t *testing.T) {
 	}
 }
 
-func TestSwappedLetters(t *testing.T) {
+func TestTwoSwappedLettersAreRecognised(t *testing.T) {
 	for _, c := range []struct {
 		a, b string
 		want bool

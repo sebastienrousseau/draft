@@ -178,7 +178,7 @@ func TestRunRefusesAChangedPDF(t *testing.T) {
 	}
 }
 
-func TestRunUsage(t *testing.T) {
+func TestABadCommandLineFails(t *testing.T) {
 	for _, args := range [][]string{nil, {"pick", "-nope"}, {"bogus"}, {"run"}, {"run", "-bench", "b", "-subset", "absent", "-out", "o"}} {
 		if code := run(context.Background(), args, &strings.Builder{}, &strings.Builder{}); code == 0 {
 			t.Errorf("%q succeeded", args)
@@ -279,7 +279,7 @@ func TestRunReadersFlag(t *testing.T) {
 
 // A page that outlasts the reader's limit is that page's failure: the
 // benchmark records it and goes on, where a dead server stops the run.
-func TestStopsRun(t *testing.T) {
+func TestOnlyADeadServerStopsTheRun(t *testing.T) {
 	timeout := fmt.Errorf("%w: no answer on the first page: %w", pdf.ErrOCRServer, pdf.ErrPageTimeout)
 	for err, want := range map[error]bool{
 		nil: false, timeout: false, errors.New("no text"): false,

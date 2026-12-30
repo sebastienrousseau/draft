@@ -103,7 +103,7 @@ func TestAttestRefusesUnusableDecisions(t *testing.T) {
 	}
 }
 
-func TestReviewUsage(t *testing.T) {
+func TestReviewRefusesWhatIsNotASet(t *testing.T) {
 	day, stem := writeSet(t, "# Title\n\nA sentence.", false)
 	final := filepath.Join(day, "final", stem+"-final.md")
 	for _, args := range [][]string{{"review", final}, {"review", "--html"}, {"review", "--html", final, final}, {"review", "--bogus"}} {
@@ -241,7 +241,7 @@ func TestReviewTUIUsage(t *testing.T) {
 
 // The editor is the user's own, with its arguments, run on the file whose
 // text --attest records.
-func TestReviewEditor(t *testing.T) {
+func TestReviewOpensTheUsersOwnEditor(t *testing.T) {
 	t.Setenv("VISUAL", "")
 	t.Setenv("EDITOR", "")
 	if editorFor("body.md") != nil {

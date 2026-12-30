@@ -90,7 +90,7 @@ func hermeticFiles(t *testing.T) {
 	t.Chdir(t.TempDir())
 }
 
-func TestLoadFileConfig_Explicit(t *testing.T) {
+func TestAConfigFileNamedOutrightIsRead(t *testing.T) {
 	hermeticFiles(t)
 	f := filepath.Join(t.TempDir(), "c.toml")
 	if err := os.WriteFile(f, []byte("engine = \"codex\"\n"), 0o644); err != nil {
@@ -102,7 +102,7 @@ func TestLoadFileConfig_Explicit(t *testing.T) {
 	}
 }
 
-func TestLoadFileConfig_ExplicitMissingWarns(t *testing.T) {
+func TestAMissingNamedConfigFileWarns(t *testing.T) {
 	hermeticFiles(t)
 	t.Setenv("DRAFT_CONFIG", filepath.Join(t.TempDir(), "nope.toml"))
 	warns := 0
@@ -114,7 +114,7 @@ func TestLoadFileConfig_ExplicitMissingWarns(t *testing.T) {
 	}
 }
 
-func TestLoadFileConfig_ExplicitEmptyIsNil(t *testing.T) {
+func TestAnEmptyNamedConfigFileIsNil(t *testing.T) {
 	hermeticFiles(t)
 	f := filepath.Join(t.TempDir(), "e.toml")
 	os.WriteFile(f, []byte("# only comments\n"), 0o644)
@@ -124,7 +124,7 @@ func TestLoadFileConfig_ExplicitEmptyIsNil(t *testing.T) {
 	}
 }
 
-func TestLoadFileConfig_NoConfigDisables(t *testing.T) {
+func TestNoConfigReadsNoFile(t *testing.T) {
 	hermeticFiles(t)
 	f := filepath.Join(t.TempDir(), "c.toml")
 	os.WriteFile(f, []byte("engine = \"x\"\n"), 0o644)
@@ -135,7 +135,7 @@ func TestLoadFileConfig_NoConfigDisables(t *testing.T) {
 	}
 }
 
-func TestLoadFileConfig_ProjectOverridesUser(t *testing.T) {
+func TestTheProjectFileOverridesTheUsers(t *testing.T) {
 	hermeticFiles(t)
 	xdg := t.TempDir()
 	os.MkdirAll(filepath.Join(xdg, "draft"), 0o755)
@@ -154,14 +154,14 @@ func TestLoadFileConfig_ProjectOverridesUser(t *testing.T) {
 	}
 }
 
-func TestLoadFileConfig_AbsentIsNil(t *testing.T) {
+func TestAnAbsentConfigFileIsNil(t *testing.T) {
 	hermeticFiles(t)
 	if loadFileConfig(noWarn) != nil {
 		t.Error("no config files present should yield nil")
 	}
 }
 
-func TestLoad_FilePrecedence(t *testing.T) {
+func TestTheEnvironmentOverridesTheConfigFile(t *testing.T) {
 	hermeticFiles(t)
 	for _, k := range []string{"DRAFT_ENGINE", "DRAFT_READER", "DRAFT_MODEL_SESSION", "DRAFT_CLAUDE_MODEL", "DRAFT_MODEL", "DRAFT_DRAFTS_DIR", "DRAFT_SOURCES_DIR"} {
 		t.Setenv(k, "")
@@ -219,7 +219,7 @@ func TestParseFileConfigKeepsSiteKeysApart(t *testing.T) {
 	}
 }
 
-func TestLoad_SiteFromFileThenEnv(t *testing.T) {
+func TestTheSiteComesFromTheFileThenTheEnvironment(t *testing.T) {
 	hermeticFiles(t)
 	for _, k := range []string{"DRAFT_SITE_BASE_URL", "DRAFT_SITE_NAME", "DRAFT_SITE_COPYRIGHT_FROM", "DRAFT_SITE_MEASUREMENT_ID"} {
 		t.Setenv(k, "")
@@ -246,7 +246,7 @@ func TestLoad_SiteFromFileThenEnv(t *testing.T) {
 	}
 }
 
-func TestLoad_NoSiteConfiguredIsAnonymous(t *testing.T) {
+func TestWithoutASiteTheArticleIsAnonymous(t *testing.T) {
 	hermeticFiles(t)
 	for _, k := range []string{"DRAFT_SITE_BASE_URL", "DRAFT_SITE_CDN", "DRAFT_SITE_NAME", "DRAFT_SITE_SHORT_NAME", "DRAFT_SITE_EMAIL", "DRAFT_SITE_TWITTER", "DRAFT_SITE_LOCATION", "DRAFT_SITE_MEASUREMENT_ID", "DRAFT_SITE_COPYRIGHT_FROM"} {
 		t.Setenv(k, "")

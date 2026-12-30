@@ -13,7 +13,7 @@ func dataRec(claim string) Record {
 	return Record{Claim: claim, SourceQuote: "| r | 1 |", Type: "metric", Strength: "demonstrated", Kind: KindData}
 }
 
-func TestValue(t *testing.T) {
+func TestADataClaimGivesItsValue(t *testing.T) {
 	cases := map[string]string{
 		"For ours, accuracy is 0.82.":       "0.82",
 		"For ours, accuracy is 0.10.":       "0.10",
@@ -81,7 +81,7 @@ func TestAClaimSpellingValueIsRefused(t *testing.T) {
 	}
 }
 
-func TestLedgerValues(t *testing.T) {
+func TestValuesAreReadFromALedger(t *testing.T) {
 	cell := dataRec("For ours, accuracy is 0.82.")
 	table := dataRec("For ours, f1 is 0.7.")
 	table.Kind = KindTable

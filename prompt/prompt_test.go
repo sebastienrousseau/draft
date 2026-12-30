@@ -108,7 +108,7 @@ func TestContinueWritingCarriesTheClaims(t *testing.T) {
 	}
 }
 
-func TestReviewPrompt(t *testing.T) {
+func TestTheReviewPromptClipsALongDraft(t *testing.T) {
 	long := strings.Repeat("r", MaxDraftChars+100)
 	p := Review(long, "LEDGER-CONTENT")
 	if !strings.Contains(p, "LEDGER-CONTENT") || !strings.Contains(p, "JSON array") {

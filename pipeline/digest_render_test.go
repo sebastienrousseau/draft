@@ -11,7 +11,7 @@ import (
 	"github.com/sebastienrousseau/draft/claims"
 )
 
-func TestStatusOf(t *testing.T) {
+func TestAQuotationIsARuleAFindingOrLess(t *testing.T) {
 	for _, c := range []struct{ quote, kind, strength, want string }{
 		{"Servers MUST refuse the key", "definition", "demonstrated", statusRule},
 		{"Servers must refuse the key", "definition", "demonstrated", statusDescription},
@@ -30,7 +30,7 @@ func TestStatusOf(t *testing.T) {
 	}
 }
 
-func TestKeyPoint(t *testing.T) {
+func TestAKeyPointSaysWhatKindItIs(t *testing.T) {
 	for _, c := range []struct{ quote, kind, want string }{
 		{"It is so", "result", "**Finding:** L."}, {"It is so", "metric", "**Finding:** L."},
 		{"It is so", "limitation", "**Limitation:** L."}, {"It is so", "method", "**Scope:** L."},
@@ -46,7 +46,7 @@ func TestKeyPoint(t *testing.T) {
 	}
 }
 
-func TestContextLine(t *testing.T) {
+func TestAContextSaysWhereItStands(t *testing.T) {
 	for _, c := range []struct {
 		at, before int
 		want       string
@@ -124,7 +124,7 @@ func TestReadingTimeRoundsUp(t *testing.T) {
 	}
 }
 
-func TestSourceTitle(t *testing.T) {
+func TestTheTitleIsTheOneSources(t *testing.T) {
 	r := digestRunner(t, &quoter{})
 	rec := siteRecords(1)[0]
 	for _, c := range []struct {

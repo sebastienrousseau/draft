@@ -15,7 +15,7 @@ import (
 // with the same glyph IDs.
 //
 // The only fonts read are the ones embedded in this package, so the reader
-// trusts its input: TestEmbeddedFonts proves each one parses and holds the
+// trusts its input: TestTheEmbeddedFontsHaveSaneMetrics proves each one parses and holds the
 // tables used here, and nothing else ever reaches it.
 
 // ttfont is a parsed TrueType font. Lengths are in font units.

@@ -18,7 +18,7 @@ import (
 
 // Live injection measurement against the prompt-injection corpus.
 //
-// prompt.TestInjectionCorpus checks the code half on every change: the
+// prompt.TestEveryInjectionCaseCanBeMeasured checks the code half on every change: the
 // prompt marks and fences each injection, and the gate admits only what it
 // should of an obeying answer. Whether a real model obeys is the other half,
 // and only a live call measures it. Like TestCorpusLiveRecall this is a

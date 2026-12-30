@@ -18,7 +18,7 @@ import (
 	"testing"
 )
 
-func TestReaderList(t *testing.T) {
+func TestTheReaderListNamesEveryReader(t *testing.T) {
 	if got := ReaderList(); got != "pdftotext (default), docling, olmocr or auto" {
 		t.Errorf("ReaderList() = %q", got)
 	}
@@ -90,7 +90,7 @@ func TestOlmOCRNeedsPdftoppm(t *testing.T) {
 	}
 }
 
-func TestSplitRef(t *testing.T) {
+func TestAModelReferenceIsSplitOrRefused(t *testing.T) {
 	for ref, ok := range map[string]bool{"#/texts/3": true, "texts/3": false, "#/texts": false, "#/texts/x": false, "#/texts/-1": false} {
 		if _, _, got := splitRef(ref); got != ok {
 			t.Errorf("splitRef(%q) ok = %v, want %v", ref, got, ok)

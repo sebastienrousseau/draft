@@ -17,7 +17,7 @@ import (
 	"testing"
 )
 
-func TestParse(t *testing.T) {
+func TestAnArgumentIsReadAsARemoteReference(t *testing.T) {
 	cases := []struct {
 		arg      string
 		kind, id string
@@ -48,7 +48,7 @@ func TestParse(t *testing.T) {
 	}
 }
 
-func TestPublic(t *testing.T) {
+func TestOnlyAPublicAddressIsFetched(t *testing.T) {
 	cases := map[string]bool{
 		"93.184.216.34":        true,
 		"2606:4700::1111":      true,
@@ -277,7 +277,7 @@ func TestFetchReportsAFailedStatus(t *testing.T) {
 	}
 }
 
-func TestRedirects(t *testing.T) {
+func TestRedirectLoopsAndPlainHTTPAreRefused(t *testing.T) {
 	var srv *httptest.Server
 	srv, c := testServer(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
@@ -322,7 +322,7 @@ func TestGetRejectsAnUnparsableAddress(t *testing.T) {
 	}
 }
 
-func TestSlug(t *testing.T) {
+func TestAReferenceHasAFileName(t *testing.T) {
 	long := strings.Repeat("a", 80)
 	cases := map[Remote]string{
 		{Kind: KindArXiv, ID: "hep-th/9901001"}:            "arxiv-hep-th-9901001",

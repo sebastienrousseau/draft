@@ -217,7 +217,7 @@ func TestAPIProviderNamesAndPrefixed(t *testing.T) {
 	}
 }
 
-func TestTruncateBody(t *testing.T) {
+func TestALongErrorBodyIsCut(t *testing.T) {
 	if truncateBody([]byte("short")) != "short" {
 		t.Error("short body changed")
 	}
@@ -254,7 +254,7 @@ func TestAPIRespectsTimeoutBranch(t *testing.T) {
 	}
 }
 
-func TestAPIUnreachable(t *testing.T) {
+func TestAClosedAPIServerIsUnreachable(t *testing.T) {
 	t.Setenv("ANTHROPIC_API_KEY", "k")
 	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	url := srv.URL

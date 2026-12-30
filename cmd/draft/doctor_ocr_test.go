@@ -39,7 +39,7 @@ func TestDoctorReportsTheOCRServer(t *testing.T) {
 		{"no pdftoppm", pdf.ReaderAuto, false, served, noPdftoppm, 1, []string{"!!  pdftoppm"}},
 	}
 	for _, c := range cases {
-		cfg := doctorCfg(t)
+		cfg := doctorConfig(t)
 		cfg.Reader = c.reader
 		cfg.OCR = config.OCR{URL: "http://127.0.0.1:11434/v1", Remote: c.remote}
 		p := healthyProbes()

@@ -119,7 +119,7 @@ func TestArXivSearchQuery(t *testing.T) {
 	}
 }
 
-func TestSurnameOf(t *testing.T) {
+func TestTheSurnameIsReadFromAName(t *testing.T) {
 	for name, want := range map[string]string{"Fangyu Li": "li", "Lane PCR": "lane", "Kane, B. T.": "kane", "S.-C. Dai": "dai", "O'Neil": "neil", "B. T.": "", "": ""} {
 		if got := surnameOf(name); got != want {
 			t.Errorf("surnameOf(%q) = %q, want %q", name, got, want)

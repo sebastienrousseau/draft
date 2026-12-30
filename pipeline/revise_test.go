@@ -20,7 +20,7 @@ import (
 	"github.com/sebastienrousseau/draft/validate"
 )
 
-func TestSplitParts(t *testing.T) {
+func TestAnArticleSplitsIntoItsParts(t *testing.T) {
 	for _, c := range []struct {
 		name, in string
 		want     []string
@@ -233,7 +233,7 @@ func TestAShortArticleIsExtendedInOneOrTwoSections(t *testing.T) {
 // A part is shown the claims it rests on. A section also gets claims no part
 // uses, in proportion to its length to be, and no two get the same one: both
 // would state it, and the article would repeat itself.
-func TestPartClaims(t *testing.T) {
+func TestAPartIsShownTheClaimsItRestsOn(t *testing.T) {
 	parts, recs := partsFixture()
 	faults := [][]string{{"x"}, {"x"}, {"x"}, {"x"}}
 	spares := []claims.Record{}

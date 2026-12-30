@@ -166,7 +166,7 @@ func TestSectionsSkipsOneBadSourceButKeepsTheRest(t *testing.T) {
 
 // looksTruncated is what makes continuation work for backends that cannot
 // report a stop reason — which is every session provider bar stream-json.
-func TestLooksTruncated(t *testing.T) {
+func TestACutAnswerIsRecognised(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		res  engine.Result

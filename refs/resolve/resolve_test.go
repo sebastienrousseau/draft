@@ -77,7 +77,7 @@ func (s *stub) Find(context.Context, refs.Reference) ([]Work, []byte, error) {
 	return s.works, []byte("body of " + s.name), s.err
 }
 
-func TestResolveStatuses(t *testing.T) {
+func TestEachAnswerGivesItsStatus(t *testing.T) {
 	entry := ref("Lianmin Zheng. Judging LLM-as-a-judge with MT-Bench and Chatbot Arena. 2023.")
 	now := func() time.Time { return time.Date(2026, 11, 29, 9, 0, 0, 0, time.UTC) }
 	cases := []struct {
@@ -251,7 +251,7 @@ func TestFetcherRejectsAnUnusableAddress(t *testing.T) {
 	}
 }
 
-func TestFetcherDefaults(t *testing.T) {
+func TestAFetcherHasDefaultLimits(t *testing.T) {
 	f := &Fetcher{}
 	if f.timeout() != 20*time.Second || f.attempts() != maxAttempts || f.client() != http.DefaultClient {
 		t.Errorf("defaults: %v %d", f.timeout(), f.attempts())

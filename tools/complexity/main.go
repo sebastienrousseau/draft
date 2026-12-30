@@ -130,7 +130,7 @@ func compare(measured, baseline Metrics) (regressions, stale []string) {
 		for _, k := range sortedKeys(measured[key]) {
 			v, allowed := measured[key][k], max(ceilings[k], baseline[key][k])
 			if v > allowed {
-				regressions = append(regressions, fmt.Sprintf("%s: %s %s is over %s", key, k, num(v), num(allowed)))
+				regressions = append(regressions, fmt.Sprintf("%s: %s %s is over %s", key, k, number(v), number(allowed)))
 			}
 		}
 	}
@@ -138,11 +138,11 @@ func compare(measured, baseline Metrics) (regressions, stale []string) {
 		for _, k := range sortedKeys(baseline[key]) {
 			b, now := baseline[key][k], max(ceilings[k], measured[key][k])
 			if b > now {
-				stale = append(stale, fmt.Sprintf("%s: %s improved from %s to %s; run `make complexity-baseline` to record it", key, k, num(b), num(measured[key][k])))
+				stale = append(stale, fmt.Sprintf("%s: %s improved from %s to %s; run `make complexity-baseline` to record it", key, k, number(b), number(measured[key][k])))
 			}
 		}
 	}
 	return regressions, stale
 }
 
-func num(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
+func number(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }

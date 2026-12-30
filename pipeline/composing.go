@@ -38,7 +38,7 @@ func (r *Runner) compose(ctx context.Context, records []claims.Record, ledger st
 	} else if r.sectioned() {
 		minWords, maxWords = thinSourceBudget(r.sourceWords, minWords, maxWords)
 	}
-	r.writeTokens = writeNumPredict(maxWords, r.cfg.PredictLength)
+	r.writeTokens = writeTokenLimit(maxWords, r.cfg.PredictLength)
 	if r.engineName == "ollama" {
 		r.log(fmt.Sprintf("target %d–%d words for %d claim(s) (cap %d tokens)", minWords, maxWords, len(records), r.writeTokens))
 	}
@@ -112,11 +112,11 @@ func thinSourceBudget(sourceWords, minWords, maxWords int) (int, int) {
 	return min(minWords, capWords*3/4), capWords
 }
 
-// writeNumPredict converts a word budget into an output-token cap (roughly 1.8
+// writeTokenLimit converts a word budget into an output-token cap (roughly 1.8
 // tokens per word plus headroom for markdown and punctuation), never exceeding
 // the configured ceiling. Bounding output to the budget is what stops a local
 // model from running to its token limit on a thin ledger.
-func writeNumPredict(maxWords, ceiling int) int {
+func writeTokenLimit(maxWords, ceiling int) int {
 	n := maxWords*18/10 + 400
 	if ceiling > 0 && n > ceiling {
 		n = ceiling

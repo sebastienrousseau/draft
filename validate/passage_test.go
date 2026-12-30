@@ -134,7 +134,7 @@ func TestAShareKeepsItsWhole(t *testing.T) {
 	}
 }
 
-func TestTurnsComparison(t *testing.T) {
+func TestATurnedComparisonIsNoticed(t *testing.T) {
 	const quote = "greedy is at least as good as the proposed agent on all three metrics"
 	for said, want := range map[string]bool{
 		"the proposed agent is at least as good as greedy on all three metrics": true,
@@ -159,7 +159,7 @@ func TestTurnsComparison(t *testing.T) {
 	}
 }
 
-func TestRestatementFault(t *testing.T) {
+func TestARestatementsFaultIsNamed(t *testing.T) {
 	const quote = "At least 97 of the 119 servers, essentially remote ones, accept keys that are not checked in the first exchange"
 	for said, want := range map[string]string{
 		"In the first exchange, at least 97 of 119 servers essentially accept unchecked keys not checked.": "",
@@ -214,7 +214,7 @@ func TestARestatementKeepsItsBounds(t *testing.T) {
 	}
 }
 
-func TestTurnedRound(t *testing.T) {
+func TestAContraryWordTurnsAQuotationRound(t *testing.T) {
 	for _, c := range []struct {
 		said, quote string
 		want        bool
@@ -240,7 +240,7 @@ func TestTurnedRound(t *testing.T) {
 	}
 }
 
-func TestLongestRun(t *testing.T) {
+func TestTwelveCopiedWordsAreTooMany(t *testing.T) {
 	for said, want := range map[string]int{
 		"one two three": 3, "zero one two four": 2, "three two one": 1, "none": 0, "one two two three": 2, "two three one two three four": 4,
 	} {
@@ -258,7 +258,7 @@ func TestLongestRun(t *testing.T) {
 }
 
 // A third of the words, link words aside, may be new.
-func TestNewWords(t *testing.T) {
+func TestAThirdOfTheWordsMayBeNew(t *testing.T) {
 	for said, want := range map[string]float64{"the pump cools rooms": 1.0 / 3, "the pump cools": 0, "the of and": 0, "a fan": 1} {
 		if got := newWords(said, "a pump cooled the hall cools"); got != want {
 			t.Errorf("%q: %v", said, got)
@@ -270,7 +270,7 @@ func TestNewWords(t *testing.T) {
 }
 
 // The topic line of a digest, and nothing else, may stand above the H1.
-func TestBelowKicker(t *testing.T) {
+func TestOnlyATopicLineStandsAboveTheTitle(t *testing.T) {
 	const kicker = "**AI** · " + rules.ContentType + "Briefing*"
 	for md, want := range map[string]string{
 		kicker + "\n\n# T\n\nBody": "# T\n\nBody", "Intro\n\n# T": "Intro\n\n# T", "Intro\n" + kicker + "\n# T": "Intro\n" + kicker + "\n# T", kicker: kicker,

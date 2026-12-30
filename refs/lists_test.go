@@ -220,7 +220,7 @@ func TestMarkersOfOtherStyles(t *testing.T) {
 	}
 }
 
-func TestSuperscripts(t *testing.T) {
+func TestRaisedNumbersAreReadAsCitations(t *testing.T) {
 	for text, want := range map[string]string{
 		"genotypes5,8–10. More.":             "5 8 9 10",
 		"on a primary axis1. More":           "1",

@@ -66,7 +66,7 @@ func TestAnEditWithoutAMatchingReviewFails(t *testing.T) {
 	}
 }
 
-func TestAttestRefusals(t *testing.T) {
+func TestAttestRefusesWithItsReason(t *testing.T) {
 	m := testManifest(t, "x\n")
 	for _, tc := range []struct {
 		name, manifest, reviewer, want string
@@ -91,7 +91,7 @@ func TestAMalformedReviewIsAProblem(t *testing.T) {
 	}
 }
 
-func TestDisclosureReading(t *testing.T) {
+func TestAMalformedDisclosureClaimsNothing(t *testing.T) {
 	if got := createdSourceType(json.RawMessage(`"junk"`)); got != "" {
 		t.Errorf("malformed actions = %q", got)
 	}

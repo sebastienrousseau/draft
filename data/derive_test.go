@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestDeriveRecomputes(t *testing.T) {
+func TestDeriveRefusesAWrongResult(t *testing.T) {
 	// The plan's case: cells giving 7.9 cannot be stated as 8.0.
 	d := Derivation{Op: "sub", A: "da", B: "db", AValue: "82.1", BValue: "74.2", Result: "8.0"}
 	err := Check(d)
@@ -21,7 +21,7 @@ func TestDeriveRecomputes(t *testing.T) {
 	}
 }
 
-func TestCheckOps(t *testing.T) {
+func TestEachOperationIsChecked(t *testing.T) {
 	ok := []Derivation{
 		{Op: "sub", AValue: "0.82", BValue: "0.74", Result: "0.08"},
 		{Op: "sub", AValue: "0.74", BValue: "0.82", Result: "-0.08"},

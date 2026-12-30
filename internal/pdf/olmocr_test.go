@@ -206,7 +206,7 @@ func TestOCRServerDefaults(t *testing.T) {
 	}
 }
 
-func TestPageText(t *testing.T) {
+func TestAPageAnswerIsReadOrRefused(t *testing.T) {
 	cases := []struct{ answer, want, err string }{
 		{answer("Plain text."), "Plain text.", ""},
 		{"\n " + answer("Leading space."), "Leading space.", ""},
@@ -280,7 +280,7 @@ func TestPageTextReadsFencedFrontMatter(t *testing.T) {
 	}
 }
 
-func TestTableMarkdown(t *testing.T) {
+func TestAnHTMLTableBecomesMarkdown(t *testing.T) {
 	in := `<table class="x"><thead><TR><Th colspan="2">A &amp; B</Th></TR></thead>` +
 		`<tr></tr><tr><td> 1 | 2 </td><td><b>3</b>
  4</td></tr></table>`

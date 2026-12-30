@@ -185,7 +185,7 @@ func TestParseStreamJSONReportsUsage(t *testing.T) {
 	}
 }
 
-func TestUsageAdd(t *testing.T) {
+func TestUsageAddsUpOverCalls(t *testing.T) {
 	var u Usage
 	u.Add(Usage{InputTokens: 10, OutputTokens: 5, CostUSD: 0.1, Reported: true})
 	u.Add(Usage{InputTokens: 3, OutputTokens: 2, CostUSD: 0.02, Reported: true})

@@ -10,7 +10,7 @@ import (
 
 const src = `The model reached a val_bpb of 0.82 on the held-out set and used 5x fewer tokens.`
 
-func TestVerifyRejections(t *testing.T) {
+func TestVerifyRefusesAnUnsupportedRecord(t *testing.T) {
 	cases := []struct {
 		rec    Record
 		reason string
@@ -34,7 +34,7 @@ func TestVerifyRejections(t *testing.T) {
 	}
 }
 
-func TestVerifyAccepts(t *testing.T) {
+func TestVerifyAcceptsAValidRecord(t *testing.T) {
 	ok, _ := Verify(Record{Claim: "used 5x fewer tokens", SourceQuote: "used 5x fewer tokens", Type: "result", Strength: "demonstrated"}, src)
 	if !ok {
 		t.Error("valid record should verify")

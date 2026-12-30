@@ -147,7 +147,7 @@ func TestABareDerivedFigureIsUngrounded(t *testing.T) {
 	}
 }
 
-func TestResolveDerivations(t *testing.T) {
+func TestDerivationsAreResolvedInTheText(t *testing.T) {
 	shown := map[string]string{"d0000000001": "3", "d0000000002": "2"}
 	md, derived, errs := resolveDerivations("A [= add d0000000001 d0000000002 = 5] and [=ratio d0000000001 d0000000002=1.4] and [= pct d0000000001 d0000000009 = 50].", shown)
 	if md != "A 5 and [=ratio d0000000001 d0000000002=1.4] and [= pct d0000000001 d0000000009 = 50]." {
@@ -167,7 +167,7 @@ func TestResolveDerivations(t *testing.T) {
 	}
 }
 
-func TestAcceptDerived(t *testing.T) {
+func TestADerivedNumberCountsAsGrounded(t *testing.T) {
 	att := provenance.Attribution{
 		SentencesWithUngroundedNumbers: 2,
 		Sentences: []provenance.Sentence{

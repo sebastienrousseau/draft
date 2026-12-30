@@ -10,7 +10,7 @@ import (
 	"github.com/sebastienrousseau/draft/claims"
 )
 
-func TestActionPolarity(t *testing.T) {
+func TestAStanceTurnedRoundIsRefused(t *testing.T) {
 	recs := []claims.Record{
 		{
 			Claim:       "Operators must avoid static bearer tokens across remote production servers.",
@@ -119,7 +119,7 @@ func TestActionPolarityComparesOnlyTheSameThing(t *testing.T) {
 }
 
 // The two limits of the word-for-word check, at and just past each.
-func TestFrameLimits(t *testing.T) {
+func TestAShortSentenceIsNotComparedWordForWord(t *testing.T) {
 	recs := func(claim string) []claims.Record { return []claims.Record{{Claim: claim, SourceQuote: claim}} }
 	if errs := actionPolarity("Latency was higher there overall.", recs("Latency was lower there overall.")); len(errs) != 1 {
 		t.Errorf("five words are enough to know a sentence by: %v", errs)

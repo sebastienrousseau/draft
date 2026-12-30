@@ -13,7 +13,7 @@ import (
 	"github.com/sebastienrousseau/draft/skeleton"
 )
 
-func TestEndsSentence(t *testing.T) {
+func TestOnlyAnEndMarkEndsASentence(t *testing.T) {
 	cases := []struct {
 		tail string
 		want bool
@@ -34,7 +34,7 @@ func TestEndsSentence(t *testing.T) {
 	}
 }
 
-func TestErrorsStructure(t *testing.T) {
+func TestABadStructureIsAnError(t *testing.T) {
 	good := "# Title\n\n**Thesis.**\n\n" +
 		`<aside class="post-lead" aria-label="Article summary"></aside>` + "\n\n" +
 		"> **Executive Summary**\n>\n> - point\n\n## Section\n\n" +
@@ -65,7 +65,7 @@ func TestErrorsCatchesInflectedBannedWord(t *testing.T) {
 	}
 }
 
-func TestContainsEmoji(t *testing.T) {
+func TestAnEmojiInTextIsFound(t *testing.T) {
 	if !ContainsEmoji("a rocket 🚀 here") {
 		t.Error("expected emoji detected")
 	}

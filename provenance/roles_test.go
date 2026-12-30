@@ -52,7 +52,7 @@ func TestAttestDropsReviewsOfAnotherText(t *testing.T) {
 
 // A role is required of the text being checked: a review of an earlier
 // version, or one with no role, does not count.
-func TestMissingRoles(t *testing.T) {
+func TestARoleCountsForThisTextOnly(t *testing.T) {
 	m := testManifest(t, "text\n")
 	if missing := CheckArticle("text\n", m, nil, nil).MissingRoles([]string{"editor"}); !slices.Equal(missing, []string{"editor"}) {
 		t.Errorf("no review: missing %v", missing)

@@ -16,7 +16,7 @@ import (
 	"github.com/sebastienrousseau/draft/config"
 )
 
-func TestClassify(t *testing.T) {
+func TestEachErrorHasItsClass(t *testing.T) {
 	cases := []struct {
 		name string
 		err  error
@@ -60,7 +60,7 @@ func TestHTTPErrorKeepsItsMessage(t *testing.T) {
 	}
 }
 
-func TestRetryAfter(t *testing.T) {
+func TestRetryAfterReadsSecondsAndDates(t *testing.T) {
 	now := time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
 	cases := []struct {
 		header string
@@ -114,7 +114,7 @@ func TestOllamaClassifiesItsFailures(t *testing.T) {
 }
 
 // The class is printed in the warning a retry logs.
-func TestClassString(t *testing.T) {
+func TestEveryErrorClassHasAName(t *testing.T) {
 	for c, want := range map[Class]string{
 		Unclassified: "unclassified", Transient: "transient", RateLimited: "rate limited",
 		Auth: "not signed in", Refused: "refused", ModelMissing: "model not pulled",

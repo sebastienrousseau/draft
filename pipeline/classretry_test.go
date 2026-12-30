@@ -181,7 +181,7 @@ func TestRehabilitateSkipsWhenAllAboveAreSignedOut(t *testing.T) {
 	}
 }
 
-func TestSleep(t *testing.T) {
+func TestSleepEndsWhenTheRunIsCancelled(t *testing.T) {
 	if err := sleep(context.Background(), time.Millisecond); err != nil {
 		t.Errorf("sleep = %v", err)
 	}

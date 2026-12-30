@@ -48,7 +48,7 @@ func TestDoctorReportsUnknownMemory(t *testing.T) {
 func TestDoctorReportIncludesMemory(t *testing.T) {
 	var out strings.Builder
 	p := healthyProbes()
-	runDoctor(doctorCfg(t), p, &out)
+	runDoctor(doctorConfig(t), p, &out)
 	if !strings.Contains(out.String(), "memory") || !strings.Contains(out.String(), "8 GiB") {
 		t.Errorf("report lacks the memory row:\n%s", out.String())
 	}
@@ -69,7 +69,7 @@ func TestDefaultMemoryProbeRuns(t *testing.T) {
 }
 
 func TestDoctorReportsProfileLowFreeRAMAndOlmOCRWarning(t *testing.T) {
-	cfg := doctorCfg(t)
+	cfg := doctorConfig(t)
 	cfg.MemoryBudget = "1/3"
 	p := healthyProbes()
 	p.freeMemory = func() (uint64, error) { return 900 << 20, nil }

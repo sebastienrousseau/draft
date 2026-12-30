@@ -28,7 +28,7 @@ func sum(b []byte) string {
 
 // A rendition is bound to the manifest by its digest, so --verify can say a
 // PDF or DOCX still holds what draft wrote, not only the Markdown.
-func TestCheckRendition(t *testing.T) {
+func TestAnEditedRenditionFailsVerification(t *testing.T) {
 	pdf := []byte("%PDF-1.4 the article")
 	man := renditionManifest(t, []Rendition{{Format: "pdf", Path: "a-final.pdf", SHA256: sum(pdf)}})
 	r := CheckArticle("# T\n", man, nil, nil)

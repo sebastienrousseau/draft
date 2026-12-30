@@ -65,7 +65,7 @@ func readCase(t *testing.T, name, suffix string) string {
 	return string(b)
 }
 
-func TestGroundingCorpus(t *testing.T) {
+func TestTheCorpusKeepsAndDropsWhatItSays(t *testing.T) {
 	var totalVerified, totalDropped int
 
 	for _, tc := range loadCorpus(t) {

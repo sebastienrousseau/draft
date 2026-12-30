@@ -70,7 +70,7 @@ func offline() Config {
 	return Config{Offline: true, Engine: EngineOllama, OllamaHost: OllamaHost, OCR: OCR{URL: OllamaHost + "/v1"}, LocalURL: LocalURL}
 }
 
-func TestOfflineConflicts(t *testing.T) {
+func TestOfflineRefusesAnOnlineEngine(t *testing.T) {
 	if err := offline().OfflineConflicts(); err != nil {
 		t.Fatalf("a local configuration conflicts: %v", err)
 	}

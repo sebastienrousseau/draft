@@ -10,7 +10,7 @@ import (
 
 // The reader trusts its input because the only input is these files: each
 // must parse with sane metrics and draw the characters layout relies on.
-func TestEmbeddedFonts(t *testing.T) {
+func TestTheEmbeddedFontsHaveSaneMetrics(t *testing.T) {
 	for face, f := range faces() {
 		if f.unitsPerEm != 2048 || f.numGlyphs < 3000 || f.ascent <= 0 || f.descent >= 0 || f.capHeight <= 0 {
 			t.Errorf("%s: metrics %+v", faceNames[face], [5]int{f.unitsPerEm, f.numGlyphs, f.ascent, f.descent, f.capHeight})
@@ -34,7 +34,7 @@ func TestEmbeddedFonts(t *testing.T) {
 
 // A subset keeps the outlines of the glyphs asked for, the glyphs they are
 // built from and glyph 0, at the same IDs, and empties every other.
-func TestSubset(t *testing.T) {
+func TestAFontSubsetKeepsTheGlyphsAskedFor(t *testing.T) {
 	f := faces()[serif]
 	e, a := f.cmap['é'], f.cmap['a']
 	parts := f.components(int(e))
@@ -82,7 +82,7 @@ func contains(s []int, v int) bool {
 	return false
 }
 
-func TestChecksum(t *testing.T) {
+func TestAFontTableIsSummedAsWords(t *testing.T) {
 	if got := checksum([]byte{0, 0, 0, 1, 0, 0, 0, 2, 1}); got != 3+0x01000000 {
 		t.Errorf("got %#x", got)
 	}

@@ -1805,7 +1805,7 @@ make run ARGS='--help'
 The suite holds **100% of statements** and CI fails below it. The pipeline is
 tested end to end against a deterministic fake `Engine`, so grounding,
 truncation-continuation and multi-provider fallback are all verified without a
-network call. Provider CLIs are faked via the `TestHelperProcess` pattern, so
+network call. Provider CLIs are faked via the `TestTheHelperActsAsAProvider` pattern, so
 even the session backends are covered without spawning real agents. The parsers
 that read untrusted input (claim extraction, frontmatter splitting, metadata,
 surgical edits) are fuzzed against invariants, the most important being that a

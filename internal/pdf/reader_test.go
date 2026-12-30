@@ -64,7 +64,7 @@ if [ -f '` + filepath.Join(dir, "doc.json") + `' ]; then cp '` + filepath.Join(d
 	return calls
 }
 
-func TestValidateReader(t *testing.T) {
+func TestAnUnknownReaderIsNamedWithTheChoices(t *testing.T) {
 	for _, ok := range []string{"", ReaderPDFToText, ReaderDocling, ReaderOlmOCR, ReaderAuto} {
 		if err := ValidateReader(ok); err != nil {
 			t.Errorf("ValidateReader(%q) = %v", ok, err)

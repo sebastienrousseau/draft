@@ -218,7 +218,7 @@ func containsRun(args, want []string) bool {
 // so Generate still completes normally.
 func captureExec(got **exec.Cmd) func(ctx context.Context, name string, args ...string) *exec.Cmd {
 	return func(ctx context.Context, name string, args ...string) *exec.Cmd {
-		cs := append([]string{"-test.run=TestHelperProcess", "--", name}, args...)
+		cs := append([]string{"-test.run=TestTheHelperActsAsAProvider", "--", name}, args...)
 		cmd := exec.CommandContext(ctx, os.Args[0], cs...)
 		cmd.Env = append(os.Environ(), "GO_WANT_HELPER_PROCESS=1", "HELPER_MODE=default")
 		*got = cmd

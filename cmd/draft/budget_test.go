@@ -49,7 +49,7 @@ func TestABudgetTheRunCannotKeepIsRefused(t *testing.T) {
 // A spent budget ends the queue without failing it: the job says how to
 // carry on, the next is not begun, and the local model is unloaded.
 func TestASpentBudgetEndsTheQueueCleanly(t *testing.T) {
-	cfg, full := tmpSource(t, "paper.txt")
+	cfg, full := sourceFile(t, "paper.txt")
 	cfg.Engine, cfg.OllamaModel = config.EngineOllama, "m"
 	jobs := []pipeline.Job{{Sources: []string{full}}, {Sources: []string{full}}}
 	for name, runQueue := range map[string]func(context.Context, *strings.Builder, *strings.Builder) int{

@@ -21,7 +21,7 @@ import (
 
 func makeRealSet(t *testing.T, draftsDir, dateStr string) string {
 	t.Helper()
-	cfg, src := tmpSource(t, "paper.txt")
+	cfg, src := sourceFile(t, "paper.txt")
 	cfg.DraftsDir = draftsDir
 	cfg.KeepArtifacts = true
 	runner := pipeline.NewRunner(cfg, []engine.Engine{stubEngine{}}, nil)

@@ -86,7 +86,7 @@ func TestEPUBReadsChaptersInSpineOrder(t *testing.T) {
 	}
 }
 
-func TestEPUBRefusals(t *testing.T) {
+func TestAnUnreadableEPUBSaysWhy(t *testing.T) {
 	cases := map[string]struct {
 		edit func(map[string]string)
 		want string

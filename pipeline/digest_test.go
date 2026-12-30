@@ -194,7 +194,7 @@ func TestADigestNeedsFindings(t *testing.T) {
 	}
 }
 
-func TestQuotable(t *testing.T) {
+func TestOnlyAWholeStatementIsQuotable(t *testing.T) {
 	word := func(n int) string { return "Pump" + strings.Repeat(" pump", n-1) }
 	for quote, want := range map[string]bool{
 		word(8):  true,
@@ -249,7 +249,7 @@ func TestQuotable(t *testing.T) {
 	}
 }
 
-func TestClosesSentence(t *testing.T) {
+func TestAQuotationClosesItsSentence(t *testing.T) {
 	const body = "Among the servers, 81 integrate with external\nproviders. The pump cools the air. The fan costs 3.5 pounds. It is quiet"
 	for quote, want := range map[string]bool{
 		"81 integrate with external":           false,
@@ -273,7 +273,7 @@ func TestClosesSentence(t *testing.T) {
 	}
 }
 
-func TestDigestible(t *testing.T) {
+func TestTooFewFindingsMakeNoDigest(t *testing.T) {
 	r := digestRunner(t, &quoter{})
 	records := siteRecords(7)
 	var body strings.Builder
@@ -305,7 +305,7 @@ func TestDigestible(t *testing.T) {
 	}
 }
 
-func TestLostHyphen(t *testing.T) {
+func TestALostHyphenIsNoticed(t *testing.T) {
 	hyphened := joinedHyphens([]pdf.Section{{Body: "It uses SLH-DSA and state-of-the-art keys - now"}})
 	for quote, want := range map[string]bool{
 		"SLHDSA is small": true, "SLH-DSA is small": false, "Slhdsa": true, "stateoftheart": true, "keys now": false,
@@ -326,7 +326,7 @@ func TestLostHyphen(t *testing.T) {
 	}
 }
 
-func TestSaysAgain(t *testing.T) {
+func TestAFindingToldAgainIsNoticed(t *testing.T) {
 	claim := func(s string) claims.Record { return claims.Record{Claim: s} }
 	first := claim("The pump cools the air in summer nights")
 	if !saysAgain(claim("One pump cools all of the air in summer"), first) || saysAgain(claim("One pump cools 3 of the air in summer"), first) {
@@ -396,7 +396,7 @@ func TestAHeadlineKeepsWhatItIsFirstAmong(t *testing.T) {
 	}
 }
 
-func TestRestatable(t *testing.T) {
+func TestOnlyAPlainQuotationIsRestated(t *testing.T) {
 	words := func(n int) string { return strings.TrimSpace(strings.Repeat("pump ", n)) }
 	for quote, want := range map[string]bool{
 		words(30): true, words(31): false, "The pump cools; the fan dries": false,
@@ -434,7 +434,7 @@ func TestRestateRefusesWhatCannotBePrinted(t *testing.T) {
 }
 
 // The context is the nearest claim before, of the same source, not used yet.
-func TestContextOf(t *testing.T) {
+func TestTheContextIsTheNearestClaimBefore(t *testing.T) {
 	records := siteRecords(6)
 	records[2].Section = "other.pdf section 1"
 	for _, c := range []struct {
@@ -496,7 +496,7 @@ func TestAHeadingIsNotInTheAuthorsVoice(t *testing.T) {
 	}
 }
 
-func TestCrossHeads(t *testing.T) {
+func TestAnUnfitCrossHeadIsLeftOut(t *testing.T) {
 	r := digestRunner(t, &quoter{head: []string{"Pump trial: the faults", "faults in the pump trial", "Faults In The Pump Trial", "site faults", "3.5% of site faults", "faults, by site", "winter faults"}})
 	records := siteRecords(3)
 	lead := []restated{{records[0], "x"}, {records[1], "x"}, {records[2], "x"}}
@@ -526,7 +526,7 @@ func TestAFindingIsHeadedByItsTopic(t *testing.T) {
 	}
 }
 
-func TestCapitalised(t *testing.T) {
+func TestAHeadingBeginsWithACapital(t *testing.T) {
 	for in, want := range map[string]string{"pump": "Pump", "été chaud": "Été chaud"} {
 		if got := capitalised(in); got != want {
 			t.Errorf("%q: %q", in, got)
@@ -542,7 +542,7 @@ func TestASectionWithNoHeadingIsNumbered(t *testing.T) {
 	}
 }
 
-func TestWithFigures(t *testing.T) {
+func TestOnlyAMeasuredFigureCounts(t *testing.T) {
 	for quote, want := range map[string]int{
 		"The set holds 191 tasks": 1, "A share of 40.55% fails": 1, "A share of 40 % fails": 1, "It took 1.027 s": 1,
 		"Mythos 5 is the strongest": 0, "GLM-5.2 comes closest": 0, "191 tasks are held": 1, "The set (12 tasks) is small": 1, "It is Mythos 5, by far": 0, "The pump cools": 0,
@@ -599,7 +599,7 @@ func TestResultsAreTriedNext(t *testing.T) {
 	}
 }
 
-func TestNumbered(t *testing.T) {
+func TestFindingsAreFoundByTheirNumbers(t *testing.T) {
 	if got := numbered("0, 5, 1 and 6", 5); !slices.Equal(got, []int{4, 0}) {
 		t.Errorf("places %v", got)
 	}

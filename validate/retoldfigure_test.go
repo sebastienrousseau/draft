@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestRetoldFigures(t *testing.T) {
+func TestAFigureToldTooOftenIsRefused(t *testing.T) {
 	retold := `# MCP Landscape
 
 ## Discovery

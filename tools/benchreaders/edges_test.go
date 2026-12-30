@@ -22,7 +22,7 @@ import (
 // main hands os.Args to run and exits with its code. go test makes a test's
 // os.Exit(0) panic rather than end the process, which is what lets the
 // exit be observed here.
-func TestMainExitsWithRunsCode(t *testing.T) {
+func TestTheBenchmarkExitsWithRunsCode(t *testing.T) {
 	if f := flag.Lookup("test.paniconexit0"); f == nil || f.Value.String() != "true" {
 		t.Skip("os.Exit(0) would end the test binary: run under go test")
 	}

@@ -32,7 +32,7 @@ func withAvailable(installed map[string]bool, fn func()) {
 	fn()
 }
 
-func TestLookupProvider(t *testing.T) {
+func TestOnlyAKnownProviderIsFound(t *testing.T) {
 	if p, ok := LookupProvider("claude"); !ok || p.Bin != "claude" {
 		t.Errorf("claude lookup failed: %+v %v", p, ok)
 	}
@@ -41,7 +41,7 @@ func TestLookupProvider(t *testing.T) {
 	}
 }
 
-func TestProviderNames(t *testing.T) {
+func TestProviderNamesKeepTheirOrder(t *testing.T) {
 	names := ProviderNames()
 	if len(names) != len(Providers()) || names[0] != "claude" {
 		t.Errorf("unexpected provider names: %v", names)
@@ -178,14 +178,14 @@ func TestChainForcedUnknownProvider(t *testing.T) {
 	}
 }
 
-func TestChainOllama(t *testing.T) {
+func TestOllamaModeUsesOllamaOnly(t *testing.T) {
 	chain := Chain(config.Config{Engine: config.EngineOllama})
 	if len(chain) != 1 || chain[0].Name() != "ollama" {
 		t.Errorf("ollama mode should be ollama-only, got %v", names(chain))
 	}
 }
 
-func TestResolveModel(t *testing.T) {
+func TestTheModelOverrideBeatsTheDefault(t *testing.T) {
 	if got := ResolveModel(config.Config{}, nil); got != "" {
 		t.Errorf("nil engine should give empty model, got %q", got)
 	}
@@ -206,7 +206,7 @@ func TestResolveModel(t *testing.T) {
 	}
 }
 
-func TestIsAvailable(t *testing.T) {
+func TestAnInstalledEngineIsAvailable(t *testing.T) {
 	if !IsAvailable("auto") {
 		t.Error("auto should always be available")
 	}

@@ -347,10 +347,10 @@ func processQueue(cfg config.Config, o queueRunOpts, path string, stdout, stderr
 	defer stop()
 	ctx, done := withSlicePolicy(ctx, cfg, o.budget, o.minBattery, livePowerSample, unloadOllama)
 	defer done()
-	return processQueueCtx(ctx, cfg, path, stdout, stderr)
+	return workThroughQueue(ctx, cfg, path, stdout, stderr)
 }
 
-func processQueueCtx(ctx context.Context, cfg config.Config, path string, stdout, stderr io.Writer) int {
+func workThroughQueue(ctx context.Context, cfg config.Config, path string, stdout, stderr io.Writer) int {
 	code, tried := 0, map[int]bool{}
 	for {
 		it, ok, err := startNextQueued(path, cfg, tried)

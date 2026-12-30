@@ -159,7 +159,7 @@ func TestVerifyDirectToolFailure(t *testing.T) {
 	}
 }
 
-func TestSignerAlg(t *testing.T) {
+func TestASignerHasADefaultAlgorithm(t *testing.T) {
 	s1 := Signer{}
 	if s1.alg() != DefaultAlg {
 		t.Errorf("got %s, want %s", s1.alg(), DefaultAlg)

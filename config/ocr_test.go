@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestResolveOCR(t *testing.T) {
+func TestTheOCRReaderFollowsItsSettings(t *testing.T) {
 	for _, tc := range []struct {
 		name, url, reader string
 		want              OCR

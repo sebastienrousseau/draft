@@ -19,6 +19,7 @@ import (
 // confined process can reach the network.
 const helperEnv = "DRAFT_SANDBOX_TEST_DIAL"
 
+// Name asked for by go test.
 func TestMain(m *testing.M) {
 	if addr := os.Getenv(helperEnv); addr != "" {
 		conn, err := net.Dial("tcp", addr)
@@ -89,7 +90,7 @@ func TestConfinedHelperCannotConnect(t *testing.T) {
 	}
 }
 
-func TestCheck(t *testing.T) {
+func TestTheSandboxWorksOrIsUnsupported(t *testing.T) {
 	if err := Check(); err != nil && !errors.Is(err, ErrUnsupported) {
 		t.Fatalf("Check() = %v", err)
 	}

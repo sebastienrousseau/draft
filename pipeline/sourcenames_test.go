@@ -45,7 +45,7 @@ func TestReadSourceInfoFromAFirstPage(t *testing.T) {
 	}
 }
 
-func TestUnderBanner(t *testing.T) {
+func TestTheTitleIsReadUnderABanner(t *testing.T) {
 	const names = "Ann Mary Lee · Bo Ek"
 	for _, c := range []struct {
 		page, title string

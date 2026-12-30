@@ -248,7 +248,7 @@ func (l *layout) ruleLine(p para) {
 		l.newPage()
 	}
 	l.y -= p.size
-	fmt.Fprintf(&l.pages[len(l.pages)-1], "%s %s m %s %s l S\n", num(margin+p.indent), num(l.y), num(pageW-margin), num(l.y))
+	fmt.Fprintf(&l.pages[len(l.pages)-1], "%s %s m %s %s l S\n", number(margin+p.indent), number(l.y), number(pageW-margin), number(l.y))
 	l.y -= p.size
 }
 
@@ -380,12 +380,12 @@ func (l *layout) text(x, y, size float64, face int, glyphs []uint16) {
 	for _, g := range glyphs {
 		fmt.Fprintf(&hex, "%04X", g)
 	}
-	fmt.Fprintf(&l.pages[len(l.pages)-1], "BT /F%d %s Tf %s %s Td <%s> Tj ET\n", face+1, num(size), num(x), num(y), hex.String())
+	fmt.Fprintf(&l.pages[len(l.pages)-1], "BT /F%d %s Tf %s %s Td <%s> Tj ET\n", face+1, number(size), number(x), number(y), hex.String())
 }
 
-// num writes a coordinate with two decimals and no trailing zeros, so the
+// number writes a coordinate with two decimals and no trailing zeros, so the
 // output does not depend on float formatting defaults.
-func num(f float64) string {
+func number(f float64) string {
 	return strings.TrimSuffix(strings.TrimRight(strconv.FormatFloat(f, 'f', 2, 64), "0"), ".")
 }
 

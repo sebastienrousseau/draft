@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestInflectLike(t *testing.T) {
+func TestAReplacementIsInflectedLikeTheWord(t *testing.T) {
 	cases := []struct{ word, kind, want string }{
 		{"use", "s", "uses"},
 		{"use", "ed", "used"},   // silent-e keeps a single d
@@ -39,7 +39,7 @@ func TestInflectLike(t *testing.T) {
 	}
 }
 
-func TestWordForms(t *testing.T) {
+func TestAWordHasAllItsForms(t *testing.T) {
 	got := WordForms("leverage")
 	want := map[string]string{"leverage": "base", "leverages": "s", "leveraged": "ed", "leveraging": "ing", "leveragely": "ly"}
 	if len(got) != len(want) {
@@ -61,7 +61,7 @@ func TestWordForms(t *testing.T) {
 	}
 }
 
-func TestMetricForms(t *testing.T) {
+func TestAMetricAndItsExpansionAreOneGroup(t *testing.T) {
 	// An abbreviation and its expansion are the same metric, so a grounding
 	// check must accept either without treating the swap as a conversion.
 	forms := MetricForms("bpb")

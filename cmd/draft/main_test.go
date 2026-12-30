@@ -23,7 +23,7 @@ import (
 	"github.com/sebastienrousseau/draft/pipeline"
 )
 
-func tmpSource(t *testing.T, name string) (config.Config, string) {
+func sourceFile(t *testing.T, name string) (config.Config, string) {
 	t.Helper()
 	home := t.TempDir()
 	sources := filepath.Join(home, "Drop", "Drafts", "Sources")
@@ -39,7 +39,7 @@ func tmpSource(t *testing.T, name string) (config.Config, string) {
 }
 
 func TestResolveSourceBareName(t *testing.T) {
-	cfg, _ := tmpSource(t, "paper.txt")
+	cfg, _ := sourceFile(t, "paper.txt")
 	got, err := resolveSource(cfg, "paper.txt")
 	if err != nil || !strings.HasSuffix(got, "paper.txt") {
 		t.Errorf("bare name resolution failed: %q %v", got, err)
@@ -47,7 +47,7 @@ func TestResolveSourceBareName(t *testing.T) {
 }
 
 func TestResolveSourceAbsoluteAndTilde(t *testing.T) {
-	cfg, full := tmpSource(t, "abs.pdf")
+	cfg, full := sourceFile(t, "abs.pdf")
 	if _, err := resolveSource(cfg, full); err != nil {
 		t.Errorf("absolute path should resolve: %v", err)
 	}
@@ -58,14 +58,14 @@ func TestResolveSourceAbsoluteAndTilde(t *testing.T) {
 }
 
 func TestResolveSourceMissing(t *testing.T) {
-	cfg, _ := tmpSource(t, "x.pdf")
+	cfg, _ := sourceFile(t, "x.pdf")
 	if _, err := resolveSource(cfg, "nope.pdf"); err == nil {
 		t.Error("missing file should error")
 	}
 }
 
 func TestBuildJobsPerFileAndMerge(t *testing.T) {
-	cfg, _ := tmpSource(t, "a.pdf")
+	cfg, _ := sourceFile(t, "a.pdf")
 	// add a second file
 	os.WriteFile(filepath.Join(cfg.SourcesDir, "b.pdf"), []byte("x"), 0o644)
 
@@ -81,7 +81,7 @@ func TestBuildJobsPerFileAndMerge(t *testing.T) {
 }
 
 func TestBuildJobsError(t *testing.T) {
-	cfg, _ := tmpSource(t, "a.pdf")
+	cfg, _ := sourceFile(t, "a.pdf")
 	if _, err := buildJobs(cfg, []string{"missing.pdf"}, ""); err == nil {
 		t.Error("expected error for missing source")
 	}
@@ -120,8 +120,8 @@ func (stubEngine) Generate(_ context.Context, req engine.Request) (engine.Result
 	return engine.Result{Text: "# Title\n\n**Thesis.**\n\n<aside class=\"post-lead\"></aside>\n\n> **Executive Summary**\n>\n> - point\n\n## Section\n\n" + stubBody + "."}, nil
 }
 
-func TestRunHeadless(t *testing.T) {
-	cfg, full := tmpSource(t, "paper.txt")
+func TestAHeadlessRunPrintsWhereTheArticleIs(t *testing.T) {
+	cfg, full := sourceFile(t, "paper.txt")
 	jobs := []pipeline.Job{{Sources: []string{full}}}
 	var out strings.Builder
 	failures := runHeadless(context.Background(), cfg, pipeline.NewRunner(cfg, []engine.Engine{stubEngine{}}, nil), jobs, &out, io.Discard)
@@ -139,7 +139,7 @@ func TestRunHeadless(t *testing.T) {
 }
 
 func TestRunHeadlessFailure(t *testing.T) {
-	cfg, full := tmpSource(t, "paper.txt")
+	cfg, full := sourceFile(t, "paper.txt")
 	jobs := []pipeline.Job{{Sources: []string{full}}}
 	// An ollama-only chain with no server -> failure.
 	chain := engine.Chain(config.Config{Engine: config.EngineOllama, OllamaHost: "http://127.0.0.1:0"})
@@ -158,7 +158,7 @@ func TestUsageMentionsProviders(t *testing.T) {
 	}
 }
 
-func TestRunVersion(t *testing.T) {
+func TestTheVersionFlagPrintsTheVersion(t *testing.T) {
 	var out, errb strings.Builder
 	if code := run([]string{"--version"}, &out, &errb); code != 0 {
 		t.Errorf("version exit = %d", code)
@@ -196,7 +196,7 @@ func TestRunMissingSource(t *testing.T) {
 }
 
 func TestRunHeadlessViaRun(t *testing.T) {
-	_, full := tmpSource(t, "paper.txt")
+	_, full := sourceFile(t, "paper.txt")
 	t.Setenv("OLLAMA_HOST", "http://127.0.0.1:0")
 	// run loads the real configuration, whose default drafts folder is the
 	// user's own: without this, every test run left a failed-run log there.
@@ -213,14 +213,14 @@ func TestRunHeadlessViaRun(t *testing.T) {
 }
 
 func TestResolveSourceTildeRoot(t *testing.T) {
-	cfg, _ := tmpSource(t, "x.txt")
+	cfg, _ := sourceFile(t, "x.txt")
 	if _, err := resolveSource(cfg, "~"); err != nil {
 		t.Errorf("~ should resolve to home: %v", err)
 	}
 }
 
 func TestBuildJobsReview(t *testing.T) {
-	cfg, _ := tmpSource(t, "paper.txt")
+	cfg, _ := sourceFile(t, "paper.txt")
 	draft := filepath.Join(t.TempDir(), "existing.md")
 	if err := os.WriteFile(draft, []byte("# X\n\n## S\n\nbody"), 0o644); err != nil {
 		t.Fatal(err)
@@ -337,7 +337,7 @@ func TestUnsupportedSentencesAreListed(t *testing.T) {
 	for name, run := range map[string]func(context.Context, config.Config, *pipeline.Runner, []pipeline.Job, io.Writer, io.Writer) int{
 		"text": runHeadless, "json": runHeadlessJSON,
 	} {
-		cfg, full := tmpSource(t, "paper.txt")
+		cfg, full := sourceFile(t, "paper.txt")
 		var out, errOut strings.Builder
 		run(context.Background(), cfg, pipeline.NewRunner(cfg, []engine.Engine{stubEngine{}}, nil), []pipeline.Job{{Sources: []string{full}}}, &out, &errOut)
 		if !strings.Contains(errOut.String(), "\n  ? ") {
@@ -350,7 +350,7 @@ func TestUnsupportedSentencesAreListed(t *testing.T) {
 }
 
 func TestRunHeadlessJSON(t *testing.T) {
-	cfg, full := tmpSource(t, "paper.txt")
+	cfg, full := sourceFile(t, "paper.txt")
 	jobs := []pipeline.Job{{Sources: []string{full}}}
 	var out strings.Builder
 	if failures := runHeadlessJSON(context.Background(), cfg, pipeline.NewRunner(cfg, []engine.Engine{stubEngine{}}, nil), jobs, &out, io.Discard); failures != 0 {
@@ -385,7 +385,7 @@ func TestPrintPlanReportsResumableLedger(t *testing.T) {
 }
 
 func TestRunDryRunLabelsMultipleJobs(t *testing.T) {
-	cfg, first := tmpSource(t, "first.txt")
+	cfg, first := sourceFile(t, "first.txt")
 	second := filepath.Join(cfg.SourcesDir, "second.txt")
 	if err := os.WriteFile(second, []byte("More research with a score of 0.7."), 0o644); err != nil {
 		t.Fatal(err)
@@ -401,7 +401,7 @@ func TestRunDryRunLabelsMultipleJobs(t *testing.T) {
 	}
 }
 
-func TestCompletionScripts(t *testing.T) {
+func TestEveryCompletionScriptNamesTheFlags(t *testing.T) {
 	for _, shell := range []string{"bash", "zsh", "fish"} {
 		var out strings.Builder
 		if code := run([]string{"--completion", shell}, &out, io.Discard); code != 0 {
@@ -460,7 +460,7 @@ func TestResolveVersionPrefersLinkerValue(t *testing.T) {
 func TestRunTUIDispatch(t *testing.T) {
 	orig := runTeaProgram
 	defer func() { runTeaProgram = orig }()
-	_, full := tmpSource(t, "paper.txt")
+	_, full := sourceFile(t, "paper.txt")
 
 	calls := 0
 	runTeaProgram = func(tea.Model, ...tea.ProgramOption) (tea.Model, error) {
@@ -481,7 +481,7 @@ func TestRunTUIDispatch(t *testing.T) {
 }
 
 func TestRunDryRunSuccessAndFailure(t *testing.T) {
-	_, source := tmpSource(t, "paper.txt")
+	_, source := sourceFile(t, "paper.txt")
 	var out, stderr strings.Builder
 	if code := run([]string{"--dry-run", "--engine", "ollama", source}, &out, &stderr); code != 0 || !strings.Contains(out.String(), "Plan") {
 		t.Fatalf("dry run = code %d, out %q, err %q", code, out.String(), stderr.String())
@@ -504,14 +504,14 @@ func TestRunFrontmatterMissingFile(t *testing.T) {
 	}
 }
 
-func TestMaxHelper(t *testing.T) {
+func TestMaxGivesTheLargerNumber(t *testing.T) {
 	if max(3, 7) != 7 || max(7, 3) != 7 || max(4, 4) != 4 {
 		t.Error("max is wrong")
 	}
 }
 
 func TestRunHeadlessJSONReportsFailure(t *testing.T) {
-	cfg, full := tmpSource(t, "paper.txt")
+	cfg, full := sourceFile(t, "paper.txt")
 	jobs := []pipeline.Job{{Sources: []string{full}}}
 	// An ollama-only chain with no server: the job must fail, and the JSON
 	// record must say so rather than claiming success.
@@ -533,7 +533,7 @@ func TestRunHeadlessJSONReportsFailure(t *testing.T) {
 }
 
 func TestRunJSONFlagViaRun(t *testing.T) {
-	cfg, full := tmpSource(t, "paper.txt")
+	cfg, full := sourceFile(t, "paper.txt")
 	t.Setenv("OLLAMA_HOST", "http://127.0.0.1:0")
 	// A failed run leaves its log where drafts go, which must not be the
 	// drafts of whoever runs the tests.
@@ -611,7 +611,7 @@ func TestRunClearCacheIgnoresNoCache(t *testing.T) {
 // A tool that sells authenticity should be able to answer "what made this?"
 // without the asker having to trust the answer.
 func TestJSONCarriesASchemaAndRunManifest(t *testing.T) {
-	cfg, full := tmpSource(t, "paper.txt")
+	cfg, full := sourceFile(t, "paper.txt")
 	jobs := []pipeline.Job{{Sources: []string{full}}}
 	var out strings.Builder
 	if failures := runHeadlessJSON(context.Background(), cfg, pipeline.NewRunner(cfg, []engine.Engine{stubEngine{}}, nil), jobs, &out, io.Discard); failures != 0 {
@@ -748,7 +748,7 @@ func TestRunTrustConfigMakesTheProjectConfigApply(t *testing.T) {
 // --print that was counted as a success and exited 0 (2026-12-22); a job
 // that ends without a draft is a failure, reported with why it stopped.
 func TestRunHeadlessCountsAStoppedRunAsAFailure(t *testing.T) {
-	cfg, full := tmpSource(t, "paper.txt")
+	cfg, full := sourceFile(t, "paper.txt")
 	jobs := []pipeline.Job{{Sources: []string{full}}}
 	ctx, cancel := context.WithCancelCause(context.Background())
 	cancel(errors.New("memory guard: past the budget"))

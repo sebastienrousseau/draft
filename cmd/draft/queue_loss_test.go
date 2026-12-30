@@ -102,7 +102,7 @@ func TestAnInterruptedQueueKeepsItsItems(t *testing.T) {
 	stop = cancel
 	var out, errb strings.Builder
 	cfg := config.Load(config.Flags{Engine: "ollama"})
-	if code := processQueueCtx(ctx, cfg, path, &out, &errb); code != 1 {
+	if code := workThroughQueue(ctx, cfg, path, &out, &errb); code != 1 {
 		t.Errorf("exit = %d, want 1 for an interruption", code)
 	}
 	if got := queueStates(t, path); !slices.Equal(got, []string{queuePending, queuePending, queuePending}) {
@@ -255,7 +255,7 @@ func TestAQueueLostDuringARunStopsIt(t *testing.T) {
 		t.Errorf("run = %d %q", code, errs)
 	}
 	var out, errb strings.Builder
-	if code := processQueueCtx(t.Context(), config.Config{}, path, &out, &errb); code != 1 {
+	if code := workThroughQueue(t.Context(), config.Config{}, path, &out, &errb); code != 1 {
 		t.Errorf("a corrupt queue = %d, want 1", code)
 	}
 	// Its folder is a file, and its lock a folder.

@@ -47,7 +47,7 @@ func TestVerifyRejectsUngroundedNumber(t *testing.T) {
 	}
 }
 
-func TestDedupe(t *testing.T) {
+func TestAClaimSaidTwiceIsKeptOnce(t *testing.T) {
 	in := []Record{
 		{Claim: "Same claim here"},
 		{Claim: "same claim here"},

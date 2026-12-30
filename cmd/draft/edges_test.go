@@ -86,7 +86,7 @@ func TestProvenanceForAJobThatWroteNone(t *testing.T) {
 // A record that cannot be written is reported on stderr, and the job's own
 // outcome is still counted as it was.
 func TestRunHeadlessJSONReportsARecordItCannotWrite(t *testing.T) {
-	cfg, full := tmpSource(t, "paper.txt")
+	cfg, full := sourceFile(t, "paper.txt")
 	var errb strings.Builder
 	jobs := []pipeline.Job{{Sources: []string{full}}}
 	if failures := runHeadlessJSON(context.Background(), cfg, pipeline.NewRunner(cfg, []engine.Engine{stubEngine{}}, nil), jobs, failingWriter{}, &errb); failures != 0 {
@@ -139,7 +139,7 @@ func TestFindLedgerSkipsWhatItCannotReadOrDoesNotOwn(t *testing.T) {
 // A derivation that no longer holds is reported alone: saying the rest were
 // recomputed and correct beside it would read as a pass. Derivations whose
 // values were checked against the ledger say so.
-func TestPrintDerivations(t *testing.T) {
+func TestABrokenDerivationIsReportedAlone(t *testing.T) {
 	var rows []string
 	row := func(status, label, detail string) { rows = append(rows, status+" "+label+" "+detail) }
 	printDerivations(row, provenance.CheckReport{Derivations: 2, DerivationProblems: []string{"d1 - d2 = 0.08, not 0.09"}})

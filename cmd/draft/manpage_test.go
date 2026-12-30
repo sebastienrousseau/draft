@@ -62,7 +62,7 @@ func TestManPageDocumentsEveryFlagAndExample(t *testing.T) {
 
 // A hyphen must reach the renderer escaped, or it is treated as a soft break;
 // a leading dot would be read as a roff request.
-func TestRoffEscaping(t *testing.T) {
+func TestHyphensAndLeadingDotsAreEscaped(t *testing.T) {
 	for _, tc := range []struct{ in, want string }{
 		{"--engine", `\-\-engine`},
 		{`a\b`, `a\eb`},
@@ -76,7 +76,7 @@ func TestRoffEscaping(t *testing.T) {
 	}
 }
 
-func TestCapitalise(t *testing.T) {
+func TestCapitaliseRaisesTheFirstLetter(t *testing.T) {
 	if got := capitalise("one paper"); got != "One paper" {
 		t.Errorf("capitalise() = %q", got)
 	}

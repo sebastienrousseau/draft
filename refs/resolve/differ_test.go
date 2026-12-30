@@ -15,7 +15,7 @@ var tides = Work{Title: "Measuring Coastal Tides with Cheap Pressure Sensors", A
 
 func entry(text string) refs.Reference { return refs.Parse("[1] "+text, "t")[0] }
 
-func TestDifferences(t *testing.T) {
+func TestADifferenceNamesWhatDiffers(t *testing.T) {
 	for _, c := range []struct{ name, entry, want string }{
 		{"right", "A. Alvarez, M. de Rijke, and B. Kane. Measuring Coastal Tides with Cheap Pressure Sensors. Ocean Letters, 2019.", ""},
 		{"online a year early", "A. Alvarez, M. de Rijke, and B. Kane. Measuring Coastal Tides with Cheap Pressure Sensors. Ocean Letters, 2018.", ""},
@@ -58,7 +58,7 @@ func TestDifferencesAllowForTheRecord(t *testing.T) {
 	}
 }
 
-func TestRespelt(t *testing.T) {
+func TestARespeltWordIsRecognised(t *testing.T) {
 	for _, c := range []struct {
 		a, b string
 		want bool
@@ -72,7 +72,7 @@ func TestRespelt(t *testing.T) {
 	}
 }
 
-func TestClosest(t *testing.T) {
+func TestTheClosestRecordIsCompared(t *testing.T) {
 	other := Work{Title: "Salt Marsh Recovery after Storm Damage", Authors: []string{"Alvarez"}, Year: 2019, DOI: "10.1/marsh"}
 	short := Work{Title: "Coastal Tides", Authors: []string{"Alvarez"}, Year: 2019, DOI: "10.1/short"}
 	reprint := tides

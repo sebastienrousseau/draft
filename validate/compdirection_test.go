@@ -9,7 +9,7 @@ import (
 	"github.com/sebastienrousseau/draft/claims"
 )
 
-func TestComparisonDirections(t *testing.T) {
+func TestAComparisonTurnedRoundIsRefused(t *testing.T) {
 	recs := []claims.Record{
 		{
 			Claim:       "Method A recorded a 28.7% failure rate against 35.4% for Method B.",

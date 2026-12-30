@@ -206,7 +206,7 @@ func TestCheckSubcommandIsTheFirstArgumentOnly(t *testing.T) {
 	}
 }
 
-func TestWorstExit(t *testing.T) {
+func TestTheWorstReportSetsTheExitCode(t *testing.T) {
 	clean := check.Report{}
 	incomplete := check.Report{Unavailable: true}
 	found := check.Report{Findings: []check.Finding{{Code: check.RefFabricated, Severity: check.Error}}}

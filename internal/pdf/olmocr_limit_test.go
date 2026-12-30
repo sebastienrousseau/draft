@@ -40,7 +40,7 @@ func TestOlmOCRGivesUpOnAPageFarSlowerThanTheRest(t *testing.T) {
 	}
 }
 
-func TestPageLimit(t *testing.T) {
+func TestThePageLimitFollowsThePagesBefore(t *testing.T) {
 	defer func(d, f time.Duration) { olmocrPageTimeout, olmocrPageFloor = d, f }(olmocrPageTimeout, olmocrPageFloor)
 	olmocrPageTimeout, olmocrPageFloor = 10*time.Minute, time.Minute
 	s := time.Second

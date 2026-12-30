@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-func TestRoundTrip(t *testing.T) {
+func TestTheCacheReturnsWhatWasStored(t *testing.T) {
 	c := Open(t.TempDir())
 	key := Key("section body", "docling", "v1", "claude", "sonnet")
 	if _, ok := c.Get(key); ok {

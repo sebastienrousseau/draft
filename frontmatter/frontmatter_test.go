@@ -37,7 +37,7 @@ const sampleArticle = `# From Evidence to Truth: Why Certified Blockchains Will 
 In classical banking, trust is relational, institutional, and retrospective. It depends on independent auditors reviewing financial state.
 `
 
-func TestExtractMetadata(t *testing.T) {
+func TestTheMetadataIsReadFromTheArticle(t *testing.T) {
 	meta := ExtractMetadata(sampleArticle)
 	if meta.Title != "From Evidence to Truth: Why Certified Blockchains Will Define Banking Trust" {
 		t.Errorf("unexpected title: %q", meta.Title)
@@ -53,7 +53,7 @@ func TestExtractMetadata(t *testing.T) {
 	}
 }
 
-func TestGenerateYAML(t *testing.T) {
+func TestTheFrontmatterIsAFencedBlock(t *testing.T) {
 	now := time.Date(2026, 7, 26, 12, 0, 0, 0, time.UTC)
 	yaml := Generate(sampleArticle, now)
 
@@ -240,7 +240,7 @@ func TestExtractMetadataFallbacks(t *testing.T) {
 	}
 }
 
-func TestCombineEdges(t *testing.T) {
+func TestCombineKeepsTheBodyWhole(t *testing.T) {
 	// Empty frontmatter returns the body alone.
 	if got := Combine("", "# B\n\nBody."); got != "# B\n\nBody." {
 		t.Errorf("empty frontmatter should return the body, got %q", got)
@@ -255,7 +255,7 @@ func TestCombineEdges(t *testing.T) {
 	}
 }
 
-func TestSlugifyEdges(t *testing.T) {
+func TestASlugIsNeverEmptyOrTooLong(t *testing.T) {
 	if got := Slugify("!!! ***"); got != "draft-article" {
 		t.Errorf("no-letter input should use the placeholder slug, got %q", got)
 	}
@@ -636,7 +636,7 @@ func TestProcessFileIdempotent(t *testing.T) {
 	}
 }
 
-func TestProcessFile(t *testing.T) {
+func TestProcessFileWritesBodyAndFrontmatter(t *testing.T) {
 	dir := t.TempDir()
 	srcFile := filepath.Join(dir, "2026-07-26-sample.md")
 	if err := os.WriteFile(srcFile, []byte(sampleArticle), 0o644); err != nil {
@@ -702,7 +702,7 @@ func TestProvenanceFieldsAreOptionalAndSticky(t *testing.T) {
 	}
 }
 
-func TestMarkReviewed(t *testing.T) {
+func TestAReviewIsMarkedInTheFrontmatter(t *testing.T) {
 	doc := Combine(GenerateWithOptions("# T\n\nText.", Options{Review: NeedsReview}), "# T\n\nText.")
 	if got := MarkReviewed(doc); got != strings.Replace(doc, NeedsReview, Reviewed, 1) || got == doc {
 		t.Errorf("%s", got)
@@ -823,7 +823,7 @@ func TestCuratedIdentityFieldSurvivesAnEmptySite(t *testing.T) {
 	}
 }
 
-func TestSiteOverride(t *testing.T) {
+func TestASiteOverridesOnlyWhatItNames(t *testing.T) {
 	file := map[string]string{"base-url": "https://example.org", "name": " Ada ", "copyright-from": "2020", "measurement-id": ""}
 	s := Site{MeasurementID: "G-KEEP"}.Override(func(k string) string { return file[k] })
 	if s.BaseURL != "https://example.org" || s.Name != "Ada" || s.CopyrightFrom != 2020 || s.MeasurementID != "G-KEEP" {

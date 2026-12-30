@@ -58,7 +58,7 @@ func TestAConferenceThatLacksThePaper(t *testing.T) {
 	}
 }
 
-func TestUnplaced(t *testing.T) {
+func TestAPaperFoundOnlyOnArXivIsUnplaced(t *testing.T) {
 	kdd := cited("Ida Kane, Leo Moss", lakeTitle, "KDD. 2023", 2023)
 	for _, c := range []struct {
 		name string
@@ -77,7 +77,7 @@ func TestUnplaced(t *testing.T) {
 	}
 }
 
-func TestSamePeople(t *testing.T) {
+func TestTheSamePeopleAreTheSameAuthorsInOrder(t *testing.T) {
 	const three, two = "Ida Kane, Leo Moss, Una Reid", "Ida Kane, Leo Moss"
 	paper := func(title string, year int, venue string, people ...string) Work {
 		w := Work{Title: title, Year: year, Venue: venue, Names: people}

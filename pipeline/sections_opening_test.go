@@ -14,7 +14,7 @@ import (
 	"github.com/sebastienrousseau/draft/refs"
 )
 
-func TestSectionLead(t *testing.T) {
+func TestASectionsLeadEndsAtASentence(t *testing.T) {
 	long := strings.Repeat("A sentence of the lead. ", 60)
 	for _, c := range []struct{ name, in, want string }{
 		{"heading and first paragraph", "## Heading\n\nThe lead.\n\nThe rest.", "## Heading\n\nThe lead."},

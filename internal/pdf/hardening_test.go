@@ -103,7 +103,7 @@ func TestReadCappedRejectsOversizeFiles(t *testing.T) {
 	}
 }
 
-func TestReadCappedPropagatesReadFailure(t *testing.T) {
+func TestACappedReadPassesOnItsFailure(t *testing.T) {
 	if _, err := readCappedLimit(t.TempDir(), MaxSourceBytes); err == nil {
 		t.Fatal("expected reading a directory to fail")
 	}

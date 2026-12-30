@@ -24,7 +24,7 @@ type pdfFile struct {
 	offs []int
 }
 
-func (f *pdfFile) obj(body string) {
+func (f *pdfFile) object(body string) {
 	f.offs = append(f.offs, f.b.Len())
 	fmt.Fprintf(&f.b, "%d 0 obj\n%s\nendobj\n", len(f.offs), body)
 }
@@ -44,13 +44,13 @@ func (l *layout) document(meta Meta) ([]byte, error) {
 	annotObj := firstPage + 2*len(l.pages)
 	f := &pdfFile{}
 	f.b.WriteString("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
-	f.obj(l.catalog(meta, pageObj))
+	f.object(l.catalog(meta, pageObj))
 	kids := make([]string, len(l.pages))
 	for i := range l.pages {
 		kids[i] = fmt.Sprintf("%d 0 R", pageObj(i))
 	}
-	f.obj(fmt.Sprintf("<< /Type /Pages /Kids [%s] /Count %d >>", strings.Join(kids, " "), len(l.pages)))
-	f.obj("<< /Producer (draft) /Title " + textString(l.a.Title) + " >>")
+	f.object(fmt.Sprintf("<< /Type /Pages /Kids [%s] /Count %d >>", strings.Join(kids, " "), len(l.pages)))
+	f.object("<< /Producer (draft) /Title " + textString(l.a.Title) + " >>")
 	var fonts []string
 	for k, face := range used {
 		first := 4 + fontObjs*k
@@ -58,12 +58,12 @@ func (l *layout) document(meta Meta) ([]byte, error) {
 		l.writeFont(f, face, first)
 	}
 	for i := range l.pages {
-		f.obj(l.page(i, pageObj(i)+1, annotObj, fonts))
+		f.object(l.page(i, pageObj(i)+1, annotObj, fonts))
 		f.stream("", deflate(l.pages[i].String()))
 	}
 	for _, a := range l.annots {
-		f.obj(fmt.Sprintf("<< /Type /Annot /Subtype /Link /Rect [%s %s %s %s] /Border [0 0 0] /A << /Type /Action /S /URI /URI %s >> >>",
-			num(a.x0), num(a.y0), num(a.x1), num(a.y1), literal(a.uri)))
+		f.object(fmt.Sprintf("<< /Type /Annot /Subtype /Link /Rect [%s %s %s %s] /Border [0 0 0] /A << /Type /Action /S /URI /URI %s >> >>",
+			number(a.x0), number(a.y0), number(a.x1), number(a.y1), literal(a.uri)))
 	}
 	xref := f.b.Len()
 	fmt.Fprintf(&f.b, "xref\n0 %d\n0000000000 65535 f \n", len(f.offs)+1)
@@ -75,7 +75,7 @@ func (l *layout) document(meta Meta) ([]byte, error) {
 }
 
 func (f *pdfFile) stream(dict, data string) {
-	f.obj(fmt.Sprintf("<< /Length %d /Filter /FlateDecode%s >>\nstream\n%s\nendstream", len(data), dict, data))
+	f.object(fmt.Sprintf("<< /Length %d /Filter /FlateDecode%s >>\nstream\n%s\nendstream", len(data), dict, data))
 }
 
 // catalog is the document catalogue, with the claim destinations in name
@@ -84,7 +84,7 @@ func (l *layout) catalog(meta Meta, pageObj func(int) int) string {
 	sort.SliceStable(l.dests, func(i, j int) bool { return l.dests[i].name < l.dests[j].name })
 	var d strings.Builder
 	for _, x := range l.dests {
-		fmt.Fprintf(&d, " /%s [%d 0 R /XYZ %s %s null]", x.name, pageObj(x.page), num(x.x), num(x.y))
+		fmt.Fprintf(&d, " /%s [%d 0 R /XYZ %s %s null]", x.name, pageObj(x.page), number(x.x), number(x.y))
 	}
 	cat := "<< /Type /Catalog /Pages 2 0 R /Dests <<" + d.String() + " >>"
 	if meta.Lang != "" {
@@ -101,7 +101,7 @@ func (l *layout) page(i, content, firstAnnot int, fonts []string) string {
 		}
 	}
 	s := fmt.Sprintf("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s] /Resources << /Font << %s >> >> /Contents %d 0 R",
-		num(pageW), num(pageH), strings.Join(fonts, " "), content)
+		number(pageW), number(pageH), strings.Join(fonts, " "), content)
 	if len(refs) > 0 {
 		s += " /Annots [" + strings.Join(refs, " ") + "]"
 	}

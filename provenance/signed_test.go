@@ -36,7 +36,7 @@ func boundManifest(t *testing.T) ([]byte, map[string]json.RawMessage) {
 	return mb, signed
 }
 
-func TestUnbound(t *testing.T) {
+func TestACredentialVouchesForItsManifestOnly(t *testing.T) {
 	manifest, signed := boundManifest(t)
 	for _, label := range boundLabels {
 		if _, ok := signed[label]; !ok {
@@ -98,7 +98,7 @@ func copyAssertions(m map[string]json.RawMessage) map[string]json.RawMessage {
 	return out
 }
 
-func TestMarkSigned(t *testing.T) {
+func TestMarkingAsSignedChangesNothingElse(t *testing.T) {
 	manifest, _ := boundManifest(t)
 	marked, err := MarkSigned(manifest)
 	if err != nil {

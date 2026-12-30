@@ -50,6 +50,8 @@ func (demoEngine) Generate(_ context.Context, req engine.Request) (engine.Result
 // A Runner turns sources into a finished draft, reporting progress as events.
 // Several sources in one Job produce a single merged draft; one Job per source
 // produces one draft each.
+//
+// Name asked for by go doc.
 func ExampleRunner_Run() {
 	dir, _ := os.MkdirTemp("", "draft-example-*")
 	defer os.RemoveAll(dir)

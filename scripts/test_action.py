@@ -26,7 +26,7 @@ class ActionTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
 
-    def test_release_identity(self):
+    def test_a_release_tag_begins_with_v(self):
         self.assertEqual(action.release_tag("0.0.59"), "v0.0.59")
         self.assertEqual(action.release_tag("v0.0.59"), "v0.0.59")
         with patch.object(action, "capture", return_value="v0.0.59\n"):
@@ -35,7 +35,7 @@ class ActionTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 action.release_tag(bad)
 
-    def test_platforms(self):
+    def test_an_unknown_platform_is_refused(self):
         for system, machine, expected in [
             ("Linux", "x86_64", "linux_amd64"),
             ("Darwin", "arm64", "darwin_arm64"),

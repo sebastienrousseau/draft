@@ -149,7 +149,7 @@ func TestPDFPaginatesAndWraps(t *testing.T) {
 
 // The less common shapes: nothing at all, a rule before any text, a
 // heading below level three, a tab, and a paragraph longer than a page.
-func TestPDFEdges(t *testing.T) {
+func TestUnusualTextReadsBackFromThePDF(t *testing.T) {
 	for body, want := range map[string]string{
 		"":                                 "",
 		"---\n":                            "",
@@ -165,7 +165,7 @@ func TestPDFEdges(t *testing.T) {
 	}
 }
 
-func TestWrap(t *testing.T) {
+func TestLinesWrapAtTheirWidth(t *testing.T) {
 	// Every character and space one point wide: a line of 5 holds five.
 	w := func(s string) atom {
 		a := atom{runes: []rune(s), space: true, spaceW: 1}
@@ -188,9 +188,9 @@ func TestWrap(t *testing.T) {
 	}
 }
 
-func TestNum(t *testing.T) {
+func TestNumbersAreWrittenShort(t *testing.T) {
 	for f, want := range map[float64]string{72: "72", 595.28: "595.28", 10.5: "10.5", 0.004: "0"} {
-		if got := num(f); got != want {
+		if got := number(f); got != want {
 			t.Errorf("num(%v) = %s, want %s", f, got, want)
 		}
 	}

@@ -64,7 +64,7 @@ func TestRunReportsConfigWarnings(t *testing.T) {
 	}
 }
 
-func TestPhaseMillis(t *testing.T) {
+func TestPhasesAreTimedInMilliseconds(t *testing.T) {
 	if got := phaseMillis(nil); got != nil {
 		t.Errorf("phaseMillis(nil) = %v, want nil so the JSON field is omitted", got)
 	}

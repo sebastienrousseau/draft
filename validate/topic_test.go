@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestTopicsIn(t *testing.T) {
+func TestTheTopicsOfATextAreFound(t *testing.T) {
 	const attack = "The original verifier is presented at the token endpoint, so that an intercepted authorization code cannot be redeemed without it."
 	for _, c := range []struct{ name, answer, passage, want string }{
 		{"a phrase of the passage", "Intercepted authorization code.", attack, "intercepted authorization code"},
@@ -79,7 +79,7 @@ func TestAHeadingIsNotCutShort(t *testing.T) {
 	}
 }
 
-func TestJoinsList(t *testing.T) {
+func TestAHeadingThatJoinsAListIsNoticed(t *testing.T) {
 	const passage = "ML-DSA, FN-DSA, and SLH-DSA achieve security."
 	for heading, want := range map[string]bool{"ML-DSA FN-DSA achieve security": true, "SLH-DSA achieve security": false, "ML-DSA achieves security": false, "": false} {
 		if got := JoinsList(heading, passage); got != want {

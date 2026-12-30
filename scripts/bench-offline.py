@@ -164,7 +164,7 @@ def table(rows: list) -> str:
     def joined(runs, show):
         return "; ".join("not run" if r is None else show(r) for r in runs)
 
-    def num(field):
+    def sum_of(field):
         return lambda r: "n/a" if r.get(field) is None else f"{r[field]:,}"
 
     def tokens(r):
@@ -183,8 +183,8 @@ def table(rows: list) -> str:
         counts = joined(runs, lambda r: "none" if r["verified"] is None else f"{r['verified']}, {r['dropped']}")
         frees = [r["min_free_pct"] for r in ran if r.get("min_free_pct") is not None]
         swaps = [r["max_swap_mb"] for r in ran if r.get("max_swap_mb") is not None]
-        out.append(f"| {cell} | {times} | {counts} | {joined(runs, num('calls'))} | {joined(runs, tokens)} | "
-                   f"{joined(runs, rate)} | {joined(runs, num('peak_mb'))} | "
+        out.append(f"| {cell} | {times} | {counts} | {joined(runs, sum_of('calls'))} | {joined(runs, tokens)} | "
+                   f"{joined(runs, rate)} | {joined(runs, sum_of('peak_mb'))} | "
                    f"{f'{min(frees)}%' if frees else 'n/a'} | {f'{max(swaps):,}' if swaps else 'n/a'} |")
     return "\n".join(out) + f"\n\nPapers, in order: {', '.join(papers)}.\n"
 

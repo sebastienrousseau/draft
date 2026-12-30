@@ -82,7 +82,7 @@ func TestProviderGetsOnlyItsOwnCredentials(t *testing.T) {
 	}
 }
 
-func TestSessionEnv(t *testing.T) {
+func TestASessionGetsOnlyItsOwnCredentials(t *testing.T) {
 	in := []string{
 		"PATH=/bin", "HOME=/home/u", "DRAFTY=keep", "HTTPS_PROXY=http://proxy",
 		"DRAFT_MODEL=x", "draft_engine=y",

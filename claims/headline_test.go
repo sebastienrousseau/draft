@@ -67,7 +67,7 @@ func TestSelectMergedKeepsEachSourcesMainResult(t *testing.T) {
 	}
 }
 
-func TestHeadlines(t *testing.T) {
+func TestAFigureThreeSectionsStateIsAHeadline(t *testing.T) {
 	cases := []struct {
 		name string
 		at   map[int]string

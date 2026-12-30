@@ -84,7 +84,7 @@ func TestViolationMessageShapesAreStable(t *testing.T) {
 	})
 }
 
-func TestViolationKeys(t *testing.T) {
+func TestAViolationHasAStableKey(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		msg  string
@@ -130,7 +130,7 @@ func TestViolationKeys(t *testing.T) {
 	}
 }
 
-func TestNewViolations(t *testing.T) {
+func TestOnlyViolationsNotSeenBeforeAreNew(t *testing.T) {
 	for _, tc := range []struct {
 		name          string
 		before, after []string

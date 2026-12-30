@@ -67,7 +67,7 @@ func TestAListCutAtSixNames(t *testing.T) {
 	differs(t, "six, not the first", "A. Alvarez, B. Baker, C. Castro, F. Fuchs, G. Garcia, and H. Hale"+at, w, "the entry leaves out Dunne, Evans")
 }
 
-func TestOtherPeople(t *testing.T) {
+func TestAnEntryNamingOtherPeopleIsReported(t *testing.T) {
 	const at = " " + coast + ". Ocean Letters, 2019."
 	other := full()
 	differs(t, "nobody of the record's", "Q. Nobody."+at, other, "the entry names Nobody, the record Álvarez, de Rijke, Kane")
@@ -90,7 +90,7 @@ func TestOtherPeople(t *testing.T) {
 	}
 }
 
-func TestTitled(t *testing.T) {
+func TestAWorkIsFoundByTitleAndAuthor(t *testing.T) {
 	works := []Work{{Title: "Tides"}, full()}
 	for _, c := range []struct {
 		name, title, author string
@@ -108,7 +108,7 @@ func TestTitled(t *testing.T) {
 	}
 }
 
-func TestNearlyTitled(t *testing.T) {
+func TestANearlyEqualTitleIsFound(t *testing.T) {
 	long := full()
 	long.Title = "Measuring the Coastal Tides of Two Northern Seas with Cheap Pressure Sensors"
 	for _, c := range []struct {
@@ -160,7 +160,7 @@ func TestTheYearsAWorkIsKnownBy(t *testing.T) {
 	}
 }
 
-func TestPublishedAt(t *testing.T) {
+func TestTheDOIOfThePublishedVersionIsGiven(t *testing.T) {
 	r := refs.Reference{Year: 2023, Title: coast, Raw: coast}
 	w := Work{Venue: "arXiv", ArXiv: "1901.00001", DOI: "10.1/tides", Year: 2019, Years: []int{2019, 2020}}
 	if got := PublishedAt(r, w); got != "10.1/tides" {
@@ -181,7 +181,7 @@ func TestPublishedAt(t *testing.T) {
 	}
 }
 
-func TestPreprintServers(t *testing.T) {
+func TestAPreprintIsKnownByItsDOI(t *testing.T) {
 	for doi, want := range map[string]bool{"10.48550/arXiv.1": true, "10.1101/2020.01.01.1": true, "10.2139/ssrn.1": true, "10.21203/rs.3.rs-1/v1": true, "10.20944/preprints1": true, "10.26434/chemrxiv-1": true, "10.36227/techrxiv.1": true, "10.31219/osf.io/1": true, "10.1101/gr.1": false, "10.1016/j.x": false} {
 		if got := isPreprint(Work{DOI: doi}); got != want {
 			t.Errorf("%s: %v", doi, got)
@@ -204,7 +204,7 @@ func TestWordsDroppedAndAdded(t *testing.T) {
 	differs(t, "a conference read into it", by+coast+" ICML Proceedings"+at, w, want)
 }
 
-func TestRegionalSpellings(t *testing.T) {
+func TestARegionalSpellingIsTheSameWord(t *testing.T) {
 	for _, c := range []struct {
 		a, b string
 		want bool

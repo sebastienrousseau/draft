@@ -18,10 +18,10 @@ import (
 	"github.com/sebastienrousseau/draft/config"
 )
 
-// TestHelperProcess is not a real test: it is re-executed as the fake provider
+// TestTheHelperActsAsAProvider is not a real test: it is re-executed as the fake provider
 // CLI by fakeExec. Its behaviour is driven by environment variables so a single
 // helper can play a well-behaved CLI, a failing CLI, or an echo of its input.
-func TestHelperProcess(t *testing.T) {
+func TestTheHelperActsAsAProvider(t *testing.T) {
 	if os.Getenv("GO_WANT_HELPER_PROCESS") != "1" {
 		return
 	}
@@ -141,7 +141,7 @@ func TestHelperProcess(t *testing.T) {
 // caller's stderr, and its stdout too when holdStdout is set: the stray
 // background process a CLI can leave behind. Its pid goes to HELPER_PIDFILE.
 func spawnGrandchild(holdStdout bool) {
-	cmd := exec.Command(os.Args[0], "-test.run=TestHelperProcess")
+	cmd := exec.Command(os.Args[0], "-test.run=TestTheHelperActsAsAProvider")
 	cmd.Env = append(os.Environ(), "HELPER_MODE=sleep")
 	cmd.Stderr = os.Stderr
 	if os.Getenv("HELPER_DETACH") == "1" {
@@ -162,7 +162,7 @@ func spawnGrandchild(holdStdout bool) {
 // process, in the given mode.
 func fakeExec(mode string) func(ctx context.Context, name string, args ...string) *exec.Cmd {
 	return func(ctx context.Context, name string, args ...string) *exec.Cmd {
-		cs := append([]string{"-test.run=TestHelperProcess", "--", name}, args...)
+		cs := append([]string{"-test.run=TestTheHelperActsAsAProvider", "--", name}, args...)
 		cmd := exec.CommandContext(ctx, os.Args[0], cs...)
 		cmd.Env = append(os.Environ(), "GO_WANT_HELPER_PROCESS=1", "HELPER_MODE="+mode)
 		return cmd

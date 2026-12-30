@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestProbeFree(t *testing.T) {
+func TestMalformedMemoryFiguresAreAnError(t *testing.T) {
 	const vmOut = `Mach Virtual Memory Statistics: (page size of 16384 bytes)
 Pages free:                               12000.
 Pages active:                            180000.

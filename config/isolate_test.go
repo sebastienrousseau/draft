@@ -11,6 +11,8 @@ import (
 
 // TestMain hides the config file of whoever runs the tests: one that sets an
 // output folder or a house style would change the defaults under test.
+//
+// Name asked for by go test.
 func TestMain(m *testing.M) { os.Exit(isolated(m)) }
 
 func isolated(m *testing.M) int {

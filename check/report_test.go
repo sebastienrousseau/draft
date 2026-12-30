@@ -121,7 +121,7 @@ func TestReportValidatesAgainstSchema(t *testing.T) {
 	}
 }
 
-func TestSarifValidates(t *testing.T) {
+func TestTheSarifLogListsEveryFindingAndRule(t *testing.T) {
 	var buf bytes.Buffer
 	rep := fullReport(t)
 	if err := WriteSARIF(&buf, "0.0.56", rep, Report{Source: "empty.md"}); err != nil {

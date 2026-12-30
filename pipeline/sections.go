@@ -177,7 +177,7 @@ func (r *Runner) answerPart(ctx context.Context, partPrompt string, words int) (
 		Kind:        engine.KindWrite,
 		Prompt:      partPrompt,
 		Temperature: writeTemperature,
-		NumPredict:  writeNumPredict(words, r.cfg.PredictLength),
+		NumPredict:  writeTokenLimit(words, r.cfg.PredictLength),
 		OnChunk:     func(s string) { r.emit(TokenEvent(s)) },
 	})
 	if err != nil {

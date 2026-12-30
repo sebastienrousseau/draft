@@ -177,7 +177,7 @@ type failing struct{ net.Listener }
 func (failing) Accept() (net.Conn, error) { return nil, errors.New("accept failed") }
 func (failing) Close() error              { return nil }
 
-func TestListenerFailures(t *testing.T) {
+func TestAFailingListenerStopsTheServer(t *testing.T) {
 	taken, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)

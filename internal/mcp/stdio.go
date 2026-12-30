@@ -57,7 +57,7 @@ func (st *stdio) receive(ctx context.Context, line []byte) {
 	if m.Method != "tools/call" || m.isNotification() {
 		// Everything but a tool call is answered at once and in order,
 		// which also keeps initialize ahead of what follows it.
-		st.write(st.server.handle(ctx, m, &st.sess))
+		st.write(st.server.replyTo(ctx, m, &st.sess))
 		return
 	}
 	st.start(ctx, m)
@@ -75,7 +75,7 @@ func (st *stdio) start(ctx context.Context, m *message) {
 	go func() {
 		defer st.wg.Done()
 		defer cancel()
-		r := st.server.handle(callCtx, m, &sess)
+		r := st.server.replyTo(callCtx, m, &sess)
 		st.mu.Lock()
 		defer st.mu.Unlock()
 		if _, live := st.inflight[key]; !live {

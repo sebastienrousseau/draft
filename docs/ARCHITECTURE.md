@@ -124,7 +124,7 @@ pinned by a test.
    the marks are removed before the quote is checked
    ([ADR 0022](adr/0022-datamark-the-extraction-source.md)).
    A quote found only in sentences addressed to a model is refused
-   (`claims.Verify`, `internal/planted`). `TestInjectionCorpus`,
+   (`claims.Verify`, `internal/planted`). `TestEveryInjectionCaseCanBeMeasured`,
    `TestVerifyRefusesAQuoteFromAnInstruction`. A claim that disagrees with
    its quote about "not" is refused. `TestAClaimMustAgreeWithItsQuoteAboutNot`.
 6. **A draft is written as a set or not at all.** Body, frontmatter and final

@@ -60,7 +60,7 @@ func writeTestSet(t *testing.T, dayRoot, stem, body string, marked bool) string 
 	return finalPath
 }
 
-func TestDiscloseSubcommand(t *testing.T) {
+func TestDiscloseNeedsAKnownVenue(t *testing.T) {
 	root := t.TempDir()
 	finalPath := writeTestSet(t, filepath.Join(root, "2026-12-29"), "paper", "Verified claim.", true)
 

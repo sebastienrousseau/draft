@@ -3158,7 +3158,7 @@ draft --no-pool paper.pdf         # one engine's claims only
   `pipeline/extractrequest.go`, `pipeline/digest.go`,
   `pipeline/digest_rank.go`, `validate/passage.go`, `config/`.
 - **Test first:** the wrong lines of the first round are cases in
-  `TestQuotable`, `TestRestatementFault` and `TestOneFigureIsNotTwoFindings`;
+  `TestQuotable`, `TestARestatementsFaultIsNamed` and `TestOneFigureIsNotTwoFindings`;
   a fuzz target holds that a pick is always in the source.
 - **Done when:** the four digests, read against their papers, hold no
   misleading line.
@@ -3214,8 +3214,8 @@ draft --no-pool paper.pdf         # one engine's claims only
   `refs/resolve/year.go`, `refs/resolve/journalvolume.go`,
   `refs/resolve/arxivsearch.go`, `refs/resolve/openalexauthors.go`,
   `refs/resolve/pubmedlookup.go` and `refs/resolve/page.go`.
-- **Test first:** `TestAnotherConference`, `TestAnotherVolumeOrPage`,
-  `TestAddedAuthors`, `TestMissingFromSaysNothingWithoutEvidence` and
+- **Test first:** `TestAnotherConferenceIsReported`, `TestAnotherVolumeOrPage`,
+  `TestAnAddedAuthorIsReported`, `TestMissingFromSaysNothingWithoutEvidence` and
   `TestARealWorkWithAnInventedDOI`, each with right references beside the
   wrong ones. For F112 and F113, `TestAVancouverListEndsBeforeTheTitle` and
   `TestAConferenceRecordWithAPreprintDOI`, both seen to fail first; for F116,
