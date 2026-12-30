@@ -24,8 +24,8 @@ permissions:
   contents: read
 
 jobs:
-  # One job could not finish a large change in 45 minutes. Part 1 tests every
-  # changed package but cmd/draft; the others share cmd/draft's changed files.
+  # One job could not finish a large change in 45 minutes. mutation-pr.py shares
+  # the changed packages, and the files of cmd/draft, evenly between the parts.
   mutation-part:
     name: mutation part ${{ matrix.part }}
     runs-on: ubuntu-latest
