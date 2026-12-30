@@ -177,6 +177,7 @@ func TestLooksTruncated(t *testing.T) {
 		{name: "unterminated tail", text: "The sentence just stops mid", want: true},
 		{name: "clean full stop", text: "The sentence ends properly.", want: false},
 		{name: "trailing whitespace ignored", text: "Ends properly.  \n\n", want: false},
+		{name: "a reference list ends on a file name", text: "It ends.\n\n## References\n\n1. 2611.13214.pdf", want: false},
 		{name: "empty is not truncated", text: "", want: false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

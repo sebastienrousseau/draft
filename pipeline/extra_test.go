@@ -374,6 +374,16 @@ func TestContinueGenerationEdgeCases(t *testing.T) {
 		}
 	})
 
+	t.Run("an answer about the article is not added to it", func(t *testing.T) {
+		eng := &fakeEngine{name: "fake", writer: func(int) (string, bool) {
+			return "The article is already complete: it ends with its reference list, so I have no text to append.", false
+		}}
+		r := NewRunner(cfg, []engine.Engine{eng}, nil)
+		if res := r.continueGeneration(context.Background(), "# Title\n\nA sentence. Incomplete part", ""); res != "# Title\n\nA sentence." {
+			t.Errorf("%q", res)
+		}
+	})
+
 	t.Run("no sentence found falls back to partial", func(t *testing.T) {
 		errEng := &fakeEngine{name: "fake", failAll: errors.New("engine error")}
 		r := NewRunner(cfg, []engine.Engine{errEng}, nil)

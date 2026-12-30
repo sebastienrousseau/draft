@@ -88,7 +88,7 @@ func FaithfulnessWithOptions(article string, records []claims.Record, opts Optio
 		}
 	}
 
-	if tail := strings.TrimRight(article, " \t\r\n"); tail != "" && !EndsSentence(tail) {
+	if strings.TrimSpace(article) != "" && !EndsWhole(article) {
 		errs = append(errs, "article appears truncated (does not end on sentence punctuation)")
 	}
 	errs = append(errs, duplicateParagraphs(article)...)

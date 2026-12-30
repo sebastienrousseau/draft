@@ -256,3 +256,27 @@ func TestASkeletonSetsTheStructureADraftIsHeldTo(t *testing.T) {
 		t.Errorf("errors %q", errs)
 	}
 }
+
+func TestAnArticleMayEndOnItsLastReference(t *testing.T) {
+	for end, want := range map[string]bool{
+		"## References\n\n1. 2611.13214.pdf":                          true,
+		"## References\n\n1. Source document 2611.13214.pdf \n":       true,
+		"## Sources\n\n- https://example.org/a-paper":                 true,
+		"### Bibliography\n\n[2] Kane, B. Tides. Ocean Letters, 2019": true,
+		"## References\n\n3) Kane, B. doi 10.1234/tides":              true,
+		"## References\n\n1. Kane, B. Rethinking coas":                false,
+		"## References\n\nIt lists paper.pdf":                         false,
+		"## Results\n\n1. paper.pdf":                                  false,
+		"## References\n\n1. A.pdf\n\n## Notes\n\n1. b.pdf":           false,
+		"1. paper.pdf": false,
+		"It ends.":     true,
+		"":             false,
+	} {
+		if got := EndsWhole(end); got != want {
+			t.Errorf("%q: %v, want %v", end, got, want)
+		}
+	}
+	if !EndsWhole("# References\n\n1. paper.pdf") {
+		t.Error("a heading on the first line is not seen")
+	}
+}

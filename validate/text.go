@@ -4,6 +4,7 @@
 package validate
 
 import (
+	"regexp"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -24,6 +25,31 @@ func EndsSentence(tail string) bool {
 	case '.', '!', '?', '"', '\'', ')', ']',
 		'”', '’', '…', '»':
 		return true
+	}
+	return false
+}
+
+// lastReference is the end of a list entry that needs no full stop: a file
+// name, an address, a DOI or a year.
+var lastReference = regexp.MustCompile(`^(?:\d+[.)]|\[\d+\]|[-*])\s+(?:.*[\s(])?(?:\S*\.[a-z]{2,4}|\S*\d|https?://\S+|10\.\d{4,}/\S+)$`)
+
+// EndsWhole reports whether md ends where an article may: on a sentence, or on
+// the last entry of its reference list. An article that ended "1. paper.pdf"
+// was taken for one cut off, and the writer's answer, "The article is already
+// complete", was added to it.
+func EndsWhole(md string) bool {
+	md = strings.TrimSpace(md)
+	if EndsSentence(md) {
+		return true
+	}
+	at := strings.LastIndex("\n"+md, "\n#")
+	if at < 0 {
+		return false
+	}
+	heading, _, _ := strings.Cut(md[at:], "\n")
+	switch strings.ToLower(strings.TrimSpace(strings.TrimLeft(heading, "#"))) {
+	case "references", "sources", "bibliography":
+		return lastReference.MatchString(md[strings.LastIndex(md, "\n")+1:])
 	}
 	return false
 }

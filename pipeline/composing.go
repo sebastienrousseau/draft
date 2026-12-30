@@ -152,8 +152,7 @@ func looksTruncated(res engine.Result, text string) bool {
 	if res.Truncated {
 		return true
 	}
-	trimmed := strings.TrimRight(text, " \t\r\n")
-	return trimmed != "" && !validate.EndsSentence(trimmed)
+	return strings.TrimSpace(text) != "" && !validate.EndsWhole(text)
 }
 
 // continuePredictTokens bounds each continuation call. A continuation only has
@@ -171,7 +170,7 @@ const continuePredictTokens = 512
 // while never adding ungrounded text of our own.
 func (r *Runner) continueGeneration(ctx context.Context, partial, ledger string) string {
 	for i := 0; i < r.cfg.MaxContinue; i++ {
-		if validate.EndsSentence(strings.TrimRight(partial, " \t\r\n")) {
+		if validate.EndsWhole(partial) {
 			return partial
 		}
 		r.log(fmt.Sprintf("output hit length limit; concluding (%d/%d)", i+1, r.cfg.MaxContinue))
@@ -187,7 +186,7 @@ func (r *Runner) continueGeneration(ctx context.Context, partial, ledger string)
 			break
 		}
 		cont := r.finalize(res.Text)
-		if strings.TrimSpace(cont) == "" {
+		if strings.TrimSpace(cont) == "" || validate.WorkingNote(cont) != "" {
 			break
 		}
 		partial = strings.TrimRight(partial, " \t\r\n") + " " + strings.TrimLeft(cont, " \t\r\n")
@@ -195,7 +194,7 @@ func (r *Runner) continueGeneration(ctx context.Context, partial, ledger string)
 			return partial
 		}
 	}
-	if !validate.EndsSentence(strings.TrimRight(partial, " \t\r\n")) {
+	if !validate.EndsWhole(partial) {
 		if trimmed := trimToLastSentence(partial); trimmed != "" {
 			r.log("trimmed a ragged tail to the last complete sentence")
 			return trimmed

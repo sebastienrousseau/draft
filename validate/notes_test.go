@@ -27,6 +27,8 @@ func TestWorkingNotesAreFound(t *testing.T) {
 		"- Claims used: All three claims are embedded naturally.",
 		"1. The (1) two-edge-server (2) topology (3) is (4) the (5) most (6)",
 		"The (1) edge (2) server (3) topology (4)",
+		"1. 2611.13214.pdf The article is already complete: it closes with the FAQ, so there is nothing to add.",
+		"There is no unfinished sentence or section to continue.",
 		"Under (12) reduced (13) uplink (14) conditions, (15) the (16)",
 	} {
 		if got := WorkingNote("## A\n\nProse.\n\n" + line + "\n\nMore."); got != line {
@@ -48,6 +50,7 @@ func TestProseIsNotAWorkingNote(t *testing.T) {
 		"Three systems lead: Greedy (1), DQN (2) and DDPG (3).",
 		"The scores were 28 (1), 44 (2), 35 (3), 52 (4) and 61 (5).",
 		"Let's consider the topology.",
+		"The article is now complete, its authors say.",
 		"",
 	} {
 		if got := WorkingNote(line); got != "" {
