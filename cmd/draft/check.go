@@ -33,9 +33,9 @@ import (
 
 // checkOptions is what `draft check` is asked to do.
 type checkOptions struct {
-	sources, bib, data, zotero, reader, failOn, recordPath string
-	offline, jsonOut, sarifOut, htmlOut, noSupport         bool
-	files                                                  []string
+	sources, bib, data, zotero, reader, failOn, recordPath  string
+	offline, jsonOut, sarifOut, htmlOut, noSupport, noLinks bool
+	files                                                   []string
 }
 
 // hiddenIn is how to look for hidden text in the file at path, or nil for one
@@ -93,6 +93,7 @@ func checkWith(ctx context.Context, argv []string, stdout, stderr io.Writer) int
 		}
 		fileOpts := opts
 		fileOpts.Hidden = hiddenIn(f)
+		fileOpts.DrawnList = func(ctx context.Context) string { return pdf.DrawnList(ctx, f, text) }
 		reports = append(reports, check.Check(ctx, f, text, fileOpts))
 	}
 	if o.recordPath != "" {
@@ -171,6 +172,7 @@ func newCheckFlagSet(o *checkOptions, stderr io.Writer) *flag.FlagSet {
 	fs.BoolVar(&o.htmlOut, "html", false, "write a self-contained HTML report")
 	fs.StringVar(&o.recordPath, "record", "", "write a draft.verification-record/v1 check receipt to this file")
 	fs.BoolVar(&o.noSupport, "no-support", false, "do not ask a model whether cited works support their sentences")
+	fs.BoolVar(&o.noLinks, "no-links", false, "do not open the pages references link")
 	return fs
 }
 
@@ -186,15 +188,12 @@ func checkSetup(ctx context.Context, cfg config.Config, o checkOptions) (check.O
 		f := func(interval time.Duration, header map[string]string) *resolve.Fetcher {
 			return &resolve.Fetcher{Client: checkHTTP, UserAgent: "draft/" + version, Interval: checkGap(interval), Cache: cache, Header: header, Attempts: checkAttempts}
 		}
-		crossref := &resolve.Crossref{Fetcher: f(time.Second, nil), Mailto: cfg.References.CrossrefMailto}
-		opts.Lookups = append(opts.Lookups, &resolve.ArXiv{Fetcher: f(3*time.Second, nil)}, crossref,
-			&resolve.OpenAlex{Fetcher: f(200*time.Millisecond, resolve.OpenAlexHeader(cfg.References.OpenAlexKey))})
-		if key := cfg.References.SemanticScholarKey; key != "" {
-			opts.Lookups = append(opts.Lookups, &resolve.SemanticScholar{Fetcher: f(1100*time.Millisecond, map[string]string{"x-api-key": key})})
+		pages := f(time.Second, nil)
+		pages.Client, pages.Attempts = checkDownloadHTTP, 1
+		if o.noLinks {
+			pages = nil
 		}
-		doi := f(time.Second, nil)
-		opts.DOIExists = func(ctx context.Context, d string) (bool, error) { return doi.DOIExists(ctx, "", d) }
-		opts.MissingFrom = crossref.MissingFrom
+		check.Online{Fetcher: f, Pages: pages, CrossrefMailto: cfg.References.CrossrefMailto, OpenAlexKey: cfg.References.OpenAlexKey, SemanticScholarKey: cfg.References.SemanticScholarKey}.Ask(&opts)
 		texts.Download = downloader(&resolve.Fetcher{Client: checkDownloadHTTP, UserAgent: "draft/" + version, Interval: checkGap(time.Second), MaxBody: 64 << 20, Attempts: checkAttempts})
 	}
 	opts.Texts = texts

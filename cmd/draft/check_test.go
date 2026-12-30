@@ -48,10 +48,11 @@ func checkEnv(t *testing.T, transport http.RoundTripper) string {
 	t.Setenv("DRAFT_CACHE_DIR", t.TempDir())
 	t.Setenv("SEMANTIC_SCHOLAR_API_KEY", "")
 	t.Setenv("OPENALEX_API_KEY", "")
-	old, oldAttempts, oldGap := checkHTTP, checkAttempts, checkGap
+	old, oldAttempts, oldGap, oldDownload := checkHTTP, checkAttempts, checkGap, checkDownloadHTTP
 	checkHTTP, checkAttempts = &http.Client{Transport: transport}, 1
+	checkDownloadHTTP = checkHTTP // no test reaches a page or a paper on the web
 	checkGap = func(time.Duration) time.Duration { return time.Millisecond }
-	t.Cleanup(func() { checkHTTP, checkAttempts, checkGap = old, oldAttempts, oldGap })
+	t.Cleanup(func() { checkHTTP, checkAttempts, checkGap, checkDownloadHTTP = old, oldAttempts, oldGap, oldDownload })
 	path := filepath.Join(t.TempDir(), "paper.md")
 	if err := os.WriteFile(path, []byte(checkManuscript), 0o600); err != nil {
 		t.Fatal(err)
@@ -71,7 +72,8 @@ func TestCheckKeepsTheGapEachRegistryAsksFor(t *testing.T) {
 	checkGap = func(d time.Duration) time.Duration { asked[d]++; return time.Millisecond }
 	var out, errOut bytes.Buffer
 	run([]string{"check", "--no-support", path}, &out, &errOut)
-	want := map[time.Duration]int{3 * time.Second: 1, 1100 * time.Millisecond: 1, time.Second: 3, 200 * time.Millisecond: 1}
+	// One of those a second apart reads the venues' own lists of papers.
+	want := map[time.Duration]int{3 * time.Second: 1, 1100 * time.Millisecond: 1, time.Second: 5, 200 * time.Millisecond: 1, 400 * time.Millisecond: 1}
 	if !maps.Equal(asked, want) {
 		t.Errorf("gaps asked for = %v, want %v", asked, want)
 	}

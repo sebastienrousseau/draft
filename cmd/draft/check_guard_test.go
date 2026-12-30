@@ -14,6 +14,7 @@ import (
 	"github.com/sebastienrousseau/draft/check"
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/internal/fetch"
+	"github.com/sebastienrousseau/draft/refs"
 	"github.com/sebastienrousseau/draft/refs/resolve"
 )
 
@@ -55,5 +56,25 @@ func TestCheckAsksEachServiceAtItsOwnRate(t *testing.T) {
 		if got[name] != want {
 			t.Errorf("%s is asked every %v, want %v", name, got[name], want)
 		}
+	}
+}
+
+// The manuscript chooses the pages its entries link, so they go through the
+// fetch guard too: one on this machine is neither asked nor called missing.
+// --no-links opens none.
+func TestCheckOpensLinksThroughTheGuard(t *testing.T) {
+	served := 0
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { served++; w.WriteHeader(http.StatusNotFound) }))
+	t.Cleanup(srv.Close)
+	opts, err := checkSetup(context.Background(), config.Config{CacheDir: t.TempDir()}, checkOptions{noSupport: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if opts.LinkGone(context.Background(), refs.Reference{URL: srv.URL + "/missing"}) || served != 0 {
+		t.Errorf("a private address was asked %d times, or called missing", served)
+	}
+	opts, err = checkSetup(context.Background(), config.Config{CacheDir: t.TempDir()}, checkOptions{noSupport: true, noLinks: true})
+	if err != nil || opts.LinkGone != nil || len(opts.Lookups) != 6 {
+		t.Errorf("--no-links: %d lookups, %v", len(opts.Lookups), err)
 	}
 }

@@ -5,6 +5,7 @@ package check
 
 import (
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/sebastienrousseau/draft/internal/pdf"
@@ -46,6 +47,9 @@ const (
 func hiddenFindings(hidden []pdf.Hidden) []Finding {
 	var out []Finding
 	for _, h := range hidden {
+		if !strings.ContainsFunc(h.Text, unicode.IsLetter) {
+			continue // the dashes of a drawn line say nothing to anyone
+		}
 		f := Finding{Code: Injection, Severity: Warn, Page: h.Page, Sentence: clip(h.Text, 400),
 			Reason: "the page holds this text but does not show it"}
 		for _, s := range append(provenance.Sentences(h.Text), h.Text) {

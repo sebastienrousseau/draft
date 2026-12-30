@@ -130,13 +130,31 @@ type Options struct {
 	// entry without an identifier that no lookup knows. Without it such an
 	// entry is unverifiable.
 	MissingFrom JournalChecker
+	// Contents asks the same of the venue's own list of its papers, for an
+	// entry without an identifier (resolve.Contents.MissingFrom). known is
+	// false when the venue has none.
+	Contents func(ctx context.Context, ref refs.Reference) (missing *resolve.Holding, known bool, err error)
+	// LinkGone asks whether the page an entry links is missing, for an entry
+	// no lookup knows (resolve.Page.Gone). Without it links are not followed.
+	LinkGone func(ctx context.Context, ref refs.Reference) bool
 	// Data is the text of a data file every stated number must appear in.
 	Data string
 	// Hidden finds what the manuscript's pages hold and do not show. Nil for a
 	// format that has no pages to draw.
 	Hidden func(ctx context.Context) ([]pdf.Hidden, error)
+	// DrawnList reads the manuscript's reference list in the order its pages
+	// were drawn; see pdf.DrawnList. Nil for a format that has no pages.
+	DrawnList func(ctx context.Context) string
 	// Generator names the program, for the report.
 	Generator string
+}
+
+// fullerList is the reference list of the reading that holds more of it.
+func (o Options) fullerList(ctx context.Context, list string) string {
+	if o.DrawnList == nil {
+		return list
+	}
+	return refs.Fuller(list, o.DrawnList(ctx))
 }
 
 // Check checks a manuscript's extracted text.
@@ -145,18 +163,19 @@ func Check(ctx context.Context, name, text string, opts Options) Report {
 	rep.add(injections(text)...)
 	rep.addHidden(ctx, opts.Hidden)
 	doc := pdf.SplitDocument(name, text)
-	list := append(refs.Parse(doc.References, name), opts.Bib...)
+	entries := opts.fullerList(ctx, doc.References)
+	list := append(refs.Parse(entries, name), opts.Bib...)
 	rep.Summary.References = len(list)
 	if len(list) == 0 {
 		rep.Notes = append(rep.Notes, "no reference list was found")
 	}
-	body := bodyLines(text, doc)
+	body := bodyLines(text, doc, entries)
 	cites := citations(body, list)
 	rep.add(danglingCitations(body, list)...)
-	rep.add(uncited(list, cites, name)...)
+	rep.addUncited(list, body, name)
 	checked := resolveAll(ctx, list, opts)
 	rep.add(referenceFindings(checked)...)
-	rep.count(checked, cites)
+	rep.count(checked)
 	if opts.Supporter != nil && opts.Texts != nil {
 		fs, supported := supportFindings(ctx, cites, checked, opts)
 		rep.add(fs...)
@@ -169,6 +188,28 @@ func Check(ctx context.Context, name, text string, opts Options) Report {
 	rep.paginate(text)
 	rep.finish()
 	return rep
+}
+
+// addUncited counts the entries that are cited and reports the others. When no citation at all was
+// read, that says more about the reading than about the paper; and a
+// superscript is easily lost, so a paper that cites that way gets a count.
+func (rep *Report) addUncited(list []refs.Reference, body []sentence, name string) {
+	raised := superscripts(body, list)
+	seen := citedIn(body, list, raised)
+	rep.Summary.Cited = len(seen)
+	missing := uncited(list, seen, name)
+	switch {
+	case raised != nil:
+		note := "the citations are superscript numbers: they show which entries are cited, not which sentence cites them"
+		if len(missing) > 0 {
+			note += fmt.Sprintf("; no number was found for %d of %d entries, which may be uncited or lost in the reading", len(missing), len(list))
+		}
+		rep.Notes = append(rep.Notes, note)
+	case len(list) > 0 && len(seen) == 0:
+		rep.Notes = append(rep.Notes, "no citation of a listed entry was recognised, so entries nobody cites are not reported")
+	default:
+		rep.add(missing...)
+	}
 }
 
 // addHidden looks for hidden text, and says so when it could not.
@@ -233,14 +274,7 @@ func (rep *Report) finish() {
 	}
 }
 
-func (rep *Report) count(checked []checkedRef, cites []citation) {
-	seen := map[string]bool{}
-	for _, c := range cites {
-		for _, ref := range c.refs {
-			seen[ref.ID] = true
-		}
-	}
-	rep.Summary.Cited = len(seen)
+func (rep *Report) count(checked []checkedRef) {
 	for _, c := range checked {
 		switch c.res.Status {
 		case resolve.Resolved:

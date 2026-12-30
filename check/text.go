@@ -17,13 +17,20 @@ type sentence struct {
 }
 
 // bodyLines is the manuscript's sentences, without its reference list. A
-// sentence may run over several lines, and ends at a blank line.
-func bodyLines(text string, doc pdf.Document) []sentence {
+// sentence may run over several lines, and ends at a blank line. entries is
+// the list the entries were read from. When it is not found whole in text, its
+// lines are left out one by one, or "[7]" at the head of an entry would count
+// as a citation of it.
+func bodyLines(text string, doc pdf.Document, entries string) []sentence {
 	skipFrom, skipTo := listLines(text, doc.References)
+	drawn := ""
+	if skipTo == 0 || entries != doc.References {
+		drawn = squeeze(entries)
+	}
 	var b sentenceBuilder
 	for i, l := range strings.Split(text, "\n") {
 		inList := i+1 >= skipFrom && i+1 <= skipTo
-		if inList || strings.TrimSpace(l) == "" {
+		if t := strings.TrimSpace(l); inList || t == "" || ofList(t, drawn) {
 			b.flush()
 			continue
 		}
@@ -34,6 +41,19 @@ func bodyLines(text string, doc pdf.Document) []sentence {
 	b.flush()
 	return b.out
 }
+
+// minListLine is the shortest line, without its spaces, that is looked for in
+// a list. A shorter one could be found there by chance.
+const minListLine = 12
+
+// ofList reports a line of the list, wherever its own lines break.
+func ofList(line, list string) bool {
+	line = squeeze(line)
+	return len(line) >= minListLine && strings.Contains(list, line)
+}
+
+// squeeze is s without its white space.
+func squeeze(s string) string { return strings.Join(strings.Fields(s), "") }
 
 // sentenceBuilder joins the pieces of a sentence across lines.
 type sentenceBuilder struct {

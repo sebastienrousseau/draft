@@ -4,7 +4,9 @@
 package check
 
 import (
+	"context"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/sebastienrousseau/draft/internal/pdf"
@@ -13,7 +15,7 @@ import (
 
 func TestASentenceRunsOverLinesAndPastAnAbbreviation(t *testing.T) {
 	text := "The method was\ndescribed in Fig. Three of the paper.\n\nA second one."
-	got := bodyLines(text, pdf.Document{})
+	got := bodyLines(text, pdf.Document{}, "")
 	want := []sentence{
 		{line: 1, text: "The method was described in Fig. Three of the paper."},
 		{line: 4, text: "A second one."},
@@ -29,7 +31,7 @@ func TestAListNotInTheTextSkipsNoLine(t *testing.T) {
 	if from, to := listLines("Body text.\n", "[1] A. Smith. Elsewhere."); from != 0 || to != 0 {
 		t.Errorf("listLines = %d, %d", from, to)
 	}
-	got := bodyLines("Body text.\n", pdf.Document{References: "[1] A. Smith. Elsewhere."})
+	got := bodyLines("Body text.\n", pdf.Document{References: "[1] A. Smith. Elsewhere."}, "[1] A. Smith. Elsewhere.")
 	if len(got) != 1 || got[0].text != "Body text." {
 		t.Errorf("bodyLines = %+v", got)
 	}
@@ -45,5 +47,108 @@ func TestIntervalsAndTemplatesAreNotDanglingCitations(t *testing.T) {
 	got := danglingCitations(body, list)
 	if len(got) != 1 || got[0].Line != 3 || got[0].Code != CiteDangling {
 		t.Errorf("findings = %+v", got)
+	}
+}
+
+// The list was read in the order the page was drawn, so its lines stand
+// elsewhere in the text: "[7]" at the head of one cites nothing.
+func TestBodyLeavesOutTheLinesOfADrawnList(t *testing.T) {
+	text := "A claim [1].\n\n[7] A. Smith. Routing. 2024.\n\nAnother claim [7].\n"
+	got := bodyLines(text, pdf.Document{}, "[7] A. Smith. Routing. 2024.")
+	if len(got) != 2 || got[0].text != "A claim [1]." || got[1].text != "Another claim [7]." {
+		t.Errorf("body = %+v", got)
+	}
+}
+
+func TestCheckReadsTheFullerList(t *testing.T) {
+	drawn := "[1] A. Smith. Routing for small models. 2024.\n[2] B. Jones. Caching at scale. 2021.\n[3] C. Brown. The Book of Routing. 1999.\n"
+	text := "A claim [1], another [2] and a third [3].\n\nReferences\nother column\n"
+	opts := Options{DrawnList: func(context.Context) string { return drawn }}
+	if rep := Check(t.Context(), "p.pdf", text, opts); rep.Summary.References != 3 || rep.Summary.Cited != 3 {
+		t.Errorf("with the drawn list: %+v", rep.Summary)
+	}
+	if rep := Check(t.Context(), "p.pdf", text, Options{}); rep.Summary.References != 0 {
+		t.Errorf("without it: %+v", rep.Summary)
+	}
+}
+
+// A running header stood in the list, so the list is not in the text whole.
+func TestBodyLeavesOutAListWithoutItsHeaders(t *testing.T) {
+	text := "A claim [1].\n\n[1] A. Smith. Transactions on\nRunning Header 7\nMachine Learning Research (2026).\nShort (2026)\n"
+	list := "[1] A. Smith. Transactions on\nMachine Learning Research (2026).\nShort (2026)"
+	var got []string
+	for _, s := range bodyLines(text, pdf.Document{References: list}, list) {
+		got = append(got, s.text)
+	}
+	// "Short (2026)" is under the length that is looked for.
+	if want := []string{"A claim [1].", "Running Header 7", "Short (2026)"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("body = %q, want %q", got, want)
+	}
+}
+
+func TestANumberedItemIsNoCitation(t *testing.T) {
+	text := "Rules follow [1].\n\n[8] Avoid detours.\n\n[9] shows that detours cost.\n\nReferences\n[1] A. Smith. Routing for small models. 2024.\n[2] B. Jones. Caching at scale. 2021.\n[3] C. Brown. The Book of Routing. 1999.\n"
+	var got []string
+	for _, f := range Check(t.Context(), "p.md", text, Options{}).Findings {
+		if f.Code == CiteDangling {
+			got = append(got, f.Evidence)
+		}
+	}
+	if !reflect.DeepEqual(got, []string{"[9]"}) {
+		t.Errorf("dangling = %q, want only [9]", got)
+	}
+}
+
+const threeEntries = "\n\nReferences\n[1] A. Smith. Routing for small models. 2024.\n[2] B. Jones. Caching at scale. 2021.\n[3] C. Brown. The Book of Routing. 1999.\n"
+
+// reported is the evidence or entry of each finding of a code, and the notes.
+func reported(t *testing.T, text, code string) ([]string, string) {
+	t.Helper()
+	rep := Check(t.Context(), "p.md", text, Options{})
+	var out []string
+	for _, f := range rep.Findings {
+		if f.Code == code {
+			out = append(out, f.Evidence+f.Reference)
+		}
+	}
+	return out, strings.Join(rep.Notes, "; ")
+}
+
+func TestSuperscriptsTellWhichEntriesAreCited(t *testing.T) {
+	got, notes := reported(t, "Reefs are lost1,3. More are."+threeEntries, RefUncited)
+	if len(got) != 0 || !strings.Contains(notes, "no number was found for 1 of 3 entries") {
+		t.Errorf("reported %q, notes %q", got, notes)
+	}
+	if rep := Check(t.Context(), "p.md", "Reefs are lost1,3. More are."+threeEntries, Options{}); rep.Summary.Cited != 2 {
+		t.Errorf("%d cited, want the 2 that a raised number names", rep.Summary.Cited)
+	}
+	// One number on a word is no way of citing.
+	got, notes = reported(t, "Reefs are lost [1], as covid19 and wave3 show."+threeEntries, RefUncited)
+	if len(got) != 2 || strings.Contains(notes, "superscript") {
+		t.Errorf("reported %q, notes %q", got, notes)
+	}
+}
+
+// A list where every entry is reported as uncited says nothing of the paper.
+func TestNoCitationReadIsSaidOnce(t *testing.T) {
+	got, notes := reported(t, "Reefs are lost."+threeEntries, RefUncited)
+	if len(got) != 0 || !strings.Contains(notes, "no citation of a listed entry was recognised") {
+		t.Errorf("reported %q, notes %q", got, notes)
+	}
+}
+
+func TestARunningHeaderCitesNothing(t *testing.T) {
+	line := "Liu et al. (2026), PeerJ\n\n"
+	if got, _ := reported(t, "Lost [1].\n\n"+strings.Repeat(line, minRunning)+threeEntries, CiteDangling); len(got) != 0 {
+		t.Errorf("reported %q", got)
+	}
+	if got, _ := reported(t, "Lost [1].\n\n"+strings.Repeat(line, minRunning-1)+threeEntries, CiteDangling); len(got) != minRunning-1 {
+		t.Errorf("a line that stands less often: reported %q", got)
+	}
+}
+
+func TestHiddenDashesAreNotReported(t *testing.T) {
+	if got := hiddenFindings([]pdf.Hidden{{Page: 1, Text: "- - - - - - - - - - - -"}}); len(got) != 0 {
+		t.Errorf("reported %+v", got)
 	}
 }

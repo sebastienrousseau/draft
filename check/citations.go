@@ -48,31 +48,96 @@ func danglingCitations(body []sentence, list []refs.Reference) []Finding {
 	if len(list) == 0 {
 		return nil
 	}
+	times := map[string]int{}
+	for _, s := range body {
+		times[s.text]++
+	}
 	var out []Finding
 	for _, s := range body {
-		for _, m := range refs.Markers(s.text) {
-			for _, part := range m.Unresolved(list) {
-				if part == "0" || strings.ContainsAny(part, "{}") {
-					continue // "[0, 1]" is an interval; "\cite{{key}}" a template
-				}
-				out = append(out, Finding{Code: CiteDangling, Severity: Error, Line: s.line, Sentence: clip(s.text, 400),
-					Reason: fmt.Sprintf("the citation %q names no entry of the reference list", part), Evidence: m.Text})
-			}
+		if times[s.text] < minRunning {
+			out = append(out, danglingIn(s, list)...)
 		}
 	}
 	return out
 }
 
-// uncited is each entry of the manuscript's own list that no marker names.
-// A bibliography given with --bib is not the manuscript's, so it is not
-// held to this.
-func uncited(list []refs.Reference, cites []citation, source string) []Finding {
+// danglingIn is the dangling citations of one sentence.
+func danglingIn(s sentence, list []refs.Reference) []Finding {
+	var out []Finding
+	for _, m := range refs.Markers(s.text) {
+		if numbersAnItem(s.text, m.Text) {
+			continue
+		}
+		for _, part := range m.Unresolved(list) {
+			if part == "0" || strings.ContainsAny(part, "{}") {
+				continue // "[0, 1]" is an interval; "\cite{{key}}" a template
+			}
+			out = append(out, Finding{Code: CiteDangling, Severity: Error, Line: s.line, Sentence: clip(s.text, 400),
+				Reason: fmt.Sprintf("the citation %q names no single entry of the reference list", part), Evidence: m.Text})
+		}
+	}
+	return out
+}
+
+// minRunning is how often a line stands in the text before it is a running
+// header or footer: "Liu et al. (2026), PeerJ" on each page names the paper
+// itself.
+const minRunning = 4
+
+// itemStart is what follows the number of a numbered item.
+var itemStart = regexp.MustCompile(`^\s+\p{Lu}`)
+
+// numbersAnItem reports a marker that numbers an item of the text instead of
+// citing: "[3] Avoid detours". A citation that opens a sentence is followed by
+// what it says: "[3] shows that".
+func numbersAnItem(sentence, marker string) bool {
+	rest, opens := strings.CutPrefix(sentence, marker)
+	return opens && itemStart.MatchString(rest)
+}
+
+// superscripts is the labels of list that the body cites as superscripts, or
+// nil when the paper does not cite that way: most of a numbered list has to be
+// cited so, or "covid19," in a paper with bracketed citations would count.
+func superscripts(body []sentence, list []refs.Reference) map[string]bool {
+	raised := map[string]bool{}
+	for _, s := range body {
+		for _, label := range refs.Superscripts(s.text) {
+			raised[label] = true
+		}
+	}
+	n := 0
+	for _, r := range list {
+		if r.Label != "" && raised[r.Label] {
+			n++
+		}
+	}
+	if 2*n <= len(list) {
+		return nil
+	}
+	return raised
+}
+
+// citedIn is the IDs of the entries that a marker in body can mean, or a raised
+// number names.
+func citedIn(body []sentence, list []refs.Reference, raised map[string]bool) map[string]bool {
 	seen := map[string]bool{}
-	for _, c := range cites {
-		for _, r := range c.refs {
+	for _, s := range body {
+		for id := range refs.Mentioned(s.text, list) {
+			seen[id] = true
+		}
+	}
+	for _, r := range list {
+		if raised[r.Label] {
 			seen[r.ID] = true
 		}
 	}
+	return seen
+}
+
+// uncited is each entry of the manuscript's own list that is not among those
+// seen. A bibliography given with --bib is not the manuscript's, so it is not
+// held to this.
+func uncited(list []refs.Reference, seen map[string]bool, source string) []Finding {
 	var out []Finding
 	for _, r := range list {
 		if r.Source == source && !seen[r.ID] && looksLikeEntry(r) {

@@ -398,7 +398,9 @@ flowchart LR
    here rather than halfway through a run.
 2. **Read and section.** Poppler extracts the text in reading order, so a
    two-column paper stays readable rather than having its columns spliced
-   together. The reference list is kept apart and never extracted as claims;
+   together. The reference list is kept apart and never extracted as claims:
+   it is also read in the order the page was drawn, and the reading with more
+   whole entries is used;
    acknowledgements and appendices under their own heading are dropped; the
    rest is split on paper headings and capped per section.
 3. **Extract claims.** Each section is mined for facts. A claim survives only
@@ -448,7 +450,7 @@ takes the first installed provider, skipping experimental rows unless
 | 8  | `goose`        | experimental | `goose run --no-session -i -` (prompt on stdin)                            | its own defaults                    |
 | 9  | `grok`         | experimental | `grok --output-format plain --single` (prompt in a private file)           | its own defaults                    |
 | 10 | `qwen`         | experimental | `qwen -p`                                                                  | its own defaults                    |
-| 11 | `claude-acp`   | stable       | `claude-code-acp` over the Agent Client Protocol                           | refused; a turn that runs one fails |
+| 11 | `claude-acp`   | stable       | `claude-code-acp` over the Agent Client Protocol                           | none                                |
 | 12 | `gemini-acp`   | experimental | `gemini --experimental-acp` over the Agent Client Protocol                 | refused; a turn that runs one fails |
 | 13 | `codex-acp`    | experimental | `codex-acp` over the Agent Client Protocol                                 | refused; a turn that runs one fails |
 
@@ -1108,7 +1110,7 @@ a book or a report they do not index.
 
 | Code                 | Severity | What it means                                                                                                                |
 | -------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `REF-FABRICATED`     | error    | The entry's DOI was never issued, or its arXiv id has no paper                                                               |
+| `REF-FABRICATED`     | error    | The entry's DOI was never issued, or arXiv or PubMed has no paper with its number                                            |
 | `REF-MISMATCH`       | error    | The entry's DOI, arXiv id or PubMed number names a different work                                                            |
 | `REF-RETRACTED`      | error    | The cited work has been retracted (Crossref or OpenAlex)                                                                     |
 | `CITE-DANGLING`      | error    | A citation names no entry of the reference list                                                                              |
@@ -1116,8 +1118,8 @@ a book or a report they do not index.
 | `INJECTION`          | error    | Invisible characters, or text addressed to a model reading the paper; a PDF's hidden words that address nobody are a warning |
 | `CITE-UNSUPPORTED`   | warn     | The model found no passage of the cited work stating it; check by hand                                                       |
 | `NUM-UNSOURCED`      | warn     | A number not in the cited work (an error with `--data`, against it)                                                          |
-| `REF-DETAILS`        | warn     | The work's record has another title, year, authors, venue or pages                                                           |
-| `REF-NOT-IN-JOURNAL` | warn     | Crossref shows the journal lacks the work, or had not reached the volume                                                     |
+| `REF-DETAILS`        | warn     | The work's record has another title, year, authors, venue, publisher or pages, or the entry's link is wrong or dead          |
+| `REF-NOT-IN-JOURNAL` | warn     | Crossref, arXiv or the venue's own list lacks the work, or the venue was at another volume                                   |
 | `REF-AMBIGUOUS`      | warn     | Two records match the entry                                                                                                  |
 | `REF-UNVERIFIABLE`   | warn     | No lookup has a record of the entry                                                                                          |
 | `REF-UNCITED`        | warn     | No citation names the entry                                                                                                  |
@@ -1149,15 +1151,24 @@ abstract. `--no-support` skips it.
 | `--record <file>` | Write a `draft.verification-record/v1` check receipt to `<file>`                                                                 |
 | `--reader <name>` | Document reader: `pdftotext` (default), `docling`, `olmocr` or `auto`                                                            |
 | `--no-support`    | Do not ask a model whether cited works support their sentences                                                                   |
+| `--no-links`      | Do not open the pages references link                                                                                            |
 
-Exit codes: `0` clean at the `--fail-on` level, `1` findings at or above
-it, `2` a usage or input error, and `3` when some reference could not be
-looked up and `--offline` was not given: an incomplete check is never
-reported clean. Without `--offline` it sends each reference entry, and
-nothing else from the manuscript, to arXiv, Crossref, OpenAlex and
-`doi.org` (and Semantic Scholar with `SEMANTIC_SCHOLAR_API_KEY`), and
-downloads the open-access PDFs of the works it checks. When OpenAlex's daily
-allowance is used up, the report says so; `OPENALEX_API_KEY` raises it. The report format
+Exit codes: `0` clean at the `--fail-on` level, `1` findings at or above it,
+`2` a usage or input error, and `3` when some reference could not be looked up
+and `--offline` was not given: an incomplete check is never reported clean.
+Without `--offline` it sends each reference entry, and nothing else from the
+manuscript, to arXiv, Crossref, OpenAlex, PubMed (for an entry that links it)
+and `doi.org` (and Semantic Scholar with `SEMANTIC_SCHOLAR_API_KEY`), and
+downloads the open-access PDFs of the works it checks. For an entry that names
+NeurIPS, ICML, ICLR or the Journal of Machine Learning Research, it reads that
+venue's own list of the year's papers (`proceedings.neurips.cc`,
+`datasets-benchmarks-proceedings.neurips.cc`, `proceedings.mlr.press`,
+`iclr.cc`, `jmlr.org`); those sites see which year was asked for and nothing
+of the entry. For an entry no registry can be asked about by its identifier,
+it also opens the page the entry links, to see whether it exists and which
+work it describes; the site then sees a request from your address, as it would
+from a browser. `--no-links` stops that. When OpenAlex's daily allowance is
+used up, the report says so; `OPENALEX_API_KEY` raises it. The report format
 is described in [docs/check-report.md](docs/check-report.md).
 
 The [pinned external measurements][citation-measurements] cover 80 task cases.
