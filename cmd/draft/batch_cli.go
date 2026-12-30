@@ -6,7 +6,6 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -20,9 +19,10 @@ import (
 var newBatchRunner = pipeline.NewRoutedRunner
 var batchAbsolute = filepath.Abs
 
+const batchUsage = "usage: draft run [--dry-run] batch.conf"
+
 func runBatch(args []string, stdout, stderr io.Writer) int {
-	fs := flag.NewFlagSet("draft run", flag.ContinueOnError)
-	fs.SetOutput(stderr)
+	fs := commandFlags("draft run", batchUsage, stderr)
 	var flags config.Flags
 	addProviderFlags(fs, &flags)
 	dry := fs.Bool("dry-run", false, "describe the batch without fetching, drafting or moving files")
@@ -30,7 +30,7 @@ func runBatch(args []string, stdout, stderr io.Writer) int {
 		return code
 	}
 	if fs.NArg() != 1 {
-		fmt.Fprintln(stderr, "usage: draft run [--dry-run] batch.conf")
+		fmt.Fprintln(stderr, batchUsage)
 		return 2
 	}
 	path, err := batchAbsolute(fs.Arg(0))

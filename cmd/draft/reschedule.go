@@ -5,7 +5,6 @@ package main
 
 import (
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -16,6 +15,8 @@ import (
 	"github.com/sebastienrousseau/draft/frontmatter"
 	"github.com/sebastienrousseau/draft/internal/atomicfile"
 )
+
+const rescheduleUsage = "usage: draft reschedule <set> --to YYYY-MM-DD"
 
 // runReschedule implements `draft reschedule <set> --to YYYY-MM-DD` (P1.47).
 // It moves an article set to a new publishing day, rewrites every date field
@@ -44,27 +45,13 @@ func runReschedule(argv []string, stdout, stderr io.Writer) int {
 }
 
 func parseRescheduleArgs(argv []string, stderr io.Writer) (setArg, toStr string, code int, ok bool) {
-	var flagsFirst, positional []string
-	for rest := argv; len(rest) > 0; {
-		n := 1
-		if rest[0] == "--to" && len(rest) > 1 {
-			n = 2 // with its date
-		}
-		if strings.HasPrefix(rest[0], "-") {
-			flagsFirst = append(flagsFirst, rest[:n]...)
-		} else {
-			positional = append(positional, rest[0])
-		}
-		rest = rest[n:]
-	}
-	fs := flag.NewFlagSet("draft reschedule", flag.ContinueOnError)
-	fs.SetOutput(stderr)
+	fs := commandFlags("draft reschedule", rescheduleUsage, stderr)
 	to := fs.String("to", "", "target date (YYYY-MM-DD)")
-	if c, stop := parseFlags(fs, append(flagsFirst, positional...)); stop {
+	if c, stop := parseFlags(fs, argv); stop {
 		return "", "", c, false
 	}
 	if fs.NArg() != 1 || strings.TrimSpace(*to) == "" {
-		fmt.Fprintln(stderr, "usage: draft reschedule <set> --to YYYY-MM-DD")
+		fmt.Fprintln(stderr, rescheduleUsage)
 		return "", "", 2, false
 	}
 	return fs.Arg(0), strings.TrimSpace(*to), 0, true

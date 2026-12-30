@@ -5,7 +5,6 @@ package main
 
 import (
 	"context"
-	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -30,6 +29,8 @@ var subcommandTable = map[string]func([]string, io.Writer, io.Writer) int{
 	"review":     runReview,
 }
 
+const serveUsage = "usage: draft serve [--root DIR] [--http 127.0.0.1:PORT]"
+
 // subcommand returns the handler for the subcommand argv names, or nil
 // when it names none and is a run over sources.
 func subcommand(argv []string) func([]string, io.Writer, io.Writer) int {
@@ -43,15 +44,14 @@ func subcommand(argv []string) func([]string, io.Writer, io.Writer) int {
 // the Model Context Protocol (ADR 0025), on stdio or, with --http, on a
 // loopback address. The tools read files under --root and write none.
 func runServe(argv []string, stdout, stderr io.Writer) int {
-	fs := flag.NewFlagSet("draft serve", flag.ContinueOnError)
-	fs.SetOutput(stderr)
+	fs := commandFlags("draft serve", serveUsage, stderr)
 	root := fs.String("root", ".", "folder the tools may read; a path outside it is refused")
 	addr := fs.String("http", "", "serve Streamable HTTP on this loopback address (127.0.0.1:7777) instead of stdio")
 	if code, stop := parseFlags(fs, argv); stop {
 		return code
 	}
 	if fs.NArg() > 0 {
-		fmt.Fprintln(stderr, "usage: draft serve [--root DIR] [--http 127.0.0.1:PORT]")
+		fmt.Fprintln(stderr, serveUsage)
 		return 2
 	}
 	dir, err := servedRoot(*root)

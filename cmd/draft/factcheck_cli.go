@@ -6,7 +6,6 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"flag"
 	"fmt"
 	"io"
 
@@ -17,17 +16,18 @@ import (
 
 var newFactcheckRunner = pipeline.NewRoutedRunner
 
+const factcheckUsage = "usage: draft factcheck [provider flags] ARTICLE-SET-FILE"
+
 func runFactcheck(args []string, stdout, stderr io.Writer) int {
 	stderr = terminalWriter{stderr}
-	fs := flag.NewFlagSet("draft factcheck", flag.ContinueOnError)
-	fs.SetOutput(stderr)
+	fs := commandFlags("draft factcheck", factcheckUsage, stderr)
 	var flags config.Flags
 	addProviderFlags(fs, &flags)
 	if code, stop := parseFlags(fs, args); stop {
 		return code
 	}
 	if fs.NArg() != 1 {
-		fmt.Fprintln(stderr, "usage: draft factcheck [provider flags] ARTICLE-SET-FILE")
+		fmt.Fprintln(stderr, factcheckUsage)
 		return 2
 	}
 	cfg := config.Load(flags)

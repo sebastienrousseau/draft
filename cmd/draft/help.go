@@ -90,7 +90,7 @@ var flagHelp = [][2]string{
 	{"--num-predict <n>", "Ollama max output tokens (default 6000)"},
 	{"--out <dir>", "directory to write drafts into"},
 	{"--sources-dir <dir>", "directory bare filenames resolve against"},
-	{"--force-new", "draft even if today's folder already has one"},
+	{"--force-new", "accepted for old scripts, no effect: a second article of the day is saved as \"-2\""},
 	{"--merge", "combine all sources into one draft"},
 	{"--budget <time>", "with --print or --json: stop between two model calls after this long, e.g. 20m"},
 	{"--min-battery <pct>", "with --print or --json: pause between model calls when battery on DC falls below pct"},

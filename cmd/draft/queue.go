@@ -52,6 +52,8 @@ type queueFile struct {
 
 var newQueueRunner = pipeline.NewRoutedRunner
 
+const queueAddUsage = "usage: draft queue add [--queue FILE] <source-or-dir>..."
+
 func defaultQueuePath(cfg config.Config) string {
 	if cfg.CacheDir != "" {
 		return filepath.Join(filepath.Dir(cfg.CacheDir), "queue.json")
@@ -122,15 +124,14 @@ func runQueue(argv []string, stdout, stderr io.Writer) int {
 }
 
 func runQueueAdd(argv []string, stdout, stderr io.Writer) int {
-	fs := flag.NewFlagSet("draft queue add", flag.ContinueOnError)
-	fs.SetOutput(stderr)
+	fs := commandFlags("draft queue add", queueAddUsage, stderr)
 	qPath := fs.String("queue", "", "queue state file")
 	sourcesDir := fs.String("sources-dir", "", "directory bare filenames resolve against")
 	if code, stop := parseFlags(fs, argv); stop {
 		return code
 	}
 	if fs.NArg() == 0 {
-		fmt.Fprintln(stderr, "usage: draft queue add [--queue FILE] <source-or-dir>...")
+		fmt.Fprintln(stderr, queueAddUsage)
 		return 2
 	}
 	cfg := config.Load(config.Flags{SourcesDir: *sourcesDir})
@@ -234,8 +235,7 @@ func resolveQueueDir(dir string) ([]string, bool, error) {
 }
 
 func runQueueList(argv []string, stdout, stderr io.Writer) int {
-	fs := flag.NewFlagSet("draft queue list", flag.ContinueOnError)
-	fs.SetOutput(stderr)
+	fs := commandFlags("draft queue list", "usage: draft queue list [--queue FILE]", stderr)
 	qPath := fs.String("queue", "", "queue state file")
 	jsonOut := fs.Bool("json", false, "write the queue as JSON")
 	if code, stop := parseFlags(fs, argv); stop {
@@ -327,8 +327,7 @@ func openQueueRun(path string, retryFailed bool) (unlock func(), err error) {
 }
 
 func newQueueRunFlags(o *queueRunOpts, stderr io.Writer) *flag.FlagSet {
-	fs := flag.NewFlagSet("draft queue run", flag.ContinueOnError)
-	fs.SetOutput(stderr)
+	fs := commandFlags("draft queue run", "usage: draft queue run [flags]", stderr)
 	addProviderFlags(fs, &o.flags)
 	fs.StringVar(&o.flags.DraftsDir, "out", "", "directory to write drafts into")
 	fs.StringVar(&o.flags.SourcesDir, "sources-dir", "", "directory bare filenames resolve against")

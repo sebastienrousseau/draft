@@ -4,7 +4,6 @@
 package main
 
 import (
-	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -15,14 +14,14 @@ import (
 
 // runDisclose implements `draft disclose --venue <profile> <set-file>`.
 func runDisclose(argv []string, stdout, stderr io.Writer) int {
-	fs := flag.NewFlagSet("draft disclose", flag.ContinueOnError)
-	fs.SetOutput(stderr)
+	usage := fmt.Sprintf("usage: draft disclose --venue <%s> <set-file>", strings.Join(provenance.VenueNames(), "|"))
+	fs := commandFlags("draft disclose", usage, stderr)
 	venue := fs.String("venue", "", "venue disclosure profile: "+strings.Join(provenance.VenueNames(), ", "))
 	if code, stop := parseFlags(fs, argv); stop {
 		return code
 	}
 	if strings.TrimSpace(*venue) == "" || fs.NArg() != 1 {
-		fmt.Fprintf(stderr, "usage: draft disclose --venue <%s> <set-file>\n", strings.Join(provenance.VenueNames(), "|"))
+		fmt.Fprintln(stderr, usage)
 		return 2
 	}
 	if _, err := provenance.LoadVenueProfile(*venue); err != nil {

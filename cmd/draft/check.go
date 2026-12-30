@@ -38,6 +38,8 @@ type checkOptions struct {
 	files                                                   []string
 }
 
+const checkUsage = "usage: draft check [flags] paper.pdf|paper.tex|paper.md|paper.docx ..."
+
 // hiddenIn is how to look for hidden text in the file at path, or nil for one
 // that is not a PDF.
 func hiddenIn(path string) func(context.Context) ([]pdf.Hidden, error) {
@@ -120,7 +122,7 @@ func parseCheck(argv []string, stderr io.Writer) (checkOptions, int) {
 	o.files = fs.Args()
 	switch {
 	case len(o.files) == 0:
-		fmt.Fprintln(stderr, "usage: draft check [flags] paper.pdf|paper.tex|paper.md|paper.docx ...")
+		fmt.Fprintln(stderr, checkUsage)
 		return o, check.ExitUsage
 	case !check.ValidFailOn(o.failOn):
 		fmt.Fprintf(stderr, "draft check: --fail-on %q: want fabricated, unsupported or any\n", o.failOn)
@@ -158,8 +160,7 @@ func writeCheckRecordFile(rep check.Report, sourcePath, failOn, recordPath strin
 
 // newCheckFlagSet declares the subcommand's flags, storing each into o.
 func newCheckFlagSet(o *checkOptions, stderr io.Writer) *flag.FlagSet {
-	fs := flag.NewFlagSet("draft check", flag.ContinueOnError)
-	fs.SetOutput(stderr)
+	fs := commandFlags("draft check", checkUsage, stderr)
 	fs.StringVar(&o.sources, "sources", "", "folder of local copies of cited works, named by arXiv id, DOI (/ as _), key or label")
 	fs.StringVar(&o.bib, "bib", "", "BibTeX file of the manuscript's references, which you vouch for")
 	fs.StringVar(&o.data, "data", "", "data file every number the manuscript states must appear in")
@@ -172,7 +173,7 @@ func newCheckFlagSet(o *checkOptions, stderr io.Writer) *flag.FlagSet {
 	fs.BoolVar(&o.htmlOut, "html", false, "write a self-contained HTML report")
 	fs.StringVar(&o.recordPath, "record", "", "write a draft.verification-record/v1 check receipt to this file")
 	fs.BoolVar(&o.noSupport, "no-support", false, "do not ask a model whether cited works support their sentences")
-	fs.BoolVar(&o.noLinks, "no-links", false, "do not open the pages references link")
+	fs.BoolVar(&o.noLinks, "no-links", false, "do not open the pages that references give as links")
 	return fs
 }
 

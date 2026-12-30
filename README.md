@@ -594,7 +594,7 @@ read: export the table to CSV first.
 | `--experimental`            | Let auto mode use experimental providers                                                                           |
 | `--strict-numbers`          | Fail a draft carrying a number found in no verified claim                                                          |
 | `--second-gate`             | Drop verified claims a local model finds unsupported                                                               |
-| `--entailment <mode>`       | Warning-only entailment check over verified claims (`local` or `none`)                                             |
+| `--entailment <mode>`       | Warn where a claim or a sentence contradicts its evidence: `local` or `none`                                       |
 | `--refine <n>`              | Run up to `n` (max `4`) gated critique-and-edit rounds, rejecting any regression                                   |
 | `--resolve-refs`            | Check cited references with arXiv, Crossref and OpenAlex                                                           |
 | `--no-fallback`             | Stop at the first engine's failure instead of falling back to the next                                             |
@@ -616,7 +616,7 @@ read: export the table to CSV first.
 | `--trust-config`            | Trust `./draft.toml` as it now stands, and exit                                                                    |
 | `--num-ctx <n>`             | Least Ollama context (default `8192`); a call that needs more gets it                                              |
 | `--num-predict <n>`         | Ollama max output tokens (default `6000`)                                                                          |
-| `--force-new`               | Draft even if today's folder already has one                                                                       |
+| `--force-new`               | Accepted for old scripts, no effect: a second article of the day is saved as `-2`                                  |
 | `--merge`                   | Combine all sources into one draft                                                                                 |
 | `--budget <time>`           | With `--print` or `--json`, stop between two model calls after this long, such as `20m`                            |
 | `--min-battery <pct>`       | With `--print` or `--json`, pause between model calls when battery percentage on DC falls below `pct`              |

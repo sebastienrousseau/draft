@@ -111,16 +111,44 @@ func run(argv []string, stdout, stderr io.Writer) int {
 	return runJobs(o, cfg, jobs, stdout, stderr)
 }
 
-// parseFlags distinguishes an explicit help request from invalid usage.
+// parseFlags reads args into fs, options and files in any order, and
+// distinguishes an explicit help request from invalid usage. Package flag
+// stops at the first file, so "draft paper.pdf --out dir" looked for a
+// research file named "--out". A file whose name starts with "-" goes after
+// "--".
 func parseFlags(fs *flag.FlagSet, args []string) (int, bool) {
-	err := fs.Parse(args)
-	if err == nil {
-		return 0, false
+	var files []string
+	for {
+		if err := fs.Parse(args); err != nil {
+			if errors.Is(err, flag.ErrHelp) {
+				return 0, true
+			}
+			return 2, true
+		}
+		rest := fs.Args()
+		read := len(args) - len(rest)
+		if len(rest) == 0 || (read > 0 && args[read-1] == "--") {
+			files = append(files, rest...)
+			break
+		}
+		files = append(files, rest[0])
+		args = rest[1:]
 	}
-	if errors.Is(err, flag.ErrHelp) {
-		return 0, true
+	// Leaves the files in fs.Args; no option is left to go wrong.
+	_ = fs.Parse(append([]string{"--"}, files...))
+	return 0, false
+}
+
+// commandFlags is a command's flag set. Its help opens with how the command is
+// called, which package flag leaves out, and then lists its options.
+func commandFlags(command, usage string, stderr io.Writer) *flag.FlagSet {
+	fs := flag.NewFlagSet(command, flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	fs.Usage = func() {
+		fmt.Fprintln(stderr, usage)
+		fs.PrintDefaults()
 	}
-	return 2, true
+	return fs
 }
 
 // checkRunnable refuses a run with no sources, or one whose forced engine
@@ -178,14 +206,14 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.IntVar(&o.flags.PredictLength, "num-predict", 0, "Ollama max output tokens (default 6000)")
 	fs.StringVar(&o.flags.DraftsDir, "out", "", "directory to write drafts into (default ~/Drop/Drafts)")
 	fs.StringVar(&o.flags.SourcesDir, "sources-dir", "", "directory bare filenames resolve against (default ~/Drop/Drafts/Sources)")
-	fs.BoolVar(&o.flags.ForceNew, "force-new", false, "draft even if today's folder already has one")
+	fs.BoolVar(&o.flags.ForceNew, "force-new", false, "accepted for old scripts, no effect: a second article of the day is saved as \"-2\"")
 	fs.BoolVar(&o.flags.Merge, "merge", false, "combine all sources into one draft instead of queueing")
 	fs.BoolVar(&o.flags.Resume, "resume", false, "carry on from an earlier attempt: its verified ledger and finished writing steps")
 	fs.BoolVar(&o.flags.KeepArtifacts, "keep-artifacts", false, "keep prompt/ledger files beside a successful draft")
 	fs.BoolVar(&o.flags.Experimental, "experimental", false, "let auto mode use experimental (unverified) providers")
 	fs.BoolVar(&o.flags.StrictNumbers, "strict-numbers", false, "fail a draft that contains a number found in no verified claim")
 	fs.BoolVar(&o.flags.SecondGate, "second-gate", false, "run an opt-in semantic second pass; drop verified claims a local model finds unsupported by their quote")
-	fs.StringVar(&o.flags.Entailment, "entailment", "", "opt-in warning-only entailment check over verified claims: local or none")
+	fs.StringVar(&o.flags.Entailment, "entailment", "", "warn where a claim, or a sentence of the article, contradicts its evidence: local or none")
 	fs.IntVar(&o.flags.Refine, "refine", 0, "run up to N (max 4) gated critique-and-edit rounds, rejecting any regression")
 	fs.BoolVar(&o.flags.ResolveRefs, "resolve-refs", false, "check cited references with arXiv, Crossref and OpenAlex, sending their entries, so the article can cite them")
 	fs.BoolVar(&o.flags.AllowUncheckedRefs, "allow-unchecked-refs", false, "let the article cite references that could not be checked")
