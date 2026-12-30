@@ -43,24 +43,14 @@ cover: ## Apply CI's coverage gate: every statement run (demos and the C2PA test
 bench: ## Run benchmarks
 	go test -run=NONE -bench=. -benchmem $(PKG)
 
+# Every target in the code, so that a new one cannot be left out: a list kept by
+# hand here ran 16 of 30. CI has 40 minutes for two minutes each, so it runs three
+# at once; a laptop runs one.
+FUZZJOBS ?= $(if $(CI),3,1)
 .PHONY: fuzz
 fuzz: ## Run each fuzz target briefly (FUZZTIME=30s make fuzz)
-	@go test ./claims/ -run FuzzParse -fuzz FuzzParse -fuzztime $(or $(FUZZTIME),20s)
-	@go test ./frontmatter/ -run FuzzSplit -fuzz FuzzSplit -fuzztime $(or $(FUZZTIME),20s)
-	@go test ./frontmatter/ -run FuzzArticleSetContract -fuzz FuzzArticleSetContract -fuzztime $(or $(FUZZTIME),20s) -fuzzminimizetime=1s
-	@go test ./frontmatter/ -run FuzzExtractMetadata -fuzz FuzzExtractMetadata -fuzztime $(or $(FUZZTIME),20s)
-	@go test ./seo/ -run FuzzParseCheck -fuzz FuzzParseCheck -fuzztime $(or $(FUZZTIME),20s)
-	@go test ./pipeline/ -run FuzzParseSurgicalEdits -fuzz FuzzParseSurgicalEdits -fuzztime $(or $(FUZZTIME),20s)
-	@go test ./factcheck/ -run FuzzCorrections -fuzz FuzzCorrections -fuzztime $(or $(FUZZTIME),20s)
-	@go test ./validate/ -run FuzzUnsafeMarkup -fuzz FuzzUnsafeMarkup -fuzztime $(or $(FUZZTIME),20s)
-	@go test ./validate/ -run FuzzReaderScansMatchTheirRegexps -fuzz FuzzReaderScansMatchTheirRegexps -fuzztime $(or $(FUZZTIME),20s) -fuzzminimizetime=1s
-	@go test ./internal/runes/ -run FuzzStripInvisible -fuzz FuzzStripInvisible -fuzztime $(or $(FUZZTIME),20s)
-	@go test ./internal/picks/ -run FuzzPicksStayInTheSource -fuzz FuzzPicksStayInTheSource -fuzztime $(or $(FUZZTIME),20s)
-	@go test ./bench/check/ -run FuzzLoad -fuzz FuzzLoad -fuzztime $(or $(FUZZTIME),20s)
-	@go test ./bench/check/ -run FuzzInputSelectors -fuzz FuzzInputSelectors -fuzztime $(or $(FUZZTIME),20s)
-	@go test ./bench/check/ -run FuzzSourceAdapters -fuzz FuzzSourceAdapters -fuzztime $(or $(FUZZTIME),20s)
-	@go test ./refs/bibtex/ -run FuzzParse -fuzz FuzzParse -fuzztime $(or $(FUZZTIME),20s)
-	@go test ./internal/journal/ -run FuzzParse -fuzz FuzzParse -fuzztime $(or $(FUZZTIME),20s)
+	@grep -rEo --include='*_test.go' '^func Fuzz[A-Za-z0-9]+' . | sed 's|/[^/]*_test.go:func | |' | sort | \
+		xargs -P $(FUZZJOBS) -L 1 sh -c 'echo "$$0 $$1"; go test "$$0" -run "^$$1$$" -fuzz "^$$1$$" -fuzztime $(or $(FUZZTIME),20s) -fuzzminimizetime=1s'
 
 .PHONY: corpus
 corpus: ## Run the grounding corpus against the recorded extractions
