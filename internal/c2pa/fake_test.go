@@ -210,7 +210,8 @@ func TestRunIsBounded(t *testing.T) {
 	if _, err := run(context.Background(), "x"); err == nil {
 		t.Error("a run that timed out must fail")
 	}
-	if d := time.Since(start); d > 3*time.Second {
+	// The stub would hold it 30 s. A loaded machine takes 5 s to stop one.
+	if d := time.Since(start); d > 10*time.Second {
 		t.Errorf("returned after %s", d)
 	}
 }

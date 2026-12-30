@@ -67,20 +67,23 @@ func TestOlmOCRPageLimitCoversItsRetry(t *testing.T) {
 	needPoppler(t)
 	defer func(d time.Duration) { olmocrPageTimeout = d }(olmocrPageTimeout)
 	olmocrPageTimeout = time.Second
+	// Timed from the first request: starting pdftotext and pdftoppm takes a
+	// loaded machine longer than the limit itself.
+	asked := make(chan time.Time, 1)
 	f := newFakeOCR(t, func(n int, req ocrRequest) (string, string) {
 		if n == 0 {
+			asked <- time.Now()
 			time.Sleep(800 * time.Millisecond)
 			return answer("cut"), "length"
 		}
 		<-req.done
 		return "", "stop"
 	})
-	start := time.Now()
 	_, err := ExtractReader(context.Background(), "testdata/three-pages.pdf", ReaderOlmOCR, f.server())
 	if !errors.Is(err, ErrPageTimeout) {
 		t.Fatalf("err = %v, want the first page timed out", err)
 	}
-	if took := time.Since(start); took > 1500*time.Millisecond {
+	if took := time.Since(<-asked); took > 1500*time.Millisecond {
 		t.Errorf("the first page took %v against a 1 s limit", took)
 	}
 }
