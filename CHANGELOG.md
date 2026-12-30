@@ -161,8 +161,12 @@ series until `0.0.999`.
   operations" for 2 to the 90th), restates "points towards" as a fact, or quotes
   a sentence that opens with "Others" or "Fourth,". Nor does it give a bare
   figure a unit, move an "only", turn "should" into "must", quote the end of a
-  sentence as a whole one, or give another paper's work as the source's own. A
-  digest from a local model can still mislead: read each against its source.
+  sentence as a whole one, or give another paper's work as the source's own. It
+  does not turn what a method was used to establish into a result, leave out
+  what a percentage is a share of, or quote "Functionally, it serves", and a key
+  point that rests on another paper is labelled "Background". A digest from a
+  local model still misleads often: of a paper the rules had not seen, each of
+  three did. Read each against its source.
 - `draft check` no longer reports an entry that cites a preprint for the year
   of the version published later, a publisher's or OpenAlex's own way to write a
   conference's name, or an author a record files under a given name. A preprint

@@ -26,6 +26,11 @@ var leansOn = regexp.MustCompile(`(?i)^(?:finding \d|(?:first|second|third|fourt
 // for 2 to the 90th (2607.18538, 2026-12-30).
 var lostRaise = regexp.MustCompile(`\b2(?:6\d|80|96|112|128|160|192|256|384|512)\b|\b2\d{2,3} (?:operations?|ops?|evaluations|encryptions|decryptions|computations|time)\b|\b\p{Ll}{2,}\d+\b|^\p{Lu}\p{Ll}+\d+,`)
 
+// leansLater opens on a word or two and then on something said before:
+// "Functionally, it serves as an interpersonal gauge" is of self-esteem, and
+// stood under a line on online support (PMC13912649, 2026-12-30).
+var leansLater = regexp.MustCompile(`(?i)^\p{L}+(?: \p{L}+)?, (?:it|its|they|their|he|she)\b`)
+
 // ownLabel is a short code a paper gives a thing of its own: "115 of 119
 // servers exhibited at least one C1 flaw" tells a reader nothing who has not
 // read what C1 is (2605.22333, 2026-12-30).
@@ -112,7 +117,7 @@ func quoteOf(rec claims.Record) string { return strings.Join(strings.Fields(rec.
 // misleadsAlone reports a quotation that says something else, or nothing, to
 // a reader who has only it.
 func misleadsAlone(q string) bool {
-	for _, pat := range []*regexp.Regexp{leansOn, lostRaise, ownLabel, countsUnnamed} {
+	for _, pat := range []*regexp.Regexp{leansOn, leansLater, lostRaise, ownLabel, countsUnnamed} {
 		if pat.MatchString(q) {
 			return true
 		}

@@ -57,6 +57,10 @@ func statusOf(rec claims.Record) string {
 	return statusDescription
 }
 
+// creditsOthers is a sentence that ends on whose finding it is: a paper's
+// background was a "Finding" among the key points (PMC13912649, 2026-12-30).
+var creditsOthers = regexp.MustCompile(`(?:\(\p{Lu}[^()]*(?:19|20)\d\d\w?\)|\[\d+(?:[,–-] ?\d+)*\])[.!?]?$`)
+
 // keyPoint is a claim's line among the key points: what it is, the line, and
 // its status where a reader would otherwise take it for a finding.
 func keyPoint(l restated) string {
@@ -66,6 +70,9 @@ func keyPoint(l restated) string {
 		label = "Finding"
 	case "limitation":
 		label = "Limitation"
+	}
+	if q := quoteOf(l.rec); label == "Finding" && creditsOthers.MatchString(q) && !ownWork.MatchString(q) {
+		label = "Background"
 	}
 	line := "**" + label + ":** " + l.line
 	if statusOf(l.rec) == statusHypothesis {

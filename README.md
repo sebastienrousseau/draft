@@ -977,14 +977,17 @@ Two kinds of line are not quotations, and each says one sentence of the
 source again: the standfirst and key points (the sentences quoted below
 them), and the table. Each is compared with its sentence and left out when it
 adds a figure, a comparison or a number in words, cuts a name such as
-"CVE-2025-61510" down to its number, says a value rises or falls to a figure
+"CVE-2025-61510" down to its number, turns an aim into a result, leaves out
+what a percentage is a share of, says a value rises or falls to a figure
 but not when, drops a limit such as "at least", "all"
 or "may", turns a "not" or a comparison round, uses mostly other words, or
 copies twelve words in a row. A title or heading may only use its
 sentence's words, in that order, and keeps its "not", "may" and "except".
 None of them may call something the lowest or the best and leave out what it
 is that among. That reads words, not
-meaning, so a wrong line can still pass: read them against the source.
+meaning, so a wrong line can still pass, and with a small local model often
+does: each of three digests of one paper held some. Read them against the
+source.
 
 | On the page          | What it means                                                                                                                                                                 |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

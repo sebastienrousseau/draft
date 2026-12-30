@@ -656,3 +656,32 @@ func TestADigestsOwnFiguresAreNotChecked(t *testing.T) {
 		t.Errorf("only a digest has a line above its H1: %q", errs)
 	}
 }
+
+// The first quotation is of self-esteem, and stood in a digest under a line on
+// online support; the second reports another paper (PMC13912649, 2026-12-30).
+func TestADigestLineNamesItsSubjectAndItsSource(t *testing.T) {
+	for _, q := range []string{
+		"Functionally, it serves as an interpersonal gauge, monitoring the quality of acceptance in one’s relationships and guiding adaptive behavioral strategies (Kernis, 1995).",
+		"In turn, they report a stronger sense of belonging to the group that helped them.",
+	} {
+		if quotable(claims.Record{SourceQuote: q}) {
+			t.Errorf("a quotation without its subject passed: %q", q)
+		}
+	}
+	if q := "Overall, items on support loaded on one factor in the sample of students."; !quotable(claims.Record{SourceQuote: q}) {
+		t.Errorf("a quotation with its subject was refused: %q", q)
+	}
+	if got := keyPoint(restated{claims.Record{Type: "method", Strength: "demonstrated", SourceQuote: "Support was measured as before (Du et al., 2026)."}, "L."}); got != "**Scope:** L." {
+		t.Errorf("a method that credits others is %q", got)
+	}
+	for q, want := range map[string]string{
+		"Relative to offline contexts, online support is more accessible and derives from a greater variety of sources (Hosen et al., 2021).": "Background",
+		"Attackers reuse a stolen token within minutes of its theft [12, 14].":                                                                "Background",
+		"We confirm that online support is more accessible, as others found (Hosen et al., 2021).":                                            "Finding",
+		"Unlike Hosen et al. (2021), the survey finds online support no more accessible.":                                                     "Finding",
+	} {
+		if got := keyPoint(restated{claims.Record{Type: "result", Strength: "demonstrated", SourceQuote: q}, "L."}); got != "**"+want+":** L." {
+			t.Errorf("keyPoint(%q) = %q, want %s", q, got, want)
+		}
+	}
+}

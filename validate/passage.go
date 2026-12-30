@@ -183,7 +183,7 @@ const maxNewWords = 1.0 / 3
 // It reads words, not meaning, so one that passes can still be false.
 func RestatementFault(said, quote string) string {
 	t, q := strings.ToLower(said), strings.ToLower(quote)
-	for _, fault := range []string{shapeFault(said), voiceFault(t, q), wordFault(t, q), figureFault(said, quote)} {
+	for _, fault := range []string{shapeFault(said), voiceFault(t, q), wordFault(t, q), aimFault(t, q), figureFault(said, quote)} {
 		if fault != "" {
 			return fault
 		}
@@ -314,6 +314,37 @@ func wordFault(t, q string) string {
 	return ""
 }
 
+var (
+	// aim is what something was used for, which says nothing of its success:
+	// "Model 4 was applied to establish the mediating effect" came back as
+	// "Model 4 established" it, and once that was refused as "Model 4 found" it
+	// (PMC13912649, 2026-12-30), so the aim has to be told as one. Only verbs
+	// that claim a success count: what was applied to test something did test it.
+	aim  = regexp.MustCompile(`\b(?:applied|used|employed|conducted|performed|designed|developed|proposed|intended|introduced|built) to (establish|demonstrate|confirm|prove|show|verify|validate|ensure|improve|reduce|prevent|eliminate|achieve|solve|enhance)\b`)
+	toDo = regexp.MustCompile(`\bto (\p{Ll}+)`)
+	// runsThrough is what an indirect effect passes through, and indirectly the
+	// word that is said to be indirect: an "indirect effect through the
+	// activation of motivation" came back as "indirectly activating" it, which
+	// is the direct part (the same digest).
+	runsThrough = regexp.MustCompile(`\bindirect \p{Ll}+ (?:\p{Ll}+ ){0,6}?(?:through|via|by) (?:the )?(\p{Ll}+)`)
+	indirectly  = regexp.MustCompile(`\bindirectly (\p{Ll}+)`)
+)
+
+// aimFault is what is wrong with how t tells an aim or an indirect effect of q.
+func aimFault(t, q string) string {
+	said := toDo.FindAllStringSubmatch(t, -1)
+	for _, m := range aim.FindAllStringSubmatch(q, -1) {
+		if !slices.ContainsFunc(said, func(s []string) bool { return sameStem(s[1], m[1]) }) {
+			return fmt.Sprintf("turns the aim to %q into a result", m[1])
+		}
+	}
+	through, called := runsThrough.FindStringSubmatch(q), indirectly.FindStringSubmatch(t)
+	if through != nil && called != nil && sameStem(through[1], called[1]) {
+		return `calls what "indirect" runs through indirect`
+	}
+	return ""
+}
+
 // identifier is a name with a number in it: "CVE-2025-61510", "AES-256".
 var identifier = regexp.MustCompile(`\b\p{L}[\p{L}\p{N}]*(?:-[\p{L}\p{N}]+)*-\p{N}[\p{L}\p{N}-]*`)
 
@@ -350,6 +381,9 @@ func figureFault(said, quote string) string {
 			return "adds the figure " + f
 		}
 	}
+	if m := shareOfWhole.FindStringSubmatch(quote); m != nil && !shareOfWhole.MatchString(said) && strings.Contains(said, m[1]) {
+		return "does not say what " + m[1] + "% is a share of"
+	}
 	wholesOf := outOf.FindAllStringSubmatch(quote, -1)
 	for _, m := range outOf.FindAllStringSubmatch(said, -1) {
 		if !slices.ContainsFunc(wholesOf, func(o []string) bool { return o[1] == m[1] }) {
@@ -362,6 +396,10 @@ func figureFault(said, quote string) string {
 // outOf is what a share is a share of. "102 of 119 servers (85.7%)" came
 // back as "85.7% of the 102 servers": each figure right, and the claim not.
 var outOf = regexp.MustCompile(`(?i)\bof (?:the |all |its |these )?(\d[\d,.]*\d|\d)`)
+
+// shareOfWhole is a share with what it is a share of: "22.435% of the total
+// variance" came back as "accounts for 22.435%" (PMC13912649, 2026-12-30).
+var shareOfWhole = regexp.MustCompile(`(\d[\d.,]*)\s?% of\b`)
 
 // joinWords is lowered text as its words alone, spaced, with one at each end
 // so that a word is only ever found whole.
