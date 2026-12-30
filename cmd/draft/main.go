@@ -334,11 +334,7 @@ func checkConfig(cfg config.Config, stderr io.Writer) int {
 func runJobs(o options, cfg config.Config, jobs []pipeline.Job, stdout, stderr io.Writer) int {
 	ctx, stop := jobContext(cfg, stderr)
 	defer stop()
-	sample := livePowerSample
-	if o.budget == 0 && o.minBattery == 0 {
-		sample = nil // a run that was not asked to pause does not
-	}
-	ctx, done := withSlicePolicy(ctx, cfg, o.budget, o.minBattery, sample, unloadOllama)
+	ctx, done := withSlicePolicy(ctx, cfg, o.budget, o.minBattery, sampleFor(o.budget, o.minBattery), unloadOllama)
 	defer done()
 	// One Runner for the whole queue. Constructing one per job reset the
 	// fallback cursor every time, so a dead provider was retried — and

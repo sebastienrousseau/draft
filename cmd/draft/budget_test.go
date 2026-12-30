@@ -99,3 +99,16 @@ func TestASpentBudgetEndsTheQueueCleanly(t *testing.T) {
 	// livePowerSample runs without panicking.
 	_, _ = livePowerSample()
 }
+
+// A run reads battery and heat only when it was asked to pause.
+func TestOnlyARunAskedToPauseReadsTheBattery(t *testing.T) {
+	for _, c := range []struct {
+		budget     time.Duration
+		minBattery int
+		want       bool
+	}{{0, 0, false}, {time.Hour, 0, true}, {0, 20, true}, {time.Hour, 20, true}} {
+		if got := sampleFor(c.budget, c.minBattery) != nil; got != c.want {
+			t.Errorf("budget %v, floor %d: reads it %v, want %v", c.budget, c.minBattery, got, c.want)
+		}
+	}
+}

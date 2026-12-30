@@ -53,6 +53,15 @@ func withBudget(ctx context.Context, cfg config.Config, d time.Duration, unload 
 	return withSlicePolicy(ctx, cfg, d, 0, nil, unload)
 }
 
+// sampleFor is how a run reads battery and heat, or nil for one that was given
+// neither a budget nor a battery floor: not asked to pause, it does not.
+func sampleFor(budget time.Duration, minBattery int) func() (power.Status, error) {
+	if budget == 0 && minBattery == 0 {
+		return nil
+	}
+	return livePowerSample
+}
+
 // withSlicePolicy bounds a run by duration d and, given a sample, by heat and
 // by a battery floor when minBattery is above 0.
 func withSlicePolicy(ctx context.Context, cfg config.Config, d time.Duration, minBattery int, sample func() (power.Status, error), unload func(host, model string) error) (_ context.Context, done func()) {
