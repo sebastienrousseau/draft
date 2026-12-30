@@ -67,6 +67,10 @@ path = [
   "prompt/testdata/injection/*.json",
   # Golden reference-parsing corpus, venue disclosure profiles and MCP metadata.
   "refs/testdata/golden/*.json",
+  # Reference lists of CC BY 4.0 papers, each credited in the file.
+  "refs/testdata/published/*.json",
+  # Sentences of CC BY 4.0 papers, each credited in the file.
+  "internal/contrast/testdata/*.json",
   "provenance/profiles/*.json",
   "glama.json",
 ]

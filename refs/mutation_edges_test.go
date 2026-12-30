@@ -92,3 +92,44 @@ func TestEveryNarrativeCitationIsRead(t *testing.T) {
 		t.Fatalf("narrative citations = %+v", got)
 	}
 }
+
+func TestAnArXivIDIsReadFromItsHTMLPage(t *testing.T) {
+	list := Parse("[Quantum Interference in Programmable Structures - arXiv](https://arxiv.org/html/2499.87654v1)", "refs.md")
+	if len(list) != 1 || list[0].ArXiv != "2499.87654v1" {
+		t.Errorf("%+v", list)
+	}
+}
+
+func TestHonorificsAndPublishersAreNoTitles(t *testing.T) {
+	list := Parse("Dr. Ida Kane, Prof. Leo Moss. Tracking Lake Levels with Sparse Sensors. KDD. 2023", "refs.md")
+	if len(list) != 1 || list[0].Title != "Tracking Lake Levels with Sparse Sensors" || list[0].FirstAuthor != "Kane" {
+		t.Errorf("%+v", list)
+	}
+	list = Parse("Ida Kane, Leo Moss. Tracking Lake Levels with Sparse Sensors. Findings of KDD. 2021. Oxford University Press", "refs.md")
+	if len(list) != 1 || list[0].Title != "Tracking Lake Levels with Sparse Sensors" {
+		t.Errorf("%+v", list)
+	}
+}
+
+func TestADecadeIsNoYear(t *testing.T) {
+	list := Parse("[The idea of exchange forces in the 1930s](https://link.example.org/article/10.1140/s13129-024-00078-3)", "refs.md")
+	if len(list) != 1 || list[0].Title != "The idea of exchange forces in the 1930s" || list[0].Year == 1930 {
+		t.Errorf("%+v", list)
+	}
+	list = Parse("Ida Kane, Leo Moss. Tracking Lake Levels with Sparse Sensors. Lake Research. 2023. Science Publishing Group", "refs.md")
+	if len(list) != 1 || list[0].Title != "Tracking Lake Levels with Sparse Sensors" {
+		t.Errorf("%+v", list)
+	}
+}
+
+func TestAQuotedWordInsideATitle(t *testing.T) {
+	for raw, want := range map[string]string{
+		`Ida Kane, Leo Moss. Speech for Lakes: The "Ethiopian" System for Rivers. Lake Research. 2021`: `Speech for Lakes: The "Ethiopian" System for Rivers`,
+		`I. Kane and L. Moss, "Tracking lake levels with sensors," Lake Research, vol. 4, 2021`:        "Tracking lake levels with sensors",
+		`Kane I, et al. "Tracking lake levels with sensors". Lake Research. 2021`:                      "Tracking lake levels with sensors",
+	} {
+		if list := Parse("\\bibitem{b} "+raw, "refs.tex"); len(list) != 1 || list[0].Title != want {
+			t.Errorf("%s: %+v", raw, list)
+		}
+	}
+}

@@ -18,6 +18,7 @@ import (
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/internal/extractcache"
 	"github.com/sebastienrousseau/draft/internal/pdf"
+	"github.com/sebastienrousseau/draft/refs"
 )
 
 // Prompt budgets for the compact writing ledger.
@@ -155,6 +156,7 @@ func (r *Runner) readSource(ctx context.Context, src string) ([]pdf.Section, err
 	r.recordReaders(readers)
 	r.sourceWords += len(strings.Fields(text))
 	doc := pdf.SplitDocument(filepath.Base(src), text)
+	doc.References = refs.Fuller(doc.References, pdf.DrawnList(ctx, src, text))
 	if data.IsDataExt(strings.ToLower(filepath.Ext(src))) {
 		for i := range doc.Sections {
 			doc.Sections[i].Data = true

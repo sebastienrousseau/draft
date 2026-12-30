@@ -4,6 +4,7 @@
 package refs
 
 import (
+	"cmp"
 	"regexp"
 	"strings"
 )
@@ -45,4 +46,51 @@ func linkedTitle(text string) string {
 		return ""
 	}
 	return title
+}
+
+// listedID is an arXiv id in brackets before a title, as arXiv heads its pages:
+// "[2507.10676] Manarat: ...".
+var listedID = regexp.MustCompile(`^\W*(\d{2}(?:0[1-9]|1[0-2])\.\d{4,5})(?:v\d+)?\]\s+\p{L}`)
+
+// minBareWords is the least words an entry that is a title alone must have:
+// fewer are as often a heading of the page.
+const minBareWords = 6
+
+// bareTitle is an entry that is a title and nothing else, less the site it is
+// on, or "". One with a full stop or a year in it has other parts.
+func bareTitle(text string) string {
+	text = strings.TrimSpace(listedID.ReplaceAllStringFunc(text, func(m string) string { return m[len(m)-1:] }))
+	title := strings.TrimSpace(siteName.ReplaceAllString(text, ""))
+	if len(strings.Fields(title)) < minBareWords || strings.ContainsAny(title, ".;()[]") || anyYear.MatchString(title) || placed.MatchString(title) {
+		return ""
+	}
+	return title
+}
+
+// arxivHosts are sites that do serve arXiv's papers under arXiv's own paths.
+var arxivHosts = regexp.MustCompile(`(?i)^https?://(?:[\w-]+\.)*(?:arxiv\.org|alphaxiv\.org|arxiv\.gg|lanl\.gov|ar5iv\.org|huggingface\.co|paperswithcode\.com|scirate\.com|semanticscholar\.org|catalyzex\.com)/`)
+
+// arxivPath is an arXiv id, new or old, in arXiv's own path at any site.
+var arxivPath = regexp.MustCompile(`https?://[^\s/"<>]+/(?:abs|pdf)/(?:\d{4}\.\d{4,5}|[a-z-]+/\d{7})(?:v\d+)?(?:\.pdf)?\.?(?:[^\w.]|$)`)
+
+// natureHosts are the sites that serve Springer Nature's articles, and
+// naturePath is one of its article numbers in its own path at any site.
+var (
+	natureHosts = regexp.MustCompile(`(?i)^https?://(?:[\w-]+\.)*(?:nature|springer|springernature|springeropen|biomedcentral)\.com/`)
+	naturePath  = regexp.MustCompile(`https?://[^\s/"<>]+/articles/(?:srep\d+|s4\d{4}-\d{3}-\d{5}-[\dxyz])(?:\.pdf)?\.?(?:[^\w.]|$)`)
+)
+
+// Misplaced is a link in an entry that has arXiv's path and an arXiv id, or
+// Nature's, at a site that is not theirs and does not serve their papers, or "".
+func Misplaced(text string) string {
+	return cmp.Or(elsewhere(text, arxivPath, arxivHosts), elsewhere(text, naturePath, natureHosts))
+}
+
+// elsewhere is the link in text with a site's path that is at none of hosts.
+func elsewhere(text string, path, hosts *regexp.Regexp) string {
+	link := strings.TrimRight(path.FindString(text), trailing+" \"")
+	if hosts.MatchString(link) {
+		return ""
+	}
+	return link
 }

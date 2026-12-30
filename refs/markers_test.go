@@ -122,8 +122,8 @@ func TestMarkerEdgeCases(t *testing.T) {
 	if got := expandLabels("RVW13, 2"); !slices.Equal(got, []string{"RVW13", "2"}) {
 		t.Errorf("expandLabels = %q", got)
 	}
-	// One part of a parenthetical that is not a citation makes none of it one.
-	if got := authorYears("Lu et al., 2024; see the appendix"); got != nil {
+	// A part of a parenthetical that is not a citation leaves the others.
+	if got := authorYears("Lu et al., 2024; see the appendix"); len(got) != 1 || got[0].Author != "Lu" {
 		t.Errorf("authorYears = %+v", got)
 	}
 }

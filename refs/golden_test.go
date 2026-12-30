@@ -27,9 +27,9 @@ type goldenList struct {
 	Entries []goldenEntry `json:"entries"`
 }
 
-// TestGoldenFieldAccuracy checks reference extraction across 30 reference lists
-// spanning IEEE, ACM, APA, Nature and NeurIPS styles, requiring >= 0.95
-// accuracy on DOI, arXiv, year and title, plus ISBN and policy footnote URLs
+// TestGoldenFieldAccuracy checks reference extraction across 30
+// generated reference lists in IEEE, ACM, APA, Nature and NeurIPS styles
+// (TestPublishedListsAreRead reads real ones), requiring >= 0.95 accuracy on DOI, arXiv, year and title, plus ISBN and policy footnote URLs
 // (plan item P1.19).
 func TestGoldenFieldAccuracy(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("testdata", "golden", "corpus.json"))
