@@ -12,6 +12,7 @@ import (
 	bench "github.com/sebastienrousseau/draft/bench/check"
 	nativecheck "github.com/sebastienrousseau/draft/check"
 	"github.com/sebastienrousseau/draft/refs"
+	"github.com/sebastienrousseau/draft/refs/resolve"
 	"math"
 	"os"
 	"path/filepath"
@@ -127,9 +128,19 @@ func TestCLIReportsInvalidArgumentsAndUnavailableInputs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, _, err = options.Lookups[2].Find(context.Background(), refs.Reference{DOI: "10.1234/x"})
-	if err == nil || !strings.Contains(err.Error(), "not recorded") {
-		t.Fatalf("a live run with -openalex reached past its recordings: %v", err)
+	asked := 0
+	for _, l := range options.Lookups {
+		if _, ok := l.(*resolve.OpenAlex); !ok {
+			continue // the others would reach their registries
+		}
+		asked++
+		_, _, err = l.Find(context.Background(), refs.Reference{DOI: "10.1234/x"})
+		if err == nil || !strings.Contains(err.Error(), "not recorded") {
+			t.Fatalf("a live run with -openalex reached past its recordings: %v", err)
+		}
+	}
+	if asked != 1 {
+		t.Fatalf("%d OpenAlex lookups, want 1", asked)
 	}
 }
 func TestCLIComparisonRejectsRealPredictionRegression(t *testing.T) {

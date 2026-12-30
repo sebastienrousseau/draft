@@ -112,7 +112,7 @@ func TestRunMaterialisesInputsWithoutExposingGold(t *testing.T) {
 	}
 }
 func TestBackendsKeepBoundsAndUseTheProductSupportPrompt(t *testing.T) {
-	if len(LiveOptions("", nil).Lookups) != 3 {
+	if o := LiveOptions("", nil); len(o.Lookups) != 7 || o.LinkGone == nil || o.MissingFrom == nil || o.DOIExists == nil || o.Supporter == nil {
 		t.Fatal("missing native services")
 	}
 	client := &http.Client{Transport: benchmarkTransport(func(r *http.Request) (*http.Response, error) {

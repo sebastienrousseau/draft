@@ -280,7 +280,7 @@ func renderRecord(value any) (string, error) {
 		}
 		parts = append(parts, strings.Join(names, ", "))
 	}
-	for _, field := range []string{"title", "venue", "year", "volume", "pages", "doi", "arxiv_id", "url"} {
+	for _, field := range []string{"title", "venue", "year", "volume", "pages", "location", "publisher", "doi", "arxiv_id", "url"} {
 		if v, ok := row[field]; ok && fmt.Sprint(v) != "" {
 			parts = append(parts, recordField(field, v))
 		}
