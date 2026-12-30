@@ -85,6 +85,37 @@ series until `0.0.999`.
 
 ### Fixed
 
+- **The writer is shown what the source found.** A long paper's claims do not
+  all fit the writing prompt, and its main results were picked by the figures
+  that several sections repeat. A paper that states its result in words had none
+  picked: two articles on one paper explained how the methods work and never said
+  which won. Claims whose quote says "results show" or "we find that" now come
+  first, those of the abstract and the conclusion before the others.
+- **An article does not describe what it was not shown.** The writer is told that
+  the claims are a selection, after articles said that a paper "gives two sets" of
+  scores where it gives three, or does not report something that it does.
+- **Options may follow the file.** `draft paper.pdf --out dir` looked for a paper
+  named `--out`. Every command now takes options and files in any order; a file
+  whose name starts with `-` goes after `--`.
+- **A full disk leaves no empty file.** The sentence attribution, the run log and
+  the record of trusted settings are written whole or not at all, as the article
+  already was.
+- **`draft check` calls a paper clean only when it was checked.** With
+  `--offline` and nothing to check against, it said "clean" about 35 references
+  of which it had looked up none. It now says how many were not checked.
+- **`draft --doctor` sees an Ollama that answers though its command is not on
+  `PATH`,** as with the app, a container or `OLLAMA_HOST`. It said the machine was
+  not ready while a run would have worked. It also reads the memory in a cron job,
+  and a run that finds no engine says how to get one.
+- **A bare DOI is a source.** `draft 10.1038/...` was taken for the name of a
+  missing file; only `doi:10.1038/...` worked.
+- **A manifest never publishes a private address.** For a paper fetched by DOI
+  or address, it recorded where the last redirect led, which can hold a session's
+  code, a signed link or a password. It now records the address without them.
+- **Every command's `-h` opens with how to call it.** The list of sentences that
+  rest on no claim leaves out scraps such as a file name.
+- **`--force-new` says what it does: nothing.** It never had an effect. A second
+  article of the day is saved beside the first, as `-2`.
 - **The model's own note no longer ends an article.** When an article's reference
   list ended on a file name, draft took it for cut off, asked the model to go on,
   and added the answer: "The article is already complete: it ends with the

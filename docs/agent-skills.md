@@ -39,6 +39,12 @@ native `mcp_config.json` declaration. Agent versions and surfaces differ; an exp
 directory layout
 is not evidence that a particular installed agent loaded it.
 
+Three were seen listing all four skills, each in a folder that held nothing but
+the package, on 2026-12-30: Claude Code 2.1.358 (`claude --plugin-dir <package>`),
+codex-cli 0.175.0 and agy, both from `.agents/skills/` in the working folder. agy
+did not list them from its own package laid in that folder: install that one as a
+plugin. Cursor and Gemini were not tried.
+
 The Claude manifest declares `draft serve --root .` over stdio. Its root is
 the host's working directory. Review that directory before enabling the MCP
 server. The agy package declares the same confined server through its native MCP

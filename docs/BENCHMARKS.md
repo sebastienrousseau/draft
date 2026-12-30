@@ -113,6 +113,9 @@ Three papers of 7 to 11 pages, all CC BY 4.0, on the same laptop on
   in the order of the table. Its input counts are high because the CLI sends some
   12,000 tokens of its own with each call. The dollar figures are what the
   `claude` CLI reports.
+- **A long paper costs more.** A paper of 83 pages (ECB Occasional Paper 405) took
+  `claude` 5 min 37 s and cost $3.12: 443,941 tokens read and 189,249 written, for
+  an article of 2,529 words. One run, 2026-12-30, on the branch, with nothing cached.
 - **These runs came before a fix.** claude wrote two of the three articles again for
   their length alone. draft now asks for the middle of its range, which 9 of 12
   later runs met the first time. Those cost $0.19 to $0.39 each, claims cached and
