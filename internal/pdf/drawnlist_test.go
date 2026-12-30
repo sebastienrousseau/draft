@@ -6,6 +6,7 @@ package pdf
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -14,6 +15,9 @@ import (
 // real one, and returns the path of a PDF to read.
 func readAs(t *testing.T, raw string) string {
 	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("the stand-in for pdftotext is a shell script")
+	}
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "raw.txt"), []byte(raw), 0o600); err != nil {
 		t.Fatal(err)
