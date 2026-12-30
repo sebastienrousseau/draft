@@ -112,6 +112,7 @@ func TestAQuotationStandsForItsWholeSentence(t *testing.T) {
 		{"after a heading", "Results\n\n", "CD19 is a promising target.", true},
 		{"at the start", "", "CD19 is a promising target.", true},
 		{"another paper's proposal", "In [12], [13], the authors add a sensing step. ", "The proposal is studied without any delay.", false},
+		{"its own, two sentences after a citation", "The cloud is far away. Fox et al. add a sensing step. It saves energy. ", "The approach is studied without any delay.", true},
 		{"another paper's, by name", "Fox et al. add a sensing step. ", "The approach is studied without any delay.", false},
 		{"its own, beside a citation", "We extend the scheme of [12]. ", "The approach is studied without any delay.", true},
 		{"its own", "We add a sensing step. ", "The proposal is studied without any delay.", true},

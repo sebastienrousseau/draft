@@ -398,10 +398,10 @@ func middleOf(minWords, maxWords int) int {
 // only that added is mostly still short.
 func lengthGoal(draft string, style rules.Style) []string {
 	words, aim := validate.WordCount(draft), middleOf(style.MinWords, style.MaxWords)
-	switch {
-	case words < style.MinWords:
+	if words < style.MinWords {
 		return []string{fmt.Sprintf("make the article about %d words long: add about %d, from claims it does not tell yet, never by padding or repeating", aim, aim-words)}
-	case words > style.MaxWords:
+	}
+	if words > style.MaxWords {
 		return []string{fmt.Sprintf("make the article about %d words long: cut about %d", aim, words-aim)}
 	}
 	return nil
