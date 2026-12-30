@@ -125,8 +125,13 @@ workflows: ## Audit the GitHub Actions workflows with zizmor (same check as CI)
 	python3 -m pip install --quiet --disable-pip-version-check --require-hashes -r $(REQS)/zizmor.txt
 	zizmor --no-progress .github/workflows
 
+.PHONY: names
+names: ## Check the names of functions and tests against AGENTS.md section 18
+	python3 scripts/check_names.py .
+
+# Every pull request runs this target, so the names are held there too.
 .PHONY: complexity
-complexity: ## Hold every function to the complexity ceilings (same check as CI)
+complexity: names ## Hold every function to the complexity ceilings (same check as CI)
 	cd tools/complexity && go test ./... && go run . -root ../.. -baseline ../../complexity-baseline.txt
 
 .PHONY: complexity-baseline

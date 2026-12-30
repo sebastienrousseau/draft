@@ -56,7 +56,7 @@ make race       # go test -race ./...
 make cover      # CI's coverage gate: every statement run
 make bench      # benchmarks
 make lint       # golangci-lint
-make complexity # complexity ceilings against complexity-baseline.txt
+make complexity # names, and complexity ceilings against complexity-baseline.txt
 make docs-lint  # markdown, spelling, intra-repo links, no em dashes
 make check      # fmt, vet, test, complexity, docs-lint
 make requirements # re-pin the docs tools' hashed Python requirements (uv)
