@@ -152,3 +152,37 @@ func TestHiddenDashesAreNotReported(t *testing.T) {
 		t.Errorf("reported %+v", got)
 	}
 }
+
+// Only a list read otherwise than the text is looked for line by line. A sentence
+// that quotes an entry of a list found whole is still a sentence.
+func TestASentenceThatQuotesAnEntryStaysInTheBody(t *testing.T) {
+	list := "[1] A. Smith. Routing for small models. 2024."
+	got := bodyLines("Routing for small models.\n\nReferences\n"+list+"\n", pdf.Document{References: list}, list)
+	if len(got) == 0 || got[0].text != "Routing for small models." {
+		t.Errorf("body = %+v", got)
+	}
+}
+
+func TestOnlyALineOfTwelveLettersIsLookedForInAList(t *testing.T) {
+	for line, want := range map[string]bool{"abc def ghi jkl": true, "abc def ghi jk": false, "abc def ghi xyz": false} {
+		if got := ofList(line, "zabcdefghijklz"); got != want {
+			t.Errorf("ofList(%q) = %v", line, got)
+		}
+	}
+}
+
+func TestANoteOnRaisedNumbersCountsOnlyWhatIsMissing(t *testing.T) {
+	list := []refs.Reference{
+		{ID: "a", Label: "1", Source: "p", Raw: "A. Smith. 2024.", Year: 2024},
+		{ID: "b", Label: "2", Source: "p", Raw: "B. Jones. 2021.", Year: 2021},
+		{ID: "c", Label: "3", Source: "p", Raw: "C. Brown. 1999.", Year: 1999},
+	}
+	for text, want := range map[string]string{"in coral reefs1,2,3.": "", "in coral reefs1,2.": "for 1 of 3 entries"} {
+		var rep Report
+		rep.addUncited(list, withMarks([]sentence{{line: 1, text: text}}), "p")
+		notes := strings.Join(rep.Notes, "\n")
+		if !strings.Contains(notes, "superscript numbers") || !strings.Contains(notes, want) || strings.Contains(notes, "no number was found") != (want != "") || len(rep.Findings) != 0 {
+			t.Errorf("%q: notes %q, findings %v", text, notes, rep.Findings)
+		}
+	}
+}

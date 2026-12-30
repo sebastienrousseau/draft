@@ -199,18 +199,19 @@ func (rep *Report) addUncited(list []refs.Reference, body []marked, name string)
 	seen := citedIn(body, list, raised)
 	rep.Summary.Cited = len(seen)
 	missing := uncited(list, seen, name)
-	switch {
-	case raised != nil:
+	if raised != nil {
 		note := "the citations are superscript numbers: they show which entries are cited, not which sentence cites them"
 		if len(missing) > 0 {
 			note += fmt.Sprintf("; no number was found for %d of %d entries, which may be uncited or lost in the reading", len(missing), len(list))
 		}
 		rep.Notes = append(rep.Notes, note)
-	case len(list) > 0 && len(seen) == 0:
-		rep.Notes = append(rep.Notes, "no citation of a listed entry was recognised, so entries nobody cites are not reported")
-	default:
-		rep.add(missing...)
+		return
 	}
+	if len(list) > 0 && len(seen) == 0 {
+		rep.Notes = append(rep.Notes, "no citation of a listed entry was recognised, so entries nobody cites are not reported")
+		return
+	}
+	rep.add(missing...)
 }
 
 // addHidden looks for hidden text, and says so when it could not.
