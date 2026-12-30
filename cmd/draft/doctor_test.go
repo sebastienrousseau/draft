@@ -76,6 +76,7 @@ func TestDoctorFailsWithoutPdftotext(t *testing.T) {
 
 func TestDoctorFailsWithNoBackendAtAll(t *testing.T) {
 	p := healthyProbes()
+	p.ollamaUp = func(string) bool { return false }
 	p.providerOK = func(string) bool { return false }
 	p.lookPath = func(name string) (string, error) {
 		if name == "ollama" {
@@ -94,6 +95,7 @@ func TestDoctorFailsWithNoBackendAtAll(t *testing.T) {
 
 func TestDoctorFailsWithNothingInstalled(t *testing.T) {
 	p := healthyProbes()
+	p.ollamaUp = func(string) bool { return false }
 	p.providerOK = func(string) bool { return false }
 	p.lookPath = func(string) (string, error) { return "", errors.New("not found") }
 	var out strings.Builder

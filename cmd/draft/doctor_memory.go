@@ -6,6 +6,8 @@ package main
 import (
 	"context"
 	"fmt"
+	"os/exec"
+	"path/filepath"
 	"strings"
 
 	"github.com/sebastienrousseau/draft/config"
@@ -82,5 +84,18 @@ func doctorFreeMemoryRow(freeMemory func() (uint64, error), row func(status, lab
 // commandOutput runs a helper the way every helper runs: through
 // sandbox.Command, so it is confined whenever the run is offline.
 func commandOutput(name string, args ...string) ([]byte, error) {
-	return sandbox.Command(context.Background(), name, args...).Output()
+	return sandbox.Command(context.Background(), systemTool(name), args...).Output()
+}
+
+// systemTools is where macOS keeps sysctl. cron does not look there.
+const systemTools = "/usr/sbin"
+
+// systemTool is name, or its full path when only systemTools holds it.
+func systemTool(name string) string {
+	if _, err := exec.LookPath(name); err != nil {
+		if full, err := exec.LookPath(filepath.Join(systemTools, name)); err == nil {
+			return full
+		}
+	}
+	return name
 }
