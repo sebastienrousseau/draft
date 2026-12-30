@@ -200,8 +200,7 @@ const oneSectionTakes = 150
 func lengthTargets(parts []string, style rules.Style) []int {
 	targets := make([]int, len(parts))
 	total := validate.WordCount(strings.Join(parts, "\n\n"))
-	low, high := promptBudget(style.MinWords, style.MaxWords)
-	aim := (low + high) / 2
+	aim := middleOf(style.MinWords, style.MaxWords)
 	if total < style.MinWords {
 		extend(targets, parts, aim-total)
 	}

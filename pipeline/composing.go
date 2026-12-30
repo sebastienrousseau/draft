@@ -49,6 +49,12 @@ func (r *Runner) compose(ctx context.Context, records []claims.Record, ledger st
 	// The prompt aims below the limit; validation still enforces style.
 	aimed := style
 	aimed.MinWords, aimed.MaxWords = promptBudget(minWords, maxWords)
+	if !r.sectioned() {
+		// A model that writes the article in one go ends a little under what
+		// it is asked for: seven of nine articles by claude had to be
+		// written again for length alone, two of them in vain.
+		aimed.MinWords = middleOf(minWords, maxWords)
+	}
 	// The whole-article prompt is also what a retry revises against, so it
 	// is built either way.
 	writePrompt = prompt.WritingWithSkeleton(templates, ledger, aimed, r.cfg.Skeleton)
@@ -320,7 +326,7 @@ func (r *Runner) retry(ctx context.Context, basePrompt, failed, ledger string, e
 			return r.reviseParts(ctx, parts, records, style, errs)
 		}
 	}
-	return r.rewrite(ctx, basePrompt, failed, ledger, errs)
+	return r.rewrite(ctx, basePrompt, failed, ledger, append(errs, lengthGoal(failed, style)...))
 }
 
 // rewrite asks for the failed draft back, revised just enough to clear its
@@ -379,4 +385,24 @@ func promptBudget(minWords, maxWords int) (int, int) {
 		aim = minWords
 	}
 	return minWords, aim
+}
+
+// middleOf is the length to aim for: the middle of the range a prompt asks for.
+func middleOf(minWords, maxWords int) int {
+	low, high := promptBudget(minWords, maxWords)
+	return (low + high) / 2
+}
+
+// lengthGoal tells the writer how long to make a draft that is outside its
+// range. The rule it broke names the least that is missing, and a draft with
+// only that added is mostly still short.
+func lengthGoal(draft string, style rules.Style) []string {
+	words, aim := validate.WordCount(draft), middleOf(style.MinWords, style.MaxWords)
+	switch {
+	case words < style.MinWords:
+		return []string{fmt.Sprintf("make the article about %d words long: add about %d, from claims it does not tell yet, never by padding or repeating", aim, aim-words)}
+	case words > style.MaxWords:
+		return []string{fmt.Sprintf("make the article about %d words long: cut about %d", aim, words-aim)}
+	}
+	return nil
 }
