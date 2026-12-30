@@ -55,22 +55,32 @@ class SelectionTest(unittest.TestCase):
 class PartsTest(unittest.TestCase):
     lines = {"cmd/draft/queue.go": 482, "cmd/draft/walk.go": 151, "cmd/draft/main.go": 41, "cmd/draft/a+b.go": 41, "cmd/draft/review.go": 0}
 
-    def test_every_changed_file_is_tested_by_exactly_one_part(self):
+    selected = ["./claims", "./engine", "./refs", "./cmd/draft"]
+    changed = {"./claims": {}, "./engine": {"engine/acp.go": 300, "engine/run.go": 166}, "./refs": {"refs/split.go": 711}, "./cmd/draft": lines}
+
+    def test_every_package_and_file_is_tested_by_exactly_one_part(self):
         for parts in (2, 3, 5, 9):
-            kept = []
-            for index in range(2, parts + 1):
-                elsewhere = mp.files_elsewhere((index, parts), self.lines)
-                kept += [name for name in self.lines if Path(name).name not in elsewhere]
-            self.assertEqual(sorted(kept), sorted(self.lines), parts)
+            packages, files = [], []
+            for index in range(1, parts + 1):
+                mine, elsewhere = mp.share_of((index, parts), self.selected, self.changed)
+                packages += [name for name in mine if name != "./cmd/draft"]
+                if "./cmd/draft" in mine:
+                    files += [name for name in self.lines if Path(name).name not in elsewhere]
+                else:
+                    self.assertEqual(len(elsewhere), len(self.lines), "a part without the package leaves every file out")
+            self.assertEqual(sorted(packages), sorted(self.selected[:3]), parts)
+            self.assertEqual(sorted(files), sorted(self.lines), parts)
 
-    def test_every_package_is_tested_by_one_kind_of_part(self):
-        selected = ["./claims", "./engine", "./cmd/draft"]
-        self.assertEqual(mp.packages_of((1, 3), selected), ["./claims", "./engine"])
-        for index in (2, 3):
-            self.assertEqual(mp.packages_of((index, 3), selected), ["./cmd/draft"])
+    def test_the_dearest_work_does_not_share_its_part(self):
+        mine, elsewhere = mp.share_of((1, 3), self.selected, self.changed)
+        self.assertEqual((mine, elsewhere), (["./cmd/draft"], ["a+b.go", "main.go", "review.go", "walk.go"]))
+        self.assertEqual(mp.owners(3, {"./refs": 711}, {"cmd/draft/queue.go": 482, "cmd/draft/walk.go": 151}),
+                         {"cmd/draft/queue.go": 1, "./refs": 2, "cmd/draft/walk.go": 3})
 
-    def test_the_largest_file_does_not_share_its_part(self):
-        self.assertEqual(mp.files_elsewhere((2, 3), self.lines), ["a+b.go", "main.go", "review.go", "walk.go"])
+    def test_a_shared_package_without_counted_files_is_tested_once(self):
+        tested = [index for index in (1, 2, 3) if "./cmd/draft" in mp.share_of((index, 3), ["./cmd/draft"], {"./cmd/draft": {}})[0]]
+        self.assertEqual(tested, [1])
+        self.assertEqual(mp.share_of((1, 2), ["./claims"], {"./claims": {}}), (["./claims"], []))
 
     def test_a_part_must_be_one_of_two_or_more(self):
         self.assertEqual(mp.part_of("2/5"), (2, 5))
@@ -100,7 +110,7 @@ class PartsTest(unittest.TestCase):
             return "./claims\n./cmd/draft"
 
         changed = ["claims/claims.go", "cmd/draft/queue.go", "cmd/draft/walk.go"]
-        for part, want in (("1/3", [("./claims", ())]), ("2/3", [("./cmd/draft", ["walk.go"])]), ("3/3", [("./cmd/draft", ["queue.go"])])):
+        for part, want in (("1/3", [("./cmd/draft", ["walk.go"])]), ("2/3", [("./cmd/draft", ["queue.go"])]), ("3/3", [("./claims", ())])):
             ran.clear()
             with tempfile.TemporaryDirectory() as folder, \
                     patch.object(mp.subprocess, "check_output", side_effect=output), \

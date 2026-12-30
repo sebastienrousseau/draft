@@ -270,9 +270,10 @@ owning package. The full nightly campaign uses the same strict report checks. Pa
 relative git
 paths prevent the tool from silently skipping every changed line.
 
-CI shares that work between five jobs, `mutation part 1/5` to `5/5`: the first
-tests every changed package but `cmd/draft`, and the others share its changed
-files. The required check, `mutation`, passes only when all five did.
+CI shares that work between five jobs, `mutation part 1/5` to `5/5`, by the
+number of changed lines: a package goes to one job whole, and `cmd/draft`, which
+costs more a line, is shared file by file. The required check, `mutation`, passes
+only when all five did.
 
 Campaigns are heavy on memory and disk, so leave them to CI and test one package
 locally: `make mutation MUTATION_PACKAGES=./claims`. The runner uses four

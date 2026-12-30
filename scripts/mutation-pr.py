@@ -15,8 +15,11 @@ TIMEOUT_COEFFICIENTS = (3, 10, 30)
 CI_WORKERS = 4
 LOCAL_WORKERS = 2
 # Each of its mutants runs the whole module's tests, so its changed files are
-# shared between CI jobs; every other package is tested in the first job.
+# shared between CI jobs one by one; every other package goes to one job whole.
 SHARED_PACKAGE = "./cmd/draft"
+# What a changed line of it costs, next to one of another package: 1.6 and 0.5
+# seconds in the jobs of 2026-12-30.
+SHARED_COST = 3
 
 
 def select_packages(paths, allowed):
@@ -62,27 +65,37 @@ def part_of(value):
     return int(match[1]), int(match[2])
 
 
-def files_elsewhere(part, lines):
-    """The shared package's changed files that a part leaves to the others.
+def owners(parts, packages, files):
+    """The part that tests each package, and each of the shared package's files.
 
-    Parts from the second on take the files largest first, each going to the
-    part with the fewest changed lines so far. Only a file another part was
-    given is left out, so a file nobody was given is tested by every part.
+    packages and files give the changed lines of each. The dearest goes first,
+    always to the part with the least to do so far.
+    """
+    cost = dict(packages) | {path: SHARED_COST * lines for path, lines in files.items()}
+    load = {number: 0 for number in range(1, parts + 1)}
+    owner = {}
+    for name in sorted(cost, key=lambda item: (-cost[item], item)):
+        owner[name] = min(load, key=lambda number: (load[number], number))
+        load[owner[name]] += cost[name] + 1
+    return owner
+
+
+def share_of(part, selected, lines):
+    """The packages of a part, and the shared package's files it leaves out.
+
+    lines gives each package's changed lines by file. Only what another part was
+    given is left out, so a file nobody was given is tested by every part that
+    tests the shared package, and one part always does.
     """
     index, parts = part
-    load = {number: 0 for number in range(2, parts + 1)}
-    elsewhere = []
-    for path in sorted(lines, key=lambda name: (-lines[name], name)):
-        owner = min(load, key=lambda number: (load[number], number))
-        load[owner] += lines[path] + 1
-        if owner != index:
-            elsewhere.append(Path(path).name)
-    return sorted(elsewhere)
-
-
-def packages_of(part, selected):
-    """The first part tests every package but the shared one, the rest only that."""
-    return [package for package in selected if (package == SHARED_PACKAGE) == (part[0] > 1)]
+    files = lines.get(SHARED_PACKAGE, {})
+    whole = {package: sum(lines[package].values()) for package in selected if package != SHARED_PACKAGE}
+    owner = owners(parts, whole, files)
+    packages = [package for package in whole if owner[package] == index]
+    elsewhere = sorted(Path(path).name for path in files if owner[path] != index)
+    if SHARED_PACKAGE in selected and (index in {owner[path] for path in files} or not files and index == 1):
+        packages.append(SHARED_PACKAGE)
+    return packages, elsewhere
 
 
 def report_problems(report):
@@ -249,8 +262,10 @@ def main():
     allowed = subprocess.check_output(["make", "--no-print-directory", target], text=True).split()
     paths = [] if args.full else changed_paths(args.base)
     selected = allowed if args.full else select_packages(paths, allowed)
+    elsewhere = []
     if args.part:
-        selected = packages_of(args.part, selected)
+        lines = {package: changed_lines(args.base, package) for package in selected}
+        selected, elsewhere = share_of(args.part, selected, lines)
     if not selected:
         print("mutation: no gate code, tests, fixtures or module requirements changed")
         return 0
@@ -271,7 +286,7 @@ def main():
         base = campaign_base(package, paths, args.base, full)
         exclude = ()
         if args.part and package == SHARED_PACKAGE:
-            exclude = files_elsewhere(args.part, changed_lines(args.base, package))
+            exclude = elsewhere
             print(f"{package}: part {args.part[0]} of {args.part[1]}, leaving out {', '.join(exclude) or 'nothing'}")
         if run_package(package, report, base, whole=package in full, exclude=exclude):
             failed.append(package)
