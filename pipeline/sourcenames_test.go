@@ -86,7 +86,7 @@ func TestAPDFsOwnRecord(t *testing.T) {
 	page := readSourceInfo("Journal of Pumps\nARTICLE\n\nPumps in Winter: A Trial\nAnn Lee & Bo Ek\n2026")
 	for _, c := range []struct{ title, authors, want, by string }{
 		{"Pumps in  Winter: A Trial", "Ann Lee; Bo Ek", "Pumps in Winter: A Trial", "Lee et al."},
-		{"Pumps in Winter: A Trial", "Ann Lee", "Pumps in Winter: A Trial", "Lee"},
+		{"Pumps in Winter: A Trial", "Ann Lee", "Pumps in Winter: A Trial", "Lee et al."}, // the page names Bo Ek too
 		{"Pumps in Winter: A Trial", "Ann Lee and Bo Ek", "Pumps in Winter: A Trial", "Lee et al."},
 		{"Microsoft Word - final.docx", "Ann Lee, Bo Ek", "Journal of Pumps ARTICLE", "Lee et al."},
 		{"Pumps", "admin", "Journal of Pumps ARTICLE", " et al."},
@@ -136,5 +136,19 @@ func TestASourceIsNamedByItsPDF(t *testing.T) {
 	}
 	if got := r.sources["a.pdf"]; got.Title != "Pumps in Winter" || got.by() != "Lee et al." {
 		t.Errorf("%+v", got)
+	}
+}
+
+// PMC13534601 (2026-12-31) prints "Workﬂow" with one letter for "fl", so its
+// digest was titled after the journal, and its record names one of six authors.
+func TestAJoinedLetterDoesNotHideTheTitle(t *testing.T) {
+	const page = "communications biology\nA Nature Portfolio journal\n\nA Single-organoid Workﬂow for\nquantitative Imaging classiFication\n\nLucie Bracq , Romain Guiet , Sandra Offner\n"
+	got := readSourceInfo(page).recorded("A Single-organoid Workflow for quantitative Imaging classiFication", "Lucie Bracq")
+	if got.Title != "A Single-organoid Workflow for quantitative Imaging classiFication" || got.by() != "Bracq et al." {
+		t.Errorf("read as %q by %q", got.Title, got.by())
+	}
+	alone := readSourceInfo("On Pumps\n\nLucie Bracq\nEPFL, Lausanne\n").recorded("On Pumps", "Lucie Bracq")
+	if alone.by() != "Bracq" {
+		t.Errorf("a single author is %q", alone.by())
 	}
 }

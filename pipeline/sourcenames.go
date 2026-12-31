@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"strings"
 	"unicode"
+
+	"github.com/sebastienrousseau/draft/claims"
 )
 
 // sourceInfo is what a source's first page says it is: the title, the
@@ -26,9 +28,9 @@ type sourceInfo struct {
 // taken only when the first page says it too: a record is as often a file
 // name or a template's title, left by whatever made the file.
 func (s sourceInfo) recorded(title, authors string) sourceInfo {
-	page := strings.ToLower(s.head)
+	page := strings.ToLower(claims.Normalise(s.head)) // "Workﬂow" for "Workflow"
 	onPage := func(text string) bool {
-		for _, w := range strings.Fields(strings.ToLower(text)) {
+		for _, w := range strings.Fields(strings.ToLower(claims.Normalise(text))) {
 			if !strings.Contains(page, strings.Trim(w, ".,:;")) {
 				return false
 			}
@@ -41,7 +43,10 @@ func (s sourceInfo) recorded(title, authors string) sourceInfo {
 	names := authorBreak.Split(strings.TrimSpace(authors), -1)
 	first := strings.Fields(names[0])
 	if len(first) > 1 && onPage(first[len(first)-1]) {
-		s.Author, s.Alone = first[len(first)-1], len(names) == 1
+		s.Author = first[len(first)-1]
+		// A record may name the first of six authors only (PMC13534601).
+		more := regexp.MustCompile(regexp.QuoteMeta(s.Author) + `[\s\p{N},*†∗]*(?:[,·&]|and\b)\s*\p{Lu}`)
+		s.Alone = len(names) == 1 && !more.MatchString(s.head)
 	}
 	return s
 }
