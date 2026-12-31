@@ -121,6 +121,9 @@ series until `0.0.999`.
 - **An offline digest does not quote a step of a proof**: a sentence that rests on
   a numbered assumption, theorem or formula says nothing without it.
 - An invisible control character in an article no longer costs it its PDF.
+- **A DOI of PLOS, eLife or JMIR is fetched.** Their records name no PDF, and
+  draft said there was none. Each open copy is now tried, the one in PubMed
+  Central's open-access collection included.
 - A table's columns keep their alignment in PDF, DOCX and HTML.
 - **An offline digest is named after its paper, or else its authors.** A title
   too long to shorten, or a question, used to get one of the model's own. A

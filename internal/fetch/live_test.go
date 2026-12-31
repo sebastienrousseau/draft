@@ -20,8 +20,8 @@ import (
 	"github.com/sebastienrousseau/draft/provenance"
 )
 
-// TestLiveFetchVerifies fetches one arXiv identifier and one open-access DOI
-// over HTTPS, binds both fetched PDFs into a C2PA manifest and verifies the
+// TestLiveFetchVerifies fetches one arXiv identifier and two open-access DOIs
+// over HTTPS, binds the fetched PDFs into a C2PA manifest and verifies the
 // set end to end with provenance.CheckArticle (plan item P1.43).
 func TestLiveFetchVerifies(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
@@ -36,6 +36,7 @@ func TestLiveFetchVerifies(t *testing.T) {
 	targets := []string{
 		"arxiv:1706.03762",
 		"doi:10.48550/arXiv.1706.03762",
+		"doi:10.1371/journal.pone.0000308", // PLOS, whose record names no PDF
 	}
 	var provSources []provenance.Source
 	for _, raw := range targets {
@@ -100,7 +101,7 @@ func TestLiveFetchVerifies(t *testing.T) {
 		sum := sha256.Sum256(raw)
 		return hex.EncodeToString(sum[:]), true
 	})
-	if !report.OK() || !report.DigestMatches || len(report.Sources) != 2 {
+	if !report.OK() || !report.DigestMatches || len(report.Sources) != len(targets) {
 		t.Fatalf("CheckArticle failed: ok=%v digest=%v sources=%+v problems=%v",
 			report.OK(), report.DigestMatches, report.Sources, report.Problems)
 	}

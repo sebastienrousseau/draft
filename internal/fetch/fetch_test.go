@@ -222,6 +222,37 @@ func TestFetchDOIThroughOpenAlex(t *testing.T) {
 	}
 }
 
+// PLOS, eLife and JMIR papers are all open, but the record's best copy names
+// no PDF, and draft said that there was none (10.1371/journal.pone.0000308,
+// 2026-12-31). Another copy, or the one in PubMed Central, is read instead.
+func TestFetchDOITriesEachOpenCopy(t *testing.T) {
+	for name, c := range map[string]struct{ record, want string }{
+		"another copy":        {`{"best_oa_location":{"pdf_url":null},"locations":[{"is_oa":false,"pdf_url":"$/closed.pdf"},{"is_oa":true,"pdf_url":"$/second.pdf"}]}`, "/second.pdf"},
+		"a copy that fails":   {`{"best_oa_location":{"pdf_url":"$/page.html"},"locations":[{"is_oa":true,"pdf_url":"$/gone.pdf"},{"is_oa":true,"pdf_url":"$/second.pdf"}]}`, "/second.pdf"},
+		"PubMed Central":      {`{"best_oa_location":null,"locations":[{"is_oa":true,"landing_page_url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC12/"}]}`, "/PMC12.1/PMC12.1.pdf"},
+		"its page of the PDF": {`{"locations":[{"is_oa":true,"pdf_url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC12/pdf/"}]}`, "/PMC12.1/PMC12.1.pdf"},
+	} {
+		var srv *httptest.Server
+		srv, client := testServer(t, func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/works/doi:10.1/abc":
+				_, _ = w.Write([]byte(strings.ReplaceAll(c.record, "$", srv.URL)))
+			case "/page.html":
+				_, _ = w.Write([]byte("<html>"))
+			case "/closed.pdf", c.want:
+				_, _ = w.Write([]byte(fakePDF))
+			default:
+				http.NotFound(w, r)
+			}
+		})
+		client.OpenAlex, client.PMC = srv.URL, srv.URL
+		got, err := client.Fetch(context.Background(), Remote{Kind: KindDOI, ID: "10.1/abc"}, t.TempDir())
+		if err != nil || got.URL != srv.URL+c.want {
+			t.Errorf("%s: %v from %q", name, err, got.URL)
+		}
+	}
+}
+
 func TestFetchDOIWithoutAnOpenCopyStops(t *testing.T) {
 	for name, body := range map[string]string{"no location": `{}`, "no pdf": `{"best_oa_location":{"pdf_url":""}}`} {
 		srv, c := testServer(t, func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(body)) })
