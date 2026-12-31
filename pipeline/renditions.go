@@ -7,8 +7,8 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"path/filepath"
+	"time"
 
-	"github.com/sebastienrousseau/draft/frontmatter"
 	"github.com/sebastienrousseau/draft/internal/atomicfile"
 	"github.com/sebastienrousseau/draft/internal/render"
 	"github.com/sebastienrousseau/draft/provenance"
@@ -19,12 +19,13 @@ import (
 // manifest records of each. A format that cannot hold the article is
 // reported and left out: the Markdown is the article, and losing it to a
 // rendition would be the wrong way round.
-func (r *Runner) writeRenditions(outputDir, stem, saved string, att provenance.Attribution) []provenance.Rendition {
+func (r *Runner) writeRenditions(outputDir, stem, saved string, att provenance.Attribution, now time.Time) []provenance.Rendition {
 	var out []provenance.Rendition
+	meta := render.MetaOf(r.cfg, saved, r.writerName(), r.writerModel(), now, now)
 	for _, f := range r.formats {
 		name := stem + "-final." + string(f)
 		path := filepath.Join(outputDir, "final", name)
-		data, err := render.Render(f, saved, att, render.Meta{Lang: frontmatter.Language})
+		data, err := render.Render(f, saved, att, meta)
 		if err == nil {
 			err = atomicfile.Write(path, data, 0o644)
 		}

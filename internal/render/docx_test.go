@@ -95,7 +95,7 @@ func TestDocxBookmarksCarryClaimIDs(t *testing.T) {
 	}
 	for part, needle := range map[string]string{
 		"word/_rels/document.xml.rels": `Target="https://doi.org/10.1/x" TargetMode="External"`,
-		"docProps/core.xml":            "<dc:title>The Result That Holds</dc:title><dc:language>en-GB</dc:language>",
+		"docProps/core.xml":            "<dc:title>The Result That Holds</dc:title><dc:creator>draft</dc:creator><dc:language>en-GB</dc:language>",
 		"word/styles.xml":              `w:styleId="Heading3"`,
 	} {
 		if !strings.Contains(parts[part], needle) {

@@ -4,69 +4,12 @@
 package render
 
 import (
-	"fmt"
-	"os/exec"
 	"strings"
 	"testing"
+	"unicode"
 
 	"github.com/sebastienrousseau/draft/provenance"
 )
-
-func TestMathsLettersHaveAnOrdinaryLetterAndAStyle(t *testing.T) {
-	for r, want := range map[rune]struct {
-		r     rune
-		style Style
-	}{
-		'𝐀': {'A', Bold}, '𝐳': {'z', Bold}, '𝐴': {'A', Italic}, '𝐿': {'L', Italic}, '𝑧': {'z', Italic},
-		'𝑨': {'A', Bold | Italic}, '𝒛': {'z', Bold | Italic},
-		'𝚨': {'Α', Bold}, '𝛼': {'α', Italic}, '𝜕': {'∂', Italic}, '𝝕': {'ϖ', Bold | Italic}, '𝝎': {'ω', Bold | Italic},
-		'𝟎': {'0', Bold}, '𝟗': {'9', Bold},
-		// The neighbours of each run, and ordinary text, are left alone.
-		'\U0001D3FF': {'\U0001D3FF', 0}, '𝒜': {'𝒜', 0}, '𝔰': {'𝔰', 0}, '𝞉': {'𝞉', 0}, '𝝖': {'𝝖', 0}, '𝟘': {'𝟘', 0}, 'L': {'L', 0}, 'α': {'α', 0},
-	} {
-		if got, style := plainMath(r); got != want.r || style != want.style {
-			t.Errorf("%c (%U): got %c %d, want %c %d", r, r, got, style, want.r, want.style)
-		}
-	}
-}
-
-// Every letter the PDF redraws has a glyph in the face it is redrawn in, so
-// none of them turns into a refusal.
-func TestEveryMathsLetterDraws(t *testing.T) {
-	var b strings.Builder
-	b.WriteString("# T\n\n")
-	for _, a := range mathAlphabets {
-		for i := range a.styles * len(a.chars) {
-			b.WriteRune(a.first + rune(i))
-			b.WriteString(" ")
-		}
-	}
-	if _, err := Render(PDF, b.String(), provenance.Attribution{}, Meta{}); err != nil {
-		t.Error(err)
-	}
-}
-
-func TestAFormulaReadsBackFromThePDF(t *testing.T) {
-	body := "# The 𝐿 loss\n\nWith\ufeff 𝐿(𝑥)\u2060 = 𝛼𝐱 + 𝟐,\u200b as *𝐿* and **𝛼** show.\n"
-	pdf := renderPDF(t, body, provenance.Attribution{})
-	if _, err := exec.LookPath("pdftotext"); err != nil {
-		t.Skip("pdftotext not installed")
-	}
-	got := strings.Join(strings.Fields(pdftotext(t, pdf)), " ")
-	if want := "The L loss With L(x) = αx + 2, as L and α show."; got != want {
-		t.Errorf("read back\n%s\nwant\n%s", got, want)
-	}
-}
-
-func TestAWordSplitsOnlyWhereItsStyleChanges(t *testing.T) {
-	var got []string
-	for _, a := range piecesOf("ab𝐿𝑥c", Bold) {
-		got = append(got, fmt.Sprint(string(a.runes), a.style))
-	}
-	if want := "ab1|Lx3|c1"; strings.Join(got, "|") != want {
-		t.Errorf("got %q, want %q", got, want)
-	}
-}
 
 // The break between two lines is in a sentence that runs over it, and in
 // neither of two sentences that meet there.
@@ -87,7 +30,7 @@ func TestALineBreakBelongsToTheSentenceAroundIt(t *testing.T) {
 // A page too narrow for one character, as quotes nested thirty deep leave
 // it, still ends.
 func TestAPageWithNoRoomStillEnds(t *testing.T) {
-	if got := words(wrap(glued("ab", "c"), -5)); got != "a|b|c" {
+	if got := text(wrap(glued("ab", "c"), -5)); got != "a|b|c" {
 		t.Errorf("got %q", got)
 	}
 }
@@ -98,14 +41,14 @@ func glued(parts ...string) []atom {
 	for i, p := range parts {
 		a := atom{runes: []rune(p), space: i == 0, spaceW: 1}
 		for range a.runes {
-			a.glyphs, a.adv = append(a.glyphs, 0), append(a.adv, 1)
+			a.faces, a.adv, a.kern = append(a.faces, 0), append(a.adv, 1), append(a.kern, 0)
 		}
 		out = append(out, a)
 	}
 	return out
 }
 
-func words(lines [][]atom) string {
+func text(lines [][]atom) string {
 	var out []string
 	for _, l := range lines {
 		s := ""
@@ -139,7 +82,7 @@ func TestAWordOfSeveralPiecesMovesAsOne(t *testing.T) {
 		if strings.HasSuffix(want, "ccc,") {
 			width = 6
 		}
-		if got := words(wrap(atoms, width)); got != want {
+		if got := text(wrap(atoms, width)); got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}
 	}
@@ -156,13 +99,13 @@ func TestALineBreakIsKept(t *testing.T) {
 	if doc := docxText(t, body); strings.Count(doc, "<w:br/>") != 1 {
 		t.Errorf("DOCX:\n%s", doc)
 	}
-	l := atoms(Parse(body, nil).Blocks[0].Spans)
+	l := atoms(Parse(body, nil).Blocks[0].Spans, &elem{tag: "P"})
 	for i := range l {
-		if err := shape(&l[i], bodySize); err != nil {
+		if err := shape(&l[i], bodySize, false); err != nil {
 			t.Fatal(err)
 		}
 	}
-	lines := strings.Split(words(wrap(l, 400)), "|")
+	lines := strings.Split(text(wrap(l, 400)), "|")
 	if len(lines) != 2 || lines[0] != "Published today" || lines[1] != "Source: a paper that goes on." {
 		t.Errorf("PDF: %q", lines)
 	}
@@ -181,11 +124,70 @@ func docxText(t *testing.T, body string) string {
 func TestThePDFIsNamedAfterItsFirstHeading(t *testing.T) {
 	for body, want := range map[string]string{
 		"# First\n\nText.\n":                             "First",
-		"**TECHNOLOGY**\n\n## Not this\n\n# The title\n": "The title",
+		"**TECHNOLOGY**\n\n## Not this\n\n# R&D <now>\n": "R&amp;D &lt;now&gt;",
 		"Text only.\n":                                   "",
 	} {
-		if got := string(renderPDF(t, body, provenance.Attribution{})); !strings.Contains(got, "/Title "+textString(want)+" >>") {
+		if got := string(renderPDF(t, body, provenance.Attribution{})); strings.Contains(got, "<dc:title>") != (want != "") ||
+			want != "" && !strings.Contains(got, "<rdf:li xml:lang=\"x-default\">"+want+"</rdf:li>") {
 			t.Errorf("%q: not named %q", body, want)
+		}
+	}
+}
+
+// A small formula, and what only marks a place, read back as they are read
+// aloud.
+func TestAFormulaReadsBackFromThePDF(t *testing.T) {
+	body := "# The 𝐿 loss\n\nWith\ufeff 𝐿(𝑥)\u2060 = 𝛼𝐱 + 𝟐,\u200b as *𝐿* shows.\n\n\u200b\n"
+	got := strings.Join(strings.Fields(withoutFoot(strings.Join(pagesOf(t, body), ""))), " ")
+	if want := "The 𝐿 loss With 𝐿(𝑥) = 𝛼𝐱 + 𝟐, as 𝐿 shows."; got != want {
+		t.Errorf("read back\n%s\nwant\n%s", got, want)
+	}
+}
+
+// Every letter of the mathematical alphabets draws.
+func TestEveryMathsLetterDraws(t *testing.T) {
+	missing := 0
+	for r := rune(0x1D400); r <= 0x1D7FF; r++ {
+		if _, ok := faceWith(sans, r); !ok && unicode.IsPrint(r) {
+			missing++
+		}
+	}
+	if missing != 0 {
+		t.Errorf("%d letters have no glyph", missing)
+	}
+}
+
+// Headings that follow one another are kept together, and still go over the
+// page when there are more of them than it holds.
+func TestMoreHeadingsThanAPageHoldsGoOver(t *testing.T) {
+	pages := pagesOf(t, "# T\n\n"+strings.Repeat("## Heading\n\n", 80))
+	if n := strings.Count(strings.Join(pages, ""), "Heading"); len(pages) < 3 || n != 80 {
+		t.Errorf("%d headings on %d pages", n, len(pages))
+	}
+}
+
+// Four articles printed the tags of "T<sub>safe</sub>" (2026-12-31).
+func TestAnIndexIsLoweredAndAPowerRaised(t *testing.T) {
+	body := "# T\n\nWait T<sub>safe</sub> of 10<sup>6</sup> s, *n<sub>i</sub>* and <sub>open.\n\n<aside class=\"post-lead\"><p>A<sub>b</sub>c<sup>d</sup></p></aside>\n"
+	pdf := renderPDF(t, body, provenance.Attribution{})
+	for _, want := range []string{" " + number(bodySize*0.7) + " Tf 1 0 0 1 ", "/TextPosition /Sub", "/TextPosition /Sup"} {
+		if !strings.Contains(string(pdf), want) && !strings.Contains(strings.Join(contents(t, pdf), " "), want) {
+			t.Errorf("missing %s", want)
+		}
+	}
+	page, err := Render(HTML, body, provenance.Attribution{}, Meta{})
+	for _, want := range []string{"T<sub>safe</sub> of 10<sup>6</sup> s, <em>n</em><em><sub>i</sub></em> and &lt;sub&gt;open.", "A<sub>b</sub>c<sup>d</sup>"} {
+		if err != nil || !strings.Contains(string(page), want) {
+			t.Errorf("missing %s in\n%s", want, page)
+		}
+	}
+	doc, err := Render(DOCX, body, provenance.Attribution{}, Meta{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`<w:rPr><w:vertAlign w:val="subscript"/></w:rPr><w:t xml:space="preserve">safe<`, `<w:vertAlign w:val="superscript"/></w:rPr><w:t xml:space="preserve">6<`} {
+		if !strings.Contains(unzip(t, doc)["word/document.xml"], want) {
+			t.Errorf("missing %s", want)
 		}
 	}
 }

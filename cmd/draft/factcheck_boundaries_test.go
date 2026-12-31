@@ -306,3 +306,17 @@ func TestStagedCorrectionVerificationRefusesMissingOrChangedInputs(t *testing.T)
 		t.Fatal("publication ignored staged verification failure")
 	}
 }
+
+// A corrected file keeps the day its article was written.
+func TestACorrectionKeepsWhenTheArticleWasWritten(t *testing.T) {
+	now, made := time.Unix(1e9, 0).UTC(), time.Date(2026, 12, 1, 8, 0, 0, 0, time.UTC)
+	for manifest, want := range map[string]time.Time{
+		`{"assertions":[{"label":"x"},{"label":"c2pa.actions","data":{"actions":[{"when":"2026-12-01T08:00:00Z"}]}}]}`: made,
+		`{"assertions":[{"label":"x","data":{"actions":[{"when":"2026-12-01T08:00:00Z"}]}}]}`:                          now,
+		`{"assertions":[{"label":"c2pa.actions","data":{"actions":[]}}]}`:                                              now,
+	} {
+		if got := createdAt([]byte(manifest), now); !got.Equal(want) {
+			t.Errorf("%s: %v, want %v", manifest, got, want)
+		}
+	}
+}

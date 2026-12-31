@@ -73,6 +73,10 @@ func (r *leadReader) tag(closing bool, name string) {
 		r.toggle(Bold, closing)
 	case "em", "i":
 		r.toggle(Italic, closing)
+	case "sub":
+		r.toggle(Sub, closing)
+	case "sup":
+		r.toggle(Sup, closing)
 	}
 }
 

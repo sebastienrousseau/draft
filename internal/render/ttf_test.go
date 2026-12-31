@@ -12,14 +12,17 @@ import (
 // must parse with sane metrics and draw the characters layout relies on.
 func TestTheEmbeddedFontsHaveSaneMetrics(t *testing.T) {
 	for face, f := range faces() {
-		if f.unitsPerEm != 2048 || f.numGlyphs < 3000 || f.ascent <= 0 || f.descent >= 0 || f.capHeight <= 0 {
+		if f.unitsPerEm < 900 || f.numGlyphs < 2000 || f.ascent <= 0 || f.descent >= 0 || f.capHeight <= 0 {
 			t.Errorf("%s: metrics %+v", faceNames[face], [5]int{f.unitsPerEm, f.numGlyphs, f.ascent, f.descent, f.capHeight})
 		}
 		if be16(f.tables["head"], 50) != 1 {
 			t.Errorf("%s: short loca offsets, which glyphRange does not read", faceNames[face])
 		}
-		if (f.italic != 0) != (face == serifItalic || face == serifBoldItalic) {
+		if (f.italic != 0) != (face == sansItalic || face == sansBoldItalic) {
 			t.Errorf("%s: italic angle %d", faceNames[face], f.italic)
+		}
+		if face == maths { // which only stands in for what the others lack
+			continue
 		}
 		for _, r := range " •0123456789.aZéΔ€" {
 			if f.cmap[r] == 0 {
@@ -35,7 +38,7 @@ func TestTheEmbeddedFontsHaveSaneMetrics(t *testing.T) {
 // A subset keeps the outlines of the glyphs asked for, the glyphs they are
 // built from and glyph 0, at the same IDs, and empties every other.
 func TestAFontSubsetKeepsTheGlyphsAskedFor(t *testing.T) {
-	f := faces()[serif]
+	f := faces()[sans]
 	e, a := f.cmap['é'], f.cmap['a']
 	parts := f.components(int(e))
 	if len(parts) < 2 {
@@ -53,7 +56,7 @@ func TestAFontSubsetKeepsTheGlyphsAskedFor(t *testing.T) {
 			t.Errorf("table %s checksum %#x, recorded %#x", data[rec:rec+4], got, be32(data, rec+4))
 		}
 	}
-	if len(sub.tables) != 9 || len(sub.tables["loca"]) != 4*(f.numGlyphs+1) {
+	if len(sub.tables) != 6 || len(sub.tables["loca"]) != 4*(f.numGlyphs+1) {
 		t.Fatalf("subset has %d tables", len(sub.tables))
 	}
 	outline := func(tt *ttfont, g int) []byte {
@@ -61,7 +64,8 @@ func TestAFontSubsetKeepsTheGlyphsAskedFor(t *testing.T) {
 		return tt.tables["glyf"][s:end]
 	}
 	for _, g := range append([]int{0, int(e)}, parts...) {
-		if got := outline(sub, g); len(got) == 0 || !bytes.Equal(got, outline(f, g)) {
+		want := outline(f, g) // a glyph is padded to four bytes in a subset
+		if got := outline(sub, g); !bytes.HasPrefix(got, want) || len(got)-len(want) > 3 {
 			t.Errorf("glyph %d not kept as it was", g)
 		}
 	}

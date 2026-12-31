@@ -87,6 +87,9 @@ Markdown.
   copy out as ordinary letters; three zero-width characters are left out.
   Script, fraktur and the other alphabets are still refused. Of 35 digests of
   2026-12-31, four were refused before this and none after.
+- *Changed again on 2026-12-31:* [ADR 0030](0030-pdf-for-every-reader.md)
+  replaces what this record says of the PDF's fonts and refusals. All
+  mathematical letters are drawn as they are, and copy out so.
 - `--format` does not apply to `--review`, which edits an article that
   already exists.
 - Output is deterministic: the same article gives the same bytes in every

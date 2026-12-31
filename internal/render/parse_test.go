@@ -77,6 +77,16 @@ func dumpBlocks(b *strings.Builder, blocks []Block, indent string) {
 			}
 			b.WriteString("\n")
 		}
+		for _, row := range bl.Rows {
+			b.WriteString(indent + "  ")
+			for _, c := range row {
+				b.WriteString("|")
+				for _, s := range c {
+					b.WriteString(dumpSpan(s))
+				}
+			}
+			b.WriteString("\n")
+		}
 		dumpBlocks(b, bl.Children, indent+"  ")
 	}
 }
@@ -190,7 +200,7 @@ func TestParseInlineEdges(t *testing.T) {
 func TestParseKeepsTextOfConstructsItDoesNotModel(t *testing.T) {
 	body := "# T\n\n```\ncode\n```\n\n| a | b |\n\n---\n\n<div>raw</div>\n"
 	got := dump(Parse(body, nil))
-	want := "title=\"T\"\nparagraph: \"```\" \" \" \"code\" \" \" \"```\"\nparagraph: \"| a | b |\"\nrule:\nparagraph: \"<div>raw</div>\"\n"
+	want := "title=\"T\"\ncode:\n  - \"code\"C\nparagraph: \"| a | b |\"\nrule:\nparagraph: \"<div>raw</div>\"\n"
 	if got != want {
 		t.Errorf("got\n%s\nwant\n%s", got, want)
 	}

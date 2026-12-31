@@ -50,18 +50,21 @@ func TestPDFDestinationsCarryClaimIDs(t *testing.T) {
 	pdf := string(renderPDF(t, body, att))
 	for _, want := range []string{
 		"/URI (https://doi.org/10.1/x)", "/Lang <FEFF0065006E002D00470042>",
-		"+DejaVuSerif-Bold /Encoding /Identity-H", "+DejaVuSansMono /Encoding /Identity-H",
+		"+BeonuxSans-SemiBold /Encoding /Identity-H", "+BeonuxSansMono-Regular /Encoding /Identity-H",
 	} {
 		if !strings.Contains(pdf, want) {
 			t.Errorf("missing %q", want)
 		}
 	}
-	// Both claims name the place sentence 4 starts, on the first page.
-	page := regexp.MustCompile(`/Kids \[(\d+) 0 R`).FindStringSubmatch(pdf)[1]
-	for _, c := range []string{"c0123456789", "cabcdefabcd"} {
-		if want := "/" + c + "_s4 [" + page + " 0 R /XYZ "; !strings.Contains(pdf, want) {
-			t.Errorf("missing %q", want)
-		}
+	// Both claims name the place sentence 4 starts, on the first page and in
+	// its paragraph, and in name order.
+	page := regexp.MustCompile(`/Kids \[ (\d+) 0 R`).FindStringSubmatch(pdf)[1]
+	places := regexp.MustCompile(`\((c\w+_s4)\) << /D \[`+page+` 0 R /XYZ (\S+ \S+) null\] /SD \[(\d+) 0 R /XYZ (\S+ \S+) null\] >>`).FindAllStringSubmatch(pdf, -1)
+	if len(places) != 2 || places[0][1] != "c0123456789_s4" || places[1][1] != "cabcdefabcd_s4" || places[0][2] != places[1][2] || places[0][2] != places[0][4] {
+		t.Fatalf("destinations %q", places)
+	}
+	if e := object(t, []byte(pdf), places[0][3]); !strings.Contains(e, "/S /P ") {
+		t.Errorf("the destination leads to %s", e)
 	}
 }
 
@@ -78,9 +81,14 @@ func TestPDFReadsBackThroughPdftotext(t *testing.T) {
 		"The system reached 0.82 on the test set [1]. It held across runs, as seed=3 shows." +
 		"3. First point." + "4. Second point carried on." + "Detail" + "See https://example.org/a and the paper." +
 		"References" + "1. Lu, Chen (2024). Title. Venue. https://doi.org/10.1/x")
-	if got := alnum(text); got != want {
+	if got := alnum(withoutFoot(text)); got != want {
 		t.Errorf("pdftotext read\n%s\nwant\n%s", got, want)
 	}
+}
+
+// withoutFoot is what pdftotext read without the foot of each page.
+func withoutFoot(text string) string {
+	return regexp.MustCompile(`(?m)^.*Page \d+ of \d+\n?`).ReplaceAllString(text, "")
 }
 
 func pdftotext(t *testing.T, pdf []byte) string {
@@ -89,7 +97,7 @@ func pdftotext(t *testing.T, pdf []byte) string {
 	if err := os.WriteFile(path, pdf, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	out, err := exec.Command("pdftotext", "-enc", "UTF-8", path, "-").CombinedOutput()
+	out, err := exec.Command("pdftotext", "-layout", "-enc", "UTF-8", path, "-").CombinedOutput()
 	if err != nil {
 		t.Fatalf("pdftotext could not read the rendition: %v: %s", err, out)
 	}
@@ -99,7 +107,7 @@ func pdftotext(t *testing.T, pdf []byte) string {
 // A character the font has no glyph for fails the PDF and is named, rather
 // than drawn as an empty box or left out.
 func TestPDFRefusesACharacterItCannotDraw(t *testing.T) {
-	for body, char := range map[string]string{"# T\n\nthe set 𝔰 here\n": "U+1D530", "# T\n\n- 名\n": "U+540D", "# \u0378\n": "U+0378"} {
+	for body, char := range map[string]string{"# T\n\n- 名\n": "U+540D", "# \u0378\n": "U+0378"} {
 		if _, err := Render(PDF, body, provenance.Attribution{}, Meta{}); err == nil || !strings.Contains(err.Error(), char+" ") || !strings.Contains(err.Error(), "cannot draw") {
 			t.Errorf("%q: got %v", body, err)
 		}
@@ -109,13 +117,13 @@ func TestPDFRefusesACharacterItCannotDraw(t *testing.T) {
 // What the real articles hold beyond Windows-1252 (Greek, arrows,
 // operators, a combining mark) draws, and reads back as itself.
 func TestPDFDrawsWhatArticlesHold(t *testing.T) {
-	body := "# Δ and λ\n\n“Quoted” — café, 5 €, η ≤ √2, ∀x ∃y, a ↔ b, x̄, ∞ − 1, `code θ`, **β** *χ* ***ε***.\n"
+	body := "# Δ and λ\n\n“Quoted” — café, 5 €, η ≤ √2, ∀x ∃y ∈ S, a ↔ b, x̄, ∞ − 1, `code θ`, **β** *χ* ***ε***, 𝐿 of ℝ, Δ or ∆, ﬁne.\n"
 	pdf := renderPDF(t, body, provenance.Attribution{})
 	if _, err := exec.LookPath("pdftotext"); err != nil {
 		t.Skip("pdftotext not installed")
 	}
-	got := strings.Join(strings.Fields(pdftotext(t, pdf)), " ")
-	if want := "Δ and λ “Quoted” — café, 5 €, η ≤ √2, ∀x ∃y, a ↔ b, x̄, ∞ − 1, code θ, β χ ε."; got != want {
+	got := strings.Join(strings.Fields(withoutFoot(pdftotext(t, pdf))), " ")
+	if want := "Δ and λ “Quoted” — café, 5 €, η ≤ √2, ∀x ∃y ∈ S, a ↔ b, x̄, ∞ − 1, code θ, β χ ε, 𝐿 of ℝ, Δ or ∆, fine."; got != want {
 		t.Errorf("read back\n%s\nwant\n%s", got, want)
 	}
 }
@@ -137,7 +145,7 @@ func TestPDFPaginatesAndWraps(t *testing.T) {
 		t.Error("no content")
 	}
 	if _, err := exec.LookPath("pdftotext"); err == nil {
-		text := pdftotext(t, pdf)
+		text := withoutFoot(pdftotext(t, pdf))
 		if got := strings.Count(alnum(text), "word"); got != 60*60 {
 			t.Errorf("want every word once, got %d", got)
 		}
@@ -158,7 +166,7 @@ func TestUnusualTextReadsBackFromThePDF(t *testing.T) {
 	} {
 		pdf := renderPDF(t, body, provenance.Attribution{})
 		if _, err := exec.LookPath("pdftotext"); err == nil {
-			if got := alnum(pdftotext(t, pdf)); got != want {
+			if got := alnum(withoutFoot(pdftotext(t, pdf))); got != want {
 				t.Errorf("%.20q: read back %.60q, want %.60q", body, got, want)
 			}
 		}
@@ -170,7 +178,7 @@ func TestLinesWrapAtTheirWidth(t *testing.T) {
 	w := func(s string) atom {
 		a := atom{runes: []rune(s), space: true, spaceW: 1}
 		for range a.runes {
-			a.glyphs, a.adv = append(a.glyphs, 0), append(a.adv, 1)
+			a.faces, a.adv, a.kern = append(a.faces, 0), append(a.adv, 1), append(a.kern, 0)
 		}
 		return a
 	}
@@ -179,11 +187,11 @@ func TestLinesWrapAtTheirWidth(t *testing.T) {
 	for _, l := range lines {
 		var s []string
 		for _, a := range l {
-			s = append(s, fmt.Sprintf("%s%v", string(a.runes), a.space))
+			s = append(s, fmt.Sprintf("%s%v%v", string(a.runes), a.space, a.gap))
 		}
 		got = append(got, strings.Join(s, ","))
 	}
-	if want := "aafalse|bbbbbfalse|bbfalse,cctrue|dfalse|eeeeefalse|eeeefalse"; strings.Join(got, "|") != want {
+	if want := "aafalsetrue|bbbbbfalsefalse|bbfalsefalse,cctruetrue|dfalsetrue|eeeeefalsefalse|eeeefalsefalse"; strings.Join(got, "|") != want {
 		t.Errorf("got %s, want %s", strings.Join(got, "|"), want)
 	}
 }

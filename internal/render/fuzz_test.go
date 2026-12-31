@@ -31,6 +31,11 @@ func modelText(a Article) string {
 			for _, it := range bl.Items {
 				b.WriteString(plain(it))
 			}
+			for _, row := range bl.Rows {
+				for _, c := range row {
+					b.WriteString(plain(c))
+				}
+			}
 			walk(bl.Children)
 		}
 	}
@@ -40,7 +45,7 @@ func modelText(a Article) string {
 
 // listNumber matches what could be an ordered item's number, which the
 // model keeps as the list's Start rather than as text; input with one is
-// left to the table tests.
+// left to the table tests. So is a fence, whose language is not text.
 var listNumber = regexp.MustCompile(`\d[.)]`)
 
 // The model drops markup, never words. Outside links (whose destination
@@ -48,7 +53,7 @@ var listNumber = regexp.MustCompile(`\d[.)]`)
 // every letter and digit of the Markdown is in the model, in order, and
 // the model never invents one.
 func FuzzParseKeepsEveryWord(f *testing.F) {
-	for _, seed := range []string{article, "# T\n\n**a *b* c** `d` _e_ \\* f\n", "> - x\n>\n> 1. y\n", "* * *\n- a\n\n- b\n  c\n", "``a``b`", "#\n"} {
+	for _, seed := range []string{article, "# T\n\n**a *b* c** `d` _e_ \\* f\n", "> - x\n>\n> 1. y\n", "* * *\n- a\n\n- b\n  c\n", "``a``b`", "#\n", "| a | *b* |\n|--|--|\n| c \\| d ||\n| e | f | g |\n"} {
 		f.Add(seed)
 	}
 	f.Fuzz(func(t *testing.T, body string) {
@@ -56,7 +61,7 @@ func FuzzParseKeepsEveryWord(f *testing.F) {
 			return // renderers refuse it before parsing (Render)
 		}
 		a := Parse(body, nil)
-		if strings.ContainsAny(body, "[<") || listNumber.MatchString(body) {
+		if strings.ContainsAny(body, "[<") || strings.Contains(body, "```") || listNumber.MatchString(body) {
 			return
 		}
 		got, want := alnum(modelText(a)), alnum(body)

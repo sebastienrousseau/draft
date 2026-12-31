@@ -11,11 +11,22 @@ series until `0.0.999`.
 - **Every new draft has a PDF beside its Markdown.** It is written to `final/`
   and recorded in the manifest, by `draft`, `draft run` and `draft queue`.
   `--format html,docx` chooses other formats and `--format none` writes the
-  Markdown alone. The PDF now draws the bold and italic letters of formulas
-  (`𝐿`, `𝛼`), for which it was refused before, keeps line breaks, keeps a word
-  and the comma after it on one line, and shows the article's title in the
-  viewer. An article it still cannot draw is saved without one, and the run
+  Markdown alone. An article it cannot draw is saved without one, and the run
   says why.
+- **The PDF is accessible and ready to print.** It is tagged, with a language,
+  bookmarks, described links and tables whose cells name their column, and
+  meets PDF/UA-2, Well-Tagged PDF 1.0 (accessibility) and PDF/A-4 by veraPDF.
+  It is A4, set in Beonux Sans with 7:1 contrast or more, and a page never ends
+  between a heading and its text
+  ([ADR 0030](docs/adr/0030-pdf-for-every-reader.md)).
+- **Every document property is filled in** where draft knows it: title,
+  author, description, keywords, copyright, dates, identifiers, the engine and
+  the model. `author-title` and `copyright-url` under `[site]`
+  (`DRAFT_SITE_AUTHOR_TITLE`, `DRAFT_SITE_COPYRIGHT_URL`) are new. DOCX and HTML
+  name the author, description and keywords too.
+- **Tables, code and flowcharts in PDF, DOCX and HTML.** They were printed as
+  the characters of their Markdown. A Mermaid flowchart is written as its steps.
+  Text in `<sub>` and `<sup>` is lowered and raised.
 - **`draft --frontmatter` names an old PDF, DOCX or HTML** left beside an
   article that was edited since.
 - **`draft check` finds more wrong references.** It also searches arXiv by
@@ -107,6 +118,9 @@ series until `0.0.999`.
   sentence opens with its authors ("Yu et al. (2024) show"), opens on a finding
   or on none, keeps aims out of its key points, and is described by the
   quotation it opens on, not by its title again.
+- **Release archives and packages carry the licences of the embedded fonts.**
+- **A numbered list right after a bulleted one keeps its numbers** in PDF, DOCX
+  and HTML.
 - **A PDF, DOCX or HTML of a moved article verifies.** After `draft
   reschedule`, `draft --verify` said the file was not one draft wrote, and
   `draft factcheck` refused the whole set: the manifest keeps the name with the

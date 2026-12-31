@@ -6,6 +6,7 @@ package render
 import (
 	"fmt"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/sebastienrousseau/draft/provenance"
@@ -29,7 +30,27 @@ type Meta struct {
 	// Lang is the article's language tag, as the frontmatter records it.
 	// Empty leaves it unstated.
 	Lang string
+	// Version is the release of draft that writes the file.
+	Version string
+	// Author is who publishes the article, AuthorTitle what they are, and
+	// Site their address. draft publishes as nobody unless told.
+	Author, AuthorTitle, Site string
+	// Description and Keywords say what the article is about.
+	Description string
+	Keywords    []string
+	// Copyright is the notice, and CopyrightURL where its terms are.
+	Copyright, CopyrightURL string
+	// Created is when the article was, and Modified when this file was.
+	Created, Modified time.Time
+	// ArticleID is a hash of the article, which names the document.
+	ArticleID string
+	// Custom are further properties, for the manifest's facts. A name is
+	// letters and digits.
+	Custom []Property
 }
+
+// Property is one custom property of a document.
+type Property struct{ Name, Value string }
 
 var writers = map[Format]func(Article, Meta) ([]byte, error){
 	HTML: writeHTML,

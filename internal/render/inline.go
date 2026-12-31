@@ -45,6 +45,9 @@ func (p *inliner) step(i int) int {
 	case '[':
 		return p.link(i)
 	case '<':
+		if next, ok := p.index(i); ok {
+			return next
+		}
 		return p.autolink(i)
 	}
 	return i + 1
@@ -230,6 +233,28 @@ func addressEnd(s string, from int) int {
 func address(s string) string {
 	url, _, _ := strings.Cut(strings.TrimSpace(s), " ")
 	return strings.Trim(url, "<>")
+}
+
+// indexTags are the two HTML tags Markdown has no mark of its own for and a
+// writer uses for a symbol's index or a power.
+var indexTags = []struct {
+	name  string
+	style Style
+}{{"sub", Sub}, {"sup", Sup}}
+
+// index reads lowered or raised text at i. A tag nothing closes is text.
+func (p *inliner) index(i int) (int, bool) {
+	for _, t := range indexTags {
+		open, end := "<"+t.name+">", "</"+t.name+">"
+		if !strings.HasPrefix(p.s[i:], open) {
+			continue
+		}
+		from := i + len(open)
+		if n := strings.Index(p.s[from:], end); n >= 0 {
+			return p.nest(i, from, from+n, from+n+len(end), t.style, p.href), true
+		}
+	}
+	return i, false
 }
 
 var autolinkPat = regexp.MustCompile(`^<([a-zA-Z][a-zA-Z0-9+.\-]*:[^\s<>]*)>`)

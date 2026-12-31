@@ -207,7 +207,7 @@ func (r *Runner) saveProvenance(outputDir, stem, title, saved string, records []
 		Sources: sources, When: now, Attribution: &att,
 		LimitationsGiven: limGiven, LimitationsCarried: limCarried,
 		References: manifestReferences(cited), Derivations: r.derived,
-		Renditions: r.writeRenditions(outputDir, stem, saved, att),
+		Renditions: r.writeRenditions(outputDir, stem, saved, att, now),
 		Offline:    r.cfg.Offline,
 		Refinement: r.refineRounds,
 	})

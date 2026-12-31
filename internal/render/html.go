@@ -12,7 +12,8 @@ import (
 // htmlStyle is the rendition's whole stylesheet: a readable column, and no
 // colour, script or font a reader's browser would have to fetch.
 const htmlStyle = `body{margin:0 auto;max-width:42rem;padding:2rem 1rem;font:1.05rem/1.6 Georgia,serif}` +
-	`aside,blockquote{margin:1.5rem 0;padding:.25rem 1rem;border-left:3px solid #888}code{font-size:.9em}`
+	`aside,blockquote{margin:1.5rem 0;padding:.25rem 1rem;border-left:3px solid #888}code{font-size:.9em}` +
+	`table{border-collapse:collapse;width:100%;font-size:.95rem}th,td{text-align:left;vertical-align:top;padding:.4rem .75rem .4rem 0;border-bottom:1px solid #888}pre{overflow-x:auto}`
 
 // writeHTML writes a standalone page. Every sentence that rests on claims is
 // a span whose data-claim lists their IDs, so a reader or a tool can trace
@@ -24,7 +25,12 @@ func writeHTML(a Article, meta Meta) ([]byte, error) {
 		fmt.Fprintf(&b, ` lang="%s"`, html.EscapeString(meta.Lang))
 	}
 	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"generator\" content=\"draft\">\n")
-	fmt.Fprintf(&b, "<title>%s</title>\n<style>%s</style>\n</head>\n<body>\n<article>\n", html.EscapeString(a.Title), htmlStyle)
+	for _, m := range [][2]string{{"author", meta.Author}, {"description", meta.Description}, {"keywords", strings.Join(meta.Keywords, ", ")}} {
+		if m[1] != "" {
+			fmt.Fprintf(&b, "<meta name=\"%s\" content=\"%s\">\n", m[0], html.EscapeString(m[1]))
+		}
+	}
+	fmt.Fprintf(&b, "<title>%s</title>\n<style>%s</style>\n</head>\n<body>\n<article>\n", html.EscapeString(a.name()), htmlStyle)
 	if a.Title != "" {
 		fmt.Fprintf(&b, "<h1>%s</h1>\n", html.EscapeString(a.Title))
 	}
@@ -57,6 +63,15 @@ func (h htmlWriter) block(bl Block) {
 		h.wrap("<blockquote>", "</blockquote>\n", bl.Children)
 	case Lead:
 		h.wrap(`<aside class="post-lead">`, "</aside>\n", bl.Children)
+	case Table:
+		h.table(bl)
+	case CodeBlock:
+		h.b.WriteString("<pre>")
+		for _, l := range bl.Items {
+			h.spans(l)
+			h.b.WriteString("\n")
+		}
+		h.b.WriteString("</pre>\n")
 	case Rule:
 		h.b.WriteString("<hr>\n")
 	default:
@@ -70,6 +85,27 @@ func (h htmlWriter) wrap(open, end string, children []Block) {
 	h.b.WriteString(open)
 	h.blocks(children)
 	h.b.WriteString(end)
+}
+
+func (h htmlWriter) table(bl Block) {
+	h.b.WriteString("<table>\n<thead>\n")
+	for i, row := range bl.Rows {
+		open, end := "<td>", "</td>"
+		if i == 0 {
+			open, end = `<th scope="col">`, "</th>"
+		}
+		h.b.WriteString("<tr>")
+		for _, c := range row {
+			h.b.WriteString(open)
+			h.spans(c)
+			h.b.WriteString(end)
+		}
+		h.b.WriteString("</tr>\n")
+		if i == 0 {
+			h.b.WriteString("</thead>\n<tbody>\n")
+		}
+	}
+	h.b.WriteString("</tbody>\n</table>\n")
 }
 
 func (h htmlWriter) list(bl Block) {
@@ -130,7 +166,7 @@ func (h htmlWriter) span(s Span) {
 	for _, t := range []struct {
 		on   bool
 		open string
-	}{{s.Href != "", `a href="` + html.EscapeString(s.Href) + `"`}, {s.Style&Bold != 0, "strong"}, {s.Style&Italic != 0, "em"}, {s.Style&Code != 0, "code"}} {
+	}{{s.Href != "", `a href="` + html.EscapeString(s.Href) + `"`}, {s.Style&Bold != 0, "strong"}, {s.Style&Italic != 0, "em"}, {s.Style&Code != 0, "code"}, {s.Style&Sub != 0, "sub"}, {s.Style&Sup != 0, "sup"}} {
 		if t.on {
 			h.b.WriteString("<" + t.open + ">")
 			end = append([]string{"</" + strings.Fields(t.open)[0] + ">"}, end...)

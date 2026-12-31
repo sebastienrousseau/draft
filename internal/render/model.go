@@ -12,7 +12,8 @@
 //
 // The model knows only what the writer is asked to produce: a title,
 // headings, paragraphs, lists, the Executive Summary quote, the lead aside
-// and rules, with bold, italic, code and links inside them. Anything else is
+// rules, tables, code and flowcharts (as steps), with bold, italic, code and
+// links inside them. Anything else is
 // kept as plain text rather than dropped, so a rendition never loses words.
 //
 // Every span of text carries the attribution sentence it belongs to, so a
@@ -42,15 +43,17 @@ const (
 	Quote
 	Lead
 	Rule
+	Table
+	CodeBlock
 )
 
-var kindNames = [...]string{"paragraph", "heading", "list", "quote", "lead", "rule"}
+var kindNames = [...]string{"paragraph", "heading", "list", "quote", "lead", "rule", "table", "code"}
 
 func (k Kind) String() string { return kindNames[k] }
 
 // Block is one block of the article. Which fields are set depends on Kind:
-// Spans for a paragraph or heading, Items for a list, Children for a quote
-// or the lead.
+// Spans for a paragraph or heading, Items for a list's items or
+// the lines of code, Rows for a table, Children for a quote or the lead.
 type Block struct {
 	Kind     Kind
 	Level    int // a heading's level, 1 to 6
@@ -58,6 +61,7 @@ type Block struct {
 	Start    int // an ordered list's first number; the rest follow it
 	Spans    []Span
 	Items    [][]Span
+	Rows     [][][]Span // a table's rows of cells; the first is its header
 	Children []Block
 }
 
@@ -69,6 +73,8 @@ const (
 	Bold Style = 1 << iota
 	Italic
 	Code
+	Sub // lowered, as the index in T<sub>safe</sub>
+	Sup // raised
 )
 
 // Span is a run of text with one style. Sentence is the index of the

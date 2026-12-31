@@ -94,7 +94,9 @@ func (s *correctionSet) correctedFiles(work string, cfg config.Config, p pipelin
 		Ledger: ledgerName, LedgerSHA256: correctionHash(ledger), Sources: sources, Attribution: &att, Derivations: p.Derivations,
 		References: s.grounding.References, Offline: cfg.Offline, CorrectionLog: &provenance.Source{Path: filepath.Base(logPath), SHA256: correctionHash(log)},
 		LimitationsGiven: p.LimitationsGiven, LimitationsCarried: p.LimitationsCarried})
-	if err := s.correctedRenditions(files, &manifest, p.Body, att); err != nil {
+	now := correctionTime()
+	meta := render.MetaOf(cfg, p.Body, p.Engine, p.Model, createdAt(s.manifest, now), now)
+	if err := s.correctedRenditions(files, &manifest, p.Body, att, meta); err != nil {
 		return nil, "", err
 	}
 	files[s.manifestPath], _ = json.MarshalIndent(manifest, "", "  ")
@@ -130,10 +132,32 @@ func (s *correctionSet) validateCorrectedFiles(files map[string][]byte) error {
 	return nil
 }
 
-func (s *correctionSet) correctedRenditions(files map[string][]byte, manifest *provenance.Manifest, body string, att provenance.Attribution) error {
+// createdAt is when the article of manifest was written, or now when it does
+// not say.
+func createdAt(manifest []byte, now time.Time) time.Time {
+	var m struct {
+		Assertions []struct {
+			Label string `json:"label"`
+			Data  struct {
+				Actions []struct {
+					When time.Time `json:"when"`
+				} `json:"actions"`
+			} `json:"data"`
+		} `json:"assertions"`
+	}
+	_ = json.Unmarshal(manifest, &m) // it was parsed when the set was loaded
+	for _, a := range m.Assertions {
+		if a.Label == "c2pa.actions" && len(a.Data.Actions) > 0 {
+			return a.Data.Actions[0].When
+		}
+	}
+	return now
+}
+
+func (s *correctionSet) correctedRenditions(files map[string][]byte, manifest *provenance.Manifest, body string, att provenance.Attribution, meta render.Meta) error {
 	var renditions []provenance.Rendition
 	for _, f := range s.formats {
-		data, err := render.Render(f, body, att, render.Meta{Lang: frontmatter.Language})
+		data, err := render.Render(f, body, att, meta)
 		if err != nil {
 			return err
 		}

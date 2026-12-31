@@ -101,6 +101,7 @@ nav:
       - 0027 Pick sentences by number: docs/adr/0027-pick-sentences-by-number.md
       - 0028 Gated refinement: docs/adr/0028-gated-refinement.md
       - 0029 Local entailment warnings: docs/adr/0029-local-entailment-warnings.md
+      - 0030 PDF for every reader: docs/adr/0030-pdf-for-every-reader.md
       - Template: docs/adr/template.md
   - Distribution:
       - Packaging: docs/packaging.md
