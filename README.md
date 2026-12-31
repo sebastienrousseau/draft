@@ -964,30 +964,30 @@ draft --skeleton digest paper.pdf
 draft lays the page out itself: a topic line, headline, standfirst, byline,
 source and disclosure; three to five key points; four to six quotations, each with its context
 and evidence status; a table of restated figures; and a note of where it all
-came from. The model picks which sentences matter, words the headings, and
-says single sentences again in fewer words. It is never asked what a
-quotation means or how it fits the argument.
+came from. The model picks which sentences matter and words the headings. A
+hosted model also says single sentences again in fewer words; a model on your
+machine does not, since that is where nearly all its false lines were, so there
+the standfirst, key points and table quote the source too. No model is asked
+what a quotation means or how it fits the argument.
 
 The context is quoted too: it is what the source says shortly before the
 quotation. draft ranks the sentences by how they are worded and where they
 stand, results and the opening section first, and the model picks from the
 first 24. It can still pick a minor one.
 
-Two kinds of line are not quotations, and each says one sentence of the
-source again: the standfirst and key points (the sentences quoted below
-them), and the table. Each is compared with its sentence and left out when it
-adds a figure, a comparison or a number in words, cuts a name such as
-"CVE-2025-61510" down to its number, turns an aim into a result, leaves out
-what a percentage is a share of, says a value rises or falls to a figure
-but not when, drops a limit such as "at least", "all"
-or "may", turns a "not" or a comparison round, uses mostly other words, or
-copies twelve words in a row. A title or heading may only use its
-sentence's words, in that order, and keeps its "not", "may" and "except".
-None of them may call something the lowest or the best and leave out what it
-is that among. That reads words, not
-meaning, so a wrong line can still pass, and with a small local model often
-does: each of three digests of one paper held some. Read them against the
-source.
+With a hosted model two kinds of line are not quotations, and each says one
+sentence of the source again: the standfirst and key points (the sentences
+quoted below them), and the table. Each is compared with its sentence and left
+out when it adds a figure, a comparison or a number in words, cuts a name such
+as "CVE-2025-61510" down to its number, turns an aim into a result, leaves out
+what a percentage is a share of, says a value rises or falls to a figure but
+not when, drops a limit such as "at least", "all" or "may", turns a "not" or a
+comparison round, uses mostly other words, or copies twelve words in a row. A
+title or heading may only use its sentence's words, in that order, and keeps
+its "not", "may" and "except". None of them may call something the lowest or
+the best and leave out what it is that among. That reads words, not meaning, so
+a wrong line can still pass, and a quotation can mislead without the sentence
+before it: read them against the source.
 
 | On the page          | What it means                                                                                                                                                                 |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -997,7 +997,8 @@ source.
 | By                   | `DRAFT_SITE_NAME`; left out without it                                                                                                                                        |
 | Source and its title | From the PDF's own record where the first page agrees, else the file's name                                                                                                   |
 
-A source needs at least four sentences that can be quoted on their own. One
+A source needs at least four sentences that can be quoted on their own, or eight
+with a model on your machine. One
 with a formula, or with a word whose hyphen the PDF lost at a line end, is
 not quoted. When the source states limitations, draft tries to print one, and
 warns when it could not.

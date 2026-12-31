@@ -34,7 +34,7 @@ type quoter struct {
 	list   string // the claims it was shown to pick from
 }
 
-func (q *quoter) Name() string { return "ollama" }
+func (q *quoter) Name() string { return "claude" }
 
 func (q *quoter) Generate(_ context.Context, req engine.Request) (engine.Result, error) {
 	q.calls++
@@ -415,7 +415,7 @@ func TestOnlyAPlainQuotationIsRestated(t *testing.T) {
 // onlyAnswer gives one answer to everything.
 type onlyAnswer string
 
-func (onlyAnswer) Name() string { return "ollama" }
+func (onlyAnswer) Name() string { return "claude" }
 
 func (a onlyAnswer) Generate(context.Context, engine.Request) (engine.Result, error) {
 	return engine.Result{Text: string(a)}, nil
@@ -500,7 +500,7 @@ func TestAnUnfitCrossHeadIsLeftOut(t *testing.T) {
 	r := digestRunner(t, &quoter{head: []string{"Pump trial: the faults", "faults in the pump trial", "Faults In The Pump Trial", "site faults", "3.5% of site faults", "faults, by site", "winter faults"}})
 	records := siteRecords(3)
 	lead := []restated{{records[0], "x"}, {records[1], "x"}, {records[2], "x"}}
-	found, err := r.placeFindings(context.Background(), lead, nil)
+	found, err := r.placeFindings(context.Background(), lead, nil, nil)
 	if err != nil || found[0].heading != "Faults in the pump trial" || found[1].heading != "Site faults" || found[2].heading != "Finding 3" {
 		t.Errorf("%v: %q %q %q", err, found[0].heading, found[1].heading, found[2].heading)
 	}
@@ -516,12 +516,12 @@ func TestAFindingIsHeadedByItsTopic(t *testing.T) {
 	records := siteRecords(2)
 	lead := []restated{{records[0], "x"}, {records[1], "x"}}
 	r := digestRunner(t, &quoter{head: []string{"A crisis"}, topic: "pump trial"})
-	found, err := r.placeFindings(context.Background(), lead, nil)
+	found, err := r.placeFindings(context.Background(), lead, nil, nil)
 	if err != nil || found[0].heading != "Pump trial" || found[1].heading != "Finding 2" {
 		t.Errorf("%v: %q %q", err, found[0].heading, found[1].heading)
 	}
 	r = digestRunner(t, &quoter{head: []string{"A crisis"}, topic: "pump trial", failAt: 3})
-	if _, err := r.placeFindings(context.Background(), lead, nil); err == nil {
+	if _, err := r.placeFindings(context.Background(), lead, nil, nil); err == nil {
 		t.Error("a model that stopped went unnoticed")
 	}
 }
@@ -608,7 +608,7 @@ func TestFindingsAreFoundByTheirNumbers(t *testing.T) {
 // Two findings near each other do not get the same context.
 func TestAContextIsUsedOnce(t *testing.T) {
 	records := siteRecords(4)
-	found, err := digestRunner(t, &quoter{}).placeFindings(context.Background(), []restated{{records[3], "x"}, {records[2], "x"}}, records)
+	found, err := digestRunner(t, &quoter{}).placeFindings(context.Background(), []restated{{records[3], "x"}, {records[2], "x"}}, nil, records)
 	if err != nil || !strings.Contains(found[0].context.SourceQuote, "trial 201 ") || found[1].context.SourceQuote != "" {
 		t.Errorf("%v: %v", err, found)
 	}

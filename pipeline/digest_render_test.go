@@ -109,7 +109,7 @@ func TestTheTableSaysWhenThereIsNoPage(t *testing.T) {
 func TestSeveralSourcesAreEachNamed(t *testing.T) {
 	r := digestRunner(t, &quoter{})
 	at := func(section string) finding { return finding{restated: restated{rec: claims.Record{Section: section}}} }
-	names := sourceNames([]finding{at("b.pdf section 1"), at("a.pdf section 1"), at("b.pdf section 2")})
+	names := sourceNames(nil, []finding{at("b.pdf section 1"), at("a.pdf section 1"), at("b.pdf section 2")})
 	if got := r.sourceLine(names); got != "b.pdf; a.pdf" {
 		t.Errorf("%q", got)
 	}

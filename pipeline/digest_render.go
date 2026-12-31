@@ -144,15 +144,29 @@ func (r *Runner) credit(rec claims.Record) string {
 	return line
 }
 
-// sourceNames are the sources of a digest, in the order it quotes them.
-func sourceNames(found []finding) []string {
+// placeOf is where a line that is a quotation stands, or "" for one said
+// again: its sentence is quoted below with its page.
+func (r *Runner) placeOf(l restated) string {
+	if !r.needsReview() {
+		return ""
+	}
+	return " — " + r.credit(l.rec)
+}
+
+// sourceNames are the sources of a digest, in the order its sections quote
+// them, then those only its lead does.
+func sourceNames(lead []restated, found []finding) []string {
 	var out []string
-	seen := map[string]bool{}
-	for _, f := range found {
-		if name := sourceOf(f.rec.Section); !seen[name] {
-			seen[name] = true
+	add := func(rec claims.Record) {
+		if name := sourceOf(rec.Section); !slices.Contains(out, name) {
 			out = append(out, name)
 		}
+	}
+	for _, f := range found {
+		add(f.rec)
+	}
+	for _, l := range lead {
+		add(l.rec)
 	}
 	return out
 }
@@ -165,7 +179,7 @@ func (r *Runner) renderDigest(title string, lead []restated, found []finding, da
 	}
 	points := "> **Key Points**\n>"
 	for _, l := range lead[1:] {
-		points += "\n> * " + keyPoint(l)
+		points += "\n> * " + keyPoint(l) + r.placeOf(l)
 	}
 	parts := []string{points}
 	for _, f := range found {
@@ -175,9 +189,10 @@ func (r *Runner) renderDigest(title string, lead []restated, found []finding, da
 	if len(data) > 0 {
 		parts = append(parts, r.dataTable(data))
 	}
-	parts = append(parts, r.provenanceNote(sourceNames(found)))
+	names := sourceNames(lead, found)
+	parts = append(parts, r.provenanceNote(names))
 	body := strings.Join(parts, "\n\n---\n\n")
-	return r.masthead(title, lead[0].line, body, found) + "\n\n---\n\n" + body
+	return r.masthead(title, "**"+lead[0].line+"**"+r.placeOf(lead[0]), body, names) + "\n\n---\n\n" + body
 }
 
 // contextLine quotes what the source says just before a finding, or says what
@@ -201,10 +216,15 @@ func contextLine(f finding) string {
 	return where + ", the source says: \"" + quoteOf(f.context) + "\""
 }
 
-// dataTable is the restated figures a digest has no section for.
+// dataTable is the figures a digest has no section for: said again, or quoted
+// where a model on this machine would have to say them.
 func (r *Runner) dataTable(data []restated) string {
+	said := "Paraphrases"
+	if r.needsReview() {
+		said = "Quotations"
+	}
 	var b strings.Builder
-	b.WriteString("### Selected Paraphrases & Data Points\n\n| Claim / Figure | Attributed Source | Location | Status |\n| :--- | :--- | :--- | :--- |")
+	b.WriteString("### Selected " + said + " & Data Points\n\n| Claim / Figure | Attributed Source | Location | Status |\n| :--- | :--- | :--- | :--- |")
 	for _, d := range data {
 		s := r.sourceNamed(sourceOf(d.rec.Section))
 		by, at := s.authors, located(d.rec)
@@ -252,7 +272,7 @@ const readingSpeed = 200
 
 // masthead is everything above the key points: topic, headline, standfirst,
 // byline, source and disclosure.
-func (r *Runner) masthead(title, standfirst, body string, found []finding) string {
+func (r *Runner) masthead(title, standfirst, body string, names []string) string {
 	topic := frontmatter.ExtractMetadata("# " + title + "\n\n" + body).Category
 	day := r.articleDate().Format(digestDate)
 	by := fmt.Sprintf("Published %s · Updated %s · %d min read", day, day, (validate.WordCount(body)+readingSpeed-1)/readingSpeed)
@@ -266,8 +286,8 @@ func (r *Runner) masthead(title, standfirst, body string, found []finding) strin
 		// Whether a publisher is independent is not draft's to state.
 		disclosure = "Not stated by the publisher"
 	}
-	return "**" + strings.ToUpper(topic) + "** · " + rules.ContentType + "Secondary Digest*\n\n# " + title + "\n\n**" + standfirst + "**\n\n" +
-		by + "  \n*Source:* " + r.sourceLine(sourceNames(found)) + "  \n*Disclosure:* " + disclosure
+	return "**" + strings.ToUpper(topic) + "** · " + rules.ContentType + "Secondary Digest*\n\n# " + title + "\n\n" + standfirst + "\n\n" +
+		by + "  \n*Source:* " + r.sourceLine(names) + "  \n*Disclosure:* " + disclosure
 }
 
 func (r *Runner) sourceLine(names []string) string {

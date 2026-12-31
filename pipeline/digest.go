@@ -139,7 +139,7 @@ func (r *Runner) digestible(records []claims.Record, sections []pdf.Section) ([]
 	}
 	r.log(fmt.Sprintf("%d of %d claim(s) rest on a sentence that can be quoted on its own", len(kept), len(records)))
 	if len(kept) < minFindings {
-		return nil, tooFewFindings(len(kept))
+		return nil, tooFewFindings(len(kept), minFindings)
 	}
 	return kept, nil
 }
@@ -168,8 +168,8 @@ func lostHyphen(quote string, hyphened map[string]bool) bool {
 	return slices.ContainsFunc(plainWord.FindAllString(quote, -1), func(w string) bool { return hyphened[strings.ToLower(w)] })
 }
 
-func tooFewFindings(n int) error {
-	return fmt.Errorf("only %d finding(s) can be quoted on their own; a digest needs %d (--skeleton article writes an article instead)", n, minFindings)
+func tooFewFindings(n, needed int) error {
+	return fmt.Errorf("only %d finding(s) can be quoted on their own; a digest needs %d (--skeleton article writes an article instead)", n, needed)
 }
 
 // writeDigest is the digest of records, which digestible passed.
@@ -183,12 +183,16 @@ func (r *Runner) writeDigest(ctx context.Context, records []claims.Record) (stri
 		return "", err
 	}
 	if len(lead) < minFindings {
-		return "", tooFewFindings(len(lead))
+		return "", tooFewFindings(len(lead), minFindings)
 	}
 	if lead, rest, err = r.withLimitation(ctx, lead, rest); err != nil {
 		return "", err
 	}
-	found, err := r.placeFindings(ctx, lead, records)
+	quoted, rest, err := r.toQuote(ctx, lead, rest)
+	if err != nil {
+		return "", err
+	}
+	found, err := r.placeFindings(ctx, quoted, lead, records)
 	if err != nil {
 		return "", err
 	}
@@ -205,6 +209,20 @@ func (r *Runner) writeDigest(ctx context.Context, records []claims.Record) (stri
 		return "", err
 	}
 	return r.renderDigest(title, lead, found, data), nil
+}
+
+// toQuote is the findings a digest has a section for: those lead says again,
+// or the next of rest where the lines of lead are quotations already, since
+// each sentence is printed once.
+func (r *Runner) toQuote(ctx context.Context, lead []restated, rest []claims.Record) ([]restated, []claims.Record, error) {
+	if !r.needsReview() {
+		return lead, rest, nil
+	}
+	quoted, rest, err := r.restateFirst(ctx, rest, maxFindings)
+	if err == nil && len(quoted) < minFindings {
+		err = tooFewFindings(len(lead)+len(quoted), 2*minFindings)
+	}
+	return quoted, rest, err
 }
 
 // titleFor is the title of a digest: its source's, or a headline from its
@@ -264,14 +282,14 @@ func (r *Runner) withLimitation(ctx context.Context, lead []restated, rest []cla
 	return append(slices.Clone(lead[:last]), found[0]), left, nil
 }
 
-// placeFindings is lead in the source's order, each under a heading and with
-// what the source says just before it.
-func (r *Runner) placeFindings(ctx context.Context, lead []restated, records []claims.Record) ([]finding, error) {
-	placed := slices.Clone(lead)
+// placeFindings is quoted in the source's order, each under a heading and with
+// what the source says just before it, unless lead says that already.
+func (r *Runner) placeFindings(ctx context.Context, quoted, lead []restated, records []claims.Record) ([]finding, error) {
+	placed := slices.Clone(quoted)
 	bySource(records, placed)
-	taken := make([]claims.Record, len(placed), 2*len(placed))
-	for i, p := range placed {
-		taken[i] = p.rec
+	var taken []claims.Record
+	for _, p := range slices.Concat(placed, lead) {
+		taken = append(taken, p.rec)
 	}
 	found := make([]finding, len(placed))
 	var used []string
@@ -282,7 +300,7 @@ func (r *Runner) placeFindings(ctx context.Context, lead []restated, records []c
 		}
 		quote := quoteOf(p.rec)
 		h, err := r.headingOver(ctx, quote, p.line, func(h string) bool {
-			return !punctuated.MatchString(h) && !validate.JoinsList(h, quote) && !slices.ContainsFunc(used, func(u string) bool { return strings.EqualFold(u, h) })
+			return !punctuated.MatchString(h) && !namesWork.MatchString(h) && !validate.JoinsList(h, quote) && !slices.ContainsFunc(used, func(u string) bool { return strings.EqualFold(u, h) })
 		})
 		if err != nil {
 			return nil, err
@@ -295,6 +313,10 @@ func (r *Runner) placeFindings(ctx context.Context, lead []restated, records []c
 	}
 	return found, nil
 }
+
+// namesWork is a heading that names a paper and no topic: "Du et al"
+// (PMC13912649, 2026-12-30).
+var namesWork = regexp.MustCompile(`(?i)\bet al\b`)
 
 func capitalised(s string) string {
 	first, n := utf8.DecodeRuneInString(s)
@@ -379,9 +401,17 @@ func numbered(answer string, n int) []int {
 // exists to avoid.
 //
 // It asks once: asked again, qwen3.5:4b gave the same answer nearly always.
+//
+// A model on this machine is not asked. In 18 digests read against their
+// papers nearly every misleading line was one it had worded, and each rule
+// against a kind of them met another kind in the next paper (F150,
+// 2026-12-30). The line is then the sentence itself, in quotation marks.
 func (r *Runner) restate(ctx context.Context, quote string) (string, error) {
 	if !restatable(quote) {
 		return "", nil
+	}
+	if r.needsReview() {
+		return "\"" + quote + "\"", nil
 	}
 	res, err := r.generate(ctx, engine.Request{
 		Kind: engine.KindWrite, Prompt: prompt.Restate(quote),

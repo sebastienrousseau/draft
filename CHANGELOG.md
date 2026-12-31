@@ -164,9 +164,15 @@ series until `0.0.999`.
   sentence as a whole one, or give another paper's work as the source's own. It
   does not turn what a method was used to establish into a result, leave out
   what a percentage is a share of, or quote "Functionally, it serves", and a key
-  point that rests on another paper is labelled "Background". A digest from a
-  local model still misleads often: of a paper the rules had not seen, each of
-  three did. Read each against its source.
+  point that rests on another paper is labelled "Background".
+- A digest is titled after its paper when the PDF prints "fl" or "fi" as one
+  letter, where it took the journal's name, and names "et al." when the first
+  page lists more authors than the PDF's record.
+- **With a local model, a digest's summary and table quote the source.** Nearly
+  every misleading line was one the small model had worded; it now picks the
+  sentences and words the headings only. Each sentence is printed once, with its
+  page, so such a digest needs eight that can be quoted. A quotation can still
+  mislead without the sentence before it: read each against its source.
 - `draft check` no longer reports an entry that cites a preprint for the year
   of the version published later, a publisher's or OpenAlex's own way to write a
   conference's name, or an author a record files under a given name. A preprint
