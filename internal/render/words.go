@@ -6,6 +6,7 @@ package render
 import (
 	"fmt"
 	"strings"
+	"unicode"
 )
 
 // atom is a word: what wraps as a unit. Each character is one glyph of one
@@ -62,12 +63,24 @@ func (a atom) slice(i, j int) atom {
 
 // asLetters writes out the letters a typesetter joined, which reads the same
 // aloud and on the page, and leaves out the characters that mark a place and
-// draw nothing: the zero-width space, the word joiner and the byte order
-// mark.
-var asLetters = strings.NewReplacer(
+// draw nothing: the zero-width space, the word joiner, the byte order mark and
+// the control characters a source's PDF can leave in a quotation.
+var asLetters = strings.NewReplacer(append(controls(),
 	"ﬀ", "ff", "ﬁ", "fi", "ﬂ", "fl", "ﬃ", "ffi", "ﬄ", "ffl", "ﬅ", "st", "ﬆ", "st",
 	"\u200b", "", "\u2060", "", "\ufeff", "", "\t", " ",
-)
+)...)
+
+// controls pairs each control character but the tab and the line end, which
+// are spaces, with nothing.
+func controls() []string {
+	var out []string
+	for c := range rune(0xA0) {
+		if unicode.IsControl(c) && c != '\t' && c != '\n' {
+			out = append(out, string(c), "")
+		}
+	}
+	return out
+}
 
 // atoms splits the spans of a paragraph into words, each in the structure
 // element of its style; layout gives them glyphs.

@@ -149,9 +149,11 @@ var panelLetter = regexp.MustCompile(`[.;)] [a-z],? \p{Lu}\p{Ll}|\([a-h]\) and \
 // garbled reports a sentence that cannot be printed as the page has it: with
 // characters Markdown would act on, a raised figure put on the line, or a
 // letter from the mathematical planes, which is a formula the reader flattened.
+// The square ends a proof, and a control character is what the PDF left of a
+// sign it could not name.
 func garbled(q string) bool {
 	return strings.ContainsAny(q, markup) || panelLetter.MatchString(q) || spacedCapitals.MatchString(q) || lostRaise.MatchString(q) ||
-		strings.ContainsFunc(q, func(c rune) bool { return utf8.RuneLen(c) == utf8.UTFMax })
+		strings.ContainsFunc(q, func(c rune) bool { return utf8.RuneLen(c) == utf8.UTFMax || c == '■' || unicode.IsControl(c) })
 }
 
 // quotable reports a claim whose quotation can be printed on its own.

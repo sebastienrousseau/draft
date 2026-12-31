@@ -114,6 +114,17 @@ func TestPDFRefusesACharacterItCannotDraw(t *testing.T) {
 	}
 }
 
+// A control character a source's PDF left in a quotation draws nothing, and
+// cost a digest its PDF (2512.04239, 2026-12-31).
+func TestAnInvisibleCharacterDoesNotCostThePDF(t *testing.T) {
+	const clean = "# T\n\nAB C\n\n```\nde\n```\n"
+	marked := strings.NewReplacer("AB", "A\x01B\x7f\u0085", "C", "\x1fC", "de", "d\x02e").Replace(clean)
+	got, want := contents(t, renderPDF(t, marked, provenance.Attribution{})), contents(t, renderPDF(t, clean, provenance.Attribution{}))
+	if strings.Join(got, "") != strings.Join(want, "") {
+		t.Errorf("drawn %s\nwant %s", got, want)
+	}
+}
+
 // What the real articles hold beyond Windows-1252 (Greek, arrows,
 // operators, a combining mark) draws, and reads back as itself.
 func TestPDFDrawsWhatArticlesHold(t *testing.T) {
