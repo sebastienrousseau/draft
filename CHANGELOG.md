@@ -121,6 +121,10 @@ series until `0.0.999`.
 - **An offline digest does not quote a step of a proof**: a sentence that rests on
   a numbered assumption, theorem or formula says nothing without it.
 - An invisible control character in an article no longer costs it its PDF.
+- **`draft check` no longer blames an entry for the page's footer.** MDPI prints
+  a paper's own DOI at the foot of each page. It was read as part of the entry
+  above it, which was then called a wrong reference. DOIs that a PDF breaks with
+  spaces after their hyphens are read whole.
 - **A DOI of PLOS, eLife or JMIR is fetched.** Their records name no PDF, and
   draft said there was none. Each open copy is now tried, the one in PubMed
   Central's open-access collection included.

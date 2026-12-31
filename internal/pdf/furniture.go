@@ -42,7 +42,9 @@ func withoutFurniture(list, text string) string {
 		}
 	})
 	var kept []string
-	for _, line := range strings.Split(list, "\n") {
+	// In drawn text a page starts on the line that ended the one before it.
+	apart := strings.ReplaceAll(strings.ReplaceAll(list, "\n\f", "\f"), "\f", "\n\f")
+	for _, line := range strings.Split(apart, "\n") {
 		if !drop[strings.Trim(line, "\f")] {
 			kept = append(kept, line)
 		}

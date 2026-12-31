@@ -34,7 +34,7 @@ func respace(drawn, read string) string {
 	for _, line := range strings.Split(read, "\n") {
 		key := strings.Join(strings.Fields(line), "")
 		if strings.Count(line, " ") > strings.Count(spaced[key], " ") {
-			spaced[key] = line
+			spaced[key] = wholeDOI(line)
 		}
 	}
 	lines := strings.Split(drawn, "\n")
@@ -42,6 +42,18 @@ func respace(drawn, read string) string {
 		lines[i] = respaced(line, spaced)
 	}
 	return strings.Join(lines, "\n")
+}
+
+// brokenDOI is a DOI up to a space that reading order put after a hyphen.
+var brokenDOI = regexp.MustCompile(`(\b10\.\d{4,9}/\S*-) `)
+
+// wholeDOI is line without the spaces inside its DOI. No DOI has more hyphens
+// than the passes made, and a line made to have them costs no more.
+func wholeDOI(line string) string {
+	for range 8 {
+		line = brokenDOI.ReplaceAllString(line, "$1")
+	}
+	return line
 }
 
 // respaced is line with the spacing found for it: for all of it, or for what

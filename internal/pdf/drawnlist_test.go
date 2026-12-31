@@ -146,3 +146,41 @@ func TestAWordJoinedAtALinesEndIsListed(t *testing.T) {
 		t.Errorf("a text file has %v", got)
 	}
 }
+
+// MDPI prints the paper's own DOI at the foot of every page. In drawn text
+// the next page begins on that same line, so it stayed, and draft check said
+// that the entry above it named another work (PMC13909961, 2026-12-31).
+func TestDrawnListDropsAFooterTheNextPageRunsOnFrom(t *testing.T) {
+	page := func(n, body string) string {
+		return "Sensors 2026, 26, 7969 " + n + " of 4\n" + body + "\nhttps://doi.org/10.3390/s26247969"
+	}
+	raw := strings.Join([]string{
+		page("1", "Body text of the paper."),
+		page("2", "References\n1. Gao, R. Tracking as Prediction. 2025; pp. 1-9."),
+		page("3", "2. Bernardin, K. The CLEAR Metrics. 2008, 246309."),
+		page("4", "3. Ristani, E. Performance Measures. 2016; pp. 17-35."),
+	}, "\f")
+	got := DrawnList(context.Background(), readAs(t, raw), "")
+	if strings.Contains(got, "s26247969") || strings.Contains(got, "7969 ") {
+		t.Errorf("a header or footer is in the list:\n%s", got)
+	}
+	for _, want := range []string{"pp. 1-9.", "2. Bernardin", "246309.", "3. Ristani", "17-35."} {
+		if !strings.Contains(got, want) {
+			t.Errorf("%q is missing from\n%s", want, got)
+		}
+	}
+}
+
+// Reading order can put a space after each hyphen of a DOI, which cut 22 of
+// one paper's 117 short.
+func TestRespaceKeepsADOIWhole(t *testing.T) {
+	for name, c := range map[string][3]string{
+		"after hyphens":   {"population.Sci.Rep.11(doi:10.1038/s41598-021-88062-5)", "population. Sci. Rep. 11 (doi:10.1038/s41598- 021- 88062- 5)", "population. Sci. Rep. 11 (doi:10.1038/s41598-021-88062-5)"},
+		"an entry number": {"7. Mar.Biol.(doi:10.1007/s00227-002-0945-z)", "Mar. Biol. (doi:10.1007/s00227- 002- 0945- z)", "7. Mar. Biol. (doi:10.1007/s00227-002-0945-z)"},
+		"no DOI":          {"off-shorewindfarms", "off- shore wind farms", "off- shore wind farms"},
+	} {
+		if got := respace(c[0], c[1]); got != c[2] {
+			t.Errorf("%s: %q, want %q", name, got, c[2])
+		}
+	}
+}
