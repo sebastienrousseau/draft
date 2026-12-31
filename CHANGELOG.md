@@ -111,6 +111,8 @@ series until `0.0.999`.
 - **A link whose address holds brackets, or has a title, leads where it says**
   in PDF, DOCX and HTML: `10.1016/S0140-6736(24)00001-1` was cut at its first
   bracket, and a title was added to the address.
+- **An offline digest does not quote a step of a proof**: a sentence that rests on
+  a numbered assumption, theorem or formula says nothing without it.
 - **A digest no longer says a quotation is "one of the source's methods"** when
   only the model called it that.
 - A heading or title keeps a "partly" or "in part" of the sentence it names.
