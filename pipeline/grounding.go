@@ -167,6 +167,9 @@ func (r *Runner) readSource(ctx context.Context, src string) ([]pdf.Section, err
 	}
 	r.sources[filepath.Base(src)] = readSourceInfo(text).recorded(pdf.Info(ctx, src))
 	r.citations.keepList(src, doc)
+	if r.digests() {
+		r.joined = append(r.joined, pdf.JoinedWords(ctx, src, text))
+	}
 	return doc.Sections, nil
 }
 

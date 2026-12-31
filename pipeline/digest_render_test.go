@@ -32,8 +32,9 @@ func TestAQuotationIsARuleAFindingOrLess(t *testing.T) {
 
 func TestAKeyPointSaysWhatKindItIs(t *testing.T) {
 	for _, c := range []struct{ quote, kind, want string }{
-		{"It is so", "result", "**Finding:** L."}, {"It is so", "metric", "**Finding:** L."},
-		{"It is so", "limitation", "**Limitation:** L."}, {"It is so", "method", "**Scope:** L."},
+		{"It breaks so", "result", "**Finding:** L."}, {"It improves so", "metric", "**Finding:** L."}, {"It is so", "result", "**Scope:** L."},
+		{"We report speed and shows", "metric", "**Scope:** L."},
+		{"It is not so", "limitation", "**Limitation:** L."}, {"It is so", "limitation", "**Scope:** L."}, {"It breaks so", "method", "**Scope:** L."},
 		{"It may be about 3", "result", "**Finding:** L. (hypothesis)"}, {"It is about 3", "result", "**Finding:** L. (estimate)"},
 	} {
 		rec := claims.Record{SourceQuote: c.quote, Type: c.kind, Strength: "demonstrated"}

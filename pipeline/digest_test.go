@@ -112,7 +112,7 @@ func TestADigestQuotesItsSource(t *testing.T) {
 			t.Errorf("key point %d is not %s:\n%s", i+1, site, top)
 		}
 	}
-	if !strings.Contains(top, "> * **Limitation:** During winter, pump trial 210") || strings.Contains(md, "on earth") {
+	if !strings.Contains(top, "> * **Scope:** During winter, pump trial 210") || strings.Contains(md, "on earth") {
 		t.Errorf("top:\n%s", top)
 	}
 	// The sections follow the source, each quoting it.
@@ -444,9 +444,9 @@ func TestTheContextIsTheNearestClaimBefore(t *testing.T) {
 	}{
 		{5, nil, "trial 204 "}, {5, records[4:5], "trial 203 "}, {5, records[3:5], ""}, {4, records[3:4], ""}, {1, nil, "trial 200 "}, {0, nil, ""},
 	} {
-		got, ok := contextOf(records[c.of], records, c.taken)
-		if ok != (c.want != "") || !strings.Contains(got.SourceQuote, c.want) {
-			t.Errorf("before %d without %d: %q, %v", c.of, len(c.taken), got.SourceQuote, ok)
+		got := contextOf(records[c.of], records, c.taken)
+		if (got.SourceQuote != "") != (c.want != "") || !strings.Contains(got.SourceQuote, c.want) {
+			t.Errorf("before %d without %d: %q", c.of, len(c.taken), got.SourceQuote)
 		}
 	}
 }

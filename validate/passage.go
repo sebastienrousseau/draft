@@ -33,10 +33,22 @@ func KeepsToPassage(heading, passage string) bool {
 
 func keepsTo(heading, sentence string) bool {
 	h, p := strings.ToLower(heading), strings.ToLower(sentence)
-	if turnedRound(h, p) || lostWhole(h, p) != "" || lostField(h, p) != "" ||
-		dropsAny(hedges, h, p) || dropsAny(tries, h, p) || dropsAny(exceptions, h, p) {
+	if turnedRound(h, p) || lostBound(h, p) || lostNumber(h, p) || lostWhole(h, p) != "" || lostField(h, p) != "" ||
+		slices.ContainsFunc(headingLimits, func(limit *regexp.Regexp) bool { return dropsAny(limit, h, p) }) {
 		return false
 	}
+	if !denies.MatchString(h) {
+		return inOrder(h, p)
+	}
+	// What is denied stays in its clause: "even when models fail, they
+	// typically identify the class" was headed "Models fail identify
+	// vulnerability class" (2607.18538, 2026-12-31).
+	return slices.ContainsFunc(clauseEnd.Split(p, -1), func(clause string) bool { return inOrder(h, clause) })
+}
+
+// inOrder reports that the words of h that say something are in p, in h's
+// order, and that h does not stop short.
+func inOrder(h, p string) bool {
 	in := paraWordPat.FindAllString(p, -1)
 	for _, w := range paraWordPat.FindAllString(h, -1) {
 		if linkWords[w] {
@@ -51,15 +63,34 @@ func keepsTo(heading, sentence string) bool {
 	return !cutShort(h, in)
 }
 
+var (
+	denies    = regexp.MustCompile(`\b(?:not?|never|none|neither|without|cannot|lacks?|fail(?:s|ed)?)\b`)
+	clauseEnd = regexp.MustCompile(`[,;:] `)
+	// ofMany is one of several alike: "patient #3".
+	ofMany = regexp.MustCompile(`\b(\p{L}+) #\d`)
+)
+
+// lostNumber reports that h leaves out which of several p speaks of: what
+// "Patient #3 reported" was headed "Patient reported stable symptoms"
+// (PMC13869760, 2026-12-31).
+func lostNumber(h, p string) bool {
+	m := ofMany.FindStringSubmatch(p)
+	return m != nil && strings.Contains(h, m[1]) && !ofMany.MatchString(h)
+}
+
 // goesOn is a word that a statement needs what follows of: its object,
-// its condition or what it is a part of.
-var goesOn = map[string]bool{"a": true, "an": true, "the": true, "if": true, "when": true, "unless": true, "that": true, "of": true}
+// its condition or what it is a part of. "Acquisition parameters were" was a
+// heading (PMC13534601, 2026-12-31).
+var goesOn = map[string]bool{"a": true, "an": true, "the": true, "if": true, "when": true, "unless": true, "that": true, "of": true, "to": true, "from": true, "by": true, "is": true, "are": true, "was": true, "were": true}
 
 // cutShort reports that h stops before its statement does, rest being what
 // its sentence goes on with: "Task is counted as broken" left out "if the
 // agent produces a working attack" (2607.18538, 2026-12-25).
 func cutShort(h string, rest []string) bool {
 	words := paraWordPat.FindAllString(h, -1)
+	if len(rest) > 0 && strings.HasSuffix(h, "ed") && !linkWords[rest[0]] && !strings.HasSuffix(rest[0], "ly") {
+		return true // "Analysis of 404 genomes identified", but what?
+	}
 	return (len(rest) > 0 && goesOn[rest[0]]) || (len(words) > 0 && (goesOn[words[len(words)-1]] || hedges.MatchString(words[len(words)-1])))
 }
 
@@ -68,9 +99,16 @@ var (
 	// tries is something set out to be done, which is not yet done: "must
 	// attempt to break it" was headed "An agent breaks algorithm" (2607.18538,
 	// 2026-12-26).
-	tries      = regexp.MustCompile(`\b(?:must|should|attempt(?:s|ed|ing)? to|tr(?:y|ies|ied|ying) to|aims? to|plans? to)\b`)
+	tries = regexp.MustCompile(`\b(?:must|should|attempt(?:s|ed|ing)? to|tr(?:y|ies|ied|ying) to|aims? to|plans? to)\b`)
+	// asked is a question, not its answer: "shows whether units also exhibit
+	// concentrated attribution" was headed as if they do (2611.10697,
+	// 2026-12-31).
+	asked      = regexp.MustCompile(`\bwhether\b`)
 	exceptions = regexp.MustCompile(`\b(?:except|unless|if|at the (?:cost|expense))\b`)
 )
+
+// headingLimits are the kinds of word a heading keeps one of.
+var headingLimits = []*regexp.Regexp{hedges, tries, asked, exceptions}
 
 // dropsAny reports that p has a word of limit and h has none.
 func dropsAny(limit *regexp.Regexp, h, p string) bool {

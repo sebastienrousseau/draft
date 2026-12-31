@@ -16,7 +16,7 @@ import (
 // for something said before it, points back at it, or names a part of the
 // source the reader does not have. It is wide, because a paper gives many
 // times the quotations a digest has room for.
-var leansOn = regexp.MustCompile(`(?i)^(?:finding \d|(?:first|second|third|fourth|fifth|sixth|last)(?:ly)?,|(?:as a result|that|it|its|others|another|they|their|such|here|but|and|yet|so|however|also|then|both|he|she|furthermore|moreover|finally|additionally|similarly|consequently|crucially|in addition|in contrast|among them)\b)|\b(?:in (?:that|each|such) \w+|this|therefore|thus|hence|instead|the former|the latter|a similar|the corresponding|the following|as follows|these|those|(?:do(?:es)?|did) so|it alone|(?:both|each|all|either) cases?)\b|\b(?:section|figure|fig\.|table|appendix|equation|algorithm|line) ?\(?(?:\d|[A-Z]\b)|\b(?:tables?|figures?|lists?|examples?|shown|listed|given|described|reported|discussed) (?:below|above)\b`)
+var leansOn = regexp.MustCompile(`(?i)^(?:finding \d|(?:first|second|third|fourth|fifth|sixth|last)(?:ly)?,|(?:as a result|that|it|its|others|another|they|their|such|here|but|and|yet|so|however|also|then|both|he|she|furthermore|moreover|finally|additionally|similarly|consequently|crucially|in addition|in contrast|among them)\b)|\b(?:in (?:that|each|such) \w+|this|therefore|thus|hence|instead|the former|the latter|a similar|the corresponding|the following|as follows|these|those|(?:do(?:es)?|did) so|it alone|(?:both|each|all|either) cases?|proves? the (?:claim|lemma|theorem|result))\b|\b(?:section|figure|fig\.|table|appendix|equation|algorithm|line) ?\(?(?:\d|[A-Z]\b)|\b(?:tables?|figures?|lists?|examples?|shown|listed|given|described|reported|discussed) (?:below|above)\b`)
 
 // lostRaise is a raised figure the PDF's text put on the line: "up to 2 to the
 // 64th messages" is read as "up to 264 messages", and a note's number sticks
@@ -29,7 +29,11 @@ var lostRaise = regexp.MustCompile(`\b2(?:6\d|80|96|112|128|160|192|256|384|512)
 // leansLater opens on a word or two and then on something said before:
 // "Functionally, it serves as an interpersonal gauge" is of self-esteem, and
 // stood under a line on online support (PMC13912649, 2026-12-30).
-var leansLater = regexp.MustCompile(`(?i)^\p{L}+(?: \p{L}+)?, (?:it|its|they|their|he|she)\b`)
+var leansLater = regexp.MustCompile(`(?i)^(?:more \p{L}+ly, [\p{L}\p{N}]+|\p{L}+(?: \p{L}+)?, (?:it|its|they|their|he|she)|we (?:then|next|also|further|additionally|again))\b`)
+
+// suchThing is one of a kind named before: "experimental studies to validate
+// such treatment" (2611.04748, 2026-12-31).
+var suchThing = regexp.MustCompile(`(?i)\bsuch\b`)
 
 // ownLabel is a short code a paper gives a thing of its own: "115 of 119
 // servers exhibited at least one C1 flaw" tells a reader nothing who has not
@@ -62,17 +66,17 @@ func losesRespect(q string) bool {
 }
 
 // textBefore is what body holds in front of quote, as it is set out there, or
-// "" when quote is not found word for word.
-func textBefore(quote, body string) string {
+// false when quote is not found word for word.
+func textBefore(quote, body string) (string, bool) {
 	words := strings.Fields(quote)
 	for i, w := range words {
 		words[i] = regexp.QuoteMeta(w)
 	}
 	loc := regexp.MustCompile(strings.Join(words, `\s+`)).FindStringIndex(body)
 	if loc == nil {
-		return ""
+		return "", false
 	}
-	return body[:loc[0]]
+	return body[:loc[0]], true
 }
 
 // sentenceOver is the end of a sentence, with the number of a note after it.
@@ -81,7 +85,9 @@ var sentenceOver = regexp.MustCompile(`[.!?:,;]["”’')\]]*(?:\[?\d+(?:[,–-]
 // opensSentence reports that a sentence can begin after before. "CD19 represent
 // a promising treatment" is verbatim, capital letter and all, and the end of
 // "cells directed against the antigen CD19" (PMC13869760, 2026-12-30).
-func opensSentence(before string) bool { return sentenceOver.MatchString(before) }
+func opensSentence(before string) bool {
+	return sentenceOver.MatchString(before) || opensParagraph(before)
+}
 
 var (
 	// aProposal opens on work a sentence before it introduced.
@@ -100,10 +106,7 @@ func saidOfOthers(quote, before string) bool {
 	if !aProposal.MatchString(quote) {
 		return false
 	}
-	last := strings.ReplaceAll(strings.TrimSpace(before), "et al.", "et al")
-	if gaps := sentenceGap.FindAllStringIndex(last, -1); len(gaps) > 0 {
-		last = last[gaps[len(gaps)-1][0]:]
-	}
+	last := lastSentence(before)
 	return citesOthers.MatchString(last) && !ownWork.MatchString(last)
 }
 
@@ -117,10 +120,13 @@ func quoteOf(rec claims.Record) string { return strings.Join(strings.Fields(rec.
 // misleadsAlone reports a quotation that says something else, or nothing, to
 // a reader who has only it.
 func misleadsAlone(q string) bool {
-	for _, pat := range []*regexp.Regexp{leansOn, leansLater, lostRaise, ownLabel, countsUnnamed} {
+	for _, pat := range []*regexp.Regexp{leansOn, leansLater, ownLabel, countsUnnamed} {
 		if pat.MatchString(q) {
 			return true
 		}
+	}
+	if suchThing.MatchString(strings.ReplaceAll(q, "such as", "")) {
+		return true
 	}
 	if losesRespect(q) || (unnamedShare.MatchString(q) && !sharesOf.MatchString(q)) {
 		return true
@@ -128,15 +134,28 @@ func misleadsAlone(q string) bool {
 	return unsetChange(q) || (halfCompared.MatchString(q) && !compared.MatchString(q))
 }
 
+// spacedCapitals is a heading in small capitals, whose first letters stand
+// apart: "M ODEL -BASED A NALYSIS We first use the model" (2611.04748,
+// 2026-12-31).
+var spacedCapitals = regexp.MustCompile(`(?:\b\p{Lu} \p{Lu}{3,}\b.*){2}| -\p{Lu} \p{Lu}{2,}|[√∑∫∏]`)
+
+// panelLetter is the letter a caption gives a part of its figure: "ANOVA was
+// performed. c Mean precision across thresholds" (PMC13534601, 2026-12-31).
+var panelLetter = regexp.MustCompile(`[.;)] [a-z],? \p{Lu}\p{Ll}|\([a-h]\) and \([a-h]\)`)
+
+// garbled reports a sentence that cannot be printed as the page has it: with
+// characters Markdown would act on, a raised figure put on the line, or a
+// letter from the mathematical planes, which is a formula the reader flattened.
+func garbled(q string) bool {
+	return strings.ContainsAny(q, markup) || panelLetter.MatchString(q) || spacedCapitals.MatchString(q) || lostRaise.MatchString(q) ||
+		strings.ContainsFunc(q, func(c rune) bool { return utf8.RuneLen(c) == utf8.UTFMax })
+}
+
 // quotable reports a claim whose quotation can be printed on its own.
 func quotable(rec claims.Record) bool {
 	q := quoteOf(rec)
 	n := len(strings.Fields(q))
-	if rec.Kind != "" || n < minQuoteWords || n > maxQuoteWords || strings.ContainsAny(q, markup) {
-		return false
-	}
-	// A letter from the mathematical planes is a formula the reader flattened.
-	if strings.ContainsFunc(q, func(c rune) bool { return utf8.RuneLen(c) == utf8.UTFMax }) {
+	if rec.Kind != "" || n < minQuoteWords || n > maxQuoteWords || garbled(q) {
 		return false
 	}
 	first := []rune(q)[0]

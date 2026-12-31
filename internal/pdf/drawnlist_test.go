@@ -4,6 +4,7 @@
 package pdf
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -129,5 +130,19 @@ func TestThePaperChecklistEndsTheList(t *testing.T) {
 		if got != strings.TrimSpace(entryLines) {
 			t.Errorf("%s: References = %q", heading, got)
 		}
+	}
+}
+
+// "Treatmentinduced" was printed as a paper's own word (PMC13869760,
+// 2026-12-31); its page has "Treatment-" at the end of a line.
+func TestAWordJoinedAtALinesEndIsListed(t *testing.T) {
+	const text = "Treatmentinduced depletion is a treatment effect. The initialization is short, and the management of\npumps is good management. An ultrathin film; a timefrequency plot over time."
+	path := readAs(t, "Treatment-\ninduceddepletionisatreatmenteffect. The initial-\nization is short, and the manage-\nment of pumps\nis good management. A time-\nfrequency plot over time. A variance-\nbased test. The variance-\nbased way.")
+	got := JoinedWords(context.Background(), path, text+" A manage word. A variancebased test. The variancebased way. The variances are low.")
+	if len(got) != 3 || !got["variancebased"] || !got["treatmentinduced"] || !got["timefrequency"] {
+		t.Errorf("listed %v", got)
+	}
+	if got := JoinedWords(context.Background(), "notes.txt", text); len(got) != 0 {
+		t.Errorf("a text file has %v", got)
 	}
 }

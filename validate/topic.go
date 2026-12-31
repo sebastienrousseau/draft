@@ -19,7 +19,7 @@ const minTopicWords, maxTopicWords, maxPartWords = 2, 7, 3
 var states = regexp.MustCompile(`\b(?:is|are|was|were|be|been|has|have|had|can|will|would|do|does|did|if|when|that|which|rises?|falls?|drops?|grows?)\b`)
 
 // asides open a part that names nothing on its own: "under both budgets".
-var asides = map[string]bool{"under": true, "over": true, "after": true, "before": true, "during": true, "between": true, "within": true, "across": true, "among": true, "through": true, "against": true}
+var asides = map[string]bool{"under": true, "over": true, "after": true, "before": true, "during": true, "between": true, "within": true, "across": true, "among": true, "through": true, "against": true, "also": true, "being": true}
 
 func links(w string) bool { return linkWords[strings.ToLower(w)] || asides[strings.ToLower(w)] }
 
@@ -41,10 +41,21 @@ func TopicsIn(answer, passage string) []string {
 	said := slices.DeleteFunc(phraseWords(answer), func(w phraseWord) bool { return isArticle(w.text) })
 	from, to := runOf(said, words)
 	from, to = wholePhrase(words, from, to)
+	topics := topicParts(said, words)
 	if topic := topicOf(words[from:to]); topic != "" {
-		return []string{topic}
+		topics = []string{topic}
 	}
-	return topicParts(said, words)
+	return slices.DeleteFunc(topics, func(topic string) bool { return denied(topic, passage) })
+}
+
+// deniesNext is what makes a phrase after it the opposite of what it names.
+var deniesNext = regexp.MustCompile(`(?i)\b(?:without|not|no|nor|never|cannot|rather than|instead of|whether)(?: \p{L}+)?\s*$`)
+
+// denied reports a topic its passage says there is none of: "without requiring
+// the EPM minimum" was headed "Requiring the EPM" (2611.04748, 2026-12-31).
+func denied(topic, passage string) bool {
+	before, _, found := strings.Cut(passage, topic)
+	return found && deniesNext.MatchString(before)
 }
 
 // topicOf is words as a topic, without an article or a count in front, or "".

@@ -23,6 +23,7 @@ const (
 	statusHypothesis  = "Value hypothesis"
 	statusOpinion     = "Opinion"
 	statusDescription = "Description"
+	statusCited       = "Reported from other work: the source cites it here"
 )
 
 // The statuses are read off the quotation, because the extractor calls nearly
@@ -42,6 +43,9 @@ var (
 // something observed is called a description, the lesser of the two.
 func statusOf(rec claims.Record) string {
 	q := rec.SourceQuote
+	if fromOthers(q) {
+		return statusCited
+	}
 	if mandates.MatchString(q) {
 		return statusRule
 	}
@@ -61,20 +65,46 @@ func statusOf(rec claims.Record) string {
 // background was a "Finding" among the key points (PMC13912649, 2026-12-30).
 var creditsOthers = regexp.MustCompile(`(?:\(\p{Lu}[^()]*(?:19|20)\d\d\w?\)|\[\d+(?:[,–-] ?\d+)*\])[.!?]?$`)
 
+var (
+	// limits is a word a limitation is told with. "Our experience suggests
+	// several directions" was labelled one (2608.08809, 2026-12-31).
+	limits = regexp.MustCompile(`(?i)\b(?:limit\w*|not?|none|only|cannot|unable|lacks?|lacking|without|beyond|constrain\w*|restrict\w*|assumes?|assumed|assuming|assumptions?|preliminary|future|however|although|may|might)\b`)
+	// describesWork says what was done and not what came of it: "We report
+	// document encoding and query encoding" is no finding.
+	shows         = regexp.MustCompile(`(?i)\b(?:demonstrate[sd]?|shows?|showed|proves?|improves?|reduces?|increases?|decreases?|yields?|results? in|remains?)\b`)
+	describesWork = regexp.MustCompile(`(?i)^we (?:report|measure|evaluate|compute|compare|define|set|use|train|describe|consider|test|plot)\b`)
+)
+
+// tellsResult reports a sentence that says what came of the work: "the agent's
+// final deliverable is a script" was called a finding (2607.18538, 2026-12-31).
+func tellsResult(q string) bool {
+	return !describesWork.MatchString(q) && (observed.MatchString(q) || shows.MatchString(q))
+}
+
+// fromOthers reports a sentence that ends on whose work it is from: "Analysis
+// of 404 genomes identified ... (Agarwal et al., 2024)" stood in a digest of a
+// paper that used 157 (PMC13718445, 2026-12-31).
+func fromOthers(q string) bool { return creditsOthers.MatchString(q) && !ownWork.MatchString(q) }
+
+// labelOf says what a key point is: a finding, a limitation, or neither.
+func labelOf(rec claims.Record) string {
+	q := quoteOf(rec)
+	if rec.Type == "limitation" && limits.MatchString(q) {
+		return "Limitation"
+	}
+	if (rec.Type != "result" && rec.Type != "metric") || !tellsResult(q) {
+		return "Scope"
+	}
+	if fromOthers(q) {
+		return "Background"
+	}
+	return "Finding"
+}
+
 // keyPoint is a claim's line among the key points: what it is, the line, and
 // its status where a reader would otherwise take it for a finding.
 func keyPoint(l restated) string {
-	label := "Scope"
-	switch l.rec.Type {
-	case "result", "metric":
-		label = "Finding"
-	case "limitation":
-		label = "Limitation"
-	}
-	if q := quoteOf(l.rec); label == "Finding" && creditsOthers.MatchString(q) && !ownWork.MatchString(q) {
-		label = "Background"
-	}
-	line := "**" + label + ":** " + l.line
+	line := "**" + labelOf(l.rec) + ":** " + l.line
 	if statusOf(l.rec) == statusHypothesis {
 		return line + " (hypothesis)"
 	}
@@ -171,17 +201,27 @@ func sourceNames(lead []restated, found []finding) []string {
 	return out
 }
 
+// noStandfirst stands where a digest has no sentence that can be read alone.
+const noStandfirst = "**Sentences quoted from the source, each with the one before it where it needs that.**"
+
 // renderDigest is the digest's Markdown. title may be "", for one the model
 // could not name.
 func (r *Runner) renderDigest(title string, lead []restated, found []finding, data []restated) string {
 	if title == "" {
 		title = "What the Source Reports"
 	}
-	points := "> **Key Points**\n>"
-	for _, l := range lead[1:] {
-		points += "\n> * " + keyPoint(l) + r.placeOf(l)
+	standfirst := noStandfirst
+	if len(lead) > 0 {
+		standfirst = "**" + lead[0].line + "**" + r.placeOf(lead[0])
 	}
-	parts := []string{points}
+	var parts []string
+	if len(lead) > 1 {
+		points := "> **Key Points**\n>"
+		for _, l := range lead[1:] {
+			points += "\n> * " + keyPoint(l) + r.placeOf(l)
+		}
+		parts = append(parts, points)
+	}
 	for _, f := range found {
 		parts = append(parts, "## "+f.heading+"\n\n> \""+quoteOf(f.rec)+"\"\n>\n> — "+r.credit(f.rec)+"\n\n"+
 			"* **Context:** "+contextLine(f)+"\n* **Evidence status:** "+statusOf(f.rec))
@@ -192,7 +232,7 @@ func (r *Runner) renderDigest(title string, lead []restated, found []finding, da
 	names := sourceNames(lead, found)
 	parts = append(parts, r.provenanceNote(names))
 	body := strings.Join(parts, "\n\n---\n\n")
-	return r.masthead(title, "**"+lead[0].line+"**"+r.placeOf(lead[0]), body, names) + "\n\n---\n\n" + body
+	return r.masthead(title, standfirst, body, names) + "\n\n---\n\n" + body
 }
 
 // contextLine quotes what the source says just before a finding, or says what
@@ -202,6 +242,9 @@ func (r *Runner) renderDigest(title string, lead []restated, found []finding, da
 func contextLine(f finding) string {
 	if f.context.SourceQuote == "" {
 		return "The source gives this as one of its " + f.rec.Type + "s."
+	}
+	if f.before {
+		return "Just before this, the source says: \"" + quoteOf(f.context) + "\""
 	}
 	where := "Shortly before this"
 	if p := f.rec.Page; p > 0 {

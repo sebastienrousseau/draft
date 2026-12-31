@@ -962,18 +962,24 @@ draft --skeleton digest paper.pdf
 ```
 
 draft lays the page out itself: a topic line, headline, standfirst, byline,
-source and disclosure; three to five key points; four to six quotations, each with its context
-and evidence status; a table of restated figures; and a note of where it all
+source and disclosure; up to five key points; four to six quotations, each with
+its context and evidence status; a table of figures; and a note of where it all
 came from. The model picks which sentences matter and words the headings. A
 hosted model also says single sentences again in fewer words; a model on your
 machine does not, since that is where nearly all its false lines were, so there
 the standfirst, key points and table quote the source too. No model is asked
 what a quotation means or how it fits the argument.
 
-The context is quoted too: it is what the source says shortly before the
-quotation. draft ranks the sentences by how they are worded and where they
-stand, results and the opening section first, and the model picks from the
-first 24. It can still pick a minor one.
+The context is quoted too. With a hosted model it is what the source says
+shortly before the quotation. With a model on your machine it is the very
+sentence before, and a quotation that has none is printed only when it can be
+read alone: it opens a paragraph, or names the source's own work ("we", "this
+paper"). The standfirst, key points and table take only sentences of that kind,
+so they are short for a source that has few, and may be missing.
+
+draft ranks the sentences by how they are worded and where they stand, results
+and the opening section first, and the model picks from the first 24. It can
+still pick a minor one.
 
 With a hosted model two kinds of line are not quotations, and each says one
 sentence of the source again: the standfirst and key points (the sentences
@@ -986,19 +992,17 @@ comparison round, uses mostly other words, or copies twelve words in a row. A
 title or heading may only use its sentence's words, in that order, and keeps
 its "not", "may" and "except". None of them may call something the lowest or
 the best and leave out what it is that among. That reads words, not meaning, so
-a wrong line can still pass, and a quotation can mislead without the sentence
-before it: read them against the source.
+a wrong line can still pass: read them against the source.
 
-| On the page          | What it means                                                                                                                                                                 |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Evidence status      | What kind of statement the source makes, read off its wording: empirical finding, official rule ("MUST"), value hypothesis ("may"), opinion ("we argue") or plain description |
-| Verified             | The sentence behind the line is in the source; nobody has reproduced its result                                                                                               |
-| Disclosure           | `DRAFT_SITE_DISCLOSURE` (for example `Independent`); without it, "Not stated by the publisher", since that is not draft's to say                                              |
-| By                   | `DRAFT_SITE_NAME`; left out without it                                                                                                                                        |
-| Source and its title | From the PDF's own record where the first page agrees, else the file's name                                                                                                   |
+| On the page          | What it means                                                                                                                                                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Evidence status      | What kind of statement the source makes, read off its wording: empirical finding, official rule ("MUST"), value hypothesis ("may"), opinion ("we argue"), taken from other work the sentence cites, or plain description |
+| Verified             | The sentence behind the line is in the source; nobody has reproduced its result                                                                                                                                          |
+| Disclosure           | `DRAFT_SITE_DISCLOSURE` (for example `Independent`); without it, "Not stated by the publisher", since that is not draft's to say                                                                                         |
+| By                   | `DRAFT_SITE_NAME`; left out without it                                                                                                                                                                                   |
+| Source and its title | From the PDF's own record where the first page agrees, else the file's name                                                                                                                                              |
 
-A source needs at least four sentences that can be quoted on their own, or eight
-with a model on your machine. One
+A source needs at least four sentences that can be quoted on their own. One
 with a formula, or with a word whose hyphen the PDF lost at a line end, is
 not quoted. When the source states limitations, draft tries to print one, and
 warns when it could not.

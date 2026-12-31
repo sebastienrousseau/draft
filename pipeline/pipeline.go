@@ -170,6 +170,12 @@ type runState struct {
 	// started, phaseStart and timings record how long the run and each phase
 	// took, reported on DoneEvent so a run's cost is measurable rather than
 	// merely felt.
+	// settings is where each claim a digest can quote stands in its source,
+	// and settingsUsed the sentences before them that it printed.
+	settings     map[claims.Record]setting
+	settingsUsed []claims.Record
+	// joined is the words of each source that may have lost a hyphen.
+	joined []map[string]bool
 	// sourceDigests and ledgerDigest record what went into the current job,
 	// reported on DoneEvent as a run manifest.
 	sourceDigests []SourceDigest
@@ -356,7 +362,9 @@ func (r *Runner) run(ctx context.Context, job Job) error {
 		return err
 	}
 
-	// Phase 4: validate, retry, save.
+	// Phase 4: validate, retry, save. The sentences a digest prints before its
+	// quotations were verified as claims are, so they join them here.
+	records = append(records, r.settingsUsed...)
 	return r.validateAndSave(ctx, outputDir, writePrompt, markdown, records, style)
 }
 

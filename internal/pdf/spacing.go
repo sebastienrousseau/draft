@@ -6,6 +6,7 @@ package pdf
 import (
 	"context"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -17,12 +18,8 @@ import (
 // another column under the "References" heading, and it can set the entry
 // numbers in a column of their own, away from their entries.
 func DrawnList(ctx context.Context, path, text string) string {
-	abs, err := filepath.Abs(path)
-	if err != nil || !strings.EqualFold(filepath.Ext(path), ".pdf") {
-		return ""
-	}
-	drawn, err := runTool(ctx, 120*time.Second, "pdftotext", "-raw", abs, "-")
-	if err != nil {
+	drawn, ok := drawnText(ctx, path)
+	if !ok {
 		return "" // the list in reading order is still there
 	}
 	return SplitDocument("", respace(NormaliseSpace(drawn), text)).References
@@ -61,4 +58,59 @@ func respaced(line string, spaced map[string]string) string {
 		return first + " " + s
 	}
 	return line
+}
+
+var (
+	lineHyphen = regexp.MustCompile(`(\p{L}{2,})-\n(\p{L}+)`)
+	letterRun  = regexp.MustCompile(`\p{L}+`)
+)
+
+// JoinedWords is the words of text, the PDF at path in reading order, that
+// pdftotext made by joining the ends of two lines where the page may have a
+// hyphen: it reads "disease-driving" and "initial-ization" alike, as one word.
+// A word is listed, in lower case, when its first part is a word of the text
+// too, or is with an s, and the whole is found nowhere in it but at such breaks. Empty when path is no PDF.
+func JoinedWords(ctx context.Context, path, text string) map[string]bool {
+	out := map[string]bool{}
+	drawn, ok := drawnText(ctx, path)
+	if !ok {
+		return out
+	}
+	seen := map[string]int{}
+	for _, w := range letterRun.FindAllString(strings.ToLower(text), -1) {
+		seen[w]++
+	}
+	breaks := lineHyphen.FindAllStringSubmatch(strings.ToLower(NormaliseSpace(drawn)), -1)
+	joined := map[string]int{}
+	for _, m := range breaks {
+		for w := range seen {
+			if seen[m[1]]+seen[m[1]+"s"] > 0 && joins(w, m[1], m[2]) {
+				joined[w]++
+			}
+		}
+	}
+	for w, n := range joined {
+		if seen[w] <= n {
+			out[w] = true
+		}
+	}
+	return out
+}
+
+// joins reports that w is first and what followed it on the next line. Drawn
+// text may run on without spaces, so that is a start of next, or all of it.
+func joins(w, first, next string) bool {
+	rest, begins := strings.CutPrefix(w, first)
+	return begins && rest != "" && strings.HasPrefix(next, rest)
+}
+
+// drawnText is the PDF at path in the order it was drawn, with the hyphens at
+// its lines' ends.
+func drawnText(ctx context.Context, path string) (string, bool) {
+	abs, err := filepath.Abs(path)
+	if err != nil || !strings.EqualFold(filepath.Ext(path), ".pdf") {
+		return "", false
+	}
+	drawn, err := runTool(ctx, 120*time.Second, "pdftotext", "-raw", abs, "-")
+	return drawn, err == nil
 }

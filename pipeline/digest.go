@@ -6,6 +6,7 @@ package pipeline
 import (
 	"context"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -65,6 +66,7 @@ type finding struct {
 	restated
 	heading string
 	context claims.Record // its zero value when there is none
+	before  bool          // context is the very sentence before
 }
 
 // digests says whether this run writes a quoting digest.
@@ -76,7 +78,7 @@ func (r *Runner) digests() bool { return r.cfg.Skeleton.Digest }
 //
 // Nor does it describe what another paper proposed as the source's own.
 func closesSentence(quote, body string) bool {
-	if before := textBefore(quote, body); !opensSentence(before) || saidOfOthers(quote, before) {
+	if before, _ := textBefore(quote, body); !opensSentence(before) || saidOfOthers(quote, before) {
 		return false
 	}
 	quote, body = claims.Normalise(quote), claims.Normalise(body)
@@ -124,24 +126,35 @@ func (r *Runner) digestible(records []claims.Record, sections []pdf.Section) ([]
 	if !r.digests() {
 		return records, nil
 	}
-	bodies := map[string]string{}
-	for _, s := range sections {
-		bodies[s.Label] = s.Body
-	}
+	src := newSettings(sections)
+	r.settings = map[claims.Record]setting{}
 	var kept []claims.Record
 	hyphened := joinedHyphens(sections)
+	for _, words := range r.joined {
+		maps.Copy(hyphened, words)
+	}
 	for _, rec := range records {
-		if quotable(rec) && closesSentence(rec.SourceQuote, bodies[rec.Section]) &&
-			!sharesUnsetChange(rec.SourceQuote, bodies[rec.Section]) && !lostHyphen(rec.SourceQuote, hyphened) &&
+		at := src.of(rec)
+		if lostHyphen(at.before.SourceQuote, hyphened) {
+			at.before = claims.Record{}
+		}
+		if quotable(rec) && at.serves(r.needsReview()) && standsWhole(rec.SourceQuote, src.bodies[rec.Section], hyphened) &&
 			!slices.ContainsFunc(kept, func(k claims.Record) bool { return saysAgain(rec, k) }) {
 			kept = append(kept, rec)
+			r.settings[rec] = at
 		}
 	}
 	r.log(fmt.Sprintf("%d of %d claim(s) rest on a sentence that can be quoted on its own", len(kept), len(records)))
 	if len(kept) < minFindings {
-		return nil, tooFewFindings(len(kept), minFindings)
+		return nil, tooFewFindings(len(kept))
 	}
 	return kept, nil
+}
+
+// standsWhole reports a quote that is a whole sentence of body, as the page has
+// it, and says when its change happens.
+func standsWhole(quote, body string, hyphened map[string]bool) bool {
+	return closesSentence(quote, body) && !sharesUnsetChange(quote, body) && !lostHyphen(quote, hyphened)
 }
 
 var (
@@ -168,8 +181,8 @@ func lostHyphen(quote string, hyphened map[string]bool) bool {
 	return slices.ContainsFunc(plainWord.FindAllString(quote, -1), func(w string) bool { return hyphened[strings.ToLower(w)] })
 }
 
-func tooFewFindings(n, needed int) error {
-	return fmt.Errorf("only %d finding(s) can be quoted on their own; a digest needs %d (--skeleton article writes an article instead)", n, needed)
+func tooFewFindings(n int) error {
+	return fmt.Errorf("only %d finding(s) can be quoted on their own; a digest needs %d (--skeleton article writes an article instead)", n, minFindings)
 }
 
 // writeDigest is the digest of records, which digestible passed.
@@ -178,17 +191,11 @@ func (r *Runner) writeDigest(ctx context.Context, records []claims.Record) (stri
 	if err != nil {
 		return "", err
 	}
-	lead, rest, err := r.restateFirst(ctx, order, maxFindings)
+	lead, rest, err := r.leadOf(ctx, r.standAlone(order))
 	if err != nil {
 		return "", err
 	}
-	if len(lead) < minFindings {
-		return "", tooFewFindings(len(lead), minFindings)
-	}
-	if lead, rest, err = r.withLimitation(ctx, lead, rest); err != nil {
-		return "", err
-	}
-	quoted, rest, err := r.toQuote(ctx, lead, rest)
+	quoted, err := r.toQuote(lead, order)
 	if err != nil {
 		return "", err
 	}
@@ -196,33 +203,40 @@ func (r *Runner) writeDigest(ctx context.Context, records []claims.Record) (stri
 	if err != nil {
 		return "", err
 	}
-	for _, f := range found {
-		rest = slices.DeleteFunc(rest, func(rec claims.Record) bool { return rec == f.context })
-	}
-	data, _, err := r.restateFirst(ctx, withFigures(rest), maxDataPoints)
+	data, _, err := r.restateFirst(ctx, withFigures(unprinted(rest, found)), maxDataPoints)
 	if err != nil {
 		return "", err
 	}
 	bySource(records, data)
-	title, err := r.titleFor(ctx, lead[0])
+	title, err := r.titleFor(ctx, slices.Concat(lead, quoted)[0])
 	if err != nil {
 		return "", err
 	}
 	return r.renderDigest(title, lead, found, data), nil
 }
 
-// toQuote is the findings a digest has a section for: those lead says again,
-// or the next of rest where the lines of lead are quotations already, since
-// each sentence is printed once.
-func (r *Runner) toQuote(ctx context.Context, lead []restated, rest []claims.Record) ([]restated, []claims.Record, error) {
-	if !r.needsReview() {
-		return lead, rest, nil
+// leadOf is the standfirst and key points from order, a limitation among them
+// where there is one, and the claims after them. A digest whose lines are
+// quotations may have few that can be read alone: its list is as short as
+// that.
+func (r *Runner) leadOf(ctx context.Context, order []claims.Record) ([]restated, []claims.Record, error) {
+	lead, rest, err := r.restateFirst(ctx, order, maxFindings)
+	if err != nil {
+		return nil, nil, err
 	}
-	quoted, rest, err := r.restateFirst(ctx, rest, maxFindings)
-	if err == nil && len(quoted) < minFindings {
-		err = tooFewFindings(len(lead)+len(quoted), 2*minFindings)
+	if len(lead) < minFindings && !r.needsReview() {
+		return nil, nil, tooFewFindings(len(lead))
 	}
-	return quoted, rest, err
+	return r.withLimitation(ctx, lead, rest)
+}
+
+// unprinted is the claims of rest whose sentence found does not print.
+func unprinted(rest []claims.Record, found []finding) []claims.Record {
+	return slices.DeleteFunc(slices.Clone(rest), func(rec claims.Record) bool {
+		return slices.ContainsFunc(found, func(f finding) bool {
+			return rec == f.rec || sentenceOf(rec) == sentenceOf(f.context)
+		})
+	})
 }
 
 // titleFor is the title of a digest: its source's, or a headline from its
@@ -272,14 +286,16 @@ func (r *Runner) withLimitation(ctx context.Context, lead []restated, rest []cla
 	if err != nil || len(found) == 0 {
 		return lead, rest, err
 	}
-	last := len(lead) - 1
-	left := []claims.Record{lead[last].rec}
-	for _, rec := range rest {
-		if rec != found[0].rec {
-			left = append(left, rec)
-		}
+	rest = without(rest, found[0].rec)
+	if r.needsReview() && len(lead) < maxFindings {
+		return append(slices.Clone(lead), found[0]), rest, nil
 	}
-	return append(slices.Clone(lead[:last]), found[0]), left, nil
+	last := len(lead) - 1
+	return append(slices.Clone(lead[:last]), found[0]), append([]claims.Record{lead[last].rec}, rest...), nil
+}
+
+func without(order []claims.Record, gone claims.Record) []claims.Record {
+	return slices.DeleteFunc(slices.Clone(order), func(rec claims.Record) bool { return rec == gone })
 }
 
 // placeFindings is quoted in the source's order, each under a heading and with
@@ -294,9 +310,12 @@ func (r *Runner) placeFindings(ctx context.Context, quoted, lead []restated, rec
 	found := make([]finding, len(placed))
 	var used []string
 	for i, p := range placed {
-		before, ok := contextOf(p.rec, records, taken)
-		if ok {
+		before := r.settings[p.rec].before
+		if !r.needsReview() {
+			before = contextOf(p.rec, records, taken)
 			taken = append(taken, before)
+		} else if before.SourceQuote != "" {
+			r.settingsUsed = append(r.settingsUsed, before)
 		}
 		quote := quoteOf(p.rec)
 		h, err := r.headingOver(ctx, quote, p.line, func(h string) bool {
@@ -309,7 +328,7 @@ func (r *Runner) placeFindings(ctx context.Context, quoted, lead []restated, rec
 			h = fmt.Sprintf("Finding %d", i+1)
 		}
 		used = append(used, h)
-		found[i] = finding{restated: p, heading: h, context: before}
+		found[i] = finding{restated: p, heading: h, context: before, before: r.needsReview()}
 	}
 	return found, nil
 }
@@ -351,14 +370,14 @@ func (r *Runner) headingOver(ctx context.Context, quote, line string, fits func(
 // four wrong lines in four digests were contexts, one of them built wholly
 // from its sentence's own words in their order, so no check on words could
 // tell (rfc9958, 2026-12-26).
-func contextOf(rec claims.Record, records, taken []claims.Record) (before claims.Record, ok bool) {
+func contextOf(rec claims.Record, records, taken []claims.Record) claims.Record {
 	at := slices.Index(records, rec)
 	for i := at - 1; i >= max(0, at-contextReach); i-- {
 		if !slices.Contains(taken, records[i]) && sourceOf(records[i].Section) == sourceOf(rec.Section) {
-			return records[i], true
+			return records[i]
 		}
 	}
-	return claims.Record{}, false
+	return claims.Record{}
 }
 
 // bySource sorts lines into the order of records, which is the source's.

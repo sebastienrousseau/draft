@@ -171,8 +171,20 @@ series until `0.0.999`.
 - **With a local model, a digest's summary and table quote the source.** Nearly
   every misleading line was one the small model had worded; it now picks the
   sentences and words the headings only. Each sentence is printed once, with its
-  page, so such a digest needs eight that can be quoted. A quotation can still
-  mislead without the sentence before it: read each against its source.
+  page.
+- **Such a digest prints the sentence that stands before a quotation.** Six of
+  nine quoted a sentence that is true in its place and misleads alone, such as
+  the limits of other papers read as this one's. The summary and the table now
+  take only a sentence that opens a paragraph or names the source's own work
+  ("we", "this paper"), so they may be short; every other quotation has the
+  sentence before it as its context, or is left out.
+- A digest no longer quotes a word that may have lost its hyphen at a line's end
+  ("Treatmentinduced"), a heading run into its first sentence, a footnote, or a
+  sentence about one patient that does not say which. What it says of other
+  papers is noticed too where draft cut the text in the middle of a sentence.
+- A quotation that ends on another paper's citation is marked "Reported from
+  other work", and a heading no longer names what its sentence denies ("Requiring
+  the EPM" for "without requiring the EPM"), nor stops before its object.
 - `draft check` no longer reports an entry that cites a preprint for the year
   of the version published later, a publisher's or OpenAlex's own way to write a
   conference's name, or an author a record files under a given name. A preprint

@@ -374,3 +374,55 @@ func TestARestatementKeepsUnitsBoundsAndDuties(t *testing.T) {
 		}
 	}
 }
+
+// Three headings of digests written on 2026-12-31 said another thing than
+// their sentence, or less.
+func TestAHeadingKeepsItsLimitAndItsClause(t *testing.T) {
+	const best = "Collision detection (purple curve) represents the best technique for low system bandwidth, as it is quiet."
+	const fails = "Even when models fail, they typically identify the correct vulnerability class or exhaust their budget."
+	const third = "Patient #3 reported overall stable symptoms during the 9-month follow-up."
+	for _, c := range []struct {
+		heading, passage string
+		want             bool
+	}{
+		{"Collision detection represents the best technique", best, false},
+		{"Collision detection represents the best technique for low bandwidth", best, true},
+		{"Best technique for low system bandwidth", best, true},
+		{"Models fail identify vulnerability class", fails, false},
+		{"Models fail", fails, true},
+		{"Acquisition parameters were", "Acquisition parameters were: exposure time 4 ms, binning 1 × 1.", false},
+		{"Analysis of 404 genomes identified", "Analysis of 404 genomes identified microsatellite patterns.", false},
+		{"Payload was mounted", "Payload was mounted compactly on the frame.", true},
+		{"Leeds has the best pump", "The largest site, Leeds, has the best pump for low loads.", false},
+		{"Genuine breaks correspond", "Genuine breaks correspond to roughly 78% of the breaks.", false},
+		{"Units exhibit attribution", "The map shows whether units also exhibit concentrated attribution.", false},
+		{"Whether units exhibit attribution", "The map shows whether units also exhibit concentrated attribution.", true},
+		{"Patient reported stable symptoms", third, false},
+		{"Patient #3 reported stable symptoms", third, true},
+		{"Stable symptoms", third, true},
+	} {
+		if got := KeepsToPassage(c.heading, c.passage); got != c.want {
+			t.Errorf("%q: %v", c.heading, got)
+		}
+	}
+}
+
+func TestATopicIsNotWhatItsPassageDenies(t *testing.T) {
+	for passage, want := range map[string]int{
+		"The analysis provides validation without requiring the EPM minimum.": 0,
+		"The analysis provides validation by requiring the EPM minimum.":      1,
+	} {
+		if got := TopicsIn("requiring the EPM minimum", passage); len(got) != want {
+			t.Errorf("%q: %q", passage, got)
+		}
+	}
+}
+
+func TestATopicDoesNotOpenOnAlso(t *testing.T) {
+	passage := "Existing analytical models have also characterized the relationship among energy and mass."
+	for _, topic := range TopicsIn("also characterized the relationship", passage) {
+		if strings.HasPrefix(strings.ToLower(topic), "also") {
+			t.Errorf("topic %q", topic)
+		}
+	}
+}
