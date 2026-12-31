@@ -209,7 +209,7 @@ the same packages.
 | Providers   | Writes through an agent CLI you are signed in to, with no tools granted                         | Default                   |
 | Offline     | `--offline` keeps to Ollama on loopback, with every helper sandboxed on macOS and Linux         | Opt-in                    |
 | Readers     | `pdftotext`, Docling, olmOCR, or `auto` between them                                            | `pdftotext` by default    |
-| Output      | Markdown sets, plus HTML, DOCX and PDF with `--format`                                          | Markdown by default       |
+| Output      | Markdown sets with a PDF, plus HTML and DOCX with `--format`                                    | Markdown and PDF          |
 | Provenance  | Per-sentence attribution and a C2PA manifest; signed when a certificate is configured           | Default, signature opt-in |
 
 ---
@@ -605,7 +605,7 @@ read: export the table to CSV first.
 | `--zotero <dir>`            | Zotero data folder; resolves its references offline                                                                |
 | `--check-citations`         | Check each cited work says what the citing claim says                                                              |
 | `--discover <n>`            | Also read up to n works the seed cites, or that cite it, through their own verified claims                         |
-| `--format <list>`           | Also write `html`, `docx` and/or `pdf`, each bound to the manifest                                                 |
+| `--format <list>`           | Also write `pdf` (default), `html` and/or `docx`, each bound to the manifest, or `none`                            |
 | `--out <dir>`               | Directory to write drafts into (default `~/Drop/Drafts`)                                                           |
 | `--sources-dir <dir>`       | Directory bare filenames resolve against                                                                           |
 | `--no-cache`                | Re-extract instead of reusing cached claims                                                                        |
@@ -694,15 +694,15 @@ rejected proposals leave the set unchanged. See
 
 ### Article sets
 
-**One article. Three files. Always in sync.** Plus two a reader can check,
-and a log of the run.
+**One article. Three files. Always in sync.** Plus a PDF to read, two files
+a reader can check, and a log of the run.
 
 ```text
 2026-07-29/
 ├── source/2026-07-29-<slug>-body.md              # the article: edit this
 ├── yaml/2026-07-29-<slug>-frontmatter.yaml       # adjacent frontmatter
 ├── final/2026-07-29-<slug>-final.md              # combined, ready to publish
-├── final/2026-07-29-<slug>-final.pdf             # with --format: html, docx, pdf
+├── final/2026-07-29-<slug>-final.pdf             # to read; --format adds html, docx
 └── provenance/
     ├── 2026-07-29-<slug>-attribution.json        # which claim backs each sentence
     ├── 2026-07-29-<slug>-c2pa.json               # C2PA manifest definition
@@ -719,15 +719,19 @@ error, so it can be attached to a bug report. A run
 that fails after its day folder exists leaves its log as
 `<date>-failed-run.jsonl` in that folder, private like its raw output.
 
-**Other formats.** `--format html,docx,pdf` also writes the article as
-HTML, DOCX and/or PDF, beside the Markdown. Each sentence that rests on
+**The PDF and other formats.** Every new draft has a PDF beside the
+Markdown. `--format html,docx,pdf` chooses what is written instead, and
+`--format none` writes the Markdown alone. Each sentence that rests on
 claims carries their IDs (a `data-claim` span, a hidden DOCX bookmark, a
 PDF named destination), and each file's digest is recorded in the manifest,
 so `draft --verify` checks a PDF or DOCX a reader was sent, not only the
 Markdown. The PDF embeds the DejaVu fonts it uses, which draw Latin, Greek,
-Cyrillic and most mathematical operators, and refuses an article holding a
-character they cannot (CJK, mathematical letters such as `𝔰`) rather than
-drop it; HTML and DOCX carry any character
+Cyrillic and most mathematical operators; the italic and bold letters of
+formulas (`𝐿`, `𝛼`) are set as italic and bold text. An article holding a
+character they cannot draw (CJK, a script or fraktur letter such as `𝔰`) is
+saved without a PDF, and the run says which character; HTML and DOCX carry
+any character. A PDF is not rewritten when you edit the article:
+`--frontmatter` names the ones left behind
 ([ADR 0024](docs/adr/0024-article-renditions.md)).
 
 The provenance pair is written once, from the run that produced the article,

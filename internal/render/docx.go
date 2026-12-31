@@ -200,6 +200,10 @@ func (d *docxWriter) closeMarks(ids []int) {
 }
 
 func (d *docxWriter) run(s Span) {
+	if s.Text == lineBreak {
+		d.body.WriteString("<w:r><w:br/></w:r>")
+		return
+	}
 	var props strings.Builder
 	if s.Style&Code != 0 {
 		props.WriteString(`<w:rStyle w:val="Code"/>`)

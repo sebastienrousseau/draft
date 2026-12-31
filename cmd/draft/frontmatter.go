@@ -6,11 +6,32 @@ package main
 import (
 	"fmt"
 	"io"
+	"os"
+	"strings"
 	"time"
 
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/frontmatter"
+	"github.com/sebastienrousseau/draft/internal/render"
 )
+
+// staleRenditions lists the PDF, DOCX and HTML beside the final article when
+// the article is no longer the text they were written from. They are bound
+// to the manifest of that text, so they are named, not rewritten.
+func staleRenditions(finalPath string) []string {
+	in, err := reviewText(finalPath)
+	if err != nil || in.Note == "" {
+		return nil
+	}
+	var stale []string
+	for _, f := range render.Formats() {
+		path := strings.TrimSuffix(finalPath, ".md") + "." + string(f)
+		if _, err := os.Stat(path); err == nil {
+			stale = append(stale, path)
+		}
+	}
+	return stale
+}
 
 func runFrontmatter(o options, stdout, stderr io.Writer) int {
 	if o.reviewPath != "" {
@@ -40,6 +61,9 @@ func runFrontmatter(o options, stdout, stderr io.Writer) int {
 	fmt.Fprintln(stdout, "  Body file:       ", bodyPath)
 	fmt.Fprintln(stdout, "  Frontmatter file:", fmPath)
 	fmt.Fprintln(stdout, "  Final article:   ", finalPath)
+	for _, path := range staleRenditions(finalPath) {
+		fmt.Fprintln(stdout, "  Not updated:     ", path, "(written before the article was edited)")
+	}
 	for _, c := range changes {
 		fmt.Fprintf(stdout, "  ~ %s: %s -> %s\n", c.Key, c.Before, c.After)
 	}

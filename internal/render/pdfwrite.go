@@ -50,7 +50,7 @@ func (l *layout) document(meta Meta) ([]byte, error) {
 		kids[i] = fmt.Sprintf("%d 0 R", pageObj(i))
 	}
 	f.object(fmt.Sprintf("<< /Type /Pages /Kids [%s] /Count %d >>", strings.Join(kids, " "), len(l.pages)))
-	f.object("<< /Producer (draft) /Title " + textString(l.a.Title) + " >>")
+	f.object("<< /Producer (draft) /Title " + textString(l.a.name()) + " >>")
 	var fonts []string
 	for k, face := range used {
 		first := 4 + fontObjs*k

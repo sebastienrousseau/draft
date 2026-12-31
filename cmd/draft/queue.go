@@ -444,7 +444,9 @@ func writeQueued(ctx context.Context, cfg config.Config, it *queueItem) (string,
 		runner := newQueueRunner(cfg, nil)
 		defer func() { _ = runner.Close() }()
 		var ev pipeline.DoneEvent
-		ev, _, err = batchGenerate(runner)(ctx, pipeline.Job{Sources: sources, Origins: origins})
+		jobs := []pipeline.Job{{Sources: sources, Origins: origins}}
+		applyFormats(jobs, defaultFormats())
+		ev, _, err = batchGenerate(runner)(ctx, jobs[0])
 		if ev.OutputPath != "" { // even if the run was stopped just after
 			recordQueueSuccess(it, cfg, ev)
 			return ev.OutputPath, nil

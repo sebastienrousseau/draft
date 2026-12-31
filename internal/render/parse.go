@@ -89,13 +89,22 @@ func continues(s string) bool {
 		!listPat.MatchString(s) && !rulePat.MatchString(s)
 }
 
+// lineBreak is the text of the span between two lines that Markdown keeps
+// apart; no other span holds a newline.
+const lineBreak = "\n"
+
 // joinLines reads the inline text of lines, with a space where each line
-// break was, as a browser would show it.
+// break was, as a browser would show it, or a line break where the line
+// above ends in two spaces.
 func joinLines(lines []line) []Span {
 	var out []Span
 	for i, l := range lines {
 		if i > 0 {
-			out = append(out, Span{Text: " ", start: l.off - 1})
+			between := " "
+			if strings.HasSuffix(lines[i-1].text, "  ") {
+				between = lineBreak
+			}
+			out = append(out, Span{Text: between, start: l.off - 1})
 		}
 		lead := len(l.text) - len(strings.TrimLeft(l.text, " \t"))
 		out = append(out, inline(strings.TrimRight(l.text[lead:], " \t"), l.off+lead)...)

@@ -10,7 +10,7 @@ import (
 	"github.com/sebastienrousseau/draft/provenance"
 )
 
-// renditionSuffixes are the set files written with --format, each checked
+// renditionSuffixes are the set files in other formats, each checked
 // against its own digest as well as the article's.
 var renditionSuffixes = []string{"-final.html", "-final.docx", "-final.pdf"}
 

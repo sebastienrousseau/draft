@@ -121,6 +121,9 @@ func TestQueueAddListOfflineRunPauseAndOnlineUpgrade(t *testing.T) {
 		if it.Status != queueOfflineDone || it.OfflineOutput == "" {
 			t.Errorf("item %+v want offline_done", it)
 		}
+		if _, err := os.Stat(strings.TrimSuffix(it.OfflineOutput, ".md") + ".pdf"); err != nil {
+			t.Errorf("no PDF beside the article: %v", err)
+		}
 	}
 
 	// Running again on ollama skips already offline_done items.

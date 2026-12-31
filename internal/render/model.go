@@ -107,6 +107,21 @@ func Parse(body string, sentences []provenance.Sentence) Article {
 	return a
 }
 
+// name is what a viewer shows for the article: its title, or for one that
+// opens with something else, such as a digest's category line, the first
+// level-one heading.
+func (a Article) name() string {
+	if a.Title != "" {
+		return a.Title
+	}
+	for _, b := range a.Blocks {
+		if b.Kind == Heading && b.Level == 1 {
+			return plain(b.Spans)
+		}
+	}
+	return ""
+}
+
 // plain is the text of spans without their styles.
 func plain(spans []Span) string {
 	n := 0

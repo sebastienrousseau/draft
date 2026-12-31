@@ -10,6 +10,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/sebastienrousseau/draft/config"
@@ -40,6 +41,9 @@ func TestBatchCommandUsesTheRealPipelineAndVerifiableSnapshots(t *testing.T) {
 	finals, err := filepath.Glob(filepath.Join(cfg.DraftsDir, "*", "final", "*-final.md"))
 	if err != nil || len(finals) != 1 {
 		t.Fatalf("outputs %v / %v", finals, err)
+	}
+	if _, err := os.Stat(strings.TrimSuffix(finals[0], ".md") + ".pdf"); err != nil {
+		t.Errorf("no PDF beside the article: %v", err)
 	}
 	out.Reset()
 	stderr.Reset()

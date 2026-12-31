@@ -7,16 +7,34 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/internal/render"
 	"github.com/sebastienrousseau/draft/pipeline"
 )
 
+// noFormats is the --format that leaves the article as Markdown only.
+const noFormats = "none"
+
+// defaultFormats are the renditions a new draft gets when --format is not
+// given: a PDF, which opens anywhere and is easier to read through than
+// Markdown under its frontmatter.
+func defaultFormats() []render.Format { return []render.Format{render.PDF} }
+
 // parseFormatFlag reads --format. A review edits an article that already
 // exists, and renders nothing, so asking for both is a mistake to report
 // rather than a flag to ignore.
 func parseFormatFlag(o options) ([]render.Format, error) {
+	switch strings.TrimSpace(o.format) {
+	case noFormats:
+		return nil, nil
+	case "":
+		if o.reviewPath != "" {
+			return nil, nil
+		}
+		return defaultFormats(), nil
+	}
 	formats, err := render.ParseFormats(o.format)
 	if err == nil && len(formats) > 0 && o.reviewPath != "" {
 		err = errors.New("renders a new draft; it does not apply to --review")

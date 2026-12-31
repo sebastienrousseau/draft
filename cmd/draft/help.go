@@ -36,7 +36,7 @@ var helpSections = []struct {
 	{"OUTPUT", []string{
 		"Each draft is saved as a set under ~/Drop/Drafts/YYYY-MM-DD/:",
 		"source/<stem>-body.md, yaml/<stem>-frontmatter.yaml, final/<stem>-final.md,",
-		"and final/<stem>-final.html, .docx or .pdf with --format.",
+		"and final/<stem>-final.pdf, or the files --format names (.html, .docx, none).",
 		"Scratch files are removed unless --keep-artifacts.",
 	}},
 }
@@ -80,7 +80,7 @@ var flagHelp = [][2]string{
 	{"--bib <file>", "BibTeX file you vouch for; resolves its references offline"},
 	{"--zotero <dir>", "Zotero data folder; its library resolves references offline"},
 	{"--check-citations", "check each cited work says what the citing claim says"},
-	{"--format <list>", "also write html, docx and/or pdf, each bound to the manifest"},
+	{"--format <list>", "also write pdf (default), html and/or docx, each bound to the manifest, or none"},
 	{"--discover <n>", "also read up to n works it cites, or that cite it, through their verified claims"},
 	{"--no-cache", "re-extract instead of reusing cached claims"},
 	{"--no-pool", "use only this run's claims, not earlier runs' (offline or online)"},

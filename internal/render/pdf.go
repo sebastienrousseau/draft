@@ -37,6 +37,7 @@ type atom struct {
 	style    Style
 	sentence int
 	href     string
+	broken   bool    // a line break comes before it
 	space    bool    // a space comes before it on the line
 	spaceW   float64 // that space's width in its face
 }
@@ -125,15 +126,20 @@ func appendParas(out []para, blocks []Block, indent float64) []para {
 // atoms splits spans into words; layout gives them glyphs.
 func atoms(spans []Span) []atom {
 	var out []atom
-	space := false
+	space, broken := false, false
 	for _, s := range spans {
-		for i, w := range strings.Split(strings.ReplaceAll(s.Text, "\t", " "), " ") {
+		if s.Text == lineBreak {
+			broken = true
+			continue
+		}
+		for i, w := range strings.Split(strings.ReplaceAll(unseen.Replace(s.Text), "\t", " "), " ") {
 			space = space || i > 0
-			if w == "" {
-				continue
+			for _, a := range piecesOf(w, s.Style) {
+				a.sentence, a.href = s.Sentence, s.Href
+				a.space, a.broken = space, broken
+				out = append(out, a)
+				space, broken = false, false
 			}
-			out = append(out, atom{runes: []rune(w), style: s.Style, sentence: s.Sentence, href: s.Href, space: space && len(out) > 0})
-			space = false
 		}
 	}
 	return out
@@ -257,6 +263,9 @@ func (l *layout) ruleLine(p para) {
 func wrap(atoms []atom, width float64) [][]atom {
 	w := wrapper{width: width}
 	for _, a := range atoms {
+		if a.broken {
+			w.flush()
+		}
 		for len(a.glyphs) > 1 && a.width() > width {
 			w.flush()
 			k := fit(a.adv, width)
@@ -299,7 +308,10 @@ func (w *wrapper) flush() {
 }
 
 func (w *wrapper) add(a atom) {
-	if len(w.cur) > 0 && w.n+a.lead()+a.width() > w.width {
+	if w.overflows(a) {
+		w.turn(a)
+	}
+	if w.overflows(a) { // the start of its word, moved with it, fills the line
 		w.flush()
 	}
 	if len(w.cur) == 0 {
@@ -307,6 +319,31 @@ func (w *wrapper) add(a atom) {
 	}
 	w.n += a.lead() + a.width()
 	w.cur = append(w.cur, a)
+}
+
+func (w *wrapper) overflows(a atom) bool {
+	return w.n+a.lead()+a.width() > w.width
+}
+
+// turn ends the line before next. A word may be several atoms, such as a
+// bold name and the comma after it: the ones next is joined to move to the
+// new line with it, unless the word fills the line.
+func (w *wrapper) turn(next atom) {
+	k := len(w.cur)
+	for joined := !next.space; joined && k > 0; {
+		k--
+		joined = !w.cur[k].space
+	}
+	if k == 0 {
+		w.flush()
+		return
+	}
+	moved := w.cur[k:]
+	w.cur = w.cur[:k]
+	w.flush()
+	for _, a := range moved {
+		w.add(a)
+	}
 }
 
 // line draws one line from x, a run of same-face words at a time, and

@@ -122,6 +122,10 @@ func (h htmlWriter) closeClaim(open int) {
 }
 
 func (h htmlWriter) span(s Span) {
+	if s.Text == lineBreak {
+		h.b.WriteString("<br>\n")
+		return
+	}
 	var end []string
 	for _, t := range []struct {
 		on   bool

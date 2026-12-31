@@ -222,7 +222,7 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.StringVar(&o.flags.Zotero, "zotero", "", "Zotero data folder whose library resolves references offline")
 	fs.IntVar(&o.flags.Discover, "discover", 0, "also read up to N of the works the verified claims cite, or that cite the source, through their own verified claims (needs --resolve-refs, --bib or --zotero)")
 	fs.BoolVar(&o.flags.CheckCitations, "check-citations", false, "check that each cited work's text supports the claim citing it; remove a citation its full text does not")
-	fs.StringVar(&o.format, "format", "", "also write the article as html, docx and/or pdf, comma-separated, each bound to the manifest")
+	fs.StringVar(&o.format, "format", "", "also write the article as pdf (default), html and/or docx, comma-separated, each bound to the manifest, or none")
 	fs.BoolVar(&o.flags.NoCache, "no-cache", false, "ignore cached claim extractions and re-extract everything")
 	fs.BoolVar(&o.flags.NoPool, "no-pool", false, "draft from this run's claims only, not those earlier runs of the same sections found")
 	fs.BoolVar(&o.clearCache, "clear-cache", false, "delete every cached claim extraction and exit")

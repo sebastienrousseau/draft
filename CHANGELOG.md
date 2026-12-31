@@ -8,6 +8,16 @@ series until `0.0.999`.
 
 ### Added
 
+- **Every new draft has a PDF beside its Markdown.** It is written to `final/`
+  and recorded in the manifest, by `draft`, `draft run` and `draft queue`.
+  `--format html,docx` chooses other formats and `--format none` writes the
+  Markdown alone. The PDF now draws the bold and italic letters of formulas
+  (`𝐿`, `𝛼`), for which it was refused before, keeps line breaks, keeps a word
+  and the comma after it on one line, and shows the article's title in the
+  viewer. An article it still cannot draw is saved without one, and the run
+  says why.
+- **`draft --frontmatter` names an old PDF, DOCX or HTML** left beside an
+  article that was edited since.
 - **`draft check` finds more wrong references.** It also searches arXiv by
   title and OpenAlex by authors for the work an entry gets wrong, asks PubMed
   about its own numbers, and opens the page an entry links (`--no-links` stops
@@ -87,6 +97,10 @@ series until `0.0.999`.
 
 ### Fixed
 
+- **A PDF, DOCX or HTML of a moved article verifies.** After `draft
+  reschedule`, `draft --verify` said the file was not one draft wrote, and
+  `draft factcheck` refused the whole set: the manifest keeps the name with the
+  first date. The date in the name no longer counts; the digest still does.
 - **The writer is shown what the source found.** A long paper's claims do not
   all fit the writing prompt, and its main results were picked by the figures
   that several sections repeat. A paper that states its result in words had none
