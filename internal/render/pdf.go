@@ -12,7 +12,7 @@ import (
 // The PDF is written for everybody who reads it: tagged for screen readers
 // (structure.go), with bookmarks, a title and a language, in fonts that are
 // embedded, and archivable. It meets PDF/UA-2 and the accessibility profile
-// of Well-Tagged PDF, and PDF/A-4, as far as a program can check them:
+// of Well-Tagged PDF, and PDF/A-4f, as far as a program can check them:
 // TestThePDFPassesVeraPDF asks the checker, where it is installed.
 //
 // Each sentence that rests on claims gets one named destination per claim
@@ -79,6 +79,7 @@ func writePDF(a Article, meta Meta) ([]byte, error) {
 		return nil, err
 	}
 	l.place(rows)
+	l.address(doc, meta)
 	l.footers()
 	return l.document(doc, meta), nil
 }
@@ -242,10 +243,15 @@ func (l *layout) code(face int, r rune) int {
 
 // marked draws text as content of e.
 func (l *layout) marked(e *elem, color, text string) {
+	l.draw(e, "BT /RGB cs "+color+" scn\n"+text+"ET\n")
+}
+
+// draw puts ops on the page as content of e.
+func (l *layout) draw(e *elem, ops string) {
 	p := l.page()
 	e.attach()
 	e.kids = append(e.kids, kid{page: len(l.pages) - 1, mcid: len(p.marks)})
-	fmt.Fprintf(&p.b, "/%s << /MCID %d >> BDC\nBT /RGB cs %s scn\n%sET\nEMC\n", e.tag, len(p.marks), color, text)
+	fmt.Fprintf(&p.b, "/%s << /MCID %d >> BDC\n%sEMC\n", e.tag, len(p.marks), ops)
 	p.marks = append(p.marks, e)
 }
 

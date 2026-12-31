@@ -48,6 +48,36 @@ func TestRenditionsAreWrittenAndBound(t *testing.T) {
 	}
 }
 
+// The address an arXiv preprint gives of itself is recorded, and is where the
+// PDF's code leads, before the publisher's own site.
+func TestAPreprintsPDFLeadsToThePreprint(t *testing.T) {
+	const preprint, site = "https://arxiv.org/abs/2604.05018", "https://example.org"
+	for stamp, want := range map[string]string{"arXiv:2604.05018v1 [cs.AI] 6 Apr 2026": preprint, "No stamp": site} {
+		source := writeSource(t)
+		text, err := os.ReadFile(source)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(source, append([]byte("A Paper of Some Title\n\n"+stamp+"\n\n"), text...), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		cfg := testConfig(t)
+		cfg.Site.BaseURL = site
+		done, errText, _ := drain(t, cfg, []engine.Engine{okEngine("fake")}, Job{Sources: []string{source}, Formats: []string{"pdf"}})
+		if errText != "" {
+			t.Fatal(errText)
+		}
+		manifest, _ := os.ReadFile(done.ManifestPath)
+		pdf, _ := os.ReadFile(strings.TrimSuffix(done.OutputPath, ".md") + ".pdf")
+		if got := strings.Contains(string(manifest), preprint); got != (want == preprint) {
+			t.Errorf("%s: the manifest names the preprint: %v", stamp, got)
+		}
+		if !strings.Contains(string(pdf), "/URI ("+want+")") {
+			t.Errorf("%s: the PDF does not lead to %s", stamp, want)
+		}
+	}
+}
+
 // A format that cannot hold the article is reported and left out; the
 // article and the other formats are still saved, and the manifest lists
 // only what was written.

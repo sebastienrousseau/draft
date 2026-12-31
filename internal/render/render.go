@@ -44,9 +44,14 @@ type Meta struct {
 	Created, Modified time.Time
 	// ArticleID is a hash of the article, which names the document.
 	ArticleID string
+	// Original is the permanent address of the document the article was made
+	// from, when there is one such document and its address is known.
+	Original string
 	// Custom are further properties, for the manifest's facts. A name is
 	// letters and digits.
 	Custom []Property
+
+	files []attachment // what a PDF carries
 }
 
 // Property is one custom property of a document.
@@ -68,6 +73,7 @@ func Render(f Format, body string, att provenance.Attribution, meta Meta) ([]byt
 	if !utf8.ValidString(body) {
 		return nil, fmt.Errorf("render: the article is not valid UTF-8")
 	}
+	meta.files = attachments(body, meta.Original, att)
 	return w(Parse(body, att.Sentences), meta)
 }
 

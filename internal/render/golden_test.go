@@ -27,7 +27,7 @@ func TestASamplePageIsDrawnWhereItWas(t *testing.T) {
 		strings.Repeat("goes on for more than a line ", 6) + "to its end.\n\n> \"Quoted.\"\n>\n> — Source\n\n- first\n- second\n\n" +
 		"| Name | Value | Note |\n| --- | ---: | --- |\n| a | 1 | " + strings.Repeat("long note ", 14) + "|\n| b | 22 | short |\n\n" +
 		"```\ncode()\n  more\n```\n\n---\n\n" + strings.Repeat("A paragraph that fills the page with its words, line after line, until it ends. ", 60) + "\n"
-	pdf, err := Render(PDF, body, provenance.Attribution{}, Meta{})
+	pdf, err := Render(PDF, body, provenance.Attribution{}, Meta{Site: "https://example.org/a/long/address"})
 	if err != nil {
 		t.Fatal(err)
 	}

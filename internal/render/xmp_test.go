@@ -138,7 +138,7 @@ func TestWhatAFileSaysComesFromTheArticleAndItsPublisher(t *testing.T) {
 	made := time.Date(2026, 12, 30, 9, 0, 0, 0, time.UTC)
 	cfg := config.Config{Version: "0.0.64", Site: frontmatter.Site{Name: "Ada", AuthorTitle: "Editor", BaseURL: "https://example.org", CopyrightFrom: 2024, Disclosure: "None"}}
 	body := "# Heat pumps in winter\n\n**Pumps save power.**\n\nThe pumps ran all winter.\n"
-	m := MetaOf(cfg, body, "ollama", "m:4b", made, made.Add(time.Hour))
+	m := MetaOf(cfg, "", body, "ollama", "m:4b", made, made.Add(time.Hour))
 	if m.Lang != "en-GB" || m.Version != "0.0.64" || m.Author != "Ada" || m.AuthorTitle != "Editor" || m.Site != "https://example.org" ||
 		m.Description != "Pumps save power." || len(m.Keywords) < 3 || strings.Contains(strings.Join(m.Keywords, "|"), " ") ||
 		m.Copyright != "© Copyright 2024 - 2026 - Ada. All rights reserved." || m.CopyrightURL != "https://example.org" ||
@@ -151,7 +151,7 @@ func TestWhatAFileSaysComesFromTheArticleAndItsPublisher(t *testing.T) {
 		}
 	}
 	cfg.Site.CopyrightURL = "https://example.org/terms"
-	if got := MetaOf(cfg, body, "", "", made, made).CopyrightURL; got != "https://example.org/terms" {
+	if got := MetaOf(cfg, "", body, "", "", made, made).CopyrightURL; got != "https://example.org/terms" {
 		t.Errorf("terms at %q", got)
 	}
 }

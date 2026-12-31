@@ -19,6 +19,7 @@ import (
 type elem struct {
 	tag      string
 	attr     string // its attribute dictionary, or empty
+	alt      string // what a picture shows, in words
 	parent   *elem
 	kids     []kid
 	attached bool
@@ -134,6 +135,9 @@ func (f *pdfFile) writeElem(e *elem, parent, ns int, l *layout) {
 	}
 	if e.attr != "" {
 		b.WriteString(" /A " + e.attr)
+	}
+	if e.alt != "" {
+		b.WriteString(" /Alt " + textString(e.alt))
 	}
 	b.WriteString(" /K [")
 	for _, k := range e.kids {

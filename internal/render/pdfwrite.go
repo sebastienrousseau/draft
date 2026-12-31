@@ -81,9 +81,11 @@ func (l *layout) document(doc *elem, meta Meta) []byte {
 	if meta.Lang != "" {
 		cat += " /Lang " + textString(meta.Lang)
 	}
+	names, files := f.attach(meta.files, meta.Modified)
 	if len(l.dests) > 0 {
-		cat += fmt.Sprintf(" /Names << /Dests %d 0 R >>", l.writeDests(f))
+		names += fmt.Sprintf(" /Dests %d 0 R", l.writeDests(f))
 	}
+	cat += " /AF [" + files + " ] /Names <<" + names + " >>"
 	if len(l.bookmarks) > 0 {
 		cat += fmt.Sprintf(" /Outlines %d 0 R", l.writeOutline(f))
 	}

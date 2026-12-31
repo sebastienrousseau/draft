@@ -81,6 +81,7 @@ func metadata(title, producer string, m Meta) string {
 	x.text("pdf:Trapped", "False")
 	x.text("pdfaid:part", "4")
 	x.text("pdfaid:rev", "2020")
+	x.text("pdfaid:conformance", "F") // it carries files
 	x.text("pdfuaid:part", "2")
 	x.text("pdfuaid:rev", "2024")
 	x.b.WriteString(`<pdfd:declarations><rdf:Bag><rdf:li rdf:parseType="Resource"><pdfd:conformsTo>http://pdfa.org/declarations/wtpdf#accessibility1.0</pdfd:conformsTo></rdf:li></rdf:Bag></pdfd:declarations>` + "\n")

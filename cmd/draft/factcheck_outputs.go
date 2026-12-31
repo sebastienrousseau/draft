@@ -95,7 +95,7 @@ func (s *correctionSet) correctedFiles(work string, cfg config.Config, p pipelin
 		References: s.grounding.References, Offline: cfg.Offline, CorrectionLog: &provenance.Source{Path: filepath.Base(logPath), SHA256: correctionHash(log)},
 		LimitationsGiven: p.LimitationsGiven, LimitationsCarried: p.LimitationsCarried})
 	now := correctionTime()
-	meta := render.MetaOf(cfg, p.Body, p.Engine, p.Model, createdAt(s.manifest, now), now)
+	meta := render.MetaOf(cfg, provenance.Original(sources), p.Body, p.Engine, p.Model, createdAt(s.manifest, now), now)
 	if err := s.correctedRenditions(files, &manifest, p.Body, att, meta); err != nil {
 		return nil, "", err
 	}

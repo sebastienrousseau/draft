@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-31
+- **Changed by:** [ADR 0031](0031-what-a-pdf-carries.md), which makes it PDF/A-4f
 
 ## Context
 

@@ -16,12 +16,12 @@ import (
 
 // writeRenditions writes the job's formats beside the final Markdown, from
 // saved, the body the attribution was computed over, and returns what the
-// manifest records of each. A format that cannot hold the article is
+// manifest records of each. original is the address of what it was made from. A format that cannot hold the article is
 // reported and left out: the Markdown is the article, and losing it to a
 // rendition would be the wrong way round.
-func (r *Runner) writeRenditions(outputDir, stem, saved string, att provenance.Attribution, now time.Time) []provenance.Rendition {
+func (r *Runner) writeRenditions(outputDir, stem, saved, original string, att provenance.Attribution, now time.Time) []provenance.Rendition {
 	var out []provenance.Rendition
-	meta := render.MetaOf(r.cfg, saved, r.writerName(), r.writerModel(), now, now)
+	meta := render.MetaOf(r.cfg, original, saved, r.writerName(), r.writerModel(), now, now)
 	for _, f := range r.formats {
 		name := stem + "-final." + string(f)
 		path := filepath.Join(outputDir, "final", name)

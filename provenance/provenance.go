@@ -261,7 +261,18 @@ func tokens(s string) map[string]bool {
 type Source struct {
 	Path   string `json:"path"`
 	SHA256 string `json:"sha256"`
-	URL    string `json:"url,omitempty"` // where a fetched source came from
+	// URL is where a fetched source came from, or the permanent address a
+	// source gives of itself, as an arXiv preprint does.
+	URL string `json:"url,omitempty"`
+}
+
+// Original is the address of the one document an article was made from, or
+// "" when it was made from several or the address is not known.
+func Original(sources []Source) string {
+	if len(sources) != 1 {
+		return ""
+	}
+	return sources[0].URL
 }
 
 // ManifestInput is everything the manifest binds together.

@@ -39,6 +39,7 @@ Format: [MADR](https://adr.github.io/madr/)-flavoured, deliberately short.
 | [0028](0028-gated-refinement.md)                              | Gate iterative refinement on deterministic checks, never model scores        | Accepted |
 | [0029](0029-local-entailment-warnings.md)                     | Keep local entailment checks warning-only                                    | Accepted |
 | [0030](0030-pdf-for-every-reader.md)                          | Write the PDF for every reader: tagged, archivable, in Beonux Sans           | Accepted |
+| [0031](0031-what-a-pdf-carries.md)                            | A PDF carries its provenance and leads to its original                       | Accepted |
 
 ## Writing a new one
 

@@ -391,7 +391,7 @@ func TestThePDFPassesVeraPDF(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, flavour := range []string{"ua2", "wt1a", "4"} {
+	for _, flavour := range []string{"ua2", "wt1a", "4f"} {
 		t.Run(flavour, func(t *testing.T) {
 			t.Parallel()
 			out, err := exec.Command("verapdf", "--format", "text", "-v", "--flavour", flavour, filepath.Join(dir, "article.pdf"), filepath.Join(dir, "kinds.pdf")).CombinedOutput()

@@ -102,6 +102,7 @@ nav:
       - 0028 Gated refinement: docs/adr/0028-gated-refinement.md
       - 0029 Local entailment warnings: docs/adr/0029-local-entailment-warnings.md
       - 0030 PDF for every reader: docs/adr/0030-pdf-for-every-reader.md
+      - 0031 What a PDF carries: docs/adr/0031-what-a-pdf-carries.md
       - Template: docs/adr/template.md
   - Distribution:
       - Packaging: docs/packaging.md

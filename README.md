@@ -729,12 +729,20 @@ Markdown.
 
 The PDF is made for every reader and for paper: A4, with a title, bookmarks,
 tagged headings, lists, tables and links, and colours of at least 7:1
-contrast. It declares PDF/UA-2, Well-Tagged PDF and PDF/A-4, and veraPDF finds
+contrast. It declares PDF/UA-2, Well-Tagged PDF and PDF/A-4f, and veraPDF finds
 no fault in it; a program can check only part of accessibility, and no one has
 read one with a screen reader yet. Its document properties hold the title,
 description, keywords, dates, engine and model, and, once `[site]` names you,
 your name, copyright notice and address. A Mermaid flowchart is written as its
 steps, and any other diagram as its source.
+
+A QR code at its end opens the original document when the article has one
+source whose address draft knows (an arXiv preprint, or a source it fetched),
+and else the `base-url` under `[site]`; the address is printed beside it. With
+neither there is no code. The PDF also carries two files anyone can open: the
+article in Markdown, and which of its sentences rest on a verified claim. The
+source's own words are not in either unless the article quotes them
+([ADR 0031](docs/adr/0031-what-a-pdf-carries.md)).
 
 The PDF draws Latin, Greek and Cyrillic and mathematical symbols. An article
 holding a character its fonts lack (CJK) is saved without a PDF, and the run

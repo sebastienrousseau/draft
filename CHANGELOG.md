@@ -15,10 +15,17 @@ series until `0.0.999`.
   says why.
 - **The PDF is accessible and ready to print.** It is tagged, with a language,
   bookmarks, described links and tables whose cells name their column, and
-  meets PDF/UA-2, Well-Tagged PDF 1.0 (accessibility) and PDF/A-4 by veraPDF.
+  meets PDF/UA-2, Well-Tagged PDF 1.0 (accessibility) and PDF/A-4f by veraPDF.
   It is A4, set in Beonux Sans with 7:1 contrast or more, and a page never ends
   between a heading and its text
   ([ADR 0030](docs/adr/0030-pdf-for-every-reader.md)).
+- **A PDF leads back to its original and carries its provenance.** A QR code at
+  the end opens the source's address when draft knows it, and else your site.
+  Inside, as PDF/A-4f allows, are the article in Markdown and a record of which
+  sentences rest on a verified claim, without the source's words
+  ([ADR 0031](docs/adr/0031-what-a-pdf-carries.md)).
+- The manifest records the arXiv address a source gives of itself, as it did
+  that of a fetched one.
 - **Every document property is filled in** where draft knows it: title,
   author, description, keywords, copyright, dates, identifiers, the engine and
   the model. `author-title` and `copyright-url` under `[site]`
