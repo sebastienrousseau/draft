@@ -30,13 +30,33 @@ func parseTable(lines []line) (Block, int) {
 		b.Rows = append(b.Rows, cells(lines[n]))
 	}
 	columns := 0
+	b.Sides = sides(lines[1].text)
 	for _, r := range b.Rows {
 		columns = max(columns, len(r))
 	}
 	for i := range b.Rows {
 		b.Rows[i] = append(b.Rows[i], make([][]Span, columns-len(b.Rows[i]))...)
 	}
+	b.Sides = append(b.Sides, make([]Side, max(0, columns-len(b.Sides)))...)
 	return b, n
+}
+
+// sides reads the row of dashes: "---:" sets a column to the right, ":---:"
+// in the middle.
+func sides(rule string) []Side {
+	var out []Side
+	for _, c := range strings.Split(strings.Trim(rule, " \t|"), "|") {
+		c = strings.TrimSpace(c)
+		switch {
+		case !strings.HasSuffix(c, ":"):
+			out = append(out, Left)
+		case strings.HasPrefix(c, ":"):
+			out = append(out, Center)
+		default:
+			out = append(out, Right)
+		}
+	}
+	return out
 }
 
 // cells splits a row at its pipes, except one that is escaped.

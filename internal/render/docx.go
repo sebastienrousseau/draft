@@ -53,6 +53,8 @@ var docxStyles = func() string {
 	}
 	b.WriteString(`<w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:basedOn w:val="Normal"/><w:pPr><w:pBdr><w:left w:val="single" w:sz="12" w:space="8" w:color="888888"/></w:pBdr><w:ind w:left="360"/></w:pPr></w:style>`)
 	b.WriteString(`<w:style w:type="paragraph" w:customStyle="1" w:styleId="Lead"><w:name w:val="Lead"/><w:basedOn w:val="Quote"/></w:style>`)
+	b.WriteString(`<w:style w:type="paragraph" w:customStyle="1" w:styleId="CellCenter"><w:name w:val="Cell Center"/><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="center"/></w:pPr></w:style>`)
+	b.WriteString(`<w:style w:type="paragraph" w:customStyle="1" w:styleId="CellRight"><w:name w:val="Cell Right"/><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="right"/></w:pPr></w:style>`)
 	b.WriteString(`<w:style w:type="character" w:customStyle="1" w:styleId="Code"><w:name w:val="Code"/><w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New"/></w:rPr></w:style>`)
 	b.WriteString(`<w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:rPr><w:color w:val="0563C1"/><w:u w:val="single"/></w:rPr></w:style>`)
 	b.WriteString("</w:styles>")
@@ -156,6 +158,9 @@ func (d *docxWriter) blocks(blocks []Block, style string) {
 	}
 }
 
+// cellStyle is the paragraph style for the side a column is set to.
+var cellStyle = [...]string{Left: "", Center: "CellCenter", Right: "CellRight"}
+
 // table writes a table whose header is marked as one, so that a screen
 // reader names a cell's column and Word repeats it on every page.
 func (d *docxWriter) table(bl Block) {
@@ -167,12 +172,12 @@ func (d *docxWriter) table(bl Block) {
 			d.body.WriteString("<w:tblHeader/>")
 		}
 		d.body.WriteString("</w:trPr>")
-		for _, c := range row {
+		for k, c := range row {
 			if i == 0 {
 				c = inBold(c)
 			}
 			d.body.WriteString("<w:tc>")
-			d.para("", "", c)
+			d.para(cellStyle[bl.Sides[k]], "", c)
 			d.body.WriteString("</w:tc>")
 		}
 		d.body.WriteString("</w:tr>")

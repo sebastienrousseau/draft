@@ -12,6 +12,12 @@ type cell struct {
 	elem     *elem
 	x, width float64
 	bold     bool
+	side     Side
+}
+
+// start is how far into the cell a line begins.
+func (c *cell) start(line []atom) float64 {
+	return (c.width - lineWidth(line)) * float64(c.side) / 2
 }
 
 const (
@@ -32,10 +38,10 @@ func (c *composer) table(in *elem, bl Block, indent float64) {
 		}
 		tr := group.child("TR")
 		p := para{size: noteSize, lead: noteSize * 1.4, color: ink, indent: indent, elem: tr, keep: i+1 < len(bl.Rows)}
-		for _, spans := range r {
+		for k, spans := range r {
 			e := tr.child(tag)
 			e.attr = attr
-			p.cells = append(p.cells, &cell{atoms: atoms(spans, e), elem: e, bold: i == 0})
+			p.cells = append(p.cells, &cell{atoms: atoms(spans, e), elem: e, bold: i == 0, side: bl.Sides[k]})
 		}
 		rows = append(rows, p)
 	}
@@ -122,7 +128,7 @@ func (l *layout) tableRow(p *para) {
 		set.elem = c.elem
 		for i, words := range c.lines {
 			l.y = foot + p.lead - cellPad - p.line*float64(i+1) + p.size*0.3
-			l.line(words, &set, marginX+p.indent+c.x)
+			l.line(words, &set, marginX+p.indent+c.x+c.start(words))
 		}
 	}
 	l.y = foot

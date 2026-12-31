@@ -62,8 +62,19 @@ type Block struct {
 	Spans    []Span
 	Items    [][]Span
 	Rows     [][][]Span // a table's rows of cells; the first is its header
+	Sides    []Side     // the side each of a table's columns is set to
 	Children []Block
 }
+
+// Side is where a column's text is set.
+type Side uint8
+
+// The sides, as the colons in the row under a table's header say.
+const (
+	Left Side = iota
+	Center
+	Right
+)
 
 // Style is a set of inline styles.
 type Style uint8

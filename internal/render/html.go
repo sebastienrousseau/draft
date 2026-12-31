@@ -87,16 +87,19 @@ func (h htmlWriter) wrap(open, end string, children []Block) {
 	h.b.WriteString(end)
 }
 
+// htmlSide is a cell's attribute for the side its column is set to.
+var htmlSide = [...]string{Left: "", Center: ` style="text-align:center"`, Right: ` style="text-align:right"`}
+
 func (h htmlWriter) table(bl Block) {
 	h.b.WriteString("<table>\n<thead>\n")
 	for i, row := range bl.Rows {
-		open, end := "<td>", "</td>"
+		open, end := "<td", "</td>"
 		if i == 0 {
-			open, end = `<th scope="col">`, "</th>"
+			open, end = `<th scope="col"`, "</th>"
 		}
 		h.b.WriteString("<tr>")
-		for _, c := range row {
-			h.b.WriteString(open)
+		for k, c := range row {
+			h.b.WriteString(open + htmlSide[bl.Sides[k]] + ">")
 			h.spans(c)
 			h.b.WriteString(end)
 		}

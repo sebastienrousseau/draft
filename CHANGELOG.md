@@ -121,6 +121,7 @@ series until `0.0.999`.
 - **An offline digest does not quote a step of a proof**: a sentence that rests on
   a numbered assumption, theorem or formula says nothing without it.
 - An invisible control character in an article no longer costs it its PDF.
+- A table's columns keep their alignment in PDF, DOCX and HTML.
 - **An offline digest is named after its paper, or else its authors.** A title
   too long to shorten, or a question, used to get one of the model's own. A
   heading may no longer drop the number from "4-head", "as far as we know, no
