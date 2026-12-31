@@ -177,6 +177,7 @@ func TestRespaceKeepsADOIWhole(t *testing.T) {
 	for name, c := range map[string][3]string{
 		"after hyphens":   {"population.Sci.Rep.11(doi:10.1038/s41598-021-88062-5)", "population. Sci. Rep. 11 (doi:10.1038/s41598- 021- 88062- 5)", "population. Sci. Rep. 11 (doi:10.1038/s41598-021-88062-5)"},
 		"an entry number": {"7. Mar.Biol.(doi:10.1007/s00227-002-0945-z)", "Mar. Biol. (doi:10.1007/s00227- 002- 0945- z)", "7. Mar. Biol. (doi:10.1007/s00227-002-0945-z)"},
+		"over a line":     {"(doi:10.1038/\ns41586-024-07080-1)", "(doi:10.1038/\ns41586- 024- 07080- 1)", "(doi:10.1038/\ns41586-024-07080-1)"},
 		"no DOI":          {"off-shorewindfarms", "off- shore wind farms", "off- shore wind farms"},
 	} {
 		if got := respace(c[0], c[1]); got != c[2] {

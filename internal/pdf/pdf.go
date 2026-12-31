@@ -322,8 +322,10 @@ func lastStop(text string) (int, bool) {
 // a text, where a stop heading is not taken as the start of the end matter.
 const frontMatterShare = 10
 
-// lineEndings folds CRLF and lone CR to LF in a single pass.
-var lineEndings = strings.NewReplacer("\r\n", "\n", "\r", "\n")
+// lineEndings folds CRLF and lone CR to LF in a single pass, and takes the soft
+// hyphen from behind a real one: a page that marks "Moye-Rowley" as a place to
+// break has both, and the name then matches nothing.
+var lineEndings = strings.NewReplacer("\r\n", "\n", "\r", "\n", "-\u00ad", "-")
 
 // NormaliseSpace canonicalises line endings, collapses runs of blank lines,
 // and strips invisible characters (see runes.StripInvisible).
