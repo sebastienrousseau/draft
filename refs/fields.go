@@ -4,6 +4,7 @@
 package refs
 
 import (
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -12,7 +13,9 @@ import (
 )
 
 var (
-	doiPat = hint(regexp.MustCompile(`\b10\.\d{4,9}/[^\s"<>]+`), `10.`)
+	// doiPat takes angle brackets only as the pair an old journal's DOI has
+	// around its page: "10.1002/(SICI)1097-0061(1999)15:7<601::AID-Y3>3.0.CO;2-N".
+	doiPat = hint(regexp.MustCompile(`\b10\.\d{4,9}/[^\s"<>]+(?:<[^\s"<>]+>[^\s"<>]+)?`), `10.`)
 	// pageOfDOI is a DOI with the page of it a publisher's link names:
 	// "10.3389/fphy.2019.00245/full".
 	pageOfDOI = regexp.MustCompile(`^(10\.\d+/.+)/(?:abstract|e?pdf|full|fulltext|html)$`)
@@ -32,10 +35,13 @@ var (
 	// yearVolume is a year with its volume after it: "1998;53(6)", which is
 	// never part of a title.
 	yearVolume = regexp.MustCompile(`\b((?:1[89]|20)\d{2})([a-z]?);\s?\d`)
+	// yearPages is a year with its volume and pages after commas, as MDPI sets
+	// it: "2021, 60, 1863–1874", whose last page also looks like a year.
+	yearPages = regexp.MustCompile(`\b((?:1[89]|20)\d{2})([a-z]?),\s\d{1,4}(?:\s?\([^)]*\))?,\s\d`)
 	// anyYear does not read a decade, "the 1930s", as a year.
 	anyYear = regexp.MustCompile(`\b((?:1[89]|20)\d{2})([a-r]?)\b`)
 	// yearSet is where a style sets the year, surest first.
-	yearSet = append([]*regexp.Regexp{yearVolume}, yearIn...)
+	yearSet = []*regexp.Regexp{yearVolume, yearIn[0], yearIn[1], yearPages}
 	// quotedTitle is a title in quotation marks, as IEEE sets it. After a word
 	// without a stop, the quotation marks are inside the title: 'The
 	// "Ethiopian" System'.
@@ -69,7 +75,7 @@ func fields(text string) Reference {
 	}
 	ref.URL = firstLink(text)
 	text = honorific.replace(text, "$1")
-	ref.Title = firstNonEmpty(linkedTitle(text), title(doubleStop.replace(text, "$1 ")), bareTitle(text))
+	ref.Title = withoutYear(firstNonEmpty(linkedTitle(text), title(doubleStop.replace(text, "$1 ")), bareTitle(text)), text)
 	ref.Year, ref.YearLetter = yearOutside(ref.Title, text)
 	ref.FirstAuthor = firstAuthor(text)
 	return ref
@@ -83,11 +89,15 @@ var (
 	afterDOI = regexp.MustCompile(`(?i)[.,;]?(?:https?:|doi:|10\.\d{4,9}/).*$|\.\d{1,3}/\d{1,3}$`)
 )
 
-// doiIn is the first DOI in text.
+// doiIn is the first DOI in text. One copied from a link has its brackets
+// written as "%5B", which names no work until it is read back.
 func doiIn(text string) string {
 	doi := strings.TrimRight(doiPat.first(doiGap.replace(text, "$1/$2"), 0), trailing)
 	if prefix, suffix, ok := strings.Cut(doi, "/"); ok {
 		doi = strings.TrimRight(prefix+"/"+afterDOI.ReplaceAllString(suffix, ""), trailing)
+	}
+	if plain, err := url.PathUnescape(doi); err == nil {
+		doi = plain
 	}
 	return pageOfDOI.ReplaceAllString(doi, "$1")
 }
@@ -169,7 +179,7 @@ func title(text string) string {
 	if t := quoted(text); t != "" {
 		return t
 	}
-	for _, at := range []func(string) int{afterPattern(vancouverAuthors), oneVancouver, afterPattern(yearIn[1]), afterPattern(yearIn[0]), afterPattern(lncsAuthors), afterPattern(corporateAuthor)} {
+	for _, at := range []func(string) int{afterPattern(semicolonAuthors), afterPattern(vancouverAuthors), oneVancouver, afterPattern(yearIn[1]), afterPattern(yearIn[0]), afterPattern(lncsAuthors), afterPattern(corporateAuthor)} {
 		if end := at(text); end != 0 {
 			if t := sentence(strings.TrimLeft(text[end:], ". ")); t != "" {
 				return t
@@ -202,7 +212,12 @@ var (
 	// last and without full stops, as medicine sets it: "Lane PCR, Gobet F.
 	// Title." One author alone reads like a title that ends in "AI"; see
 	// oneVancouver.
-	vancouverAuthors = regexp.MustCompile(strings.Join([]string{`^(?:`, vancouverName, `,\s)+(?:`, vancouverName, `|et al)\.\s`}, ""))
+	vancouverAuthors = regexp.MustCompile(strings.Join([]string{`^(?:(?:`, vancouverName, `,\s)+(?:`, vancouverName, `|et al)|`, vancouverName, `\set al)\.\s`}, ""))
+	// semicolonAuthors is a list of two authors or more with a semicolon between
+	// them, as MDPI sets it: "Yi, K.; Li, J. Title.".
+	semicolonAuthors = regexp.MustCompile(strings.Join([]string{`^(?:`, laterSurname, `;\s)+(?:`, laterSurname, `|et al\.)\s`}, ""))
+	// headYear is a year at the start of a title.
+	headYear = regexp.MustCompile(`^(?:1[89]|20)\d{2}[a-z]?\s\p{Lu}`)
 	// loneAuthor is one such author, "Lane P. ", and yearAndVolume the end of
 	// a journal reference in that style: "2013;35(1)", "2013;35:9", "2013(3):50".
 	loneAuthor    = regexp.MustCompile(`^[\p{L}'’‐-]+\s\p{Lu}{1,3}\.\s`)
@@ -263,10 +278,11 @@ func listEnd(list, more *regexp.Regexp, text string) int {
 }
 
 // oneVancouver is where the only author of a journal reference set as
-// medicine does ends, or 0.
+// medicine does ends, or 0. A year right after the author says the same:
+// "Breiman L. 2001 Random forests".
 func oneVancouver(text string) int {
 	end := afterPattern(loneAuthor)(text)
-	if end == 0 || !yearAndVolume.MatchString(text) {
+	if end == 0 || !yearAndVolume.MatchString(text) && !headYear.MatchString(text[end:]) {
 		return 0
 	}
 	return end
@@ -288,6 +304,18 @@ func clause(s string) string {
 		return ""
 	}
 	return s
+}
+
+// withoutYear is an entry's title without the year a journal sets between the
+// authors and it with no stop after: "Double MC. 2020 Movements of blue whales".
+// A year with a volume elsewhere in the entry is the entry's own, and the one
+// before the title is part of that.
+func withoutYear(title, text string) string {
+	head := headYear.FindString(title)
+	if head == "" || yearVolume.MatchString(text) {
+		return title
+	}
+	return title[strings.IndexByte(head, ' ')+1:]
 }
 
 func afterPattern(pat *regexp.Regexp) func(string) int {
@@ -338,8 +366,9 @@ func sentenceEnd(s string) int {
 // ends: after the first full stop that follows a word, not an initial.
 var (
 	// midTitle is a word whose full stop does not end a title: "Satisfaction
-	// vs. promotion", "Klebsiella spp. clinical isolates".
-	midTitle = regexp.MustCompile(`(?i)\b(?:vs|spp|sp|subsp|cf)$`)
+	// vs. promotion", "Klebsiella spp. clinical isolates", "the S. cerevisiae
+	// genome".
+	midTitle = regexp.MustCompile(`(?i)\b(?:vs|spp|sp|subsp|cf)$|(?-i:(?:^|\s)\p{Lu}$)`)
 	// secondSentence is a title's second half after a question or an
 	// exclamation: up to the full stop before the venue, with no number and
 	// at least two plain words, or a phrase with "for" or "with" in it: the

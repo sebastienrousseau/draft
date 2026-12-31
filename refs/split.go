@@ -44,8 +44,14 @@ var (
 // is taken to use it, so one stray "[3]" in an author-year list does not.
 const minListEntries = 3
 
+// softHyphen marks where a word may break. A publisher's page can have one
+// after the real hyphen of a name, "Moye-\u00adRowley", which then reads as
+// neither a name nor the start of an entry.
+const softHyphen = "\u00ad"
+
 // splitEntries cuts a reference list into its entries.
 func splitEntries(list string) []entry {
+	list = strings.ReplaceAll(list, softHyphen, "")
 	if bibitem.MatchString(list) {
 		return splitBibitems(list)
 	}
@@ -319,7 +325,7 @@ var (
 	// opensPlainNames is a first line that gives initials without stops:
 	// "Zhou Z, Cui Y, Zhang X," or "Bright M. 2013.".
 	// The initials can be joined and followed by "Jr": "Lum F-M, Ribeiro PJ Jr,".
-	opensPlainNames = regexp.MustCompile(`^\s*(?:\p{Ll}{2,4}\s){0,2}\p{Lu}[\p{L}'’-]+(?:\s\p{Lu}[\p{L}'’-]+)?\s\p{Lu}{1,3}(?:-\p{Lu})?(?:\sJr)?(?:,\s\p{Lu}[\p{L}'’-]+(?:\s\p{Lu}[\p{L}'’-]+)?\s\p{Lu}{1,3}|\.\s(?:1[89]|20)\d{2})\b`)
+	opensPlainNames = regexp.MustCompile(`^\s*(?:\p{Ll}{2,4}\s){0,2}\p{Lu}[\p{L}'’-]+(?:\s\p{Lu}[\p{L}'’-]+)?\s\p{Lu}{1,3}(?:-\p{Lu})?(?:\sJr)?(?:,\s(?:\p{Ll}{2,4}\s){0,2}\p{Lu}[\p{L}'’-]+(?:\s\p{Lu}[\p{L}'’-]+)?\s\p{Lu}{1,3}|\.\s(?:1[89]|20)\d{2})\b`)
 	// opensCorporate is a first line that names a body and the year.
 	opensCorporate = regexp.MustCompile(`^\s*\p{Lu}[^().\d]{2,90}\.?\s\((?:1[89]|20)\d{2}[a-z]?(?:,[^)]*)?\)\.`)
 	// datedHead is an entry whose first year follows its authors.
@@ -358,12 +364,15 @@ var opensDatedEntry = regexp.MustCompile(`^\s*(?:\p{Ll}{2,4}\s){0,2}\p{Lu}[\p{L}
 // the PDF's line break.
 func fold(lines []string) string {
 	var b strings.Builder
-	for _, line := range lines {
+	for i, line := range lines {
 		line = strings.Join(strings.Fields(line), " ")
 		if line == "" {
 			continue
 		}
-		if b.Len() > 0 && !joinsTight(b.String(), line) {
+		ends := i == len(lines)-1 || strings.HasSuffix(line, ".")
+		if ends && endsIdentifier(b.String(), line) {
+			line = strings.ReplaceAll(line, " ", "")
+		} else if b.Len() > 0 && !joinsTight(b.String(), line) {
 			b.WriteByte(' ')
 		}
 		b.WriteString(line)
@@ -404,13 +413,26 @@ func cutIdentifier(prev, line string) bool {
 	if arXivCut.MatchString(prev) {
 		return arXivRest.MatchString(line)
 	}
-	if !idTail.MatchString(prev) || yearAlone.MatchString(line) {
+	if !idTail.MatchString(prev) || yearAlone.MatchString(line) || pageOfPages.MatchString(line) {
 		return false
 	}
 	if last := prev[len(prev)-1]; last == '.' || last == '_' {
 		return wordStart.MatchString(line) && !opensSentence.MatchString(line)
 	}
 	return idRest.MatchString(line)
+}
+
+// lastPiece is a line of one word, with the entry's full stop perhaps set apart
+// from it, that has a digit: the "675." a line break cuts from a DOI.
+var lastPiece = regexp.MustCompile(`^[\p{Ll}\d.][^\s\d]*\d\S*(?: \.)?$|^\d(?: \.)?$`)
+
+// pageOfPages is a page's number as a footer sets it, "10–18" or "16/20".
+var pageOfPages = regexp.MustCompile(`^\d+(?:–|/)\d+$`)
+
+// endsIdentifier reports that line, the last of an entry or one that ends in a
+// full stop, is the end of the DOI or link that the line before it stops in.
+func endsIdentifier(prev, line string) bool {
+	return idTail.MatchString(prev) && !strings.HasSuffix(prev, ".") && lastPiece.MatchString(line) && !yearAlone.MatchString(line) && !pageOfPages.MatchString(line)
 }
 
 // opensSentence is a capitalised word that is followed by more prose, or the

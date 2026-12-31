@@ -1212,7 +1212,10 @@ in them are synthetic
 support baseline has
 precision 0.50 and recall 1.00; a separate eight-case Codex support sample scored
 1.00 on both, with wide intervals. These small stratified samples do not
-establish accuracy across real manuscripts. A file named `check` in the sources
+establish accuracy across real manuscripts: on eight whole papers read from
+their PDF, 7 of the 16 errors reported were false
+([details](docs/draftbench.md#whole-papers-read-from-a-pdf)).
+A file named `check` in the sources
 folder is passed as `./check`.
 
 ### Serving agents

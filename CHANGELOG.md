@@ -126,6 +126,11 @@ series until `0.0.999`.
   a paper's own DOI at the foot of each page. It was read as part of the entry
   above it, which was then called a wrong reference. DOIs that a PDF breaks with
   spaces after their hyphens are read whole.
+- **`draft check` reads the reference lists of journals it misread.** DOIs broken
+  at the end of a line, joined entries, MDPI's authors and years, the year Royal
+  Society journals set before a title, and old DOIs with `<...>` or `%5B`. On 13
+  lists, 99.3% of the DOIs are now read right, from 86.8%. No verdict on the
+  1,050 saved references changed.
 - **A DOI of PLOS, eLife or JMIR is fetched.** Their records name no PDF, and
   draft said there was none. Each open copy is now tried, the one in PubMed
   Central's open-access collection included.

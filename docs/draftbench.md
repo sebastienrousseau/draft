@@ -116,6 +116,32 @@ Of the 13 missed in the fourth, 6 are listed as "no record found"
 errors in these sets were made on purpose from real references. How often
 `draft check` finds the errors people make has not been measured.
 
+## Whole papers read from a PDF
+
+The figures above are for single references. A paper's PDF is harder, because its
+list has to be read off the page first. On 2026-12-31 this was measured on 20
+open-access papers not used before, 13 of which publish their list in
+a form that can be compared:
+
+| Read from the PDF | Right              |
+| ----------------- | ------------------ |
+| DOI               | 429 of 432 (99.3%) |
+| arXiv number      | 22 of 22           |
+| Year              | 611 of 622 (98.2%) |
+| First author      | 609 of 627 (97.1%) |
+| Title             | 589 of 628 (93.8%) |
+
+The reading was corrected on these same papers (DOIs were at 86.8% before), so
+they no longer show how it does on new ones.
+
+`draft check --no-support` was then run on the eight journal papers among them,
+with 591 references. It reported 16 errors, from 58 before the corrections. Each
+was looked up: 9 are real, all DOIs as printed in the paper, of which 6 do not
+exist and 3 name another work. The other 7 are false: 4 citations that were not
+matched with their entry, a page header read as a citation, and 2 entries that
+were read wrong. So nearly half of the errors on a whole paper can be false
+alarms. Look at each before you act on it.
+
 ## Nightly comparison
 
 `make draftbench` evaluates the complete authored corpus and the pinned external
