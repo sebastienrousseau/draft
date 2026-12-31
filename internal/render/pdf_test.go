@@ -97,7 +97,7 @@ func pdftotext(t *testing.T, pdf []byte) string {
 	if err := os.WriteFile(path, pdf, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	out, err := exec.Command("pdftotext", "-layout", "-enc", "UTF-8", path, "-").CombinedOutput()
+	out, err := exec.Command("pdftotext", "-layout", "-enc", "UTF-8", "-eol", "unix", path, "-").CombinedOutput()
 	if err != nil {
 		t.Fatalf("pdftotext could not read the rendition: %v: %s", err, out)
 	}
