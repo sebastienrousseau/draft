@@ -39,6 +39,11 @@ var (
 	estimate = regexp.MustCompile(`(?i)\b(?:about|around|roughly|approximately|nearly|estimated?|on average)\b`)
 )
 
+// inGeneral is a remark on what happens in general: "scenarios where the primary
+// node fails without warning can be similarly tricky" is no finding (RFC 9958,
+// 2026-12-31).
+var inGeneral = regexp.MustCompile(`(?i)\bcan (?:also )?be\b`)
+
 // statusOf is the evidence status of a claim. A result that is not told as
 // something observed is called a description, the lesser of the two.
 func statusOf(rec claims.Record) string {
@@ -55,7 +60,7 @@ func statusOf(rec claims.Record) string {
 	if rec.Strength != "demonstrated" || tentative.MatchString(q) {
 		return statusHypothesis
 	}
-	if (rec.Type == "result" || rec.Type == "limitation") && observed.MatchString(q) {
+	if (rec.Type == "result" || rec.Type == "limitation") && observed.MatchString(q) && !inGeneral.MatchString(q) {
 		return statusFinding
 	}
 	return statusDescription
@@ -70,9 +75,13 @@ var (
 	// several directions" was labelled one (2608.08809, 2026-12-31).
 	limits = regexp.MustCompile(`(?i)\b(?:limit\w*|not?|none|only|cannot|unable|lacks?|lacking|without|beyond|constrain\w*|restrict\w*|assumes?|assumed|assuming|assumptions?|preliminary|future|however|although|may|might)\b`)
 	// describesWork says what was done and not what came of it: "We report
-	// document encoding and query encoding" is no finding.
+	// document encoding and query encoding" is no finding, nor is "The workload
+	// we test on uses 2 positional dimensions" (2505.20535, 2026-12-31). "Pairs
+	// with a centroid distance ≤150 μm were retained" headed a digest
+	// (PMC13534601, 2026-12-31), and "We excluded 387 redundant nodes" was a key
+	// point (2605.22333, 2026-12-31).
 	shows         = regexp.MustCompile(`(?i)\b(?:demonstrate[sd]?|shows?|showed|proves?|improves?|reduces?|increases?|decreases?|yields?|results? in|remains?)\b`)
-	describesWork = regexp.MustCompile(`(?i)^we (?:report|measure|evaluate|compute|compare|define|set|use|train|describe|consider|test|plot)\b`)
+	describesWork = regexp.MustCompile(`(?i)^we (?:excluded|report|measure|evaluate|compute|compare|define|set|use|train|describe|consider|test|plot)\b|^the [^,]*\bwe (?:use|test|train)\b|\b(?:was|were) (?:retained|excluded|included|removed|discarded|filtered|selected|chosen|set|used|trained|split)\b`)
 )
 
 // tellsResult reports a sentence that says what came of the work: "the agent's
@@ -81,10 +90,17 @@ func tellsResult(q string) bool {
 	return !describesWork.MatchString(q) && (observed.MatchString(q) || shows.MatchString(q))
 }
 
-// fromOthers reports a sentence that ends on whose work it is from: "Analysis
-// of 404 genomes identified ... (Agarwal et al., 2024)" stood in a digest of a
+// namesOthers is a sentence that says who found it: "Yu et al. (2024) show that
+// MPXV terminal regions are hotspots" was called a description of the paper
+// that cites them (PMC13718445, 2026-12-31).
+var namesOthers = regexp.MustCompile(`\p{Lu}[\p{L}’'-]+(?: et al\.?,?| (?:and|&) \p{Lu}[\p{L}’'-]+)? ?(?:\((?:19|20)\d\d\w?\)|\[\d+\]) (?:\p{Ll}+ly |also |first |have |has )?(?:shows?|showed|finds?|found|proves?|(?:report|suggest|present|develop)(?:s|ed)?|identif(?:y|ies|ied)|(?:observe|demonstrate|propose|argue|introduce|conclude|describe|estimate|measure|achieve|note)[sd]?)\b|^According to [^,]*(?:\((?:19|20)\d\d\w?\)|\[\d+\]),`)
+
+// fromOthers reports a sentence that says whose work it is from: "Analysis of
+// 404 genomes identified ... (Agarwal et al., 2024)" stood in a digest of a
 // paper that used 157 (PMC13718445, 2026-12-31).
-func fromOthers(q string) bool { return creditsOthers.MatchString(q) && !ownWork.MatchString(q) }
+func fromOthers(q string) bool {
+	return (creditsOthers.MatchString(q) || namesOthers.MatchString(q)) && !ownWork.MatchString(q)
+}
 
 // labelOf says what a key point is: a finding, a limitation, or neither.
 func labelOf(rec claims.Record) string {
@@ -235,13 +251,15 @@ func (r *Runner) renderDigest(title string, lead []restated, found []finding, da
 	return r.masthead(title, standfirst, body, names) + "\n\n---\n\n" + body
 }
 
-// contextLine quotes what the source says just before a finding, or says what
-// kind of statement the finding is when it has no sentence before it. It says
+// contextLine quotes what the source says just before a finding, or says that
+// it quotes nothing. It does not name the kind of statement: that is the
+// extractor's guess, and advice to organizations was "one of its methods"
+// (RFC 9958, 2026-12-31). It says
 // how far back in words: a page number here would read as a figure no claim
 // states.
 func contextLine(f finding) string {
 	if f.context.SourceQuote == "" {
-		return "The source gives this as one of its " + f.rec.Type + "s."
+		return "No earlier sentence is quoted with this one."
 	}
 	if f.before {
 		return "Just before this, the source says: \"" + quoteOf(f.context) + "\""

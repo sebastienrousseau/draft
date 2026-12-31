@@ -105,10 +105,11 @@ var (
 	// 2026-12-31).
 	asked      = regexp.MustCompile(`\bwhether\b`)
 	exceptions = regexp.MustCompile(`\b(?:except|unless|if|at the (?:cost|expense))\b`)
+	inPart     = regexp.MustCompile(`\b(?:partly|partially|in part|to some (?:extent|degree))\b`)
 )
 
 // headingLimits are the kinds of word a heading keeps one of.
-var headingLimits = []*regexp.Regexp{hedges, tries, asked, exceptions}
+var headingLimits = []*regexp.Regexp{hedges, tries, asked, exceptions, inPart}
 
 // dropsAny reports that p has a word of limit and h has none.
 func dropsAny(limit *regexp.Regexp, h, p string) bool {

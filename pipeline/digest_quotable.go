@@ -5,26 +5,29 @@ package pipeline
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
 	"github.com/sebastienrousseau/draft/claims"
+	"github.com/sebastienrousseau/draft/internal/pdf"
 )
 
 // leansOn is a quotation that reads as nothing on its own: it opens on a word
 // for something said before it, points back at it, or names a part of the
 // source the reader does not have. It is wide, because a paper gives many
 // times the quotations a digest has room for.
-var leansOn = regexp.MustCompile(`(?i)^(?:finding \d|(?:first|second|third|fourth|fifth|sixth|last)(?:ly)?,|(?:as a result|that|it|its|others|another|they|their|such|here|but|and|yet|so|however|also|then|both|he|she|furthermore|moreover|finally|additionally|similarly|consequently|crucially|in addition|in contrast|among them)\b)|\b(?:in (?:that|each|such) \w+|this|therefore|thus|hence|instead|the former|the latter|a similar|the corresponding|the following|as follows|these|those|(?:do(?:es)?|did) so|it alone|(?:both|each|all|either) cases?|proves? the (?:claim|lemma|theorem|result))\b|\b(?:section|figure|fig\.|table|appendix|equation|algorithm|line) ?\(?(?:\d|[A-Z]\b)|\b(?:tables?|figures?|lists?|examples?|shown|listed|given|described|reported|discussed) (?:below|above)\b`)
+var leansOn = regexp.MustCompile(`(?i)^(?:finding \d|(?:suppose|let|assume)\b|(?:first|second|third|fourth|fifth|sixth|last)(?:ly)?,|(?:as a result|that|it|its|others|another|they|their|such|here|but|and|yet|so|however|also|then|both|he|she|furthermore|moreover|finally|additionally|similarly|consequently|crucially|in addition|in contrast|among them)\b)|\b(?:in (?:that|each|such) \w+|this|therefore|thus|hence|instead|the former|the latter|a similar|the corresponding|the following|as follows|these|those|(?:do(?:es)?|did) so|it alone|(?:both|each|all|either) cases?|proves? the (?:claim|lemma|theorem|result))\b|\b(?:section|figure|fig\.|table|appendix|equation|algorithm|line) ?\(?(?:\d|[A-Z]\b)|\b(?:tables?|figures?|lists?|examples?|shown|listed|given|described|reported|discussed) (?:below|above)\b`)
 
 // lostRaise is a raised figure the PDF's text put on the line: "up to 2 to the
 // 64th messages" is read as "up to 264 messages", and a note's number sticks
 // to its word ("noted in4"). The power is told by its size alone, so an honest
 // 264 is passed over too; a source has many more sentences to quote. Before a
 // word for work done, any power is: "a runtime of 290 operations" was printed
-// for 2 to the 90th (2607.18538, 2026-12-30).
-var lostRaise = regexp.MustCompile(`\b2(?:6\d|80|96|112|128|160|192|256|384|512)\b|\b2\d{2,3} (?:operations?|ops?|evaluations|encryptions|decryptions|computations|time)\b|\b\p{Ll}{2,}\d+\b|^\p{Lu}\p{Ll}+\d+,`)
+// for 2 to the 90th (2607.18538, 2026-12-30), and "O(n2 ) memory complexity" for
+// the square (2505.20535, 2026-12-31).
+var lostRaise = regexp.MustCompile(`\b2(?:6\d|80|96|112|128|160|192|256|384|512)\b|\b2\d{2,3} (?:operations?|ops?|evaluations|encryptions|decryptions|computations|time)\b|\b\p{Ll}{2,}\d+\b|^\p{Lu}\p{Ll}+\d+,|\bO\([^()]*\p{Ll}\d`)
 
 // leansLater opens on a word or two and then on something said before:
 // "Functionally, it serves as an interpersonal gauge" is of self-esteem, and
@@ -94,7 +97,7 @@ var (
 	aProposal = regexp.MustCompile(`^The (?:proposal|proposed|approach|method|scheme|idea|technique|solution|mechanism|study|work|authors?)\b`)
 	// citesOthers is a sentence with a citation in it.
 	citesOthers = regexp.MustCompile(`\[\d+\]|\bet al\b|\(\p{Lu}[^()]*,? (?:19|20)\d\d\w?\)`)
-	ownWork     = regexp.MustCompile(`(?i)\b(?:we|our|this (?:paper|work|study|article))\b`)
+	ownWork     = regexp.MustCompile(`(?i)\b(?:we|our|(?:this|the (?:present|current)) (?:paper|work|study|article))\b`)
 	sentenceGap = regexp.MustCompile(`[.!?]["”’')\]]*\s+\p{Lu}`)
 )
 
@@ -160,4 +163,28 @@ func quotable(rec claims.Record) bool {
 	}
 	first := []rune(q)[0]
 	return (unicode.IsUpper(first) || unicode.IsDigit(first)) && !misleadsAlone(q)
+}
+
+var (
+	hyphenWord = regexp.MustCompile(`[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+`)
+	plainWord  = regexp.MustCompile(`[\p{L}\p{N}]+`)
+)
+
+// joinedHyphens is the source's hyphenated words, lowered and without their
+// hyphens.
+func joinedHyphens(sections []pdf.Section) map[string]bool {
+	out := map[string]bool{}
+	for _, s := range sections {
+		for _, w := range hyphenWord.FindAllString(s.Body, -1) {
+			out[strings.ToLower(strings.ReplaceAll(w, "-", ""))] = true
+		}
+	}
+	return out
+}
+
+// lostHyphen reports a quote with a word the source hyphenates elsewhere. A
+// PDF that breaks "SLH-DSA" at the end of a line reads as "SLHDSA", which is
+// in the text draft was given and not on the page.
+func lostHyphen(quote string, hyphened map[string]bool) bool {
+	return slices.ContainsFunc(plainWord.FindAllString(quote, -1), func(w string) bool { return hyphened[strings.ToLower(w)] })
 }

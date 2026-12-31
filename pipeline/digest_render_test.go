@@ -20,6 +20,7 @@ func TestAQuotationIsARuleAFindingOrLess(t *testing.T) {
 		{"An attacker reads 3 keys", "result", "hedged", statusHypothesis},
 		{"An attacker reads 3 keys", "result", "demonstrated", statusFinding},
 		{"An attacker reads 3 keys", "limitation", "demonstrated", statusFinding},
+		{"Keys the server fails to refuse can be read", "result", "demonstrated", statusDescription},
 		{"We found that attackers read keys", "result", "demonstrated", statusFinding},
 		{"An attacker reads 3 keys", "method", "demonstrated", statusDescription},
 		{"An attacker reads keys", "result", "demonstrated", statusDescription},
@@ -33,7 +34,10 @@ func TestAQuotationIsARuleAFindingOrLess(t *testing.T) {
 func TestAKeyPointSaysWhatKindItIs(t *testing.T) {
 	for _, c := range []struct{ quote, kind, want string }{
 		{"It breaks so", "result", "**Finding:** L."}, {"It improves so", "metric", "**Finding:** L."}, {"It is so", "result", "**Scope:** L."},
-		{"We report speed and shows", "metric", "**Scope:** L."},
+		{"We report speed and shows", "metric", "**Scope:** L."}, {"The workload we test on uses 2 dimensions", "result", "**Scope:** L."},
+		{"We excluded 387 redundant nodes", "metric", "**Scope:** L."},
+		{"Pairs up to 150 μm apart were retained", "metric", "**Scope:** L."}, {"The error fell by 2% as pairs were found", "result", "**Finding:** L."},
+		{"The workload shows we use 2 dimensions", "result", "**Scope:** L."}, {"In summer, the load we use fell by 2%", "result", "**Finding:** L."},
 		{"It is not so", "limitation", "**Limitation:** L."}, {"It is so", "limitation", "**Scope:** L."}, {"It breaks so", "method", "**Scope:** L."},
 		{"It may be about 3", "result", "**Finding:** L. (hypothesis)"}, {"It is about 3", "result", "**Finding:** L. (estimate)"},
 	} {

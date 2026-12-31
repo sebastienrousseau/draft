@@ -18,8 +18,10 @@ import (
 const MaxArticleBytes = 32 << 20
 
 var (
-	titlePat            = regexp.MustCompile(`(?m)^#\s+(.+)$`)
-	boldLinePat         = regexp.MustCompile(`(?m)^\*\*(.+?)\*\*\s*$`)
+	titlePat    = regexp.MustCompile(`(?m)^#\s+(.+)$`)
+	boldLinePat = regexp.MustCompile(`(?m)^\*\*(.+?)\*\*\s*$`)
+	// quotedLeadPat is a digest's standfirst: a quotation with its source.
+	quotedLeadPat       = regexp.MustCompile(`(?m)^\*\*"(.+?)"\*\* — `)
 	deckPat             = regexp.MustCompile(`(?is)<p\s+class="deck">(.*?)</p>`)
 	tldrPat             = regexp.MustCompile(`(?i)<p\s+class="post-lead-tldr"><strong>TL;DR\.?</strong>\s*(.*?)</p>`)
 	execSummaryPat      = regexp.MustCompile(`(?s)>\s*\*\*Executive Summary\*\*\s*\n(.*?)(?:\n\n|\n#|$)`)
@@ -145,14 +147,18 @@ func standfirst(body string) string {
 }
 
 // description is the first of the TL;DR, the executive summary, the
-// subtitle and the title that has any text.
+// subtitle, the quotation a digest opens on and the title that has any text.
 func description(body, title, subtitle string) string {
 	if m := tldrPat.FindStringSubmatch(body); len(m) >= 2 {
 		if d := cleanText(m[1]); d != "" {
 			return d
 		}
 	}
-	for _, d := range []string{executiveSummary(body), subtitle} {
+	quoted := ""
+	if m := quotedLeadPat.FindStringSubmatch(body); m != nil {
+		quoted = cleanText(m[1])
+	}
+	for _, d := range []string{executiveSummary(body), subtitle, quoted} {
 		if d != "" {
 			return d
 		}

@@ -155,3 +155,64 @@ func TestALocalTableQuotesWhatStandsAlone(t *testing.T) {
 		t.Errorf("%v\n%s", err, table)
 	}
 }
+
+// All three key points of one digest said what its paper set out to do, and
+// none what it found (PMC13718445, 2026-12-31).
+func TestKeyPointsTellResultsBeforeAims(t *testing.T) {
+	records := siteRecords(14)
+	aims := map[string]bool{}
+	for i := range records {
+		records[i].Type, records[i].Strength = "result", "demonstrated"
+		if i%2 == 0 {
+			records[i].Type = "method"
+			aims[records[i].SourceQuote] = true
+		}
+	}
+	points := func(results int) (first string, scope int) {
+		r := digestRunner(t, &localQuoter{quoter{pick: "1, 3, 5, 7"}})
+		r.settings = map[claims.Record]setting{}
+		for i, rec := range records {
+			r.settings[rec] = setting{alone: i%2 == 0 || i < 2*results}
+		}
+		md, err := r.writeDigest(context.Background(), records)
+		if err != nil {
+			t.Fatal(err)
+		}
+		top, _, _ := strings.Cut(md, "\n## ")
+		if m := regexp.MustCompile(`\*\*"(.*?)"\*\*`).FindStringSubmatch(top); m != nil {
+			first = m[1]
+		} else if !strings.Contains(top, noStandfirst) {
+			t.Errorf("no standfirst in\n%s", top)
+		}
+		return first, strings.Count(top, "**Scope:**")
+	}
+	if first, scope := points(3); aims[first] || scope != 0 {
+		t.Errorf("with three results the digest opens on %q and has %d aims", first, scope)
+	}
+	if first, scope := points(1); aims[first] || scope != 0 {
+		t.Errorf("with one result the digest opens on %q and has %d aims", first, scope)
+	}
+	if first, scope := points(0); first != "" || scope != 0 {
+		t.Errorf("with no result the digest opens on %q and has %d aims", first, scope)
+	}
+	r := digestRunner(t, &quoter{})
+	if first, scope := r.resultsFirst(records); !slices.Equal(first, records) || scope != nil {
+		t.Error("a hosted model's order was changed")
+	}
+}
+
+// What limits a study is no opening for its digest.
+func TestALimitationComesAfterTheFindings(t *testing.T) {
+	records := siteRecords(3)
+	for i, kind := range []string{"limitation", "method", "result"} {
+		records[i].Type = kind
+	}
+	records[0].SourceQuote = "The trial does not cover a second winter."
+	r := digestRunner(t, &localQuoter{})
+	if first, scope := r.resultsFirst(records); len(first) != 2 || first[0] != records[2] || first[1] != records[0] || !slices.Equal(scope, records[1:2]) {
+		t.Errorf("%v, then %v", first, scope)
+	}
+	if first, scope := r.resultsFirst(records[:2]); first != nil || !slices.Equal(scope, records[:2]) {
+		t.Errorf("without a finding: %v, then %v", first, scope)
+	}
+}

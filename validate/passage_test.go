@@ -426,3 +426,17 @@ func TestATopicDoesNotOpenOnAlso(t *testing.T) {
 		}
 	}
 }
+
+// "Operates, at least partly, by awakening motivation" was headed "Social
+// support operates by awakening motivation" (PMC13912649, 2026-12-31).
+func TestAHeadingSaysWhenSomethingHoldsOnlyInPart(t *testing.T) {
+	const passage = "Online social support operates, at least partly, by awakening and strengthening motivation."
+	for heading, want := range map[string]bool{
+		"Social support operates by awakening motivation":        false,
+		"Social support operates partly by awakening motivation": true,
+	} {
+		if got := KeepsToPassage(heading, passage); got != want {
+			t.Errorf("KeepsToPassage(%q) = %v, want %v", heading, got, want)
+		}
+	}
+}

@@ -157,30 +157,6 @@ func standsWhole(quote, body string, hyphened map[string]bool) bool {
 	return closesSentence(quote, body) && !sharesUnsetChange(quote, body) && !lostHyphen(quote, hyphened)
 }
 
-var (
-	hyphenWord = regexp.MustCompile(`[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+`)
-	plainWord  = regexp.MustCompile(`[\p{L}\p{N}]+`)
-)
-
-// joinedHyphens is the source's hyphenated words, lowered and without their
-// hyphens.
-func joinedHyphens(sections []pdf.Section) map[string]bool {
-	out := map[string]bool{}
-	for _, s := range sections {
-		for _, w := range hyphenWord.FindAllString(s.Body, -1) {
-			out[strings.ToLower(strings.ReplaceAll(w, "-", ""))] = true
-		}
-	}
-	return out
-}
-
-// lostHyphen reports a quote with a word the source hyphenates elsewhere. A
-// PDF that breaks "SLH-DSA" at the end of a line reads as "SLHDSA", which is
-// in the text draft was given and not on the page.
-func lostHyphen(quote string, hyphened map[string]bool) bool {
-	return slices.ContainsFunc(plainWord.FindAllString(quote, -1), func(w string) bool { return hyphened[strings.ToLower(w)] })
-}
-
 func tooFewFindings(n int) error {
 	return fmt.Errorf("only %d finding(s) can be quoted on their own; a digest needs %d (--skeleton article writes an article instead)", n, minFindings)
 }
@@ -220,14 +196,40 @@ func (r *Runner) writeDigest(ctx context.Context, records []claims.Record) (stri
 // quotations may have few that can be read alone: its list is as short as
 // that.
 func (r *Runner) leadOf(ctx context.Context, order []claims.Record) ([]restated, []claims.Record, error) {
+	order, scope := r.resultsFirst(order)
 	lead, rest, err := r.restateFirst(ctx, order, maxFindings)
 	if err != nil {
 		return nil, nil, err
 	}
+	rest = append(slices.Clone(rest), scope...)
 	if len(lead) < minFindings && !r.needsReview() {
 		return nil, nil, tooFewFindings(len(lead))
 	}
+	if len(lead) == 0 {
+		return nil, rest, nil
+	}
 	return r.withLimitation(ctx, lead, rest)
+}
+
+// resultsFirst is order for a digest whose lines are quotations: its findings,
+// then where they end. All three key points of one said what the paper set out
+// to do and none what it found (PMC13718445, 2026-12-31). The rest comes back
+// apart, for the table: a short list says more than one filled up with aims.
+// Where no finding can be read alone, nothing is first, and the digest says
+// so: one opened on "values were computed" (PMC13912649, 2026-12-31).
+func (r *Runner) resultsFirst(order []claims.Record) (first, scope []claims.Record) {
+	if !r.needsReview() {
+		return order, nil
+	}
+	kinds := map[string][]claims.Record{}
+	for _, rec := range order {
+		kinds[labelOf(rec)] = append(kinds[labelOf(rec)], rec)
+	}
+	if len(kinds["Finding"]) == 0 {
+		return nil, order
+	}
+	first = slices.Concat(kinds["Finding"], kinds["Limitation"])
+	return first, slices.DeleteFunc(slices.Clone(order), func(rec claims.Record) bool { return slices.Contains(first, rec) })
 }
 
 // unprinted is the claims of rest whose sentence found does not print.

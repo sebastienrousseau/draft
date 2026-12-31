@@ -192,6 +192,14 @@ func TestAResultOfOtherWorkIsSaidToBeOne(t *testing.T) {
 		"Analysis of 404 genomes identified nine hotspot genes (Agarwal et al., 2024).": true,
 		"We analysed 404 genomes with a published method (Agarwal et al., 2024).":       false,
 		"Analysis of 157 genomes identified nine hotspot genes.":                        false,
+		"Yu et al. (2024) show that MPXV terminal regions are hotspots.":                true,
+		"Lum and Sun (2022a) recently reported outbreaks in 12 countries.":              true,
+		"Recently, Elde et al. [12] have identified gene gains in 9 viruses.":           true,
+		"According to Yu et al. (2024), terminal regions are hotspots.":                 true,
+		"Unlike Yu et al. (2024), the analysis finds 3 hotspots in the core.":           false,
+		"Our results agree with what Yu et al. (2024) found in 12 genomes.":             false,
+		"The present study aligns with findings in large viruses (Yu et al., 2022).":    false,
+		"The genome of Yu (2024) is the largest of the 157 genomes.":                    false,
 	} {
 		rec := claims.Record{SourceQuote: quote, Section: "a.pdf section 1", Type: "result", Strength: "demonstrated"}
 		if got := statusOf(rec) == statusCited; got != cited {

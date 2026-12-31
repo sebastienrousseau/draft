@@ -129,7 +129,7 @@ func TestADigestQuotesItsSource(t *testing.T) {
 	}
 	// Aberdeen drifted when it was said again, and is Bristol's context: that
 	// is quoted, so it cannot drift. Dundee's two before are findings.
-	for _, want := range []string{"Earlier on the same page, the source says: \"The Aberdeen site", "The source gives this as one of its results.", "On the page before, the source says: \"The Falmouth site"} {
+	for _, want := range []string{"Earlier on the same page, the source says: \"The Aberdeen site", "**Context:** No earlier sentence is quoted with this one.", "On the page before, the source says: \"The Falmouth site"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("no context %q in:\n%s", want, body)
 		}
@@ -237,8 +237,12 @@ func TestOnlyAWholeStatementIsQuotable(t *testing.T) {
 		"Similarly24, reported a cooperative approach for resource allocation": false,
 		"The proposed agent uses about 13% less device energy in the trial":    false,
 		"The proposed agent uses about 13% less device energy than DQN does":   true,
-		"First light on the pump came in summer and not in winter":             true,
-		"The pump\ncools the   air in summer and winter too":                   true,
+		// And on 2026-12-31: a square on the line, and the start of a proof.
+		"The attention has O(n2 ) memory complexity in the sequence length": false,
+		"The search has O(n log n) time complexity in the sequence length":  true,
+		"Suppose the mass of the heat pump is multiplied by a factor k":     false,
+		"First light on the pump came in summer and not in winter":          true,
+		"The pump\ncools the   air in summer and winter too":                true,
 	} {
 		if got := quotable(claims.Record{SourceQuote: quote}); got != want {
 			t.Errorf("%q: %v", quote, got)

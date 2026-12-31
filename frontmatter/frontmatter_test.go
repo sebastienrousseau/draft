@@ -931,3 +931,11 @@ func TestFieldsDraftDoesNotKnowAreKept(t *testing.T) {
 		t.Error("the heading is written with no field under it")
 	}
 }
+
+// A digest's description was its title said again (PMC13718445, 2026-12-31).
+func TestADigestIsDescribedByTheQuotationItOpensOn(t *testing.T) {
+	body := "**SCIENCE** · *Content Type: Secondary Digest*\n\n# Genes\n\n**\"Non-core genes accumulate more indels.\"** — **Liu et al.**, *Genes* · p. 13\n"
+	if got := ExtractMetadata(body).Description; got != "Non-core genes accumulate more indels." {
+		t.Errorf("described as %q", got)
+	}
+}
