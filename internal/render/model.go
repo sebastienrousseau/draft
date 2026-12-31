@@ -64,6 +64,7 @@ type Block struct {
 	Rows     [][][]Span // a table's rows of cells; the first is its header
 	Sides    []Side     // the side each of a table's columns is set to
 	Children []Block
+	Flow     *Flow // the flowchart a list has the steps of
 }
 
 // Side is where a column's text is set.

@@ -53,8 +53,10 @@ type para struct {
 	level         int     // a heading's level, 0 for any other paragraph
 	cells         []*cell // a table's row
 	rows          int     // on a table's first row, how many it has
-	rule          bool    // a horizontal rule: a drawn line, not characters
-	keep          bool    // it stays on the page of what follows
+	flow          *Flow   // a chart to draw
+	drawing       *drawing
+	rule          bool // a horizontal rule: a drawn line, not characters
+	keep          bool // it stays on the page of what follows
 }
 
 // composer turns an article's blocks into paragraphs and their elements.
@@ -173,6 +175,9 @@ func (c *composer) setNote(i int) {
 }
 
 func (c *composer) list(in *elem, bl Block, indent float64) {
+	if bl.Flow != nil {
+		c.paras = append(c.paras, para{flow: bl.Flow, size: flowSize, indent: indent, before: 10, after: 10, elem: in.child("Figure"), keep: true})
+	}
 	list := in.child("L")
 	list.attr = listNumbering(bl.Ordered)
 	for i, it := range bl.Items {

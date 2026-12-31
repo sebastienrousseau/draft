@@ -32,7 +32,8 @@ series until `0.0.999`.
   (`DRAFT_SITE_AUTHOR_TITLE`, `DRAFT_SITE_COPYRIGHT_URL`) are new. DOCX and HTML
   name the author, description and keywords too.
 - **Tables, code and flowcharts in PDF, DOCX and HTML.** They were printed as
-  the characters of their Markdown. A Mermaid flowchart is written as its steps.
+  the characters of their Markdown. A Mermaid flowchart is written as its steps,
+  and a PDF draws it too.
   Text in `<sub>` and `<sup>` is lowered and raised.
 - **`draft --frontmatter` names an old PDF, DOCX or HTML** left beside an
   article that was edited since.

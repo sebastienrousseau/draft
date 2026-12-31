@@ -52,6 +52,9 @@ func (p *para) lines() ([]row, error) {
 	if p.cells != nil {
 		return p.tableRow(), nil
 	}
+	if p.flow != nil {
+		return p.chartRow()
+	}
 	if p.rule {
 		return []row{{para: p, first: true}}, nil
 	}
@@ -69,6 +72,16 @@ func (p *para) lines() ([]row, error) {
 		p.keepLines(out)
 	}
 	return out, nil
+}
+
+// chartRow is p's drawing as one row, or none where it has no clean one.
+func (p *para) chartRow() (rows []row, err error) {
+	p.drawing, err = p.flow.draw(pageW - 2*marginX - p.indent)
+	if p.drawing == nil {
+		return nil, err
+	}
+	p.lead = p.drawing.height
+	return []row{{para: p, first: true, keep: true}}, nil
 }
 
 // keepLines marks the lines of p that the page does not end after.

@@ -55,8 +55,10 @@ quality of Apple's Style Guide, and with every document property filled in.
   readers that do not know PDF 2.0 still open the file and read its tags.
 - **A document information dictionary beside the XMP**, for old viewers.
   PDF/A-4 forbids one.
-- **Drawing the flowcharts.** A picture needs a description beside it to be
-  accessible, and the steps are that description. A drawing can come later.
+- **A flowchart as a drawing alone.** A picture needs a description beside it to
+  be accessible, and the steps are that description. Since 2026-12-31 a PDF has
+  both: the drawing, a picture that says where its steps are, and the steps. A
+  chart that goes in a circle, or does not fit the page, has its steps only.
 
 ## Consequences
 

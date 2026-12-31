@@ -5,6 +5,7 @@ package render
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -100,8 +101,8 @@ func parseFence(lines []line) (Block, int) {
 	inside := lines[1:n]
 	n = min(n+1, len(lines))
 	if m[2] == "mermaid" {
-		if steps := flowSteps(inside); len(steps) > 0 {
-			return Block{Kind: List, Items: steps}, n
+		if f := parseFlow(inside); f != nil && len(f.Arrows) > 0 {
+			return Block{Kind: List, Items: f.steps(), Flow: f}, n
 		}
 	}
 	b := Block{Kind: CodeBlock}
@@ -123,11 +124,12 @@ var (
 	flowArrow = regexp.MustCompile(`^(?:-->|---|-\.->|==>)[ \t]*(?:\|"?([^|"]*)"?\|[ \t]*)?`)
 )
 
-// flowSteps is a flowchart as one line for each of its arrows, "from → to",
-// in the chart's order, or nothing when a line of it is of another kind.
-func flowSteps(lines []line) [][]Span {
+// parseFlow reads a flowchart, or returns nil when a line of it is of
+// another kind.
+func parseFlow(lines []line) *Flow {
 	names := map[string]string{}
-	var out [][]Span
+	var ids []string
+	var steps [][3]string
 	for i, l := range lines {
 		t := strings.TrimRight(strings.TrimSpace(l.text), "; \t")
 		if i == 0 && !flowHead.MatchString(t) {
@@ -136,17 +138,35 @@ func flowSteps(lines []line) [][]Span {
 		if i == 0 || t == "" || flowStyle.MatchString(t) {
 			continue
 		}
-		steps, ok := flowLine(t, names)
+		found, ok := flowLine(t, names)
 		if !ok {
 			return nil
 		}
-		for _, s := range steps {
-			text := names[s[0]] + " → " + names[s[2]]
-			if s[1] != "" {
-				text += " (" + s[1] + ")"
-			}
-			out = append(out, []Span{{Text: text, start: -1}})
+		steps = append(steps, found...)
+	}
+	f := &Flow{}
+	place := func(id string) int {
+		if !slices.Contains(ids, id) {
+			ids = append(ids, id)
+			f.Nodes = append(f.Nodes, names[id])
 		}
+		return slices.Index(ids, id)
+	}
+	for _, s := range steps {
+		f.Arrows = append(f.Arrows, Arrow{From: place(s[0]), To: place(s[2]), Label: s[1]})
+	}
+	return f
+}
+
+// steps is f as one line for each of its arrows, "from → to", in the
+// chart's order.
+func (f *Flow) steps() (out [][]Span) {
+	for _, a := range f.Arrows {
+		text := f.Nodes[a.From] + " → " + f.Nodes[a.To]
+		if a.Label != "" {
+			text += " (" + a.Label + ")"
+		}
+		out = append(out, []Span{{Text: text, start: -1}})
 	}
 	return out
 }

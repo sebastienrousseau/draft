@@ -107,6 +107,10 @@ func (l *layout) row(r row) {
 		l.tableRow(r.para)
 		return
 	}
+	if r.para.drawing != nil {
+		l.flowchart(r.para)
+		return
+	}
 	if r.first && r.para.level > 0 {
 		at := dest{page: len(l.pages) - 1, x: x, y: l.y + r.para.lead, elem: r.para.elem}
 		l.bookmarks = append(l.bookmarks, bookmark{level: r.para.level, title: r.para.text(), at: at})
