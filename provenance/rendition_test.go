@@ -58,3 +58,23 @@ func TestNoRenditionsLeavesTheManifestAlone(t *testing.T) {
 		t.Errorf("an empty list should be omitted: %s", b)
 	}
 }
+
+// Moving an article to another day renames its files and leaves the
+// manifest alone; any other difference in the name is another file.
+func TestARenditionIsNamedWithoutItsDate(t *testing.T) {
+	for _, c := range []struct {
+		path, name string
+		want       bool
+	}{
+		{"2026-12-31-a-final.pdf", "2026-12-31-a-final.pdf", true},
+		{"2026-12-31-a-final.pdf", "2027-01-02-a-final.pdf", true},
+		{"a-final.pdf", "a-final.pdf", true},
+		{"2026-12-31-a-final.pdf", "2026-12-31-b-final.pdf", false},
+		{"2026-12-31-a-final.pdf", "2026-12-31-a-final.html", false},
+		{"2026-12-31-a-final.pdf", "../2026-12-31-a-final.pdf", false},
+	} {
+		if got := (Rendition{Path: c.path}).Names(c.name); got != c.want {
+			t.Errorf("%s and %s: %v", c.path, c.name, got)
+		}
+	}
+}

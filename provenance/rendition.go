@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"path/filepath"
+	"regexp"
 )
 
 // Rendition is a file draft wrote from the article in another format
@@ -32,6 +33,16 @@ type RenditionCheck struct {
 	Matches  bool
 }
 
+var publicationDate = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}-`)
+
+// Names reports whether r is the record of the file called name. An article
+// moved to another publishing day takes the new date into its files' names
+// while the manifest keeps the first one, so the date does not count: the
+// digest is what binds the file.
+func (r Rendition) Names(name string) bool {
+	return publicationDate.ReplaceAllString(r.Path, "") == publicationDate.ReplaceAllString(name, "")
+}
+
 // CheckRendition checks data, read from path, against the rendition of the
 // same name the manifest records. One the manifest does not record fails.
 func (r *CheckReport) CheckRendition(path string, data []byte) {
@@ -39,7 +50,7 @@ func (r *CheckReport) CheckRendition(path string, data []byte) {
 	sum := sha256.Sum256(data)
 	got := hex.EncodeToString(sum[:])
 	for _, rec := range r.Grounding.Renditions {
-		if rec.Path == name {
+		if rec.Names(name) {
 			r.Rendition = &RenditionCheck{Path: name, Format: rec.Format, Recorded: true, Matches: rec.SHA256 == got}
 			return
 		}
