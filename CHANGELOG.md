@@ -97,6 +97,9 @@ series until `0.0.999`.
 
 ### Fixed
 
+- **A link whose address holds brackets, or has a title, leads where it says**
+  in PDF, DOCX and HTML: `10.1016/S0140-6736(24)00001-1` was cut at its first
+  bracket, and a title was added to the address.
 - **A PDF, DOCX or HTML of a moved article verifies.** After `draft
   reschedule`, `draft --verify` said the file was not one draft wrote, and
   `draft factcheck` refused the whole set: the manifest keeps the name with the

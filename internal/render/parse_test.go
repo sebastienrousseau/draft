@@ -244,3 +244,20 @@ func TestParseWithoutATitle(t *testing.T) {
 		t.Errorf("got %s", dump(a))
 	}
 }
+
+// Many publishers' DOIs hold brackets: 10.1016/S0140-6736(24)00001-1.
+func TestALinksAddressMayHoldBrackets(t *testing.T) {
+	for text, want := range map[string]string{
+		"[a](https://doi.org/10.1/S0(24)1) b": "https://doi.org/10.1/S0(24)1",
+		"[a](https://e.org/x) (b)":            "https://e.org/x",
+		"[a](https://e.org/x(y":               "",
+	} {
+		href := ""
+		for _, s := range Parse("# T\n\n"+text+"\n", nil).Blocks[0].Spans {
+			href += s.Href
+		}
+		if href != want {
+			t.Errorf("%s leads to %q, want %q", text, href, want)
+		}
+	}
+}

@@ -200,12 +200,36 @@ func (p *inliner) link(i int) int {
 		return i + 1
 	}
 	j += i
-	k := strings.IndexByte(p.s[j+2:], ')')
+	k := addressEnd(p.s, j+2)
 	if k < 0 {
 		return i + 1
 	}
-	k += j + 2
-	return p.nest(i, i+1, j, k+1, 0, safeURL(strings.TrimSpace(p.s[j+2:k])))
+	return p.nest(i, i+1, j, k+1, 0, safeURL(address(p.s[j+2:k])))
+}
+
+// addressEnd is where the bracket closes that a link's address began in at
+// from, or -1. An address may hold pairs of its own, as the DOI
+// 10.1016/S0140-6736(24)00001-1 does.
+func addressEnd(s string, from int) int {
+	depth := 1
+	for i := from; i < len(s); i++ {
+		switch s[i] {
+		case '(':
+			depth++
+		case ')':
+			depth--
+		}
+		if depth == 0 {
+			return i
+		}
+	}
+	return -1
+}
+
+// address is a link's address without the title that may follow it.
+func address(s string) string {
+	url, _, _ := strings.Cut(strings.TrimSpace(s), " ")
+	return strings.Trim(url, "<>")
 }
 
 var autolinkPat = regexp.MustCompile(`^<([a-zA-Z][a-zA-Z0-9+.\-]*:[^\s<>]*)>`)
