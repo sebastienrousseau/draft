@@ -43,7 +43,7 @@ and for a QR code to the owner's site or to the original document.
 ## Consequences
 
 - The codes of all ten sizes were read by Apple's Vision on 2026-12-31, and
-  their hash is a test. A telephone has not been tried on paper.
+  their hash is a test. The owner's telephone read one from a printed page.
 - The record is not signed. It shows what draft wrote, not that nobody changed
   the PDF since; `draft --verify` checks that against the manifest.
 - A PDF is a few KB larger.

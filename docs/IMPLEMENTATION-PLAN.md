@@ -1646,7 +1646,7 @@ to F183). A program checks only part of accessibility; what is left is P2.22.
 Later that day, also at the owner's request, it became PDF/A-4f: it carries the
 article and a provenance record without the source's words, and a QR code leads
 to the original or else to the owner's site (ADR 0031). Apple's Vision reads
-the code off the page; nobody has tried a telephone on paper.
+the code off the page, and the owner's telephone read one from paper.
 
 - **Problem:** F18. Output is Markdown only, so each new format would
   re-implement attribution.
