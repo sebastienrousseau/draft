@@ -18,7 +18,7 @@ import (
 // for something said before it, points back at it, or names a part of the
 // source the reader does not have. It is wide, because a paper gives many
 // times the quotations a digest has room for.
-var leansOn = regexp.MustCompile(`(?i)^(?:finding \d|(?:suppose|let|assume)\b|(?:first|second|third|fourth|fifth|sixth|last)(?:ly)?,|(?:as a result|that|it|its|others|another|they|their|such|here|but|and|yet|so|however|also|then|both|he|she|furthermore|moreover|finally|additionally|similarly|consequently|crucially|in addition|in contrast|among them)\b)|\b(?:in (?:that|each|such) \w+|this|therefore|thus|hence|instead|the former|the latter|a similar|the corresponding|the following|as follows|these|those|(?:do(?:es)?|did) so|it alone|(?:both|each|all|either) cases?|proves? the (?:claim|lemma|theorem|result))\b|\b(?:section|figure|fig\.|table|appendix|equation|algorithm|line|assumption|theorem|lemma|proposition|corollary|definition|remark) ?\(?(?:\d|[A-Z]\b)|\(\d+\) (?:is|are|holds?)\b|\b(?:tables?|figures?|lists?|examples?|shown|listed|given|described|reported|discussed) (?:below|above)\b`)
+var leansOn = regexp.MustCompile(`(?i)^(?:finding \d|(?:suppose|let|assume)\b|(?:first|second|third|fourth|fifth|sixth|last)(?:ly)?,|(?:as a result|that|it|its|others|another|they|their|such|here|but|and|yet|so|however|also|then|both|he|she|furthermore|moreover|finally|additionally|similarly|consequently|crucially|in addition|in contrast|among them)\b)|\b(?:in (?:that|each|such) \w+|this|therefore|thus|hence|instead|the former|the latter|a similar|the corresponding|the following|as follows|these|those|(?:do(?:es)?|did) so|it alone|(?:both|each|all|either) cases?|proves? the (?:claim|lemma|theorem|result))\b|\b(?:section|figure|fig\.|table|appendix|equation|algorithm|line|assumption|theorem|lemma|proposition|corollary|definition|remark|statement) ?\(?(?:\d|[A-Z]\b)|\(\d+\) (?:is|are|holds?)\b|\b(?:by|from|in|see|using) \(\d+\)|\bproblem statement\b|\b(?:tables?|figures?|lists?|examples?|shown|listed|given|described|reported|discussed) (?:below|above)\b`)
 
 // lostRaise is a raised figure the PDF's text put on the line: "up to 2 to the
 // 64th messages" is read as "up to 264 messages", and a note's number sticks
@@ -32,7 +32,7 @@ var lostRaise = regexp.MustCompile(`\b2(?:6\d|80|96|112|128|160|192|256|384|512)
 // leansLater opens on a word or two and then on something said before:
 // "Functionally, it serves as an interpersonal gauge" is of self-esteem, and
 // stood under a line on online support (PMC13912649, 2026-12-30).
-var leansLater = regexp.MustCompile(`(?i)^(?:more \p{L}+ly, [\p{L}\p{N}]+|\p{L}+(?: \p{L}+)?, (?:it|its|they|their|he|she)|we (?:then|next|also|further|additionally|again))\b`)
+var leansLater = regexp.MustCompile(`(?i)^(?:more \p{L}+ly, [\p{L}\p{N}]+|\p{L}+(?: \p{L}+)?, (?:it|its|they|their|he|she)|we (?:now|then|next|also|further|additionally|again))\b`)
 
 // suchThing is one of a kind named before: "experimental studies to validate
 // such treatment" (2611.04748, 2026-12-31).
@@ -142,6 +142,10 @@ func misleadsAlone(q string) bool {
 // 2026-12-31).
 var spacedCapitals = regexp.MustCompile(`(?:\b\p{Lu} \p{Lu}{3,}\b.*){2}| -\p{Lu} \p{Lu}{2,}|[√∑∫∏]`)
 
+// lostSign is a sign the PDF's text put down as letters: "dimension e2" for an
+// affine group's, and "an en is not represented" (2611.10936, 2026-12-31).
+var lostSign = regexp.MustCompile(`\b\p{Ll}\d(?:[ ,;:)]|\.?$)|\ban? \p{Ll}{1,2} (?:is|was|has)\b`)
+
 // panelLetter is the letter a caption gives a part of its figure: "ANOVA was
 // performed. c Mean precision across thresholds" (PMC13534601, 2026-12-31).
 var panelLetter = regexp.MustCompile(`[.;)] [a-z],? \p{Lu}\p{Ll}|\([a-h]\) and \([a-h]\)`)
@@ -152,7 +156,7 @@ var panelLetter = regexp.MustCompile(`[.;)] [a-z],? \p{Lu}\p{Ll}|\([a-h]\) and \
 // The square ends a proof, and a control character is what the PDF left of a
 // sign it could not name.
 func garbled(q string) bool {
-	return strings.ContainsAny(q, markup) || panelLetter.MatchString(q) || spacedCapitals.MatchString(q) || lostRaise.MatchString(q) ||
+	return strings.ContainsAny(q, markup) || panelLetter.MatchString(q) || lostSign.MatchString(q) || spacedCapitals.MatchString(q) || lostRaise.MatchString(q) ||
 		strings.ContainsFunc(q, func(c rune) bool { return utf8.RuneLen(c) == utf8.UTFMax || c == '■' || unicode.IsControl(c) })
 }
 

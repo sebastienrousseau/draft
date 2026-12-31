@@ -39,6 +39,10 @@ var (
 	estimate = regexp.MustCompile(`(?i)\b(?:about|around|roughly|approximately|nearly|estimated?|on average)\b`)
 )
 
+// numberedKind is a kind with a number in its name, which is no figure: "the
+// 1-step capture region" made a remark a finding (2611.10169, 2026-12-31).
+var numberedKind = regexp.MustCompile(`\b\d+[-–]\p{L}+`)
+
 // inGeneral is a remark on what happens in general: "scenarios where the primary
 // node fails without warning can be similarly tricky" is no finding (RFC 9958,
 // 2026-12-31).
@@ -60,7 +64,7 @@ func statusOf(rec claims.Record) string {
 	if rec.Strength != "demonstrated" || tentative.MatchString(q) {
 		return statusHypothesis
 	}
-	if (rec.Type == "result" || rec.Type == "limitation") && observed.MatchString(q) && !inGeneral.MatchString(q) {
+	if (rec.Type == "result" || rec.Type == "limitation") && observed.MatchString(numberedKind.ReplaceAllString(q, "")) && !inGeneral.MatchString(q) {
 		return statusFinding
 	}
 	return statusDescription
@@ -102,10 +106,14 @@ func fromOthers(q string) bool {
 	return (creditsOthers.MatchString(q) || namesOthers.MatchString(q)) && !ownWork.MatchString(q)
 }
 
+// claimsNew is a paper saying that nobody did its work before, which was
+// called its limitation for the "no" (2611.10936, 2026-12-31).
+var claimsNew = regexp.MustCompile(`(?i)\bas far as we know\b|\bto (?:the best of )?our knowledge\b|\bno (?:prior|previous|earlier|existing) (?:\p{L}+ )?(?:work|stud(?:y|ies)|research|papers?)\b`)
+
 // labelOf says what a key point is: a finding, a limitation, or neither.
 func labelOf(rec claims.Record) string {
 	q := quoteOf(rec)
-	if rec.Type == "limitation" && limits.MatchString(q) {
+	if rec.Type == "limitation" && limits.MatchString(q) && !claimsNew.MatchString(q) {
 		return "Limitation"
 	}
 	if (rec.Type != "result" && rec.Type != "metric") || !tellsResult(q) {
@@ -400,6 +408,14 @@ func (r *Runner) sourceTitle(rec claims.Record) string {
 	}
 	for _, t := range shorterTitles(unmarked(s.Title)) {
 		if t = "A digest of " + t; r.fitsTitle(t) {
+			return t
+		}
+	}
+	// A question or a long title has no shorter form. The model's own was "Transformer
+	// with single head attention" for one of four heads (2611.10936, 2026-12-31).
+	by := "A digest of " + s.by()
+	for _, t := range []string{by + " (" + s.Year + ")", by} {
+		if (s.Year != "" || t == by) && r.fitsTitle(t) {
 			return t
 		}
 	}

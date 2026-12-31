@@ -121,6 +121,10 @@ series until `0.0.999`.
 - **An offline digest does not quote a step of a proof**: a sentence that rests on
   a numbered assumption, theorem or formula says nothing without it.
 - An invisible control character in an article no longer costs it its PDF.
+- **An offline digest is named after its paper, or else its authors.** A title
+  too long to shorten, or a question, used to get one of the model's own. A
+  heading may no longer drop the number from "4-head", "as far as we know, no
+  prior work" is no limitation, and "1-step" is no figure.
 - **A digest no longer says a quotation is "one of the source's methods"** when
   only the model called it that.
 - A heading or title keeps a "partly" or "in part" of the sentence it names.

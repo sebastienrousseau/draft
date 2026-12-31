@@ -440,3 +440,32 @@ func TestAHeadingSaysWhenSomethingHoldsOnlyInPart(t *testing.T) {
 		}
 	}
 }
+
+// "A single 4–head attention layer" was titled "Transformer with single head
+// attention" (2611.10936, 2026-12-31).
+func TestAHeadingKeepsTheNumberOfWhatItNames(t *testing.T) {
+	const layer = "We trained a 256D transformer, with a single 4–head attention layer."
+	const schemes = "The models broke 14 schemes in 2 runs."
+	for _, c := range []struct {
+		heading, passage string
+		want             bool
+	}{
+		{"Transformer with single head attention layer", layer, false},
+		{"Transformer with single 4-head attention layer", layer, true},
+		{"Single 4–head attention layer", layer, true},
+		{"Models broke schemes", schemes, true},
+		{"Models broke 14 schemes", schemes, true},
+	} {
+		if got := KeepsToPassage(c.heading, c.passage); got != c.want {
+			t.Errorf("KeepsToPassage(%q) = %v, want %v", c.heading, got, c.want)
+		}
+	}
+}
+
+// "We see that an en is not represented" was headed "An is not represented".
+func TestAHeadingNamesWhatItsArticleStandsBefore(t *testing.T) {
+	const passage = "We see that an en is not represented by a unique word."
+	if KeepsToPassage("An is not represented by a unique word", passage) {
+		t.Error("a heading may leave out its subject")
+	}
+}

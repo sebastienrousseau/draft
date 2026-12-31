@@ -24,6 +24,8 @@ func TestAQuotationIsARuleAFindingOrLess(t *testing.T) {
 		{"We found that attackers read keys", "result", "demonstrated", statusFinding},
 		{"An attacker reads 3 keys", "method", "demonstrated", statusDescription},
 		{"An attacker reads keys", "result", "demonstrated", statusDescription},
+		{"Its state ultimately reaches the 1-step region", "result", "demonstrated", statusDescription},
+		{"The 1-step region holds 40 states", "result", "demonstrated", statusFinding},
 	} {
 		if got := statusOf(claims.Record{SourceQuote: c.quote, Type: c.kind, Strength: c.strength}); got != c.want {
 			t.Errorf("%q (%s, %s): %s, want %s", c.quote, c.kind, c.strength, got, c.want)
@@ -38,7 +40,9 @@ func TestAKeyPointSaysWhatKindItIs(t *testing.T) {
 		{"We excluded 387 redundant nodes", "metric", "**Scope:** L."},
 		{"Pairs up to 150 μm apart were retained", "metric", "**Scope:** L."}, {"The error fell by 2% as pairs were found", "result", "**Finding:** L."},
 		{"The workload shows we use 2 dimensions", "result", "**Scope:** L."}, {"In summer, the load we use fell by 2%", "result", "**Finding:** L."},
-		{"It is not so", "limitation", "**Limitation:** L."}, {"It is so", "limitation", "**Scope:** L."}, {"It breaks so", "method", "**Scope:** L."},
+		{"It is not so", "limitation", "**Limitation:** L."}, {"It is so", "limitation", "**Scope:** L."},
+		{"As far as we know, no prior work has studied it", "limitation", "**Scope:** L."}, {"To the best of our knowledge, it is not known", "limitation", "**Scope:** L."},
+		{"No previous study has measured it", "limitation", "**Scope:** L."}, {"We know of no limit", "limitation", "**Limitation:** L."}, {"It breaks so", "method", "**Scope:** L."},
 		{"It may be about 3", "result", "**Finding:** L. (hypothesis)"}, {"It is about 3", "result", "**Finding:** L. (estimate)"},
 	} {
 		rec := claims.Record{SourceQuote: c.quote, Type: c.kind, Strength: "demonstrated"}
@@ -138,15 +142,17 @@ func TestTheTitleIsTheOneSources(t *testing.T) {
 		want  string
 	}{
 		{"Pumps: A Trial", 26, "A digest of Pumps: A Trial"}, {"Pumps: A Trial", 25, "A digest of Pumps"},
-		{"Pumps: A Trial", 16, ""}, {"Pumps: A Trial", 0, "A digest of Pumps: A Trial"},
+		{"Pumps: A Trial", 24, "A digest of Pumps"}, {"Pumps: A Trial", 16, ""}, {"Pumps: A Trial", 0, "A digest of Pumps: A Trial"},
 		{"The cooling of pumps for homes in winter", 60, "A digest of the cooling of pumps for homes in winter"},
 		{"The cooling of pumps for homes in winter", 43, "A digest of the cooling of pumps for homes"},
 		{"The cooling of pumps for homes in winter", 33, "A digest of the cooling of pumps"},
-		{"The cooling of pumps for homes in winter", 31, ""},
+		{"The cooling of pumps for homes in winter", 31, "A digest of Lee et al. (2026)"},
+		{"Can small pumps learn the weather?", 30, "A digest of Lee et al. (2026)"},
+		{"Can small pumps learn the weather?", 26, "A digest of Lee et al."}, // of no known year
 		{"Pump cooling in winter", 24, "A digest of Pump cooling"},
-		{"Pumps in winter storms", 20, ""}, // one word is no title
+		{"Pumps in winter storms", 20, ""}, // one word is no title, nor do the authors fit
 	} {
-		r.sources = map[string]sourceInfo{"trial.pdf": {Title: c.title, Author: "Lee"}}
+		r.sources = map[string]sourceInfo{"trial.pdf": {Title: c.title, Author: "Lee", Year: map[bool]string{true: "2026"}[c.limit > 26]}}
 		r.cfg.Skeleton.MaxTitleChars = c.limit
 		if got := r.sourceTitle(rec); got != c.want {
 			t.Errorf("%q within %d: %q", c.title, c.limit, got)

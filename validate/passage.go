@@ -33,7 +33,7 @@ func KeepsToPassage(heading, passage string) bool {
 
 func keepsTo(heading, sentence string) bool {
 	h, p := strings.ToLower(heading), strings.ToLower(sentence)
-	if turnedRound(h, p) || lostBound(h, p) || lostNumber(h, p) || lostWhole(h, p) != "" || lostField(h, p) != "" ||
+	if losesAPart(h, p) || turnedRound(h, p) || lostBound(h, p) || lostNumber(h, p) || lostWhole(h, p) != "" || lostField(h, p) != "" ||
 		slices.ContainsFunc(headingLimits, func(limit *regexp.Regexp) bool { return dropsAny(limit, h, p) }) {
 		return false
 	}
