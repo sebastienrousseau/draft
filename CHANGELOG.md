@@ -8,6 +8,34 @@ series until `0.0.999`.
 
 ### Added
 
+- **Later-work basis guard (`P2.23`).** `claims.LedgerSource` records each
+  source's publication year when known, and `validate` refuses any sentence
+  claiming an earlier paper built on, extended, followed or beat a later work
+  discovered through `--discover`.
+- **LaTeX renderer, venue templates and BibTeX (`render/latex`, `P2.16`).**
+  Seven built-in venue templates (`generic`, `arxiv`, `iclr2026`,
+  `neurips2026`, `cvpr2026`, `acl2026`, `ieee-conf`), a fuzzed LaTeX escaper
+  that passes inline maths through only when it occurs verbatim in a verified
+  quote, deterministic `references.bib` output, `--anonymous` authoring, and
+  optional PDF compilation with `-no-shell-escape` enforced.
+- **Grounded chart specs and licensed source figures (`figure`, `P2.17`, `P2.18`).**
+  JSON bar and line chart specs validated strictly against verified numeric
+  claims or checked derivations (with zero-based bar axes and deterministic
+  pure-Go SVG output carrying `<title>`, `<desc>` and claim IDs in
+  `<metadata>`), plus `claims.KindCaption` verbatim caption claims and
+  licence-checked figure copying that links rather than copies all-rights-reserved
+  or unlabelled figures.
+- **Required-works benchmark scorer (`bench/required`, `P2.24`).** Scores
+  articles against curated baseline, dataset, metric and prior-method lists and
+  formats the results as a Markdown table.
+- **Bounded small-machine article calls (`--profile tight`, `P2.25`).** Under
+  the `tight` profile, full articles write in bounded slices capped at four
+  claims per model call, including the opening call.
+- **Whole-paper citation matching and header filtering (`F198`).** Author-year
+  matching folds Unicode hyphens and curly apostrophes, and paginated running
+  headers (`Author et al. (2026) 2`) are recognised as headers rather than
+  dangling citations. `scripts/package-agents.py` ignores macOS `.DS_Store`
+  metadata inside `skills/`.
 - **Every new draft has a PDF beside its Markdown.** It is written to `final/`
   and recorded in the manifest, by `draft`, `draft run` and `draft queue`.
   `--format html,docx` chooses other formats and `--format none` writes the
