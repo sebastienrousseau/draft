@@ -4,6 +4,7 @@
 package pipeline
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"maps"
@@ -168,7 +169,7 @@ func (r *Runner) abstracts(sections []pdf.Section) ([]claims.Record, error) {
 	for _, name := range names {
 		found, err := abstractOf(bySource[name])
 		if err == nil {
-			err = hyphenFault(found, hyphened)
+			err = cmp.Or(hyphenFault(found, hyphened), raisedFault(found, r.raised))
 		}
 		if err != nil {
 			err = fmt.Errorf("%s: %w", name, err)
@@ -195,6 +196,44 @@ func hyphenFault(records []claims.Record, hyphened map[string]bool) error {
 		}
 	}
 	return nil
+}
+
+// raisedFault names a raised letter or figure that records have on the line, or
+// is nil: "MBH ≳ 106" was 10 to the 6th (2611.28220, 2027-01-01).
+func raisedFault(records []claims.Record, raised []pdf.RaisedText) error {
+	for _, rec := range records {
+		quote := lettersOf(rec.SourceQuote)
+		for _, r := range raised {
+			if holdsRaised(quote, lettersOf(r.Before), lettersOf(r.Text), lettersOf(r.After)) {
+				return fmt.Errorf("its abstract has raised print the text lost: %q after %q", r.Text, r.Before)
+			}
+		}
+	}
+	return nil
+}
+
+// minRaisedNear is the fewest letters around raised print that tell its place:
+// "s H" of a formula is in "shared" too.
+const minRaisedNear = 8
+
+// holdsRaised reports whether text stands in quote between before and after,
+// as far as the quote goes on each side. All are letters alone.
+func holdsRaised(quote, before, text, after string) bool {
+	if len(before)+len(after) < minRaisedNear {
+		return false
+	}
+	for at := range quote {
+		left, rest := quote[:at], quote[at:]
+		if !strings.HasPrefix(rest, text) {
+			continue
+		}
+		right := rest[len(text):]
+		if (strings.HasSuffix(left, before) || strings.HasSuffix(before, left)) &&
+			(strings.HasPrefix(right, after) || strings.HasPrefix(after, right)) {
+			return true
+		}
+	}
+	return false
 }
 
 // wholeAbstract stands under the title of a digest made without a model.

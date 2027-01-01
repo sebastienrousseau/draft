@@ -172,6 +172,7 @@ func (r *Runner) readSource(ctx context.Context, src string) ([]pdf.Section, err
 	r.citations.keepList(src, doc)
 	if r.digests() {
 		r.joined = append(r.joined, pdf.JoinedWords(ctx, src, text))
+		r.raised = append(r.raised, pdf.Raised(ctx, src)...)
 	}
 	return doc.Sections, nil
 }

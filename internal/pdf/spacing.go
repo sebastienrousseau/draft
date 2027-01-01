@@ -192,11 +192,14 @@ const minGluedPart = 5
 
 // drawnText is the PDF at path in the order it was drawn, with the hyphens at
 // its lines' ends.
-func drawnText(ctx context.Context, path string) (string, bool) {
+func drawnText(ctx context.Context, path string) (string, bool) { return textOf(ctx, path, "-raw") }
+
+// textOf is what pdftotext prints of the PDF at path in the given mode.
+func textOf(ctx context.Context, path, mode string) (string, bool) {
 	abs, err := filepath.Abs(path)
 	if err != nil || !strings.EqualFold(filepath.Ext(path), ".pdf") {
 		return "", false
 	}
-	drawn, err := runTool(ctx, 120*time.Second, "pdftotext", "-raw", abs, "-")
-	return drawn, err == nil
+	out, err := runTool(ctx, 120*time.Second, "pdftotext", mode, abs, "-")
+	return out, err == nil
 }

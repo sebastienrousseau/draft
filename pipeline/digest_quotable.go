@@ -28,8 +28,9 @@ var leansOn = regexp.MustCompile(`(?i)^(?:finding \d|similar (?:\p{L}+ )?(?:effe
 // 264 is passed over too; a source has many more sentences to quote. Before a
 // word for work done, any power is: "a runtime of 290 operations" was printed
 // for 2 to the 90th (2607.18538, 2026-12-30), and "O(n2 ) memory complexity" for
-// the square (2505.20535, 2026-12-31).
-var lostRaise = regexp.MustCompile(`\b2(?:6\d|80|96|112|128|160|192|256|384|512)\b|\b2\d{2,3} (?:operations?|ops?|evaluations|encryptions|decryptions|computations|time)\b|\b\p{Ll}{2,}\d+\b|\b\p{L}{3,}\d{1,3},\d{1,3}\b|^\p{Lu}\p{Ll}+\d+,|\bO\([^()]*\p{Ll}\d|[×·] ?10(?:[1-9]\d?|[−-]\d)\b`)
+// the square (2505.20535, 2026-12-31). "MBH ≳ 106 M⊙" is a million suns
+// (2611.28220, 2027-01-01), and "1 H-NMR" has an isotope's number.
+var lostRaise = regexp.MustCompile(`\b2(?:6\d|80|96|112|128|160|192|256|384|512)\b|\b2\d{2,3} (?:operations?|ops?|evaluations|encryptions|decryptions|computations|time)\b|\b\p{Ll}{2,}\d+\b|\b\p{L}{3,}\d{1,3},\d{1,3}\b|^\p{Lu}\p{Ll}+\d+,|\bO\([^()]*\p{Ll}\d|[×·≲≳∼≈~<>≤≥] ?10(?:[1-9]\d?|[−-]\d)\b|\b10(?:[3-9]|[12]\d) ?(?:cells?|CFU|PFU|copies|[kMGT]?eV|K|yr|years)\b|\b10(?:[3-9]|[12]\d) ?\p{L}⊙|\b\d{1,3} [CFHNP][- ]NMR\b`)
 
 // leansLater opens on a word or two and then on something said before:
 // "Functionally, it serves as an interpersonal gauge" is of self-esteem, and

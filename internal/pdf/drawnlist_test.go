@@ -12,8 +12,8 @@ import (
 	"testing"
 )
 
-// readAs puts a pdftotext on PATH that prints raw for "-raw", in place of the
-// real one, and returns the path of a PDF to read.
+// readAs puts a pdftotext on PATH that prints raw for "-raw" and
+// "-bbox", in place of the real one, and returns the path of a PDF to read.
 func readAs(t *testing.T, raw string) string {
 	t.Helper()
 	if runtime.GOOS == "windows" {
@@ -23,7 +23,7 @@ func readAs(t *testing.T, raw string) string {
 	if err := os.WriteFile(filepath.Join(dir, "raw.txt"), []byte(raw), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	script := "#!/bin/sh\n[ \"$1\" = -raw ] || exit 3\n[ -f \"$2\" ] || exit 4\ncat '" + filepath.Join(dir, "raw.txt") + "'\n"
+	script := "#!/bin/sh\n[ \"$1\" = -raw ] || [ \"$1\" = -bbox ] || exit 3\n[ -f \"$2\" ] || exit 4\ncat '" + filepath.Join(dir, "raw.txt") + "'\n"
 	if err := os.WriteFile(filepath.Join(dir, "pdftotext"), []byte(script), 0o700); err != nil { //nolint:gosec // a test's own tool
 		t.Fatal(err)
 	}

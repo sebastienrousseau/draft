@@ -176,6 +176,8 @@ type runState struct {
 	settingsUsed []claims.Record
 	// joined is the words of each source that may have lost a hyphen.
 	joined []map[string]bool
+	// raised is the raised print of the sources, with the words around it.
+	raised []pdf.RaisedText
 	// sourceDigests and ledgerDigest record what went into the current job,
 	// reported on DoneEvent as a run manifest.
 	sourceDigests []SourceDigest
