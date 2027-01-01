@@ -18,6 +18,8 @@ var (
 	cameOf = regexp.MustCompile(`(?i)^(?:accompanied|achieved|affected|associated|attained|attributed|caused|classified|confirmed|correlated|damaged|decreased|depleted|detected|diagnosed|diminished|dominated|driven|elevated|eliminated|enhanced|enriched|exceeded|explained|flagged|found|identified|impaired|improved|increased|induced|infected|inhibited|killed|limited|linked|lost|lowered|missed|modulated|noted|observed|obtained|predicted|preserved|prevented|raised|reached|recovered|reduced|related|reported|repressed|restored|restricted|revealed|seen|shown|solved|suppressed|unaffected|unchanged|upregulated|downregulated)$`)
 	// setUp is the authors doing it themselves: "We used 3 tanks".
 	setUp = regexp.MustCompile(`(?i)\b(?:we|(?:this|the) (?:study|researchers|authors|team)) (?:then |also |first |next )?(?:appl(?:y|ied)|aim(?:s|ed)?|associated? [^.]{1,20} with|compared?|computed?|defined?|estimated?|evaluated?|form(?:ed)?|h[eo]ld|plan|set|var(?:y|ied)|collect(?:ed)?|conduct(?:ed)?|employ(?:ed)?|extract(?:ed)?|fit(?:ted)?|perform(?:ed)?|r[au]n|sampled?|split|train(?:ed)?|used?)\b`)
+	// setTo is a setting of the authors' own: "the threshold is set to 0.2".
+	setTo = regexp.MustCompile(`(?i)\b(?:is|are|was|were) (?:set|fixed|initiali[sz]ed) (?:to|at) `)
 	// aim is what was going to be tested, and how: its verbs are of the
 	// question, as in "to identify variants that differed".
 	aim = regexp.MustCompile(`(?i)^to \p{Ll}+ [^,]*, |\b(?:was|were) (?:\p{Ll}+ )?(?:used|applied|performed|conducted) (?:to|for)\b|\b(?:was|were) (?:classified|confirmed|detected|found|identified|obtained|predicted) (?:using|by means of)\b`)
@@ -64,6 +66,9 @@ func TellsMethod(q string) bool {
 	}
 	if turnsOut.MatchString(q) || weFound.MatchString(q) {
 		return false
+	}
+	if setTo.MatchString(q) {
+		return true
 	}
 	done := setUp.MatchString(q)
 	for _, m := range passive.FindAllStringSubmatch(q, -1) {

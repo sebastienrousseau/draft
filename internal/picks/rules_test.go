@@ -35,6 +35,8 @@ func TestASentenceIsOfferedForWhatItStates(t *testing.T) {
 		"Genes were identified using a 90% threshold of identity.":                                      "",
 		"Genes were identified in 90% of the isolates using a screen.":                                  "result",
 		"The study ﬁrst trained two researchers, then sampled 10% of the texts.":                        "",
+		"The dosages found in the scan are set to 0.2, and updates are performed for 10 epochs.":        "",
+		"When the threshold is set to 0.2, recall increased to 91%.":                                    "result",
 		"Our work looks at pumps.":                                                                      "definition",
 		"Pumps are found in most towns.":                                                                "",
 		"Light was provided using 165 W LEDs.":                                                          "",

@@ -79,7 +79,7 @@ func (r *Runner) digests() bool { return r.cfg.Skeleton.Digest }
 //
 // Nor does it describe what another paper proposed as the source's own.
 func closesSentence(quote, body string) bool {
-	if before, _ := textBefore(quote, body); !opensSentence(before) || saidOfOthers(quote, before) {
+	if before, _ := textBefore(quote, body); !opensSentence(before) || notOwn(quote, before) {
 		return false
 	}
 	quote, body = claims.Normalise(quote), claims.Normalise(body)

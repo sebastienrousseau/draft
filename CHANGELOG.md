@@ -129,7 +129,9 @@ series until `0.0.999`.
 - **An offline digest quotes fewer sentences that are not a finding**: how the
   work was done comes last and is not called a finding, a gap in the field is
   not a limitation of the paper, and what a person said in an interview, a
-  sentence cut after "Sect." and a numbered example are left out.
+  sentence cut after "Sect." and a numbered example are left out. So are the
+  text under a figure, a setting, an example, and what a paragraph goes on to
+  say of a study it cites, unless the authors speak of their own work.
 - **The titles of Scientific Reports, BMC, JMIR and Frontiers papers are read**,
   and "Results:" in an abstract is no longer part of its sentence.
 - An invisible control character in an article no longer costs it its PDF.

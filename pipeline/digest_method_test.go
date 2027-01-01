@@ -98,3 +98,26 @@ func TestANoticeIsNotQuoted(t *testing.T) {
 		t.Errorf("kept %d, %v", len(kept), err)
 	}
 }
+
+// A sentence can be whole and still not be the source's own statement: it
+// stands in a caption (PMC13714375) or tells of a study the paragraph cites
+// (PMC13909384), both 2027-01-01.
+func TestACaptionOrACitedStudyIsNotTheSourcesFinding(t *testing.T) {
+	const quote = "All herbs lowered the blood pressure of the rats in every group."
+	for before, want := range map[string]bool{
+		"Figure 8. Average of the rates, with the median as a dotted line. ":                                true,
+		"Jardan et al. [53] investigated garden cress in rats. Treatments were given once daily. ":          true,
+		"Jardan et al. (2019) investigated garden cress in rats. Treatments were given once daily. ":        true,
+		"Jardan et al. [53] investigated garden cress in rats. We gave all three herbs to rats. ":           false,
+		"Jardan et al. [53] investigated garden cress in rats.\n\nThe rats were weighed on the last day. ":  false,
+		"The rats were kept in cages, as the rules ask (Jardan et al., 2019). They were weighed each day. ": false,
+		"Figure 8. Average of the rates.\n\nThe rats were weighed on the last day, before they were fed. ":  false,
+	} {
+		if got := notOwn(quote, before); got != want {
+			t.Errorf("%q: %v", before, got)
+		}
+	}
+	if notOwn("We saw that all herbs lowered the blood pressure.", "Jardan et al. [53] investigated cress. ") {
+		t.Error("the authors' own sentence was taken for another's")
+	}
+}

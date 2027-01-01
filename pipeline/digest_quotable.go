@@ -20,7 +20,7 @@ import (
 // for something said before it, points back at it, or names a part of the
 // source the reader does not have. It is wide, because a paper gives many
 // times the quotations a digest has room for.
-var leansOn = regexp.MustCompile(`(?i)^(?:finding \d|similar (?:\p{L}+ )?(?:effects?|findings|patterns?|results|trends?)\b|(?:now )?(?:suppose|let|assume)\b|(?:first|second|third|fourth|fifth|sixth|last)(?:ly)?,|(?:as a result|that|it|its|others|another|they|their|such|here|but|and|yet|so|however|also|then|both|he|she|furthermore|moreover|finally|additionally|similarly|consequently|crucially|in addition|in contrast|among them)\b)|\b(?:in (?:that|each|such) \w+|this|therefore|thus|hence|instead|the former|the latter|a similar|the corresponding|the following|as follows|these|those|(?:do(?:es)?|did) so|it alone|(?:both|each|all|either) cases?|proves? the (?:claim|lemma|theorem|result))\b|\b(?:section|sec\.|figure|fig\.|table|appendix|equation|algorithm|line|assumption|example|notation|claim|theorem|lemma|proposition|corollary|definition|remark|statement) ?\(?(?:\d|[A-Z]\b)|\(\d+\) (?:is|are|holds?)\b|\b(?:by|from|in|see|using) \(\d+\)|\bproblem statement\b|\b(?:tables?|figures?|lists?|examples?|shown|listed|given|described|reported|discussed) (?:below|above)\b`)
+var leansOn = regexp.MustCompile(`(?i)^(?:finding \d|similar (?:\p{L}+ )?(?:effects?|findings|patterns?|results|trends?)\b|(?:now )?(?:suppose|let|assume)\b|(?:first|second|third|fourth|fifth|sixth|last)(?:ly)?,|(?:as a result|that|it|its|others|another|they|their|such|here|but|and|yet|so|however|also|then|both|he|she|furthermore|moreover|finally|for example|for instance|additionally|similarly|consequently|crucially|in addition|in contrast|among them)\b)|\b(?:in (?:that|each|such) \w+|(?:after|before|since|until|by|at) that (?:time|point|date|day)|this|therefore|thus|hence|instead|the former|the latter|a similar|the corresponding|the following|as follows|these|those|(?:do(?:es)?|did) so|it alone|(?:both|each|all|either) cases?|proves? the (?:claim|lemma|theorem|result))\b|\b(?:section|sec\.|figure|fig\.|table|appendix|equation|algorithm|line|assumption|example|notation|claim|theorem|lemma|proposition|corollary|definition|remark|statement) ?\(?(?:\d|[A-Z]\b)|\(\d+\) (?:is|are|holds?)\b|\b(?:by|from|in|see|using) \(\d+\)|\bproblem statement\b|\b(?:tables?|figures?|lists?|examples?|shown|listed|given|described|reported|discussed) (?:below|above)\b`)
 
 // lostRaise is a raised figure the PDF's text put on the line: "up to 2 to the
 // 64th messages" is read as "up to 264 messages", and a note's number sticks
@@ -103,8 +103,10 @@ var listed = regexp.MustCompile(`^\p{Lu}[\p{L}’'-]+,? (?:\p{Lu}\.[ -]?){1,4}(?
 
 // cutStart opens on what is left of a sentence cut after "Sect." or "App.",
 // "3, we state", or on a page's year and running title, "2026 Pygmy blue whale
-// feeding drives" (2605.11841 and PMC13714375, 2027-01-01).
-var cutStart = regexp.MustCompile(`^(?:\d{1,2}|\p{Lu}), |^\p{Lu}\.\d|^(?:19|20)\d\d \p{Lu}`)
+// feeding drives" (2605.11841 and PMC13714375, 2027-01-01). Or on the end of a
+// name, "4.8 returned", or a heading's last word, "Fit Subsequently, we"
+// (2611.10044 and 2611.10210, the same day).
+var cutStart = regexp.MustCompile(`^\d+\.\d+ \p{Ll}+ed\b|^\p{Lu}\p{Ll}+ (?:\p{Lu}\p{Ll}+ly|Then|Next|First|Here), |^(?:\d{1,2}|\p{Lu}), |^\d+\.\d+, |^\p{Lu}\.\d|^(?:19|20)\d\d \p{Lu}`)
 
 var (
 	// aProposal opens on work a sentence before it introduced.

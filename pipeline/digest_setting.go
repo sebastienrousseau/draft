@@ -89,7 +89,7 @@ func (s settings) of(rec claims.Record) setting {
 	if ofOneCase(quote, before) {
 		return setting{}
 	}
-	out := setting{others: saidOfOthers(quote, before) || toldByOne(quote, before)}
+	out := setting{others: notOwn(quote, before) || toldByOne(quote, before)}
 	opens := opensParagraph(before) || labelled.MatchString(before)
 	out.alone = !out.others && (opens || ownWork.MatchString(quote)) && needsNobody(quote)
 	if !opens {
