@@ -38,9 +38,9 @@ var (
 	// innerLabel opens one in the middle of a paragraph.
 	innerLabel = picks.WithLabel(`([.!?)]) LABEL:? (\p{Lu})`)
 	partAlone  = picks.WithLabel(`^LABEL:?$`)
-	// statistic is "p < 0.05" or "[10.0–12.5]", whose signs Markdown prints. A
-	// whole number in brackets is a citation, and is not one.
-	statistic = regexp.MustCompile(`[<>] ?(?:\d|\.\d)|\[(?:[^\[\]]*[\p{L}.–-][^\[\]]*)\](?:[ ,.;)]|$)`)
+	// statistic is "p < 0.05" or "[10.0–12.5]", whose signs Markdown prints. Of
+	// whole numbers it has to say so, "CI [28–46]": "[1–4]" is a citation.
+	statistic = regexp.MustCompile(`[<>] ?(?:\d|\.\d)|(?:CI|IQR|[Rr]ange|[Ii]nterval)[^\[\]]{0,12}\[[\d, –-]+\]|\[(?:[^\[\]]*(?:\p{L}|\d\.\d|[^\d]\.\d)[^\[\]]*)\](?:[ ,.;)]|$)`)
 	// tellsOutcome is the label of what came out.
 	tellsOutcome = regexp.MustCompile(`(?m)(?:^|[.!?]\s+)(?:Results?|Findings|Conclusions?|RESULTS?|FINDINGS|CONCLUSIONS?)\b`)
 )

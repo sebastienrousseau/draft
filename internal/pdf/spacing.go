@@ -112,8 +112,8 @@ func JoinedWords(ctx context.Context, path, text string) map[string]bool {
 }
 
 // wholeWords is text with the words whole that pdftotext leaves broken at the
-// end of a line, since it knows only the plain hyphen: "valu‑\nable" is
-// "valuable", and "parent–\nchild" is one word with its dash.
+// end of a line, since it knows only the plain hyphen: "dis‑\ntinct" is
+// "distinct", and "parent–\nchild" is one word with its dash.
 func wholeWords(text string) string {
 	text = otherHyphen.ReplaceAllString(text, "$1$2")
 	return lineDash.ReplaceAllString(text, "$1$2")

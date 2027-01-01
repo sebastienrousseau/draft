@@ -124,7 +124,7 @@ series until `0.0.999`.
 - **A source's title, author and year are read right more often.** A PDF's own
   record counts when the page sets the same title with other dashes or capitals,
   a journal's "Open Access" or a template's line is no title, and a year cited in
-  the text is not the source's. Of 161 papers, 156 are named right where it was
+  the text is not the source's. Of 161 papers, 157 are named right where it was
   144, and none wrong where it was 11.
 - **A link whose address holds brackets, or has a title, leads where it says**
   in PDF, DOCX and HTML: `10.1016/S0140-6736(24)00001-1` was cut at its first

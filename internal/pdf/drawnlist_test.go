@@ -168,8 +168,8 @@ func TestAWordIsToldByWhatFollowsOtherHyphens(t *testing.T) {
 // (PMC13248342 and PMC13670440, 2027-01-01).
 func TestAWordBrokenAtALinesEndIsWhole(t *testing.T) {
 	for text, want := range map[string]string{
-		"is a valu‑\nable tool":                "is a valuable tool",
-		"is a valu‐\nable, high‑speed tool":    "is a valuable, high‑speed tool",
+		"is a dis‑\ntinct tool":                "is a distinct tool",
+		"is a dis‐\ntinct, high‑speed tool":    "is a distinct, high‑speed tool",
 		"the parent–\nchild bond, 2020–\n2026": "the parent–child bond, 2020–2026",
 		"differentiation—\npre":                "differentiation—pre",
 		"a term –\nits meaning":                "a term –\nits meaning",
