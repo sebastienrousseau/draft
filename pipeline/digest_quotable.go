@@ -85,7 +85,7 @@ func textBefore(quote, body string) (string, bool) {
 }
 
 // labelled ends on the label of an abstract's part, "Results:".
-var labelled = regexp.MustCompile(`(?i)(?:^|[\n.]\s*)` + picks.Label + `:?\s*$`)
+var labelled = picks.WithLabel(`(?i)(?:^|[\n.]\s*)LABEL:?\s*$`)
 
 // sentenceOver is the end of a sentence, with the number of a note after it.
 var sentenceOver = regexp.MustCompile(`[.!?:,;]["”’')\]]*(?:\[?\d+(?:[,–-]\d+)*\]?)?\s*$|\n[ \t]*\n\s*$|^\s*$`)

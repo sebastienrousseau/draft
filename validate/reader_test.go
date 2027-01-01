@@ -84,3 +84,9 @@ func TestSplitLongParagraphsKeepsEveryWord(t *testing.T) {
 		t.Error("no limit must mean no change")
 	}
 }
+
+func TestTextThatPointsAtThePageIsTold(t *testing.T) {
+	if !RefersToLayout("The term on the right-hand side is smaller.") || RefersToLayout("The term is smaller on the whole.") {
+		t.Error("a place on the page is not told from the rest")
+	}
+}

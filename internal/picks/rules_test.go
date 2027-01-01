@@ -37,6 +37,7 @@ func TestASentenceIsOfferedForWhatItStates(t *testing.T) {
 		"The study ﬁrst trained two researchers, then sampled 10% of the texts.":                        "",
 		"The dosages found in the scan are set to 0.2, and updates are performed for 10 epochs.":        "",
 		"When the threshold is set to 0.2, recall increased to 91%.":                                    "result",
+		"The samples were dried, and then the growth was suppressed.":                                "result",
 		"Our work looks at pumps.":                                                                      "definition",
 		"Pumps are found in most towns.":                                                                "",
 		"Light was provided using 165 W LEDs.":                                                          "",
@@ -77,5 +78,19 @@ func TestASectionsAbbreviationEndsNoSentence(t *testing.T) {
 	const one = "In App. B, we study a class, and in Sect. 3, we state the main result of it."
 	if got := Sentences(one); !slices.Equal(got, []string{one}) {
 		t.Errorf("sentences: %q", got)
+	}
+}
+
+func TestWhatASourceFoundIsToldFromWhatItDid(t *testing.T) {
+	for s, want := range map[string]bool{
+		"We found that bleaching fell.":             true,
+		"Our study is limited to one town.":         true,
+		"A service MUST log every call it refuses.": true,
+		"We propose a score without a threshold.":   true,
+		"The pumps stand in ten towns.":             false,
+	} {
+		if got := Finds(s); got != want {
+			t.Errorf("%q: %v", s, got)
+		}
 	}
 }

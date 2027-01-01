@@ -44,9 +44,9 @@ var (
 	paragraphs = regexp.MustCompile(`\n[^\S\n]*\n|\f`)
 	// itemStart is a list item, a statement of its own whatever ends it.
 	// So is a part of an abstract after its label.
-	itemStart = regexp.MustCompile(`^\s*(?:[-*+•]|\d{1,2}[.)]|` + Label + `:)\s+`)
+	itemStart = WithLabel(`^\s*(?:[-*+•]|\d{1,2}[.)]|LABEL:)\s+`)
 	// gluedLabel is that label without its colon, as BMC sets it.
-	gluedLabel = regexp.MustCompile(`^(\s*` + Label + `\s+)\p{Lu}`)
+	gluedLabel = WithLabel(`^(\s*LABEL\s+)\p{Lu}`)
 	// structure is a line that is not prose: a heading, a table row, a tag.
 	structure = regexp.MustCompile(`^\s*(?:#|\||<)`)
 	// caption is a figure's or table's own line, which names and does not
@@ -67,6 +67,11 @@ var (
 	future    = regexp.MustCompile(`(?i)\b(?:future work|we plan to|we intend to|remains? to be|is left (?:to|for))\b`)
 	hedge     = regexp.MustCompile(`(?i)\b(?:may|might|could|suggests?|suggesting|likely|unlikely|possibly|perhaps|appears? to|seems?|potentially|probably|preliminary|expected to)\b`)
 )
+
+// WithLabel is pat with Label in LABEL's place.
+func WithLabel(pat string) *regexp.Regexp {
+	return regexp.MustCompile(strings.ReplaceAll(pat, "LABEL", Label))
+}
 
 // Sentences are the statements of body a model may pick, in order. Text that
 // is no whole sentence (headings, captions, table rows, the labels of a

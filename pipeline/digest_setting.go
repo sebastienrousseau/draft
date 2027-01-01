@@ -109,7 +109,7 @@ func opensOnHeading(text, quote string) bool {
 func needsNobody(quote string) bool { return !fromOthers(quote) && !leansEarly.MatchString(quote) }
 
 // afterLabel is a sentence behind the label of an abstract's part.
-var afterLabel = regexp.MustCompile(`^\s*` + picks.Label + `:?\s+(\p{Lu})`)
+var afterLabel = picks.WithLabel(`^\s*LABEL:?\s+(\p{Lu})`)
 
 // one is a person speaking of themselves, which the one author of a paper
 // does with other verbs: "I show", "I argue".

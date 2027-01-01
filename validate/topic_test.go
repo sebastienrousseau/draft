@@ -91,3 +91,14 @@ func TestAHeadingThatJoinsAListIsNoticed(t *testing.T) {
 		}
 	}
 }
+
+// A heading made without a model is a phrase of the source that names a thing.
+func TestThePhrasesOfAPassageNameThings(t *testing.T) {
+	got := Phrases("Clinical isolates showed higher thermal tolerance, and the coral host bleached.")
+	if want := "Clinical isolates|thermal tolerance|coral host"; strings.Join(got, "|") != want {
+		t.Errorf("phrases: %q, want %q", strings.Join(got, "|"), want)
+	}
+	if got := Phrases("Pumps."); got != nil {
+		t.Errorf("one word gave %q", got)
+	}
+}
