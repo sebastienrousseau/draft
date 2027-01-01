@@ -59,7 +59,7 @@ func TestAnAbstractIsQuotedWhole(t *testing.T) {
 		}
 	}
 	// Counts that only look like a power of ten.
-	for _, count := range []string{"107 adults", "≥ 100 pumps", "110 cells", "1000 ng/mL"} {
+	for _, count := range []string{"107 adults", "≥ 100 pumps", "110 cells", "1000 ng/mL", "word2vec and seq2seq"} {
 		if got, err := abstractOf(paper("Abstract\n" + want + " It had " + count + " in all.\nKeywords: pumps")); err != nil || !strings.Contains(got[0].SourceQuote, count) {
 			t.Errorf("%s: %v, %v", count, got, err)
 		}
@@ -116,6 +116,7 @@ func TestAnAbstractThatIsNotReadWholeIsRefused(t *testing.T) {
 		"a power after a sign": {"Abstract\n" + long + " None is found for masses ≳ 106 there.\nKeywords: pumps", errAbstractRead},
 		"a power of a unit":    {"Abstract\n" + long + " They held 1012 cells in all.\nKeywords: pumps", errAbstractRead},
 		"an isotope's number":  {"Abstract\n" + long + " It was seen by GC–MS and 1 H-NMR.\nKeywords: pumps", errAbstractRead},
+		"a figure in a word":   {"Abstract\n" + long + " Light gives excita8on there.\nKeywords: pumps", errAbstractRead},
 		"the background alone": {"Abstract\nBackground: " + long + "\nKeywords: pumps", errAbstractRead},
 	} {
 		if got, err := abstractOf(paper(c.body)); !errors.Is(err, c.want) || got != nil {

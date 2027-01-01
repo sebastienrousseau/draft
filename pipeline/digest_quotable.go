@@ -184,13 +184,17 @@ var panelLetter = regexp.MustCompile(`[.;)] [a-z],? \p{Lu}\p{Ll}|\([a-h]\) and \
 // The square ends a proof, and a control character is what the PDF left of a
 // sign it could not name.
 func garbled(q string) bool {
-	for _, pat := range []*regexp.Regexp{panelLetter, lostSign, spacedCapitals, headingInside, formula, notation, loneLetter, lostRaise} {
+	for _, pat := range []*regexp.Regexp{panelLetter, lostSign, spacedCapitals, headingInside, formula, notation, loneLetter, lostRaise, wrongLetter} {
 		if pat.MatchString(q) {
 			return true
 		}
 	}
 	return strings.ContainsAny(q, markup) || strings.ContainsFunc(q, func(c rune) bool { return utf8.RuneLen(c) == utf8.UTFMax || c == '■' || unicode.IsControl(c) })
 }
+
+// wrongLetter is a figure that a font names in place of letters: "excita8on"
+// (2612.00303, 2027-01-01). A 2 or 4 is a word of its own in "word2vec".
+var wrongLetter = regexp.MustCompile(`\p{Ll}{2}[0135-9]\p{Ll}{2}`)
 
 // formula is one in the line, which the PDF's text flattens: "−(ν/2 + α0 )
 // log(RSSI /2 + β0 ) favors smaller residual sums" (2606.27385, 2027-01-01).

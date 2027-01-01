@@ -40,8 +40,7 @@ func (s sourceInfo) recorded(title, authors string) sourceInfo {
 	glued := gluedWords.MatchString(title) && lettersOf(title) == lettersOf(s.Title) &&
 		len(strings.Fields(s.Title)) > len(strings.Fields(title)) && !spacedCapitals.MatchString(s.Title)
 	if len(strings.Fields(title)) > 1 && onPage(title) && !glued {
-		// "χ^2" is how TeX writes what the page has as "χ2".
-		s.Title = strings.ReplaceAll(strings.Join(strings.Fields(title), " "), "^", "")
+		s.Title = texSigns.Replace(strings.Join(strings.Fields(title), " "))
 	}
 	names := authorBreak.Split(strings.TrimSpace(authors), -1)
 	first := strings.Fields(names[0])
@@ -54,6 +53,9 @@ func (s sourceInfo) recorded(title, authors string) sourceInfo {
 	}
 	return s
 }
+
+// texSigns is how TeX writes "χ2" and the two dashes of a page.
+var texSigns = strings.NewReplacer("^", "", "---", "—", "--", "–")
 
 // beforeName is title up to name, where the page runs on into its authors.
 func beforeName(title, name string) string {
@@ -142,7 +144,7 @@ func readSourceInfo(text string) sourceInfo {
 	if info.Author == "" {
 		info = info.underHeader(lines)
 	}
-	if noTitle.MatchString(info.Title) {
+	if notATitle(info.Title) {
 		info.Title = ""
 	}
 	info.DOI, info.Year = ownDOI(head), printedYear(head, firstPage(text))
@@ -155,6 +157,9 @@ var firstStamp = regexp.MustCompile(`^\s*arXiv:\S+\s+\[[^\]]+\][^\n]*\n`)
 // noTitle is in a line that a template or a journal prints over a title.
 var noTitle = regexp.MustCompile(`(?i)\bmanuscript no\b|\bjournals template\b|\bcite this article\b|\btypeset using\b`)
 
+// notATitle reports a template's or a journal's line, or one a font garbled.
+func notATitle(line string) bool { return noTitle.MatchString(line) || wrongLetter.MatchString(line) }
+
 // underHeader is s with the title and lead author of a page that opens with
 // something else: the block above the first line of numbered names. It ends
 // where that names the first author itself (2612.00528, 2027-01-01).
@@ -166,7 +171,7 @@ func (s sourceInfo) underHeader(lines []string) sourceInfo {
 	names := strings.TrimSpace(lines[at])
 	blocks := paragraphGap.Split(strings.TrimSpace(strings.Join(lines[:at], "\n")), -1)
 	title := strings.Join(strings.Fields(blocks[len(blocks)-1]), " ")
-	title, _, _ = strings.Cut(title, names[:strings.IndexAny(names, "0123456789")])
+	title, _, _ = strings.Cut(title, names[:strings.IndexAny(names, nameMarks)])
 	if n := len(strings.Fields(title)); n < minTitleWords || n > maxTitleWords || instituteNumber.MatchString(title) {
 		return s
 	}
@@ -222,9 +227,13 @@ func printedYear(head, page string) string {
 // surname kept: "Ojonukpe Sylvester Egwuche · Japie Greeff".
 var dottedNames = regexp.MustCompile(`^\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+){0,3}\s(\p{Lu}[\p{L}'’-]+)[\p{N},]*\s+·\s+\p{Lu}[\p{L}.'’-]*\s\p{L}`)
 
-// numberedNames is a line of authors with the numbers of their institutes:
-// "Khanyisa Mahonisi1, Joshua Mbanga1,2 , Arshad Ismail3,4".
-var numberedNames = regexp.MustCompile(`^\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+){0,3}\s(\p{Lu}[\p{L}'’-]+)\d[\d,]*\s*[,&]\s*\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+)*\s\p{Lu}[\p{L}'’-]+\d`)
+// nameMarks is the numbers and signs that follow an author's name.
+const nameMarks = `0123456789†‡§¶*∗`
+
+// numberedNames is a line of authors with the numbers of their institutes, or
+// signs for what they did: "Khanyisa Mahonisi1, Joshua Mbanga1,2 , Arshad
+// Ismail3,4" and "Grit Bornschein†, Max Schwarze†".
+var numberedNames = regexp.MustCompile(`^\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+){0,3}\s(\p{Lu}[\p{L}'’-]+)[\d†‡§¶*∗][\d†‡§¶*∗,]*\s*[,&]\s*\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+)*\s\p{Lu}[\p{L}'’-]+[\d†‡§¶*∗]`)
 
 // citedAs is how a Frontiers or PLOS paper asks to be cited, beside its title.
 var citedAs = regexp.MustCompile(`\n(?:CITATION|Citation:)\s+(\p{Lu}[\p{L}'’-]+)[^()]{1,300}\(20\d\d\)\s+([^.]{10,400})\.\s`)

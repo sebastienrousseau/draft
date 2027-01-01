@@ -116,3 +116,25 @@ func TestATitleLosesOnlyItsSubtitle(t *testing.T) {
 		}
 	}
 }
+
+// eLife marks its authors with signs under its banner (PMC13719166), and a
+// record writes TeX's dashes (PMC13907499, 2027-01-01).
+func TestATitleIsReadAboveMarkedNamesAndWithItsDashes(t *testing.T) {
+	const page = "RESEARCH ARTICLE\n\nLoose coupling between channels\nand release sensors\nGrit Bornschein†, Max Schwarze†, Antonia Brunner,\nCarl Ludwig Institute\n"
+	if got := readSourceInfo(page); got.Title != "Loose coupling between channels and release sensors" || got.Author != "Bornschein" {
+		t.Errorf("%q by %q", got.Title, got.Author)
+	}
+	got := readSourceInfo("Plates of Polyether–Ether—Ketone\nYang Liu1, Ling Li2\n").recorded("Plates of Polyether--Ether---Ketone", "Yang Liu; Ling Li")
+	if got.Title != "Plates of Polyether–Ether—Ketone" {
+		t.Errorf("title %q", got.Title)
+	}
+}
+
+// A font can name its "ti" as a figure (2612.00303, 2027-01-01).
+func TestATitleWithAFigureInsideAWordIsNone(t *testing.T) {
+	for title, want := range map[string]string{"Light under deep UV excita8on": "", "Words of word2vec in towns": "Words of word2vec in towns"} {
+		if got := readSourceInfo(title + "\nRahul Rao,1* Ryan P. Siebenaller,1,2\n"); got.Title != want {
+			t.Errorf("%q: title %q", title, got.Title)
+		}
+	}
+}
