@@ -15,8 +15,9 @@ series until `0.0.999`.
   says why.
 - **`--engine rules` makes a digest without a model.** It quotes the paper's own
   abstract, whole and word for word, in seconds and about 45 MB, for a machine
-  too small for `qwen3.5:4b`. Where draft cannot read all of an abstract it says
-  why and writes nothing. The manifest says that no model was used
+  too small for `qwen3.5:4b`. Where draft cannot read all of an abstract, or
+  the text lost a power such as 10 to the 6th, it says why and writes nothing.
+  The manifest says that no model was used
   ([ADR 0032](docs/adr/0032-a-digest-without-a-model.md)).
 - **The PDF is accessible and ready to print.** It is tagged, with a language,
   bookmarks, described links and tables whose cells name their column, and
