@@ -47,12 +47,16 @@ rules afterwards.
 - A digest takes seconds and about 45 MB where the small model took 2 to 5
   minutes ([measurements](../memory.md#what-1-january-2027-measured)).
 - It can miss the finding a reader would name first, since rules know how a
-  sentence is worded and not what it means. Of 71 papers, 42 had too few
+  sentence is worded and not what it means. Of 101 papers, 51 had too few
   sentences it may quote; draft says so and writes nothing. Papers of
   mathematics are most of these.
-- It is not good enough to be read on its own. On 2027-01-01 three sets of
-  papers the rules had never seen gave 7, 6 and 8 digests, of which 1, 3 and 2
-  read clean. The others held a sentence on the method, the field or a figure
-  among their findings. Each of these faults has a rule now.
+- It is not good enough to be read on its own. On 2027-01-01, 15 of 43 digests
+  of papers the rules had never seen read clean, in six sets: 1 of 7, 3 of 6, 2
+  of 8, 2 of 6, 4 of 7 and 3 of 9. The others held a sentence on the method, the
+  field or another study among their findings. Each fault got a rule before the
+  next set was read, and the share has stopped rising: a rule sees how a
+  sentence is worded, and each new paper words a method in a new way.
+- Quoting single sentences of the abstract and conclusion alone was tried on 30
+  papers and gave one digest: most have fewer than the four it needs.
 - The rules now order and filter what a model picks too, so digests by a model
   improve with them.

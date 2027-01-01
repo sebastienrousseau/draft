@@ -83,6 +83,9 @@ var (
 	arxivStamp = regexp.MustCompile(`arXiv:\S+\s+\[[^\]]+\]\s+\d{1,2}\s+\p{L}{3}\s+((?:19|20)\d{2})`)
 	// authorBreak parts the names in a PDF's author record.
 	authorBreak = regexp.MustCompile(`\s*[;,]\s*|\s+and\s+`)
+	// imprintYear is "JMIR Form Res 2026 | vol. 10", "© 2026 The Authors" or
+	// "Published: 4 May 2026".
+	imprintYear = regexp.MustCompile(`(?:©|\(c\)|\bCopyright|\b(?:Published|Accepted)(?: online)?:?)[^\n\d]{0,40}(?:\d{1,2} \p{L}+ )?((?:19|20)\d{2})\b|\b((?:19|20)\d{2}) \| vol\b`)
 	firstYear   = regexp.MustCompile(`\b((?:19|20)\d{2})\b`)
 )
 
@@ -113,8 +116,15 @@ func readSourceInfo(text string) sourceInfo {
 	if t, a := inJournal(head, lines); t != "" {
 		info.Title, info.Author = t, a
 	}
-	info.DOI, info.Year = ownDOI(head), printedYear(head)
+	info.DOI, info.Year = ownDOI(head), printedYear(head, firstPage(text))
 	return info
+}
+
+// firstPage is text up to its first page break, and not more than a page
+// holds: a journal may print its year at the foot.
+func firstPage(text string) string {
+	page, _, _ := strings.Cut(text, "\f")
+	return page[:min(len(page), 12000)]
 }
 
 // inJournal is the title and lead author of a page set in a way this knows a
@@ -129,11 +139,15 @@ func inJournal(head string, lines []string) (title, author string) {
 	return underBanner(lines)
 }
 
-// printedYear is the year of arXiv's stamp, else the first on the page.
-func printedYear(head string) string {
-	for _, pat := range []*regexp.Regexp{arxivStamp, firstYear} {
-		if m := pat.FindStringSubmatch(head); m != nil {
-			return m[1]
+// printedYear is the year of arXiv's stamp, else the one a journal prints with
+// its name, a copyright or a date of publication, else the first on the page.
+func printedYear(head, page string) string {
+	for _, in := range []struct {
+		pat  *regexp.Regexp
+		text string
+	}{{arxivStamp, head}, {imprintYear, page}, {firstYear, head}} {
+		if m := in.pat.FindStringSubmatch(in.text); m != nil {
+			return strings.Join(m[1:], "")
 		}
 	}
 	return ""

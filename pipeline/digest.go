@@ -230,8 +230,9 @@ func (r *Runner) leadOf(ctx context.Context, order []claims.Record) ([]restated,
 	if len(lead) < minFindings && !r.needsReview() {
 		return nil, nil, tooFewFindings(len(lead))
 	}
-	if len(lead) == 0 {
-		return nil, rest, nil
+	// With no finding short enough, a limitation would be the headline.
+	if len(lead) == 0 || r.needsReview() && tellsLimit(lead[0].rec) {
+		return nil, slices.Concat(order, scope), nil
 	}
 	return r.withLimitation(ctx, lead, rest)
 }

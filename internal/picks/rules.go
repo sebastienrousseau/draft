@@ -55,6 +55,12 @@ var (
 	measure = regexp.MustCompile(`\p{Nd}\s?%|\b\d+[.,]\d+\b|\b\d+ of \d+\b`)
 )
 
+// step is one of an algorithm's, or what a table reports: "For each selected
+// mask, form every block exchange and look up its degree" (2610.39941), "Odds
+// ratios with 95% confidence intervals were reported." (PMC13185374, both
+// 2027-01-01).
+var step = regexp.MustCompile(`^(?:For|In|From|At) [^,]+, (?:add|choose|compute|form|let|pick|remove|repeat|set|take|update)\b|(?i)\bthe (?:algorithm|procedure|search) (?:computes|enumerates|iterates|returns|selects|visits)\b|\bintervals?(?: \([^()]*\))? (?:was|were) (?:calculated|computed|estimated|reported)\.?$`)
+
 // whatWeKnow is everybody's knowledge and not the authors' work.
 var whatWeKnow = regexp.MustCompile(`(?i)\bour (?:\p{Ll}+ )?(?:knowledge|understanding)\b`)
 
@@ -67,7 +73,7 @@ func TellsMethod(q string) bool {
 	if aim.MatchString(q) {
 		return !weFound.MatchString(q)
 	}
-	if weVaried.MatchString(q) && !weFound.MatchString(q) {
+	if (weVaried.MatchString(q) || step.MatchString(q)) && !weFound.MatchString(q) {
 		return true
 	}
 	if turnsOut.MatchString(q) || weFound.MatchString(q) {
@@ -136,9 +142,9 @@ func kindOf(s string) string {
 }
 
 // Aside reports a sentence that is no part of what a source has to say: a
-// notice, what comes next in it, or what others found.
+// notice, what comes next in it, what others found, or a question.
 func Aside(s string) bool {
-	return notice.MatchString(s) || announces.MatchString(s) || ofOthers.MatchString(s) && !shared.MatchString(s)
+	return strings.HasSuffix(s, "?") || notice.MatchString(s) || announces.MatchString(s) || ofOthers.MatchString(s) && !shared.MatchString(s)
 }
 
 // cameOut reports a sentence that tells a result, by its verb or by how two

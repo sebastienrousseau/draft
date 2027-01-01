@@ -27,6 +27,9 @@ type setting struct {
 	alone bool
 	// others says the quotation is about another paper's work.
 	others bool
+	// cited says the quotation credits another study, or follows a sentence
+	// that does, where its authors do not speak of themselves.
+	cited bool
 }
 
 // settings reads what stands before a quotation, over a whole source: draft
@@ -64,6 +67,9 @@ var (
 	pageNumber = regexp.MustCompile(`^\d{1,4}[ \t]*\n`)
 	// numberedHeading is a whole line such as "3.1. Symmetric Cryptography".
 	numberedHeading = regexp.MustCompile(`^\d+(?:\.\d+)*\.? \p{Lu}[^.!?]{2,80}$`)
+	// sectionNumber ends text on the number of a section, "4.3.", on a line
+	// that begins after a sentence. What follows is its heading.
+	sectionNumber = regexp.MustCompile(`(?:^|[.!?][ \t]*\n|\n[ \t]*\n)[ \t]*\d{1,2}(?:\.\d{1,2})*\.\s*$`)
 	// noteNumber opens a footnote, "1 At millimeter-wave frequencies", or a
 	// section whose heading is on its first line, "2.3 New methods".
 	noteNumber = regexp.MustCompile(`^\d{1,2}(?:\.\d{1,2})* \p{Lu}`)
@@ -77,14 +83,14 @@ var (
 // serves says a digest can quote the sentence: about the source's own work and,
 // where nobody says it again, alone or with the sentence before it.
 func (s setting) serves(local bool) bool {
-	return !s.others && (!local || s.alone || s.before.SourceQuote != "")
+	return !s.others && (!local || !s.cited && (s.alone || s.before.SourceQuote != ""))
 }
 
 // of is the setting of a claim's quotation.
 func (s settings) of(rec claims.Record) setting {
 	quote, body := rec.SourceQuote, s.bodies[rec.Section]
 	own, found := textBefore(quote, body)
-	if !found || opensOnHeading(body[len(own):], quote) {
+	if !found || underNumber(own, body[len(own):], quote) {
 		return setting{}
 	}
 	before, from := s.widened(own, rec.Section)
@@ -93,6 +99,7 @@ func (s settings) of(rec claims.Record) setting {
 	}
 	out := setting{others: notOwn(quote, before) || toldByOne(quote, before)}
 	opens := opensParagraph(before) || labelled.MatchString(before)
+	out.cited = tellsOfCited(quote, lastSentence(before))
 	out.alone = !out.others && (opens || ownWork.MatchString(quote)) && needsNobody(quote)
 	if !opens {
 		out.before = s.asClaim(lastSentence(before), from)
@@ -100,10 +107,27 @@ func (s settings) of(rec claims.Record) setting {
 	return out
 }
 
+// underNumber reports a quote that is a heading, or begins with one: before it
+// stands a section's number, or text has the heading on a line of its own.
+func underNumber(before, text, quote string) bool {
+	return sectionNumber.MatchString(before) || opensOnHeading(text, quote)
+}
+
 // opensOnHeading reports a quote that is set out in text with the heading or
 // the number before it.
 func opensOnHeading(text, quote string) bool {
 	return gluedHeading(text, quote) || noteNumber.MatchString(quote)
+}
+
+// tellsOfCited reports a quotation that credits another study, or stands right
+// after a sentence that cites one: a review's "STING expression was elevated in
+// microglia (Ma et al., 2026)" is not what the review found (PMC13865984,
+// 2027-01-01).
+func tellsOfCited(quote, last string) bool {
+	if ownWork.MatchString(quote) {
+		return false
+	}
+	return citesOthers.MatchString(quote) || citesOthers.MatchString(last) && !ownWork.MatchString(last)
 }
 
 // needsNobody reports a quotation that credits nobody else and does not lean
@@ -168,6 +192,9 @@ func lastSentence(before string) string {
 		end := gaps[i][0] + 1
 		if shortened.MatchString(text[:end]) {
 			continue
+		}
+		if sectionNumber.MatchString(text[:end]) {
+			return ""
 		}
 		return strings.TrimLeft(text[end:], "\"”’')] \n\t")
 	}

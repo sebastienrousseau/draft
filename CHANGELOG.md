@@ -137,6 +137,10 @@ series until `0.0.999`.
 - **An offline digest no longer quotes a page number as part of a sentence**
   ("15 receiver reaches back"), or "228 × 103 cells" for 228 × 10³, or two
   sentences that differ in their figures alone.
+- **An offline digest no longer opens on a limitation** when its one finding is
+  too long to lead, quotes what a cited study found as the paper's own, or
+  takes a section's heading into a sentence. A paper's year is the one its
+  journal prints, and not the first on the page.
 - **The titles of Scientific Reports, BMC, JMIR and Frontiers papers are read**,
   and "Results:" in an abstract is no longer part of its sentence.
 - An invisible control character in an article no longer costs it its PDF.
