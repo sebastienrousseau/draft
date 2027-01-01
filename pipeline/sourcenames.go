@@ -31,17 +31,17 @@ type sourceInfo struct {
 func (s sourceInfo) recorded(title, authors string) sourceInfo {
 	// A record may hold a byte order mark around each name (PMC13869605).
 	title, authors = strings.ReplaceAll(title, "\uFEFF", ""), strings.ReplaceAll(authors, "\uFEFF", "")
-	page := strings.ToLower(claims.Normalise(s.head)) // "Workﬂow" for "Workflow"
+	page := lettersOf(s.head)
 	onPage := func(text string) bool {
-		for _, w := range strings.Fields(strings.ToLower(claims.Normalise(text))) {
-			if !strings.Contains(page, strings.Trim(w, ".,:;")) {
-				return false
-			}
-		}
-		return true
+		return !slices.ContainsFunc(strings.Fields(text), func(w string) bool { return !strings.Contains(page, lettersOf(w)) })
 	}
-	if len(strings.Fields(title)) > 1 && onPage(title) {
-		s.Title = strings.Join(strings.Fields(title), " ")
+	// A record can lack the space where the page began a line. The page then has
+	// the same letters in more words.
+	glued := gluedWords.MatchString(title) && lettersOf(title) == lettersOf(s.Title) &&
+		len(strings.Fields(s.Title)) > len(strings.Fields(title)) && !spacedCapitals.MatchString(s.Title)
+	if len(strings.Fields(title)) > 1 && onPage(title) && !glued {
+		// "χ^2" is how TeX writes what the page has as "χ2".
+		s.Title = strings.ReplaceAll(strings.Join(strings.Fields(title), " "), "^", "")
 	}
 	names := authorBreak.Split(strings.TrimSpace(authors), -1)
 	first := strings.Fields(names[0])
@@ -52,6 +52,20 @@ func (s sourceInfo) recorded(title, authors string) sourceInfo {
 		s.Alone = len(names) == 1 && !more.MatchString(s.head)
 	}
 	return s
+}
+
+// gluedWords is "Rooms:Meeting" or "CompromisedProcessing".
+var gluedWords = regexp.MustCompile(`\p{Ll}[:,;]?\p{Lu}`)
+
+// lettersOf is the letters and digits of text in lower case. A page and its
+// record differ in dashes, spaces and ligatures ("Workﬂow").
+func lettersOf(text string) string {
+	return strings.Map(func(c rune) rune {
+		if unicode.IsLetter(c) || unicode.IsDigit(c) {
+			return c
+		}
+		return -1
+	}, strings.ToLower(claims.Normalise(text)))
 }
 
 // known reports a title that is the source's: the text's first lines alone
@@ -83,9 +97,9 @@ var (
 	arxivStamp = regexp.MustCompile(`arXiv:\S+\s+\[[^\]]+\]\s+\d{1,2}\s+\p{L}{3}\s+((?:19|20)\d{2})`)
 	// authorBreak parts the names in a PDF's author record.
 	authorBreak = regexp.MustCompile(`\s*[;,]\s*|\s+and\s+`)
-	// imprintYear is "JMIR Form Res 2026 | vol. 10", "© 2026 The Authors" or
+	// imprintYear is "JMIR Form Res 2026 | vol. 10", "eLife 2025;14:", "© 2026 The Authors" or
 	// "Published: 4 May 2026".
-	imprintYear = regexp.MustCompile(`(?:©|\(c\)|\bCopyright|\b(?:Published|Accepted)(?: online)?:?)[^\n\d]{0,40}(?:\d{1,2} \p{L}+ )?((?:19|20)\d{2})\b|\b((?:19|20)\d{2}) \| vol\b`)
+	imprintYear = regexp.MustCompile(`(?:©|\(c\)|\bCopyright|\b(?:Published|Accepted)(?: online)?:?)[^\n\d]{0,40}(?:\d{1,2} \p{L}+ )?((?:19|20)\d{2})\b|\b((?:19|20)\d{2})(?: \| vol\b|;\d+:)`)
 	firstYear   = regexp.MustCompile(`\b((?:19|20)\d{2})\b`)
 )
 
@@ -116,9 +130,43 @@ func readSourceInfo(text string) sourceInfo {
 	if t, a := inJournal(head, lines); t != "" {
 		info.Title, info.Author = t, a
 	}
+	if info.Author == "" {
+		info = info.underHeader(lines)
+	}
+	if noTitle.MatchString(info.Title) {
+		info.Title = ""
+	}
 	info.DOI, info.Year = ownDOI(head), printedYear(head, firstPage(text))
 	return info
 }
+
+// noTitle is in a line that a template or a journal prints over a title.
+var noTitle = regexp.MustCompile(`(?i)\bmanuscript no\b|\bjournals template\b|\bcite this article\b`)
+
+// underHeader is s with the title and lead author of a page that opens with
+// something else: the block above the first line of numbered names. It ends
+// where that names the first author itself (2612.00528, 2027-01-01).
+func (s sourceInfo) underHeader(lines []string) sourceInfo {
+	at := slices.IndexFunc(lines, func(l string) bool { return numberedNames.MatchString(strings.TrimSpace(l)) })
+	if at < 1 {
+		return s
+	}
+	names := strings.TrimSpace(lines[at])
+	blocks := paragraphGap.Split(strings.TrimSpace(strings.Join(lines[:at], "\n")), -1)
+	title := strings.Join(strings.Fields(blocks[len(blocks)-1]), " ")
+	title, _, _ = strings.Cut(title, names[:strings.IndexAny(names, "0123456789")])
+	if n := len(strings.Fields(title)); n < minTitleWords || n > maxTitleWords || instituteNumber.MatchString(title) {
+		return s
+	}
+	s.Title, s.Author = strings.TrimRight(title, " :"), numberedNames.FindStringSubmatch(names)[1]
+	return s
+}
+
+// instituteNumber follows a name, so what has one goes on into the authors.
+var instituteNumber = regexp.MustCompile(`\p{Ll}\d+ ?,`)
+
+// minTitleWords is the fewest of a title that is told by its place alone.
+const minTitleWords = 3
 
 // firstPage is text up to its first page break, and not more than a page
 // holds: a journal may print its year at the foot.
@@ -131,7 +179,7 @@ func firstPage(text string) string {
 // journal by, the surest of them first.
 func inJournal(head string, lines []string) (title, author string) {
 	if m := citedAs.FindStringSubmatch(head); m != nil {
-		return strings.Join(strings.Fields(m[2]), " "), m[1]
+		return strings.Join(strings.Fields(lineEndHyphen.ReplaceAllString(m[2], "-")), " "), m[1]
 	}
 	if t, a := underKind(lines); t != "" {
 		return t, a
@@ -140,12 +188,17 @@ func inJournal(head string, lines []string) (title, author string) {
 }
 
 // printedYear is the year of arXiv's stamp, else the one a journal prints with
-// its name, a copyright or a date of publication, else the first on the page.
+// its name, a copyright or a date of publication, else the first over the
+// abstract: one in the text can be a cited work's.
 func printedYear(head, page string) string {
+	over := head
+	if at := abstractHead.FindStringIndex(head); at != nil {
+		over = head[:at[0]]
+	}
 	for _, in := range []struct {
 		pat  *regexp.Regexp
 		text string
-	}{{arxivStamp, head}, {imprintYear, page}, {firstYear, head}} {
+	}{{arxivStamp, head}, {imprintYear, page}, {firstYear, over}} {
 		if m := in.pat.FindStringSubmatch(in.text); m != nil {
 			return strings.Join(m[1:], "")
 		}
@@ -161,8 +214,11 @@ var dottedNames = regexp.MustCompile(`^\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+){
 // "Khanyisa Mahonisi1, Joshua Mbanga1,2 , Arshad Ismail3,4".
 var numberedNames = regexp.MustCompile(`^\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+){0,3}\s(\p{Lu}[\p{L}'’-]+)\d[\d,]*\s*[,&]\s*\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+)*\s\p{Lu}[\p{L}'’-]+\d`)
 
-// citedAs is how a Frontiers paper asks to be cited, beside its title.
-var citedAs = regexp.MustCompile(`\nCITATION\s+(\p{Lu}[\p{L}'’-]+)[^()]{1,300}\(20\d\d\)\s+([^.]{10,400})\.\s`)
+// citedAs is how a Frontiers or PLOS paper asks to be cited, beside its title.
+var citedAs = regexp.MustCompile(`\n(?:CITATION|Citation:)\s+(\p{Lu}[\p{L}'’-]+)[^()]{1,300}\(20\d\d\)\s+([^.]{10,400})\.\s`)
+
+// lineEndHyphen is one that a line ends on, which is the word's own there.
+var lineEndHyphen = regexp.MustCompile(`-\n`)
 
 // kindOfPaper is a line that only says what kind of paper follows, as BMC,
 // JMIR and MDPI set it over the title.
@@ -181,7 +237,7 @@ func underKind(lines []string) (title, author string) {
 		if m := firstName.FindStringSubmatch(l); m != nil && len(words) > 0 {
 			return strings.Join(words, " "), m[1]
 		}
-		if l != "" {
+		if l != "" && !strings.EqualFold(l, "open access") {
 			words = append(words, strings.Fields(l)...)
 		}
 		if len(words) > maxTitleWords {

@@ -77,6 +77,8 @@ func respaced(line string, spaced map[string]string) string {
 var (
 	lineHyphen = regexp.MustCompile(`(\p{L}{2,})-\n(\p{L}+)`)
 	letterRun  = regexp.MustCompile(`\p{L}+`)
+	// afterHyphen is what follows a hyphen inside a line.
+	afterHyphen = regexp.MustCompile(`\p{L}-(\p{L}+)`)
 )
 
 // JoinedWords is the words of text, the PDF at path in reading order, that
@@ -102,12 +104,17 @@ func joinedAt(drawn, text string) map[string]int {
 	for _, w := range letterRun.FindAllString(strings.ToLower(text), -1) {
 		seen[w]++
 	}
+	follows := map[string]bool{}
+	for _, m := range afterHyphen.FindAllStringSubmatch(strings.ToLower(text), -1) {
+		follows[m[1]] = true
+	}
 	joined, first := map[string]int{}, map[string]int{}
 	for _, m := range lineHyphen.FindAllStringSubmatch(strings.ToLower(NormaliseSpace(drawn)), -1) {
 		for w := range seen {
-			if seen[m[1]]+seen[m[1]+"s"] > 0 && joins(w, m[1], m[2]) {
+			at := joinOf(w, m[1], m[2])
+			if at > 0 && (seen[w[:at]]+seen[w[:at]+"s"] > 0 || follows[w[at:]]) {
 				joined[w]++
-				first[w] = len(m[1])
+				first[w] = at
 			}
 		}
 	}
@@ -142,12 +149,22 @@ func rehyphened(text string, first map[string]int) string {
 	})
 }
 
-// joins reports that w is first and what followed it on the next line. Drawn
-// text may run on without spaces, so that is a start of next, or all of it.
-func joins(w, first, next string) bool {
-	rest, begins := strings.CutPrefix(w, first)
-	return begins && rest != "" && strings.HasPrefix(next, rest)
+// joinOf is the length of the part of w that ends the line first and is carried
+// on by next, or 0. Drawn text may run on without spaces: the line then ends on
+// more than that part, and next begins with the rest.
+func joinOf(w, first, next string) int {
+	for at := min(len(first), len(w)-1); at != 0; at-- {
+		whole := at == len(first) || at >= minGluedPart
+		if whole && strings.HasSuffix(first, w[:at]) && strings.HasPrefix(next, w[at:]) {
+			return at
+		}
+	}
+	return 0
 }
+
+// minGluedPart is the fewest letters that tell a word's part from a chance
+// likeness: "trans-port" has all of "sport".
+const minGluedPart = 5
 
 // drawnText is the PDF at path in the order it was drawn, with the hyphens at
 // its lines' ends.

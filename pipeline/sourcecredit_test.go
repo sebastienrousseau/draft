@@ -1,0 +1,80 @@
+// SPDX-FileCopyrightText: 2027 Sebastien Rousseau
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+package pipeline
+
+import (
+	"strings"
+	"testing"
+)
+
+// A page and a record set the same title with other dashes, signs and capitals
+// (2511.15219, 2611.20300, 2611.10855 and PMC13874579, 2027-01-01).
+func TestARecordsTitleIsFoundHoweverThePageSetsIt(t *testing.T) {
+	for page, title := range map[string]string{
+		"IEEE TRANSACTIONS AND JOURNALS TEMPLATE\n\nRobot Parking by Feedback—\nPart II: Fixed-Time Designs\n": "Robot Parking by Feedback – Part II: Fixed-Time Designs",
+		"R EPRESENTING T ENSORS FOR S PARSE DATA\n":                                                            "Representing Tensors for Sparse Data",
+		"Ecology and Evolution\n\nDrivers of Flowering:\nA Continental-\u00adScale Analysis\n":                 "Drivers of Flowering: A Continental‐Scale Analysis",
+	} {
+		if got := readSourceInfo(page).recorded(title, ""); got.Title != title {
+			t.Errorf("read %q, want %q", got.Title, title)
+		}
+	}
+	if got := readSourceInfo("Faster χ2 periodogram\n").recorded("Faster χ^2 periodogram", ""); got.Title != "Faster χ2 periodogram" {
+		t.Errorf("a sign of the record's own was printed: %q", got.Title)
+	}
+	// A record can lack the space after a line's end (2611.10641).
+	const spaced = "Same Contacts, Different Rooms: Meeting Format"
+	if got := readSourceInfo(spaced+"\n").recorded("Same Contacts, Different Rooms:Meeting Format", ""); got.Title != spaced {
+		t.Errorf("two words as one: %q", got.Title)
+	}
+	for page, title := range map[string]string{"ON PUMPS IN TOWNS": "On Pumps in Towns", "A ColeCole model": "A Cole-Cole model", "ON GENOCHAR TABLES": "On GenoChar Tables"} {
+		if got := readSourceInfo(page+"\n").recorded(title, ""); got.Title != title {
+			t.Errorf("read %q, want %q", got.Title, title)
+		}
+	}
+	if got := readSourceInfo("On pumps\n").recorded("Template – of pumps", ""); got.Title != "On pumps" {
+		t.Errorf("a title the page does not have: %q", got.Title)
+	}
+}
+
+// What a journal prints over a title is no part of it, and is no title.
+func TestALineOverTheTitleIsNotTheTitle(t *testing.T) {
+	for page, want := range map[string][2]string{
+		"Zhang et al. BMC Genomics\n\nRESEARCH\n\nOpen Access\n\nDynamic methylation during\nbovine differentiation\nDianqi Zhang1†, Jiawei Du1†, Ni Gao1\n":                                                                      {"Dynamic methylation during bovine differentiation", "Zhang"},
+		"Astronomy & Astrophysics manuscript no. main\nNovember 24, 2026\n\nFaster periodogram\n":                                                                                                                                 {"", ""},
+		"Correction\nCite this article: Mak MHC, Horner A. 2026\nCorrection to: A report\n":                                                                                                                                       {"", ""},
+		"RESEARCH ARTICLE\n\nGeometric grammar reveals high-\nthroughput boundaries\nShuyu Zhong\n\n*\n\nAbstract\n\nCitation: Zhong S (2026) Geometric grammar reveals high-\nthroughput boundaries. PLoS Comput Biol\n22(12)\n": {"Geometric grammar reveals high-throughput boundaries", "Zhong"},
+		"OPEN ACCESS\n\nA gel delays discomfort: a\ncontrolled trial\nYang Liu1 ,2 ,* , Ling Li2 ,* ,\nJingjin Li1, Feng Feng1, Haoran Wang1\n":                                                                                   {"OPEN ACCESS", ""},
+		"SIGraDi 2026 | Santiago, Chile\n18-20 November 2026\n\nSpatial Precedent as Resource: A\nFloor Plan Design: Camilo Cruz\nGambardella 1, Wanchao Su 1\n\nCamilo Cruz Gambardella1, Wanchao Su2, Victor Calixto3\n":        {"Spatial Precedent as Resource: A Floor Plan Design", "Gambardella"},
+	} {
+		if got := readSourceInfo(page); got.Title != want[0] || got.Author != want[1] {
+			t.Errorf("read %q by %q, want %q", got.Title, got.Author, want)
+		}
+	}
+}
+
+// A title told by its place has three words or more, and no more than a title.
+func TestATitleOverNumberedNamesHasATitlesLength(t *testing.T) {
+	const names = "\nCamilo Cruz Gambardella1, Wanchao Su2, Victor Calixto3\n"
+	long := strings.TrimSpace(strings.Repeat("word ", maxTitleWords))
+	for page, want := range map[string]string{"On old pumps" + names: "Gambardella", "Two words" + names: "", "Banner\n\n" + long + names: "Gambardella", "Banner\n\n" + long + " more" + names: "", names: ""} {
+		if got := readSourceInfo(page); got.Author != want {
+			t.Errorf("%.30q: author %q, want %q", page, got.Author, want)
+		}
+	}
+}
+
+// "(Anders, 2022)" in the text is the year of another work (2611.27998).
+func TestAYearInTheTextIsNotTheSources(t *testing.T) {
+	for page, want := range map[string]string{
+		"On pumps\nBrent Lee, PhD\n\nAbstract\nPumps are old.\n\nIntroduction\nThey leak (Anders, 2022).\n": "",
+		"On pumps\n4 May 2024\n\nAbstract\nThey leak (Anders, 2022).\n":                                     "2024",
+		"On pumps\n1 October 2024\n\nAbstract\nPumps leak.\n\nLee et al. eLife 2025;14:RP105333.\n":         "2025",
+		"On pumps\n\nAbstract\nPumps are old (Anders, 2022). © 2026 The Authors\n":                          "2026",
+	} {
+		if got := readSourceInfo(page).Year; got != want {
+			t.Errorf("year %q, want %q", got, want)
+		}
+	}
+}

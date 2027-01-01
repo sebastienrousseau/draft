@@ -59,10 +59,15 @@ is worded, and each new paper words a method in a new way.
 
 - A digest takes seconds and about 45 MB where the small model took 2 to 5
   minutes ([measurements](../memory.md#what-1-january-2027-measured)).
-- Of the 101 papers it was built on, 29 give a digest, where choosing sentences
-  gave 50. All 29 quotations were compared with a second reading of their PDF:
-  each runs unbroken from the abstract's heading to what follows it. How it does
-  on papers it has not seen is not measured yet.
+- Of 141 papers, 40 give a digest, where choosing sentences gave 50 of 101. All
+  40 quotations were compared with a second reading of their PDF: each runs
+  unbroken from the abstract's heading to what follows it.
+- Of the first 12 digests of papers it had not seen, 6 read clean. One had lost a
+  hyphen; the other five were credited wrongly or not at all (a template's line
+  as the title, "Open Access" before it, a cited work's year). Each was fixed by
+  rule, and the titles of 161 papers were then compared with their publisher's:
+  156 are right, 5 are not named and none is wrong. The fixed rules have not been
+  tried on unseen papers yet.
 - The largest gaps are journals that print no heading over the abstract (Nature,
   Scientific Reports, Frontiers) and abstracts with formulas in them.
 - An abstract is what the authors say of their work. It can claim more than the

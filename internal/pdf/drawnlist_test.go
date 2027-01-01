@@ -147,6 +147,23 @@ func TestAWordJoinedAtALinesEndIsListed(t *testing.T) {
 	}
 }
 
+// "mitochondrion-" ended a line and is no word of its own in the source, but
+// "-targeting" follows other words there (PMC13907665, 2027-01-01).
+func TestAWordIsToldByWhatFollowsOtherHyphens(t *testing.T) {
+	const text = "The real-time mitochondriontargeting clamp and a chloroplast-targeting one were a contribution."
+	path := readAs(t, "The real-time mitochondrion-\ntargeting clamp and a chloroplast-targeting one were a contri-\nbution.")
+	got := JoinedWords(context.Background(), path, text)
+	if !got["mitochondriontargeting"] || got["contribution"] {
+		t.Errorf("joined: %v", got)
+	}
+	// This page is drawn without spaces. A few letters alike are no word.
+	path = readAs(t, "Areal-timeandmitochondrion-\ntargeting clamp and a trans-\nport. Theclaim-\ntargeting one.")
+	got = JoinedWords(context.Background(), path, "A real-time and mitochondriontargeting clamp, chloroplast-targeting, a sport and air-port. The claimtargeting one.")
+	if !got["mitochondriontargeting"] || !got["claimtargeting"] || got["sport"] || got["targeting"] {
+		t.Errorf("joined without spaces: %v", got)
+	}
+}
+
 // A hyphen goes back where the source writes the word with it elsewhere and
 // never without it: "realworld" is on no page (2611.10664, 2027-01-01).
 func TestAHyphenLostAtALinesEndIsPutBack(t *testing.T) {
