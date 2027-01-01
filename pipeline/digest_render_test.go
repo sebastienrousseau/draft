@@ -145,6 +145,7 @@ func TestTheTitleIsTheOneSources(t *testing.T) {
 		{"Pumps: A Trial", 24, "A digest of Pumps"}, {"Pumps: A Trial", 16, ""}, {"Pumps: A Trial", 0, "A digest of Pumps: A Trial"},
 		{"The cooling of pumps for homes in winter", 52, "A digest of the cooling of pumps for homes in winter"},
 		{"The cooling of pumps for homes in winter", 51, "A digest of Lee et al. (2026)"},
+		{"The Pumps are Cooling", 0, "A digest of The Pumps are Cooling"}, {"A Trial of Pumps", 0, "A digest of A Trial of Pumps"}, // (2608.27750)
 		{"Can small pumps learn the weather?", 30, "A digest of Lee et al. (2026)"},
 		{"Can small pumps learn the weather?", 26, "A digest of Lee et al."}, // of no known year
 		{"Pump cooling in winter", 24, "A digest of Lee et al."},

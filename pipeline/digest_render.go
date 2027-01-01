@@ -381,11 +381,15 @@ func (r *Runner) sourceLine(names []string) string {
 	return strings.Join(out, "; ")
 }
 
+// articleFirst is a title in the case of a sentence that opens with an article,
+// which is small after "A digest of". "The Calls are Coming" keeps its capital.
+var articleFirst = regexp.MustCompile(`^(A|An|The)( \p{Ll}.*)`)
+
 // shorterTitles is title, and title without its subtitle. Nothing else can go:
 // cut at a preposition, a title that is a statement loses what it states.
 func shorterTitles(title string) []string {
-	if first, rest, _ := strings.Cut(title, " "); slices.Contains([]string{"A", "An", "The"}, first) {
-		title = strings.ToLower(first) + " " + rest
+	if m := articleFirst.FindStringSubmatch(title); m != nil {
+		title = strings.ToLower(m[1]) + m[2]
 	}
 	if head, _, cut := strings.Cut(title, ": "); cut {
 		return []string{title, head}

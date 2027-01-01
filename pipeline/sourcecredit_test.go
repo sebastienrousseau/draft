@@ -109,7 +109,7 @@ func TestAYearInTheTextIsNotTheSources(t *testing.T) {
 func TestATitleLosesOnlyItsSubtitle(t *testing.T) {
 	for title, want := range map[string][]string{
 		"Butylphenol Contributes to the Activity of a Strain": {"Butylphenol Contributes to the Activity of a Strain"},
-		"The Loss of Pumps in Towns: A Trial: Part 2":         {"the Loss of Pumps in Towns: A Trial: Part 2", "the Loss of Pumps in Towns"},
+		"The Loss of Pumps in Towns: A Trial: Part 2":         {"The Loss of Pumps in Towns: A Trial: Part 2", "The Loss of Pumps in Towns"},
 	} {
 		if got := shorterTitles(title); !slices.Equal(got, want) {
 			t.Errorf("%q: %q, want %q", title, got, want)

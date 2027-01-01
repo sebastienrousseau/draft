@@ -85,6 +85,8 @@ var (
 	otherHyphen = regexp.MustCompile(`(\p{L})[‐‑]\n(\p{Ll})`)
 	lineDash    = regexp.MustCompile(`([\p{L}\p{N}][‒–—])\n([\p{L}\p{N}])`)
 	softInside  = regexp.MustCompile(`\x{AD}+([^\n\x{AD}])`)
+	// freePrefix is one that is written with a hyphen and without: "non-clinical".
+	freePrefix = regexp.MustCompile(`^(?:anti|co|inter|intra|micro|mid|multi|non|over|post|pre|pseudo|quasi|re|semi|sub|super|ultra|under)$`)
 	// afterHyphen is what follows a hyphen inside a line.
 	afterHyphen = regexp.MustCompile(`\p{L}-(\p{L}+)`)
 )
@@ -92,8 +94,9 @@ var (
 // JoinedWords is the words of text, the PDF at path in reading order, that
 // pdftotext made by joining the ends of two lines where the page may have a
 // hyphen: it reads "disease-driving" and "initial-ization" alike, as one word.
-// A word is listed, in lower case, when its first part is a word of the text
-// too, or is with an s, and the whole is found nowhere in it but at such breaks. Empty when path is no PDF.
+// A word is listed, in lower case, when its first part is a prefix like "non",
+// or a word of the text too, or is with an s, and the whole is found nowhere in
+// it but at such breaks. Empty when path is no PDF.
 func JoinedWords(ctx context.Context, path, text string) map[string]bool {
 	out := map[string]bool{}
 	drawn, ok := drawnText(ctx, path)
@@ -136,7 +139,7 @@ func joinedAt(drawn, text string) map[string]int {
 	for _, m := range lineHyphen.FindAllStringSubmatch(strings.ToLower(NormaliseSpace(otherHyphen.ReplaceAllString(drawn, "$1-\n$2"))), -1) {
 		for w := range seen {
 			at := joinOf(w, m[1], m[2])
-			if at > 0 && (seen[w[:at]]+seen[w[:at]+"s"] > 0 || follows[w[at:]]) {
+			if at > 0 && (freePrefix.MatchString(w[:at]) || seen[w[:at]]+seen[w[:at]+"s"] > 0 || follows[w[at:]]) {
 				joined[w]++
 				first[w] = at
 			}
