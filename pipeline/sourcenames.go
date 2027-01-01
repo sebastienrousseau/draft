@@ -43,13 +43,13 @@ func (s sourceInfo) recorded(title, authors string) sourceInfo {
 	if namedLater(s.head, strings.Join(first, " ")) {
 		return s.withNumberedAuthor()
 	}
-	if len(first) > 1 && onPage(surnameOf(first)) {
-		s.Author = surnameOf(first)
+	one := s.Alone
+	if len(first) > 1 && onPage(surnameOf(first, s.head)) {
+		s.Author = surnameOf(first, s.head)
 		s.Title = strings.TrimSpace(beforeName(s.Title, strings.Join(first, " ")))
-		// A record may name the first of six authors only (PMC13534601).
-		more := regexp.MustCompile(regexp.QuoteMeta(s.Author) + `[\s\p{N},*†∗]*(?:[,·&]|and\b)\s*\p{Lu}`)
-		s.Alone = len(names) == 1 && !more.MatchString(s.head)
+		one = len(names) == 1
 	}
+	s.Alone = s.alone(one)
 	return s
 }
 
@@ -83,15 +83,6 @@ func (s sourceInfo) withNumberedAuthor() sourceInfo {
 		s.Author = ""
 	}
 	return s
-}
-
-// surnameOf is the last word of a name, or its first where the last is an
-// initial: "Kaufhold Stephan P." (PMC13692775).
-func surnameOf(name []string) string {
-	if last := name[len(name)-1]; !strings.HasSuffix(last, ".") {
-		return last
-	}
-	return name[0]
 }
 
 // texSigns is how TeX writes "χ2" and the two dashes of a page.
@@ -148,9 +139,10 @@ var (
 	arxivStamp = regexp.MustCompile(`arXiv:\S+\s+\[[^\]]+\]\s+\d{1,2}\s+\p{L}{3}\s+((?:19|20)\d{2})`)
 	// authorBreak parts the names in a PDF's author record.
 	authorBreak = regexp.MustCompile(`\s*[;,]\s*|\s+and\s+`)
-	// imprintYear is "JMIR Form Res 2026 | vol. 10", "eLife 2025;14:", "© 2026 The Authors" or
+	// imprintYear is "JMIR Form Res 2026 | vol. 10", "eLife 2025;14:",
+	// "(2026) 16:34488", "© 2026 The Authors" or
 	// "Published: 4 May 2026".
-	imprintYear = regexp.MustCompile(`(?:©|\(c\)|\bCopyright|\b(?:Published|Accepted)(?: online)?:?)[^\n\d]{0,40}(?:\d{1,2} \p{L}+ )?((?:19|20)\d{2})\b|\b((?:19|20)\d{2})(?: \| vol\b|;\d+:)`)
+	imprintYear = regexp.MustCompile(`(?:©|\(c\)|\bCopyright|\b(?:Published|Accepted)(?: online)?:?)[^\n\d]{0,40}(?:\d{1,2} \p{L}+ )?((?:19|20)\d{2})\b|\b((?:19|20)\d{2})(?: \| vol\b|;\d+:)|\(((?:19|20)\d{2})\) \d+:\d`)
 	firstYear   = regexp.MustCompile(`\b((?:19|20)\d{2})\b`)
 )
 
@@ -215,7 +207,7 @@ func noOther(lines []string) bool {
 var firstStamp = regexp.MustCompile(`^\s*(?:arXiv:\S+\s+\[[^\]]+\][^\n]*|\d{1,3}[ \t]*)\n`)
 
 // noTitle is in a line that a template or a journal prints over a title.
-var noTitle = regexp.MustCompile(`(?i)\bmanuscript no\b|\bjournals template\b|\bcite this article\b|\btypeset using\b`)
+var noTitle = regexp.MustCompile(`(?i)^MNRAS\b|\bmanuscript no\b|\bjournals template\b|\bcite this article\b|\btypeset using\b`)
 
 // notATitle reports a template's or a journal's line, or one a font garbled.
 func notATitle(line string) bool { return noTitle.MatchString(line) || wrongLetter.MatchString(line) }
