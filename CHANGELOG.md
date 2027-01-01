@@ -132,7 +132,8 @@ series until `0.0.999`.
   sentence cut after "Sect." and a numbered example are left out. So are the
   text under a figure, a setting, an example, and what a paragraph goes on to
   say of a study it cites, unless the authors speak of their own work. Formulas
-  and sentences cut after "Def." or "Thm." are left out too.
+  and sentences cut after "Def." or "Thm." are left out too. Without a model, so
+  is what stands under a heading for methods or background.
 - **The titles of Scientific Reports, BMC, JMIR and Frontiers papers are read**,
   and "Results:" in an abstract is no longer part of its sentence.
 - An invisible control character in an article no longer costs it its PDF.

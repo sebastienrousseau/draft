@@ -174,7 +174,9 @@ type runState struct {
 	// and settingsUsed the sentences before them that it printed.
 	settings map[claims.Record]setting
 	// summary is the abstracts and conclusions of a digest's sources.
-	summary      string
+	summary string
+	// beside is the text of a digest's sources that holds no results.
+	beside       string
 	settingsUsed []claims.Record
 	// joined is the words of each source that may have lost a hyphen.
 	joined []map[string]bool

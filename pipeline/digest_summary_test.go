@@ -64,3 +64,42 @@ func TestADigestWithoutAModelQuotesOnlyWhatCameOut(t *testing.T) {
 		}
 	}
 }
+
+// How the work was done and what was known before it stand under headings of
+// their own. Word lists let "A second glass slide was placed over the sample
+// to create a sandwich" (PMC13855384) and "Restorative biomaterials generally
+// fall into distinct classes" (PMC13907496) through, both 2027-01-01.
+func TestAResultIsNotTakenFromTheMethods(t *testing.T) {
+	got := besideResults([]pdf.Section{
+		{Label: "a.pdf section 1", Body: "Abstract\nMethods\nWe asked.\nResults\nLoss fell."},
+		{Label: "a.pdf section 2", Body: "1. Introduction\nPumps are old.\nWe show that repairs help."},
+		{Label: "a.pdf section 3", Body: "2. Materials and Methods\n2.1. Sample Preparation\nSlides were seen by\n60 people in the ten towns\nand stretched."},
+		{Label: "a.pdf section 4", Body: "3. Results\nNoise fell."},
+		{Label: "a.pdf section 5", Body: "3.1 Statistical analysis\nMeans were reported.\n4 A wider view\nTowns gained."},
+		{Label: "a.pdf section 6", Body: "Appendix B\nA proof."},
+		{Label: "b.pdf section 1", Body: "Fans turn."},
+		{Label: "b.pdf section 2", Body: "2   |   Materials and Methods\nBlades were cut.\n3   |   Results\nDust rose.\nMethod\nAir slowed.\nAppendix A\nA lemma."},
+	})
+	for s, want := range map[string]bool{
+		"We asked.": true, "Loss fell.": false, "Pumps are old.": true, "We show that repairs help.": false, "and stretched.": true,
+		"Noise fell.": false, "Means were reported.": true, "Towns gained.": false, "A proof.": true, "Fans turn.": false, "Blades were cut.": true, "Dust rose.": false, "Air slowed.": false, "A lemma.": true,
+	} {
+		if strings.Contains(got, s) != want {
+			t.Errorf("%q beside the results: %v, want %v", s, !want, want)
+		}
+	}
+}
+
+func TestADigestWithoutAModelLeavesTheMethodsOut(t *testing.T) {
+	r := digestRunner(t, engine.Rules{})
+	rec := claims.Record{SourceQuote: "We found that the noise of the pumps fell in\nevery town."}
+	r.beside = "We found that the noise of the pumps fell in every town. "
+	if r.worthQuoting(rec) {
+		t.Error("a sentence of the methods is quoted")
+	}
+	r = digestRunner(t, &localQuoter{quoter{}})
+	r.beside = quoteOf(rec)
+	if !r.worthQuoting(rec) {
+		t.Error("a model's pick is judged by where it stands")
+	}
+}

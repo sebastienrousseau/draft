@@ -20,7 +20,7 @@ import (
 // for something said before it, points back at it, or names a part of the
 // source the reader does not have. It is wide, because a paper gives many
 // times the quotations a digest has room for.
-var leansOn = regexp.MustCompile(`(?i)^(?:finding \d|similar (?:\p{L}+ )?(?:effects?|findings|patterns?|results|trends?)\b|(?:now )?(?:suppose|let|assume)\b|(?:first|second|third|fourth|fifth|sixth|last)(?:ly)?,|(?:as a result|that|it|its|others|another|they|their|such|here|but|and|yet|so|however|also|then|both|he|she|furthermore|moreover|finally|for example|for instance|additionally|similarly|consequently|crucially|in addition|in contrast|among them)\b)|\b(?:in (?:that|each|such) \w+|(?:after|before|since|until|by|at) that (?:time|point|date|day)|this|therefore|thus|hence|instead|the former|the latter|a similar|the corresponding|the following|as follows|these|those|(?:do(?:es)?|did) so|it alone|(?:both|each|all|either) cases?|proves? the (?:claim|lemma|theorem|result))\b|\b(?:section|sec\.|figure|fig\.|table|appendix|equation|algorithm|line|assumption|example|notation|claim|theorem|lemma|proposition|corollary|definition|remark|statement) ?\(?(?:\d|[A-Z]\b)|\(\d+\) (?:is|are|holds?)\b|\b(?:by|from|in|see|using) \(\d+\)|\bproblem statement\b|\b(?:tables?|figures?|lists?|examples?|shown|listed|given|described|reported|discussed) (?:below|above)\b`)
+var leansOn = regexp.MustCompile(`(?i)^(?:finding \d|similar (?:\p{L}+ )?(?:effects?|findings|patterns?|results|trends?)\b|(?:now )?(?:suppose|let|assume)\b|(?:first|second|third|fourth|fifth|sixth|last)(?:ly)?,|(?:as a result|that|it|its|others|another|they|their|such|here|but|and|yet|so|however|also|then|both|he|she|furthermore|moreover|finally|for example|for instance|additionally|similarly|consequently|crucially|in addition|in contrast|among them)\b)|\b(?:in (?:that|each|such) \w+|(?:after|before|since|until|by|at) that (?:time|point|date|day)|this|therefore|thus|hence|instead|the former|the latter|a similar|the corresponding|the following|as follows|these|those|(?:do(?:es)?|did) so|it alone|(?:both|each|all|either) cases?|proves? the (?:claim|lemma|theorem|result))\b|\b(?:section|sec\.|figure|fig\.|table|appendix|equation|algorithm|line|assumption|example|notation|claim|theorem|lemma|proposition|corollary|definition|remark|statement) ?\(?(?:S?\d|[A-Z]\b)|\(\d+\) (?:is|are|holds?)\b|\b(?:by|from|in|see|using) \(\d+\)|\bproblem statement\b|\b(?:tables?|figures?|lists?|examples?|shown|listed|given|described|reported|discussed) (?:below|above)\b`)
 
 // lostRaise is a raised figure the PDF's text put on the line: "up to 2 to the
 // 64th messages" is read as "up to 264 messages", and a note's number sticks
@@ -63,6 +63,15 @@ var unnamedShare = regexp.MustCompile(`(?i)\b(?:equal|level|identical|comparable
 
 // sharesOf is a word for what a share is of.
 var sharesOf = regexp.MustCompile(`(?i)\b(?:rates?|shares?|accuracy|recall|precision|proportions?|percentages?|errors?|scores?)\b`)
+
+// noVerb reports a line of a table read as a sentence: "Reduced serum alkaline
+// phosphatase Reduced glomerular filtration rate." (PMC13122933, 2027-01-01).
+func noVerb(q string) bool { return aChange.MatchString(q) && !itsVerb.MatchString(q) }
+
+var (
+	aChange = regexp.MustCompile(`^(?:Decreased|Elevated|Increased|Lower|Higher|Reduced) `)
+	itsVerb = regexp.MustCompile(`\b(?:is|are|was|were|has|have|had|may|might|can|could|will|would|did|does|do|\p{Ll}{2,}(?:ates?|uces?|ures?|[^s]s) (?:an?|the)|led|leads?|caused?|predict(?:s|ed)?|correlate[sd]?|improve[sd]?|contribute[sd]?|reflect(?:s|ed)?|suggest(?:s|ed)?)\b`)
+)
 
 // losesRespect reports that q gives values "respectively" and not for what:
 // one list in it, where there have to be two.
@@ -147,7 +156,7 @@ func misleadsAlone(q string) bool {
 	if suchThing.MatchString(strings.ReplaceAll(q, "such as", "")) {
 		return true
 	}
-	if losesRespect(q) || (unnamedShare.MatchString(q) && !sharesOf.MatchString(q)) {
+	if noVerb(q) || losesRespect(q) || (unnamedShare.MatchString(q) && !sharesOf.MatchString(q)) {
 		return true
 	}
 	return unsetChange(q) || (halfCompared.MatchString(q) && !compared.MatchString(q))
@@ -186,8 +195,8 @@ var formula = regexp.MustCompile(`[−+]\(|\b(?:log|exp|max|min|lim|sup|inf) ?\(
 
 // notation is a sign or a name of mathematics: "xi ∈ 0, 1", "h(m)" and "σm",
 // which stands for a raised or lowered letter (2611.13067, 2027-01-01). A
-// micrometre is none.
-var notation = regexp.MustCompile(`[∈∉∀∃¯∗⊂⊆∪∩→ℓ∂∇⊤]|\b\p{Ll}\(\p{Ll}\)|(?:^|[^\p{L}])[α-λν-ω]\p{Latin}`)
+// micrometre is none, nor is the n or p of a test.
+var notation = regexp.MustCompile(`[∈∉∀∃¯∗⊂⊆∪∩→ℓ∂∇⊤]|\b\p{Ll}\(\p{Ll}\)|\b[a-moqsu-y] [≥≤=] \d|(?:^|[^\p{L}])[α-λν-ω]\p{Latin}`)
 
 // headingInside is a heading the PDF's text put in front of the sentence after
 // it, without a stop: "lacks consistent spatial structure To elucidate the

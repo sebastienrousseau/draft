@@ -136,7 +136,7 @@ func (r *Runner) digestible(records []claims.Record, sections []pdf.Section) ([]
 		return records, nil
 	}
 	src := newSettings(sections)
-	r.settings, r.summary = map[claims.Record]setting{}, summaryOf(sections)
+	r.settings, r.summary, r.beside = map[claims.Record]setting{}, summaryOf(sections), besideResults(sections)
 	var kept []claims.Record
 	hyphened := joinedHyphens(sections)
 	for _, words := range r.joined {
@@ -170,7 +170,7 @@ func (r *Runner) worthQuoting(rec claims.Record) bool {
 	case !quotable(rec) || r.needsReview() && picks.Aside(q):
 		return false
 	case r.writerName() == config.EngineRules:
-		return picks.Finds(q) && !picks.TellsMethod(q) && !picks.FieldGap(q)
+		return picks.Finds(q) && !picks.TellsMethod(q) && !picks.FieldGap(q) && !strings.Contains(r.beside, quoteOf(rec))
 	}
 	return true
 }

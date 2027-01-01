@@ -150,9 +150,9 @@ var numberedNames = regexp.MustCompile(`^\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+
 // citedAs is how a Frontiers paper asks to be cited, beside its title.
 var citedAs = regexp.MustCompile(`\nCITATION\s+(\p{Lu}[\p{L}'’-]+)[^()]{1,300}\(20\d\d\)\s+([^.]{10,400})\.\s`)
 
-// kindOfPaper is a line that only says what kind of paper follows, as BMC and
-// JMIR set it over the title.
-var kindOfPaper = regexp.MustCompile(`(?i)^(?:original (?:paper|article|research)|research(?: article)?|review(?: article)?|viewpoint|case report)$`)
+// kindOfPaper is a line that only says what kind of paper follows, as BMC,
+// JMIR and MDPI set it over the title.
+var kindOfPaper = regexp.MustCompile(`(?i)^(?:article|original (?:paper|article|research)|research(?: article)?|review(?: article)?|viewpoint|case report)$`)
 
 // underKind is the title and lead author under such a line: the next block of
 // lines, and the first of the names after it, which have institutes' numbers.
@@ -178,7 +178,7 @@ func underKind(lines []string) (title, author string) {
 }
 
 // firstName opens a line of names, the surname kept: "Xijia Tang1,2, PhD".
-var firstName = regexp.MustCompile(`^\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+){0,3}\s(\p{Lu}[\p{L}'’-]+)\d[\d,*†]*(?:[,;]|\s+and\b|\s*$)`)
+var firstName = regexp.MustCompile(`^\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+){0,3}\s(\p{Lu}[\p{L}'’-]+)\s?\d[\d,*†]*(?:\s?[,;]|\s+and\b|\s*$)`)
 
 // maxTitleWords is how far a title goes on before what follows is no title.
 const maxTitleWords = 45
