@@ -381,33 +381,16 @@ func (r *Runner) sourceLine(names []string) string {
 	return strings.Join(out, "; ")
 }
 
-// titlePart opens a part a title can do without: "for edge computing".
-var titlePart = regexp.MustCompile(` (?:for|in|on|with|from|via|using|by|to) `)
-
-// statesIt is the verb of a title that is a statement: "Potential Is Associated
-// with Carbon" cannot lose its end.
-var statesIt = regexp.MustCompile(`(?i)\b(?:is|are|was|were|has|have|can|may|do|does|did|(?:reveal|show|enable|allow|reduce|increase|improve|delay|drive|promote|regulate|modulate|mediate|predict|affect|influence|inhibit|suppress|induce|cause|alter|shape|reproduce|identif(?:y|ie)|uncover|link|highlight|suggest|indicate|demonstrate|support|require|depend|inform|protect|prevent|impair|enhance|adjust|expand|mark)s?)\b`)
-
-// shorterTitles is title, then what is left of it as its subtitle and its last
-// parts are taken off, while it still has two words after an article.
+// shorterTitles is title, and title without its subtitle. Nothing else can go:
+// cut at a preposition, a title that is a statement loses what it states.
 func shorterTitles(title string) []string {
 	if first, rest, _ := strings.Cut(title, " "); slices.Contains([]string{"A", "An", "The"}, first) {
 		title = strings.ToLower(first) + " " + rest
 	}
-	out := []string{title}
-	head, _, _ := strings.Cut(title, ": ")
-	out = append(out, head)
-	for {
-		at := titlePart.FindAllStringIndex(head, -1)
-		if len(at) == 0 {
-			return out
-		}
-		head = head[:at[len(at)-1][0]]
-		if len(strings.Fields(head)) < 2 || statesIt.MatchString(head) {
-			return out
-		}
-		out = append(out, head)
+	if head, _, cut := strings.Cut(title, ": "); cut {
+		return []string{title, head}
 	}
+	return []string{title}
 }
 
 // sourceTitle is the title of a digest of the one source it was made from, or

@@ -103,17 +103,15 @@ func TestAYearInTheTextIsNotTheSources(t *testing.T) {
 	}
 }
 
-// "Microbial Potential Is Associated" says nothing of with what (PMC13907738,
-// 2027-01-01): a title that is a statement is given whole, or not at all.
-func TestAStatementIsNotCutShort(t *testing.T) {
+// "Microbial Potential Is Associated" and "2,4-Di-tert-butylphenol Contributes"
+// (PMC13907738 and PMC13908050, 2027-01-01) were titles cut before "with" and
+// "to". Only a subtitle can go.
+func TestATitleLosesOnlyItsSubtitle(t *testing.T) {
 	for title, want := range map[string][]string{
-		"Microbial Potential Is Associated with Carbon in the Desert": {"Microbial Potential Is Associated with Carbon in the Desert"},
-		"Cholinergic blockade reveals a role for theta: a trial":      {"Cholinergic blockade reveals a role for theta: a trial", "Cholinergic blockade reveals a role for theta"},
-		"Associations of Diet with Sleep in Towns":                    {"Associations of Diet with Sleep in Towns", "Associations of Diet with Sleep", "Associations of Diet"},
-		"Evaluation for Pumps: Loss Is Low":                           {"Evaluation for Pumps: Loss Is Low", "Evaluation for Pumps"},
+		"Butylphenol Contributes to the Activity of a Strain": {"Butylphenol Contributes to the Activity of a Strain"},
+		"The Loss of Pumps in Towns: A Trial: Part 2":         {"the Loss of Pumps in Towns: A Trial: Part 2", "the Loss of Pumps in Towns"},
 	} {
-		got := slices.Compact(shorterTitles(title))
-		if !slices.Equal(got, want) {
+		if got := shorterTitles(title); !slices.Equal(got, want) {
 			t.Errorf("%q: %q, want %q", title, got, want)
 		}
 	}

@@ -143,14 +143,12 @@ func TestTheTitleIsTheOneSources(t *testing.T) {
 	}{
 		{"Pumps: A Trial", 26, "A digest of Pumps: A Trial"}, {"Pumps: A Trial", 25, "A digest of Pumps"},
 		{"Pumps: A Trial", 24, "A digest of Pumps"}, {"Pumps: A Trial", 16, ""}, {"Pumps: A Trial", 0, "A digest of Pumps: A Trial"},
-		{"The cooling of pumps for homes in winter", 60, "A digest of the cooling of pumps for homes in winter"},
-		{"The cooling of pumps for homes in winter", 43, "A digest of the cooling of pumps for homes"},
-		{"The cooling of pumps for homes in winter", 33, "A digest of the cooling of pumps"},
-		{"The cooling of pumps for homes in winter", 31, "A digest of Lee et al. (2026)"},
+		{"The cooling of pumps for homes in winter", 52, "A digest of the cooling of pumps for homes in winter"},
+		{"The cooling of pumps for homes in winter", 51, "A digest of Lee et al. (2026)"},
 		{"Can small pumps learn the weather?", 30, "A digest of Lee et al. (2026)"},
 		{"Can small pumps learn the weather?", 26, "A digest of Lee et al."}, // of no known year
-		{"Pump cooling in winter", 24, "A digest of Pump cooling"},
-		{"Pumps in winter storms", 20, ""}, // one word is no title, nor do the authors fit
+		{"Pump cooling in winter", 24, "A digest of Lee et al."},
+		{"Pumps in winter storms", 20, ""}, // nor do the authors fit
 	} {
 		r.sources = map[string]sourceInfo{"trial.pdf": {Title: c.title, Author: "Lee", Year: map[bool]string{true: "2026"}[c.limit > 26]}}
 		r.cfg.Skeleton.MaxTitleChars = c.limit
