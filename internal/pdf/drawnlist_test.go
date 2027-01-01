@@ -147,6 +147,24 @@ func TestAWordJoinedAtALinesEndIsListed(t *testing.T) {
 	}
 }
 
+// A hyphen goes back where the source writes the word with it elsewhere and
+// never without it: "realworld" is on no page (2611.10664, 2027-01-01).
+func TestAHyphenLostAtALinesEndIsPutBack(t *testing.T) {
+	const text = "Realworld data of a real town; real-world data. A longterm loss, long in a long-term plan, is longterm. Its time is a timeframe."
+	path := readAs(t, "Real-\nworld data of a real town; real-world data. A long-\nterm loss, long in a long-term plan, is longterm. Its time is a time-\nframe.")
+	want := strings.Replace(text, "Realworld", "Real-world", 1)
+	if got := WithHyphens(context.Background(), path, text); got != want {
+		t.Errorf("read %q", got)
+	}
+	if got := WithHyphens(context.Background(), "notes.txt", text); got != text {
+		t.Errorf("a text file: %q", got)
+	}
+	const turkish = "İstanbulwide, i̇stanbul-wide"
+	if got := rehyphened(turkish, map[string]int{"i̇stanbulwide": 10}); got != turkish {
+		t.Errorf("a letter that grows in lower case: %q", got)
+	}
+}
+
 // MDPI prints the paper's own DOI at the foot of every page. In drawn text
 // the next page begins on that same line, so it stayed, and draft check said
 // that the entry above it named another work (PMC13909961, 2026-12-31).

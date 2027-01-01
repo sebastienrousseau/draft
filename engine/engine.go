@@ -50,9 +50,6 @@ type Request struct {
 	Schema map[string]any
 	// OnChunk, if set, receives streamed text as it arrives for live preview.
 	OnChunk func(string)
-	// Choices are the sentences whose numbers the prompt asks for, when it
-	// asks for numbers. Rules chooses among them; a model reads them in Prompt.
-	Choices []string
 }
 
 // ErrRefused reports that the model declined to answer a prompt. It is a

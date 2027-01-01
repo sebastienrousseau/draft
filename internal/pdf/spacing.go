@@ -5,6 +5,7 @@ package pdf
 
 import (
 	"context"
+	"maps"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -89,25 +90,56 @@ func JoinedWords(ctx context.Context, path, text string) map[string]bool {
 	if !ok {
 		return out
 	}
+	for w := range joinedAt(drawn, text) {
+		out[w] = true
+	}
+	return out
+}
+
+// joinedAt is those words, each with the length of its first part.
+func joinedAt(drawn, text string) map[string]int {
 	seen := map[string]int{}
 	for _, w := range letterRun.FindAllString(strings.ToLower(text), -1) {
 		seen[w]++
 	}
-	breaks := lineHyphen.FindAllStringSubmatch(strings.ToLower(NormaliseSpace(drawn)), -1)
-	joined := map[string]int{}
-	for _, m := range breaks {
+	joined, first := map[string]int{}, map[string]int{}
+	for _, m := range lineHyphen.FindAllStringSubmatch(strings.ToLower(NormaliseSpace(drawn)), -1) {
 		for w := range seen {
 			if seen[m[1]]+seen[m[1]+"s"] > 0 && joins(w, m[1], m[2]) {
 				joined[w]++
+				first[w] = len(m[1])
 			}
 		}
 	}
-	for w, n := range joined {
-		if seen[w] <= n {
-			out[w] = true
-		}
+	maps.DeleteFunc(first, func(w string, _ int) bool { return seen[w] > joined[w] })
+	return first
+}
+
+// WithHyphens is text, the PDF at path in reading order, with the hyphens that
+// pdftotext left out at the ends of lines, where the source shows that the page
+// has them: it writes the word with a hyphen elsewhere, and never without one.
+// "real-world" was read as "realworld" (2611.10664, 2027-01-01).
+func WithHyphens(ctx context.Context, path, text string) string {
+	drawn, ok := drawnText(ctx, path)
+	if !ok {
+		return text
 	}
-	return out
+	return rehyphened(text, joinedAt(drawn, text))
+}
+
+// rehyphened is text with a hyphen after the first part of each word of first
+// that text also has with one.
+func rehyphened(text string, first map[string]int) string {
+	lower := strings.ToLower(text)
+	return letterRun.ReplaceAllStringFunc(text, func(w string) string {
+		small := strings.ToLower(w)
+		at, ok := first[small]
+		// A letter can take more bytes in lower case, and at counts those.
+		if !ok || len(small) != len(w) || !strings.Contains(lower, small[:at]+"-"+small[at:]) {
+			return w
+		}
+		return w[:at] + "-" + w[at:]
+	})
 }
 
 // joins reports that w is first and what followed it on the next line. Drawn

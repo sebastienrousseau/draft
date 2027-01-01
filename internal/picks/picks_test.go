@@ -131,8 +131,7 @@ func FuzzPicksStayInTheSource(f *testing.F) {
 		ss := Sentences(body)
 		folded := strings.Join(strings.Fields(body), " ")
 		records, _ := claims.Parse(Claims(answer, ss), body)
-		chosen, _ := claims.Parse(Claims(Choose(ss), ss), body)
-		for _, r := range append(records, chosen...) {
+		for _, r := range records {
 			if strings.Trim(r.Claim, `"`) != r.SourceQuote {
 				t.Errorf("the claim is not its quote: %q, %q", r.Claim, r.SourceQuote)
 			}

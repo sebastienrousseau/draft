@@ -196,3 +196,7 @@ model quoted an entry of the reference list as a finding, and the large one a
 plastic bag the samples were kept in. On the third, `qwen3.5:4b` chose better
 than the rules. Both models were run before the rules were applied to their
 picks as well. This is a small sample, read by the agent that wrote the rules.
+
+These rules chose single sentences. Later that day they were replaced: without
+a model, draft now quotes the abstract whole
+([ADR 0032](adr/0032-a-digest-without-a-model.md)).

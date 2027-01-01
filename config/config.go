@@ -34,8 +34,8 @@ const (
 	// must be on this machine: llama.cpp's llama-server, mlx_lm.server or
 	// oMLX. It is local like Ollama, so an offline run may use it.
 	EngineLocal = "api:local"
-	// EngineRules is no model at all: draft's own rules choose the sentences
-	// a digest quotes. It loads nothing and sends nothing.
+	// EngineRules is no model at all: a digest quotes its source's abstract.
+	// It loads nothing and sends nothing.
 	EngineRules = "rules"
 	// LocalURL is DRAFT_LOCAL_URL's default: llama-server's and
 	// mlx_lm.server's default port.

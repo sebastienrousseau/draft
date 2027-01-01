@@ -60,7 +60,7 @@ func helpLines(title string) []string {
 // four flags behind, which is exactly the drift that comment promised could
 // not happen. Deriving it removes the possibility rather than the claim.
 var flagHelp = [][2]string{
-	{"--engine <mode>", "auto (default), ollama, rules (digests without a model), or a provider name"},
+	{"--engine <mode>", "auto (default), ollama, rules (quotes a paper's abstract, no model), or a provider name"},
 	{"--extract-engine <m>", "backend for claim extraction (default: --engine)"},
 	{"--write-engine <m>", "backend for writing (default: --engine)"},
 	{"--reader <name>", "document reader: " + pdf.ReaderList()},

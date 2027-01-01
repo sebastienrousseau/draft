@@ -4,9 +4,30 @@
 package picks
 
 import (
+	"regexp"
 	"slices"
 	"testing"
 )
+
+var measured = regexp.MustCompile(`\p{Nd}\s?%|\b\d+[.,]\d+\b|\b\d+ of \d+\b`)
+
+// kindOf is what the rules together make of a sentence, or "" when they leave
+// it out.
+func kindOf(s string) string {
+	switch {
+	case FieldGap(s), Aside(s):
+		return ""
+	case ownLimit.MatchString(s):
+		return "limitation"
+	case TellsMethod(s):
+		return ""
+	case cameOut(s) || measured.MatchString(s):
+		return "result"
+	case demands.MatchString(s) || shared.MatchString(s):
+		return "definition"
+	}
+	return ""
+}
 
 // Sentences of PMC13852273, PMC13901081 and PMC13710198, 2027-01-01.
 func TestASentenceIsOfferedForWhatItStates(t *testing.T) {
@@ -64,13 +85,6 @@ func TestASentenceIsOfferedForWhatItStates(t *testing.T) {
 		if got := kindOf(s); got != want {
 			t.Errorf("%q: %q, want %q", s, got, want)
 		}
-	}
-	got := Choose([]string{"It is so.", "The prevalence was 20% among isolates.", "Servers MUST refuse the key."})
-	if got != `{"facts":["2 result","3 definition"]}` {
-		t.Errorf("chosen: %s", got)
-	}
-	if got := Choose(nil); got != `{"facts":[]}` {
-		t.Errorf("of nothing: %s", got)
 	}
 }
 

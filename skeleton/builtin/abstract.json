@@ -1,0 +1,14 @@
+{
+  "name": "abstract",
+  "description": "A digest without a model: the source's own abstract, quoted whole, and where it came from.",
+  "format": "Preserve this body format: a topic line, H1, bold standfirst, byline, then the abstract of each source as one quotation, and the provenance.",
+  "template": "# Title\n\n**...**\n\n## Abstract\n\n> \"...\"",
+  "task": "Quote the abstract of the source whole.",
+  "min_words": 50,
+  "max_words": 1500,
+  "post_lead": false,
+  "executive_summary": false,
+  "min_sections": 1,
+  "max_title_chars": 70,
+  "digest": true
+}

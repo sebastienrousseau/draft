@@ -13,10 +13,10 @@ series until `0.0.999`.
   `--format html,docx` chooses other formats and `--format none` writes the
   Markdown alone. An article it cannot draw is saved without one, and the run
   says why.
-- **`--engine rules` makes a digest without a model.** Rules choose sentences of
-  the source, each checked to be there word for word, in seconds and about
-  45 MB, for a machine too small for `qwen3.5:4b`. It misses findings a
-  model picks. The manifest says that no model was used
+- **`--engine rules` makes a digest without a model.** It quotes the paper's own
+  abstract, whole and word for word, in seconds and about 45 MB, for a machine
+  too small for `qwen3.5:4b`. Where draft cannot read all of an abstract it says
+  why and writes nothing. The manifest says that no model was used
   ([ADR 0032](docs/adr/0032-a-digest-without-a-model.md)).
 - **The PDF is accessible and ready to print.** It is tagged, with a language,
   bookmarks, described links and tables whose cells name their column, and

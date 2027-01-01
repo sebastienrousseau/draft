@@ -52,7 +52,7 @@ const (
 // grounding phase never reaches into the Runner's per-kind chain map: the gate
 // is a function of the sections, the chain it is handed, and the config.
 func (r *Runner) resumeOrExtract(ctx context.Context, job Job, sections []pdf.Section, outputDir string, xchain *chainState) ([]claims.Record, int, error) {
-	if !r.cfg.Resume {
+	if !r.cfg.Resume || r.quotesAbstract() {
 		return r.extractClaims(ctx, job, sections, outputDir, xchain)
 	}
 
@@ -154,6 +154,9 @@ func (r *Runner) readSource(ctx context.Context, src string) ([]pdf.Section, err
 		return nil, err
 	}
 	r.recordReaders(readers)
+	if r.digests() {
+		text = pdf.WithHyphens(ctx, src, text)
+	}
 	r.sourceWords += len(strings.Fields(text))
 	doc := pdf.SplitDocument(filepath.Base(src), text)
 	doc.References = refs.Fuller(doc.References, pdf.DrawnList(ctx, src, text))
@@ -181,6 +184,13 @@ func (r *Runner) readSource(ctx context.Context, src string) ([]pdf.Section, err
 // fails a parallel call is retried through the chain, so a mid-run provider drop
 // still degrades to Ollama.
 func (r *Runner) extractClaims(ctx context.Context, job Job, sections []pdf.Section, outputDir string, xchain *chainState) ([]claims.Record, int, error) {
+	if r.quotesAbstract() {
+		records, err := r.abstracts(sections)
+		if err != nil {
+			return nil, 0, err
+		}
+		return r.finishLedger(ctx, r.ownLedgerPath(outputDir, job), records, 0)
+	}
 	records, dropped, err := r.extractRecords(ctx, sections, xchain)
 	if err != nil {
 		return nil, 0, err
@@ -470,7 +480,7 @@ func (r *Runner) extractAlternates(ctx context.Context, body string, refusal err
 // and the prompt variant x carried, since the text and JSON prompts
 // produce different output for the same section.
 func (r *Runner) extractKey(body string, e engine.Engine, x extraction) string {
-	if e == nil || r.cache == nil || e.Name() == config.EngineRules { // rules answer at once, and change
+	if e == nil || r.cache == nil {
 		return ""
 	}
 	return extractcache.Key(body, r.cfg.Reader, x.version(), e.Name(), engine.ModelFor(r.cfg, e, engine.KindExtract))

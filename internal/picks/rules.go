@@ -4,7 +4,6 @@
 package picks
 
 import (
-	"fmt"
 	"regexp"
 	"strings"
 )
@@ -52,7 +51,6 @@ var (
 	shared = regexp.MustCompile(`(?i)\b(?:we|our|(?:this|the (?:present|current)) (?:paper|work|study|article))\b`)
 	// demands is a rule of a standard, in RFC 2119's capitals.
 	demands = regexp.MustCompile(`\b(?:MUST|SHALL|REQUIRED|SHOULD|RECOMMENDED)\b`)
-	measure = regexp.MustCompile(`\p{Nd}\s?%|\b\d+[.,]\d+\b|\b\d+ of \d+\b`)
 )
 
 // step is one of an algorithm's, or what a table reports: "For each selected
@@ -98,20 +96,6 @@ func FieldGap(q string) bool {
 	return fieldGap.MatchString(q) && !shared.MatchString(whatWeKnow.ReplaceAllString(q, ""))
 }
 
-// Choose answers as a model would which of sentences state something, in the
-// form Claims reads, for a run that has no model (engine.Rules). What was done
-// and what a field does not know are left out; every other sentence is offered
-// with its kind, for the digest to weigh.
-func Choose(sentences []string) string {
-	var out []string
-	for i, s := range sentences {
-		if kind := kindOf(s); kind != "" {
-			out = append(out, fmt.Sprintf("%q", fmt.Sprintf("%d %s", i+1, kind)))
-		}
-	}
-	return `{"facts":[` + strings.Join(out, ",") + `]}`
-}
-
 // joined parts the letters some PDFs print as one: "ﬁrst", "chieﬂy".
 var joined = strings.NewReplacer("ﬀ", "ff", "ﬁ", "fi", "ﬂ", "fl", "ﬃ", "ffi", "ﬄ", "ffl")
 
@@ -123,23 +107,6 @@ func Finds(s string) bool {
 
 // offers is a source saying what it adds.
 var offers = regexp.MustCompile(`(?i)\b(?:we|(?:this|our) (?:paper|work|study|article)) (?:\p{L}+ly )?(?:propose|introduce|present|develop|design|show|demonstrate|prove|establish|conclude|argue|find|found|release|contribute)(?:s|d|ed)?\b`)
-
-// kindOf is what a sentence states, or "" when it states nothing to quote.
-func kindOf(s string) string {
-	switch {
-	case FieldGap(s), Aside(s):
-		return ""
-	case ownLimit.MatchString(s):
-		return "limitation"
-	case TellsMethod(s):
-		return ""
-	case cameOut(s) || measure.MatchString(s):
-		return "result"
-	case demands.MatchString(s) || shared.MatchString(s):
-		return "definition"
-	}
-	return ""
-}
 
 // Aside reports a sentence that is no part of what a source has to say: a
 // notice, what comes next in it, what others found, or a question.

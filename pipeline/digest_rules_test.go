@@ -6,7 +6,6 @@ package pipeline
 import (
 	"io/fs"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
@@ -15,61 +14,6 @@ import (
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/internal/pdf"
 )
-
-func TestTheClaimNearestTheTitleIsFirst(t *testing.T) {
-	r := digestRunner(t, &quoter{})
-	r.sources = map[string]sourceInfo{"trial.pdf": {Title: "Thermal tolerance of coral colonies", Author: "Lee"}}
-	rec := func(q string) claims.Record {
-		return claims.Record{SourceQuote: q, Type: "result", Section: "trial.pdf section 1"}
-	}
-	far, near, heavy := rec("Salt rose by 2%."), rec("Thermal tolerance of each colony rose by 2%."), rec("Overall, we found that salt fell by 2%.")
-	got := r.byTitle([]claims.Record{far, near, heavy})
-	if got[0] != heavy || got[1] != near || got[2] != far {
-		t.Errorf("order: %v", got)
-	}
-}
-
-func TestAFindingIsHeadedByWhatIsSaidOften(t *testing.T) {
-	yes := func(string) bool { return true }
-	rec := func(q string) claims.Record { return claims.Record{SourceQuote: q} }
-	records := []claims.Record{rec("Thermal tolerance rose"), rec("the thermal tolerance fell"), rec("its thermal tolerance held"), rec("clinical E. coli"), rec("clinical E. coli"), rec("clinical E. coli")}
-	for quote, want := range map[string]string{
-		"Overall, thermal tolerance showed a rise.": "Thermal tolerance",
-		"Salt content showed a rise.":               "",
-		"In clinical E. coli it rose.":              "Clinical E. coli",
-	} {
-		if got := phraseOf(quote, records, yes); got != want {
-			t.Errorf("%q: %q, want %q", quote, got, want)
-		}
-	}
-	again := slices.Repeat([]claims.Record{rec("the water loss and the pump noise")}, saidOften)
-	if got := phraseOf("Water loss rose and pump noise fell.", again, yes); got != "Water loss" {
-		t.Errorf("of two said as often, the first: %q", got)
-	}
-	if got := phraseOf("Thermal tolerance rose.", records, func(string) bool { return false }); got != "" {
-		t.Errorf("an unfit heading: %q", got)
-	}
-}
-
-// A digest without a model quotes its source as any other does.
-func TestADigestNeedsNoModel(t *testing.T) {
-	records := siteRecords(18)
-	r := digestRunner(t, engine.Rules{})
-	sections := siteSections(records)
-	kept, err := r.digestible(records, sections)
-	if err != nil {
-		t.Fatal(err)
-	}
-	md, err := r.writeDigest(t.Context(), kept)
-	if err != nil || r.writerName() != config.EngineRules || !r.needsReview() {
-		t.Fatalf("%s, %v", r.writerName(), err)
-	}
-	for _, want := range []string{"The Aberdeen site recorded 100 faults", "## Pump trial", "## Finding 2"} {
-		if !contains(md, want) {
-			t.Errorf("no %q in\n%s", want, md)
-		}
-	}
-}
 
 // The label of an abstract's part is no clause before the sentence after it,
 // and a section's number is no start of one (PMC13869605 and PMC13913079,
@@ -130,16 +74,6 @@ func TestAnInterviewIsNotQuotedAsThePaper(t *testing.T) {
 	}
 }
 
-// What came out goes before what only tells about the work.
-func TestWhatIsFoundGoesBeforeTheRest(t *testing.T) {
-	r := digestRunner(t, engine.Rules{})
-	rest := claims.Record{SourceQuote: "We hold every count fixed at 20.5%."}
-	found := claims.Record{SourceQuote: "We show that the count rose."}
-	if got := r.byTitle([]claims.Record{rest, found}); !slices.Equal(got, []claims.Record{found, rest}) {
-		t.Errorf("order: %v", got)
-	}
-}
-
 func TestARecordsNamesLoseTheirByteOrderMark(t *testing.T) {
 	info := sourceInfo{head: "Supporting flow\nWanWan Wang, AiLi Zhang"}.recorded("", "WanWan \uFEFFWang\uFEFF")
 	if info.Author != "Wang" {
@@ -153,17 +87,6 @@ func TestOnlyADigestOfRulesAloneHasNoModel(t *testing.T) {
 	r, other := digestRunner(t, engine.Rules{}), digestRunner(t, &quoter{})
 	if !r.noModel([]claims.Record{byRules}) || r.noModel([]claims.Record{byRules, byModel}) || other.noModel([]claims.Record{byRules}) {
 		t.Error("the record of who made it is wrong")
-	}
-}
-
-// Rules answer with numbers alone, so they are always asked for numbers.
-func TestRulesAreAskedForSentences(t *testing.T) {
-	const body = "We found that the noise of the pumps fell in every town."
-	if x := newExtraction(body, engine.Rules{}, config.Config{}); len(x.sentences) != 1 || len(x.Choices) != 1 {
-		t.Errorf("rules were given %q", x.Choices)
-	}
-	if x := newExtraction(body, nil, config.Config{}); x.sentences != nil {
-		t.Errorf("no engine was given %q", x.sentences)
 	}
 }
 

@@ -12,7 +12,6 @@ import (
 	"strings"
 
 	"github.com/sebastienrousseau/draft/claims"
-	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/prompt"
 )
@@ -168,9 +167,6 @@ func sameFigure(a, b claims.Record) bool {
 // weight. An answer can choose badly here but cannot state anything.
 func (r *Runner) rankClaims(ctx context.Context, records []claims.Record) ([]claims.Record, error) {
 	order := central(records)
-	if r.writerName() == config.EngineRules {
-		return r.byTitle(order), nil
-	}
 	shown := toPickFrom(order)
 	var list strings.Builder
 	for i, rec := range shown {

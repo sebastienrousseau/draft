@@ -9,20 +9,10 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/sebastienrousseau/draft/claims"
-	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/prompt"
 	"github.com/sebastienrousseau/draft/validate"
 )
-
-// headingFor is a heading for one finding, or "".
-func (r *Runner) headingFor(ctx context.Context, p restated, records []claims.Record, fits func(string) bool) (string, error) {
-	if r.writerName() == config.EngineRules {
-		return phraseOf(quoteOf(p.rec), records, fits), nil
-	}
-	return r.headingOver(ctx, quoteOf(p.rec), p.line, fits)
-}
 
 // headingOver is a cross-head for quote, or its topic when no cross-head
 // keeps to it or to line, which says the same, or "".

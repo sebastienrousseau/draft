@@ -356,7 +356,7 @@ func printArticle(row func(status, label, detail string), r provenance.CheckRepo
 		row("--", "AI-generated", "marked as made by a trained model (IPTC trainedAlgorithmicMedia)")
 	}
 	if provenance.RuleMade(r.SourceType) {
-		row("--", "no model", "sentences of the source chosen by rules (IPTC algorithmicMedia)")
+		row("--", "no model", "made by rules from text of the source (IPTC algorithmicMedia)")
 	}
 	if r.Oversight != "" {
 		row("--", "human oversight", r.Oversight+" (C2PA AI disclosure)")

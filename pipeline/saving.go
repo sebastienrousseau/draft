@@ -105,7 +105,7 @@ func (r *Runner) save(ctx context.Context, outputDir, markdown string, records [
 	r.saveProvenance(outputDir, set.stem, title, body+"\n", records, now, cited)
 	r.signManifest(ctx, outputDir, set.stem, set.body)
 	if r.writerName() == config.EngineRules {
-		r.warn("needs review: rules chose these sentences by their words, and draft cannot tell whether they are the ones that matter; read it beside the source, then record it with --attest")
+		r.warn("needs review: this is the source's own abstract, quoted whole, and draft cannot tell whether the paper bears it out; read it beside the source, then record it with --attest")
 	} else if r.needsReview() {
 		r.warn("needs review: a model on this machine wrote this article, and draft cannot tell which of its statements are false; read each against the source, then record it with --attest")
 	}

@@ -16,13 +16,24 @@ model writes none of a digest's sentences. It picks which sentences state
 something, orders the best of them, and names a heading. Each is checked by
 rules afterwards.
 
+The first version picked sentences by their words. It was built, and read on
+papers it had never seen: 15 of 43 digests were clean, in six sets (1 of 7, 3 of
+6, 2 of 8, 2 of 6, 4 of 7 and 3 of 9). The others held a sentence on the method,
+the field or another study among their findings. Each fault got a rule before
+the next set was read, and the share stopped rising: a rule sees how a sentence
+is worded, and each new paper words a method in a new way.
+
 ## Decision
 
-- **`--engine rules` makes a digest with no model.** Rules pick the sentences
-  by their words, order them by how they say what came out and by the source's
-  own title, and take a heading from a phrase the source repeats.
-- **The checks are the same ones.** A claim is a quotation found word for word
-  in its section, and every rule on what can be quoted alone applies.
+- **`--engine rules` quotes the source's abstract, whole.** The authors chose
+  those sentences and their order, so none stands out of its context. draft
+  picks, orders and heads nothing.
+- **Whole, or not at all.** The abstract runs from its heading to the line that
+  ends it (keywords, the introduction). If a part cannot be read, has a garbled
+  sign or a word that may have lost its hyphen, or does not reach its results or
+  conclusion, draft says so and writes nothing.
+- **The check is the same one.** Each part is a claim whose quotation is found
+  word for word in its section. No claim pooled from another run is used.
 - **It makes digests only.** It writes, checks and edits nothing, so any other
   shape, and any step that needs an editor, is refused with a message.
 - **The record says so.** The manifest names the source type
@@ -41,22 +52,19 @@ rules afterwards.
   Ollama and a download. It stays possible with `DRAFT_MODEL`.
 - **Write whole articles this way.** An article needs sentences of its own,
   which rules cannot write.
+- **Single sentences of the abstract and conclusion.** Tried on 30 papers, it
+  gave one digest: most have fewer than the four it needs.
 
 ## Consequences
 
 - A digest takes seconds and about 45 MB where the small model took 2 to 5
   minutes ([measurements](../memory.md#what-1-january-2027-measured)).
-- It can miss the finding a reader would name first, since rules know how a
-  sentence is worded and not what it means. Of 101 papers, 51 had too few
-  sentences it may quote; draft says so and writes nothing. Papers of
-  mathematics are most of these.
-- It is not good enough to be read on its own. On 2027-01-01, 15 of 43 digests
-  of papers the rules had never seen read clean, in six sets: 1 of 7, 3 of 6, 2
-  of 8, 2 of 6, 4 of 7 and 3 of 9. The others held a sentence on the method, the
-  field or another study among their findings. Each fault got a rule before the
-  next set was read, and the share has stopped rising: a rule sees how a
-  sentence is worded, and each new paper words a method in a new way.
-- Quoting single sentences of the abstract and conclusion alone was tried on 30
-  papers and gave one digest: most have fewer than the four it needs.
-- The rules now order and filter what a model picks too, so digests by a model
-  improve with them.
+- Of the 101 papers it was built on, 29 give a digest, where choosing sentences
+  gave 50. All 29 quotations were compared with a second reading of their PDF:
+  each runs unbroken from the abstract's heading to what follows it. How it does
+  on papers it has not seen is not measured yet.
+- The largest gaps are journals that print no heading over the abstract (Nature,
+  Scientific Reports, Frontiers) and abstracts with formulas in them.
+- An abstract is what the authors say of their work. It can claim more than the
+  paper shows, and the digest says whose words they are.
+- The rules about what can be quoted alone stay, for the digests a model makes.

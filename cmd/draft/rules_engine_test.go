@@ -4,7 +4,6 @@
 package main
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,20 +15,19 @@ import (
 func TestADigestIsMadeWithoutAModel(t *testing.T) {
 	hermeticAttest(t)
 	dir := t.TempDir()
-	var b strings.Builder
-	b.WriteString("# Winter trials of pumps in ten towns\n\n")
-	for i, town := range []string{"Aberdeen", "Bristol", "Cardiff", "Dundee", "Exeter", "Falmouth", "Glasgow", "Hull", "Inverness", "Jarrow", "Kendal", "Leeds"} {
-		fmt.Fprintf(&b, "In %s the %d pumps of the winter trial showed a loss of %d.5%% of their water.\n\n", town, 40+i, 10+i)
-	}
+	abstract := strings.TrimSpace(strings.Repeat("In Aberdeen the 40 pumps of the trial lost 10.5% of their water. ", 6))
 	source := filepath.Join(dir, "trial.md")
-	if err := os.WriteFile(source, []byte(b.String()), 0o644); err != nil {
+	if err := os.WriteFile(source, []byte("# Winter trials of pumps\n\nAbstract\n"+abstract+"\n\nKeywords: pumps\n\nIntroduction\n\nPumps are old.\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	out := filepath.Join(dir, "out")
 	code, _, errs := runCLI(t, "--engine", "rules", "--print", "--no-pool", "--format", "none", "--out", out, source)
 	finals, _ := filepath.Glob(filepath.Join(out, "*", "final", "*-final.md"))
-	if code != 0 || len(finals) != 1 || !strings.Contains(errs, "rules chose these sentences by their words") {
+	if code != 0 || len(finals) != 1 || !strings.Contains(errs, "own abstract, quoted whole") {
 		t.Fatalf("exit %d, %v\n%s", code, finals, errs)
+	}
+	if md, err := os.ReadFile(finals[0]); err != nil || !strings.Contains(string(md), abstract) {
+		t.Errorf("the abstract is not in the digest: %v", err)
 	}
 	verify := func() string {
 		code, report, errs := runCLI(t, "--verify", finals[0])
@@ -50,7 +48,7 @@ func TestADigestIsMadeWithoutAModel(t *testing.T) {
 func TestTheRulesEngineWritesNoArticle(t *testing.T) {
 	hermeticAttest(t)
 	code, _, errs := runCLI(t, "--engine", "rules", "--skeleton", "article", "--print", "paper.pdf")
-	if code != 2 || !strings.Contains(errs, "digests only") {
+	if code != 2 || !strings.Contains(errs, "quotes a source's abstract") {
 		t.Errorf("exit %d\n%s", code, errs)
 	}
 }

@@ -5,8 +5,8 @@ package config
 
 import "testing"
 
-// Rules quote and write nothing, so they make digests only, also offline.
-func TestTheRulesEngineMakesDigestsOnly(t *testing.T) {
+// Without a model a run quotes an abstract and nothing else, also offline.
+func TestTheRulesEngineQuotesAbstractsOnly(t *testing.T) {
 	t.Setenv("DRAFT_NO_CONFIG", "1")
 	t.Setenv("DRAFT_ENGINE", "")
 	for name, c := range map[string]struct {
@@ -19,6 +19,9 @@ func TestTheRulesEngineMakesDigestsOnly(t *testing.T) {
 		"an article":   {Flags{Engine: EngineRules, Skeleton: "article"}, true},
 		"to pick only": {Flags{ExtractEngine: EngineRules}, true},
 		"a review":     {Flags{Engine: EngineRules, Review: true}, true},
+		"a digest":     {Flags{Engine: EngineRules, Skeleton: "digest"}, true},
+		"offline pick": {Flags{ExtractEngine: EngineRules, Offline: true}, true},
+		"a model":      {Flags{Engine: EngineOllama, Skeleton: "abstract"}, true},
 		"another":      {Flags{Engine: EngineOllama, Skeleton: "article"}, false},
 	} {
 		cfg := Load(c.flags)

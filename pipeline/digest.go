@@ -15,7 +15,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/sebastienrousseau/draft/claims"
-	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/internal/pdf"
 	"github.com/sebastienrousseau/draft/internal/picks"
@@ -135,8 +134,22 @@ func (r *Runner) digestible(records []claims.Record, sections []pdf.Section) ([]
 	if !r.digests() {
 		return records, nil
 	}
+	if r.quotesAbstract() {
+		return r.abstracts(sections) // and no claim pooled from another run
+	}
+	kept := withoutTwins(r.quotableOf(records, sections))
+	r.log(fmt.Sprintf("%d of %d claim(s) rest on a sentence that can be quoted on its own", len(kept), len(records)))
+	if len(kept) < minFindings {
+		return nil, tooFewFindings(len(kept))
+	}
+	return kept, nil
+}
+
+// quotableOf is those of records whose sentence can be quoted on its own, and
+// keeps what stands before each.
+func (r *Runner) quotableOf(records []claims.Record, sections []pdf.Section) []claims.Record {
 	src := newSettings(sections)
-	r.settings, r.summary, r.beside = map[claims.Record]setting{}, summaryOf(sections), besideResults(sections)
+	r.settings = map[claims.Record]setting{}
 	var kept []claims.Record
 	hyphened := joinedHyphens(sections)
 	for _, words := range r.joined {
@@ -153,27 +166,14 @@ func (r *Runner) digestible(records []claims.Record, sections []pdf.Section) ([]
 			r.settings[rec] = at
 		}
 	}
-	kept = withoutTwins(kept)
-	r.log(fmt.Sprintf("%d of %d claim(s) rest on a sentence that can be quoted on its own", len(kept), len(records)))
-	if len(kept) < minFindings {
-		return nil, tooFewFindings(len(kept))
-	}
-	return kept, nil
+	return kept
 }
 
 // worthQuoting reports a claim whose quotation a digest can print. A local
-// model is not trusted to leave out a notice or what others found, and rules
-// look for it in every sentence. Where no model was used nobody has judged the
-// sentence, so it has to say what came out: the digest is shorter for it.
+// model is not trusted to leave out a notice or what others found.
 func (r *Runner) worthQuoting(rec claims.Record) bool {
 	q := rec.SourceQuote
-	if !quotable(rec) || r.needsReview() && picks.Aside(q) {
-		return false
-	}
-	if r.writerName() != config.EngineRules {
-		return true
-	}
-	return picks.Finds(q) && !picks.TellsMethod(q) && !picks.FieldGap(q) && !strings.Contains(r.beside, quoteOf(rec)) && !setsTheScene(quoteOf(rec), r.summary)
+	return quotable(rec) && (!r.needsReview() || !picks.Aside(q))
 }
 
 // standsWhole reports a quote that is a whole sentence of body, as the page has
@@ -188,6 +188,9 @@ func tooFewFindings(n int) error {
 
 // writeDigest is the digest of records, which digestible passed.
 func (r *Runner) writeDigest(ctx context.Context, records []claims.Record) (string, error) {
+	if r.quotesAbstract() {
+		return r.renderAbstracts(records), nil
+	}
 	order, err := r.rankClaims(ctx, records)
 	if err != nil {
 		return "", err
@@ -349,7 +352,7 @@ func (r *Runner) placeFindings(ctx context.Context, quoted, lead []restated, rec
 		fits := func(h string) bool {
 			return plainHeading(h) && !namesWork.MatchString(h) && !validate.JoinsList(h, quote) && !slices.ContainsFunc(used, func(u string) bool { return strings.EqualFold(u, h) })
 		}
-		h, err := r.headingFor(ctx, p, records, fits)
+		h, err := r.headingOver(ctx, quoteOf(p.rec), p.line, fits)
 		if err != nil {
 			return nil, err
 		}

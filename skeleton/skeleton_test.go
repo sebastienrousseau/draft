@@ -12,7 +12,7 @@ import (
 
 func TestEveryBuiltInLoads(t *testing.T) {
 	names := Names()
-	if strings.Join(names, " ") != "article brief digest explainer landscape related-work" {
+	if strings.Join(names, " ") != "abstract article brief digest explainer landscape related-work" {
 		t.Fatalf("built-ins %q", names)
 	}
 	for _, n := range names {
@@ -79,7 +79,7 @@ func TestLoadRefusesWhatIsNotASkeleton(t *testing.T) {
 			t.Errorf("%s loaded", name)
 		}
 	}
-	if _, err := Load("no-such-shape", dir); err == nil || !strings.Contains(err.Error(), "the built-ins are article") {
+	if _, err := Load("no-such-shape", dir); err == nil || !strings.Contains(err.Error(), "the built-ins are abstract, article") {
 		t.Errorf("err = %v", err)
 	}
 	if _, err := Load(filepath.Join(dir, "missing.json"), ""); err == nil {

@@ -120,9 +120,8 @@ func opensOnHeading(text, quote string) bool {
 }
 
 // tellsOfCited reports a quotation that credits another study, or stands right
-// after a sentence that cites one: a review's "STING expression was elevated in
-// microglia (Ma et al., 2026)" is not what the review found (PMC13865984,
-// 2027-01-01).
+// after a sentence that cites one: a review's "expression was elevated in microglia
+// (Ma et al., 2026)" is not what the review found (PMC13865984, 2027-01-01).
 func tellsOfCited(quote, last string) bool {
 	if ownWork.MatchString(quote) {
 		return false

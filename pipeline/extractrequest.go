@@ -49,15 +49,13 @@ type extraction struct {
 // engine can be held to a schema and the section has sentences to number;
 // every other request is extractRequest's.
 func newExtraction(body string, e engine.Engine, cfg config.Config) extraction {
-	// Rules can answer with numbers and with nothing else.
-	rules := e != nil && e.Name() == config.EngineRules
-	x := extraction{Request: extractRequest(body, e, cfg.StructuredOutput || rules)}
-	if !cfg.SentencePicks && !rules || x.Schema == nil {
+	x := extraction{Request: extractRequest(body, e, cfg.StructuredOutput)}
+	if !cfg.SentencePicks || x.Schema == nil {
 		return x
 	}
 	if s := picks.Sentences(body); len(s) > 0 {
 		x.sentences = s
-		x.Prompt, x.Schema, x.NumPredict, x.Choices = prompt.ClaimNumbers(s), picks.Schema(), picks.AnswerTokens(len(s)), s
+		x.Prompt, x.Schema, x.NumPredict = prompt.ClaimNumbers(s), picks.Schema(), picks.AnswerTokens(len(s))
 	}
 	return x
 }
