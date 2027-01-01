@@ -139,6 +139,10 @@ func createdSourceType(data json.RawMessage) string {
 	return ""
 }
 
+// RuleMade reports whether a digital source type says that draft's rules made
+// the content and no model did.
+func RuleMade(sourceType string) bool { return sourceType == ruleSourceType }
+
 // AIGenerated reports whether a digital source type says a trained model
 // made the content.
 func AIGenerated(sourceType string) bool {

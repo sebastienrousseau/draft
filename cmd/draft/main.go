@@ -331,6 +331,10 @@ func checkConfig(cfg config.Config, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "draft:", err)
 		return 2
 	}
+	if err := cfg.RulesError(); err != nil {
+		fmt.Fprintln(stderr, "draft:", err)
+		return 2
+	}
 	if err := pdf.ValidateReader(cfg.Reader); err != nil {
 		fmt.Fprintln(stderr, "draft:", err)
 		return 2

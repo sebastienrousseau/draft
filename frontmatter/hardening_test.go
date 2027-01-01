@@ -180,3 +180,10 @@ func readAll(t *testing.T, paths ...string) string {
 	}
 	return b.String()
 }
+
+// "pmc13710198.pdf" was a keyword of its digest (2027-01-01).
+func TestAFileNameIsNoKeyword(t *testing.T) {
+	if got := extractKeyTerms("pump trial.pdf, trial.pdf and Notes.DOCX on node.js"); strings.Join(got, " ") != "pump node.js" {
+		t.Errorf("keywords: %q", got)
+	}
+}

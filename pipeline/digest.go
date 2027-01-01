@@ -17,6 +17,7 @@ import (
 	"github.com/sebastienrousseau/draft/claims"
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/internal/pdf"
+	"github.com/sebastienrousseau/draft/internal/picks"
 	"github.com/sebastienrousseau/draft/prompt"
 	"github.com/sebastienrousseau/draft/validate"
 )
@@ -86,14 +87,21 @@ func closesSentence(quote, body string) bool {
 	if at < 0 {
 		return false
 	}
-	if strings.HasSuffix(strings.TrimSpace(body[:at]), ":") || strings.HasSuffix(strings.TrimSpace(body[:at]), ",") {
-		return false // a glossary entry without its term, or a clause without its condition
+	if lacksItsStart(strings.TrimSpace(body[:at])) {
+		return false
 	}
 	if strings.ContainsAny(quote[len(quote)-1:], ".!?") {
 		return true
 	}
 	rest := body[at+len(quote):]
 	return rest == "" || (strings.ContainsAny(rest[:1], ".!?") && (len(rest) == 1 || rest[1] == ' '))
+}
+
+// lacksItsStart reports a quotation after before that is a glossary entry
+// without its term, or a clause without its condition. The label of an
+// abstract's part is neither.
+func lacksItsStart(before string) bool {
+	return strings.HasSuffix(before, ",") || strings.HasSuffix(before, ":") && !labelled.MatchString(before)
 }
 
 // saysAgain reports two claims that share most of their words: a paper gives
@@ -138,7 +146,7 @@ func (r *Runner) digestible(records []claims.Record, sections []pdf.Section) ([]
 		if lostHyphen(at.before.SourceQuote, hyphened) {
 			at.before = claims.Record{}
 		}
-		if quotable(rec) && at.serves(r.needsReview()) && standsWhole(rec.SourceQuote, src.bodies[rec.Section], hyphened) &&
+		if r.worthQuoting(rec) && at.serves(r.needsReview()) && standsWhole(rec.SourceQuote, src.bodies[rec.Section], hyphened) &&
 			!slices.ContainsFunc(kept, func(k claims.Record) bool { return saysAgain(rec, k) }) {
 			kept = append(kept, rec)
 			r.settings[rec] = at
@@ -149,6 +157,13 @@ func (r *Runner) digestible(records []claims.Record, sections []pdf.Section) ([]
 		return nil, tooFewFindings(len(kept))
 	}
 	return kept, nil
+}
+
+// worthQuoting reports a claim whose quotation a digest can print. A local
+// model is not trusted to leave out a notice or what others found, and rules
+// look for it in every sentence.
+func (r *Runner) worthQuoting(rec claims.Record) bool {
+	return quotable(rec) && (!r.needsReview() || !picks.Aside(rec.SourceQuote))
 }
 
 // standsWhole reports a quote that is a whole sentence of body, as the page has
@@ -279,7 +294,7 @@ func (r *Runner) restateFirst(ctx context.Context, order []claims.Record, n int)
 // none and one of rest can be restated: results without the limits their
 // source states mislead. The finding it displaces goes back to rest.
 func (r *Runner) withLimitation(ctx context.Context, lead []restated, rest []claims.Record) ([]restated, []claims.Record, error) {
-	limits := func(rec claims.Record) bool { return rec.Type == "limitation" }
+	limits := tellsLimit
 	if slices.ContainsFunc(lead, func(l restated) bool { return limits(l.rec) }) {
 		return lead, rest, nil
 	}
@@ -320,9 +335,10 @@ func (r *Runner) placeFindings(ctx context.Context, quoted, lead []restated, rec
 			r.settingsUsed = append(r.settingsUsed, before)
 		}
 		quote := quoteOf(p.rec)
-		h, err := r.headingOver(ctx, quote, p.line, func(h string) bool {
-			return !punctuated.MatchString(h) && !namesWork.MatchString(h) && !validate.JoinsList(h, quote) && !slices.ContainsFunc(used, func(u string) bool { return strings.EqualFold(u, h) })
-		})
+		fits := func(h string) bool {
+			return plainHeading(h) && !namesWork.MatchString(h) && !validate.JoinsList(h, quote) && !slices.ContainsFunc(used, func(u string) bool { return strings.EqualFold(u, h) })
+		}
+		h, err := r.headingFor(ctx, p, records, fits)
 		if err != nil {
 			return nil, err
 		}
@@ -342,29 +358,6 @@ var namesWork = regexp.MustCompile(`(?i)\bet al\b`)
 func capitalised(s string) string {
 	first, n := utf8.DecodeRuneInString(s)
 	return string(unicode.ToUpper(first)) + s[n:]
-}
-
-// headingOver is a cross-head for quote, or its topic when no cross-head
-// keeps to it or to line, which says the same, or "".
-func (r *Runner) headingOver(ctx context.Context, quote, line string, fits func(string) bool) (string, error) {
-	h, err := r.nameOf(ctx, prompt.CrossHead(quote), quote, line, fits)
-	if err != nil || h != "" {
-		return h, err
-	}
-	res, err := r.generate(ctx, engine.Request{
-		Kind: engine.KindWrite, Prompt: prompt.Topic(quote),
-		Temperature: writeTemperature, NumPredict: subheadingTokens,
-	})
-	if err != nil {
-		return "", fmt.Errorf("generation failed: %w", err)
-	}
-	for _, topic := range validate.TopicsIn(r.finalize(res.Text), quote) {
-		if fits(topic) {
-			return capitalised(topic), nil
-		}
-	}
-	r.log(fmt.Sprintf("a topic is not a phrase of its quotation: %q", clipText(strings.TrimSpace(res.Text), 100)))
-	return "", nil
 }
 
 // contextOf is the closest claim of the same source before rec that is not
@@ -464,36 +457,4 @@ func (r *Runner) restate(ctx context.Context, quote string) (string, error) {
 func restatable(quote string) bool {
 	n := len(strings.Fields(quote))
 	return n <= maxRestatedFrom && !strings.Contains(quote, ";") && (n <= maxListWords || !strings.Contains(quote, ":"))
-}
-
-// asAuthor is a heading in the source's own voice: "We did not complete".
-var asAuthor = regexp.MustCompile(`(?i)\b(?:we|our|us)\b`)
-
-// punctuated is a mark a cross-head does without.
-var punctuated = regexp.MustCompile(`[^\p{L}\p{N} %'’/.-]|\. `)
-
-// fitsTitle reports a headline within the skeleton's limit.
-func (r *Runner) fitsTitle(h string) bool {
-	limit := r.cfg.Skeleton.MaxTitleChars
-	return limit == 0 || len([]rune(h)) <= limit
-}
-
-// nameOf is the title or heading for passage that ask gets from the model, or
-// "" when no answer fits and keeps to it, or to orIn, which says the same.
-func (r *Runner) nameOf(ctx context.Context, ask, passage, orIn string, fits func(string) bool) (string, error) {
-	for range answerTries {
-		res, err := r.generate(ctx, engine.Request{
-			Kind: engine.KindWrite, Prompt: ask,
-			Temperature: writeTemperature, NumPredict: subheadingTokens,
-		})
-		if err != nil {
-			return "", fmt.Errorf("generation failed: %w", err)
-		}
-		h, ok := r.subheading(r.finalize(res.Text), passage+" "+orIn)
-		if ok && (validate.KeepsToPassage(h, passage) || validate.KeepsToPassage(h, orIn)) && !asAuthor.MatchString(h) && !unsetChange(h) && fits(h) {
-			return capitalised(h), nil
-		}
-		r.log(fmt.Sprintf("a heading does not keep to its quotation: %q", clipText(strings.TrimSpace(res.Text), 100)))
-	}
-	return "", nil
 }

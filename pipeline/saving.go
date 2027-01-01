@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/sebastienrousseau/draft/claims"
+	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/frontmatter"
 	"github.com/sebastienrousseau/draft/internal/atomicfile"
@@ -103,7 +104,9 @@ func (r *Runner) save(ctx context.Context, outputDir, markdown string, records [
 	r.log("saved frontmatter: " + shortPath(r.cfg, set.frontmatter))
 	r.saveProvenance(outputDir, set.stem, title, body+"\n", records, now, cited)
 	r.signManifest(ctx, outputDir, set.stem, set.body)
-	if r.needsReview() {
+	if r.writerName() == config.EngineRules {
+		r.warn("needs review: rules chose these sentences by their words, and draft cannot tell whether they are the ones that matter; read it beside the source, then record it with --attest")
+	} else if r.needsReview() {
 		r.warn("needs review: a model on this machine wrote this article, and draft cannot tell which of its statements are false; read each against the source, then record it with --attest")
 	}
 
@@ -206,7 +209,7 @@ func (r *Runner) saveProvenance(outputDir, stem, title, saved string, records []
 	limGiven, limCarried := validate.LimitationCounts(saved, writerLedger(records))
 	man := provenance.NewManifest(provenance.ManifestInput{
 		Title: title, Body: saved, Version: r.cfg.Version,
-		Engine: r.writerName(), Model: r.writerModel(), ExtractedBy: extractedBy(records), Reader: reader, ReaderModel: readerModel,
+		Engine: r.writerName(), Model: r.writerModel(), ExtractedBy: extractedBy(records), NoModel: r.noModel(records) && readerModel == "", Reader: reader, ReaderModel: readerModel,
 		PromptVersion: prompt.ClaimVersion(), LedgerSHA256: r.ledgerDigest, Ledger: baseOrEmpty(r.ledgerPath),
 		Sources: sources, When: now, Attribution: &att,
 		LimitationsGiven: limGiven, LimitationsCarried: limCarried,
@@ -237,6 +240,14 @@ func (r *Runner) saveProvenance(outputDir, stem, title, saved string, records []
 	if r.manifestPath != "" {
 		r.log("saved manifest: " + shortPath(r.cfg, r.manifestPath))
 	}
+}
+
+// noModel reports a digest whose sentences draft's rules chose, each one:
+// claims pooled from an earlier run may be a model's.
+func (r *Runner) noModel(records []claims.Record) bool {
+	return r.writerName() == config.EngineRules && !slices.ContainsFunc(extractedBy(records), func(by string) bool {
+		return !strings.HasPrefix(by, config.EngineRules+"/")
+	})
 }
 
 // extractedBy is each engine and model that found one of records, in order.

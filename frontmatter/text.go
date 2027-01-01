@@ -188,6 +188,9 @@ func truncateAtWord(s string, maxLen int) string {
 	return sub
 }
 
+// fileName is a source named by its file, which is what nobody searches for.
+var fileName = regexp.MustCompile(`\.(?:docx|epub|html?|md|pdf|txt)$`)
+
 func extractKeyTerms(body string) []string {
 	words := strings.Fields(cleanText(body))
 	counts := make(map[string]int)
@@ -196,7 +199,7 @@ func extractKeyTerms(body string) []string {
 	for _, w := range words {
 		wLower := strings.ToLower(w)
 		wClean := strings.Trim(wLower, ".,;:!?()[]{}'\"")
-		if len(wClean) > 3 && !stopWords[wClean] {
+		if len(wClean) > 3 && !stopWords[wClean] && !fileName.MatchString(wClean) {
 			if counts[wClean] == 0 {
 				order = append(order, wClean)
 			}

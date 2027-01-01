@@ -44,7 +44,7 @@ func (c Config) OfflineConflicts() error {
 		{"DRAFT_EDIT_ENGINE", c.EditEngine},
 	} {
 		switch s.name {
-		case "", EngineOllama:
+		case "", EngineOllama, EngineRules:
 		case EngineLocal:
 			addrs = append(addrs, struct{ setting, addr string }{"DRAFT_LOCAL_URL", c.LocalURL})
 		default:

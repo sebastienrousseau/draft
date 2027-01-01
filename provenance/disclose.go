@@ -103,9 +103,13 @@ func stageParagraph(r CheckReport, discModel string, rounds []RefineRound) strin
 	if g.Offline {
 		mode = "enforced offline mode (--offline)"
 	}
+	noModel := ""
+	if RuleMade(r.SourceType) {
+		noModel = " No trained model was used: rules chose sentences of the source."
+	}
 	return fmt.Sprintf(
-		"This manuscript was prepared with %s in %s across the following stages: %s. Grounding verification linked %d of %d prose sentence(s) to %d verbatim quote-checked source claim(s).",
-		gen, mode, strings.Join(stages, "; "), g.Attributed, g.Sentences, len(g.Claims),
+		"This manuscript was prepared with %s in %s across the following stages: %s.%s Grounding verification linked %d of %d prose sentence(s) to %d verbatim quote-checked source claim(s).",
+		gen, mode, strings.Join(stages, "; "), noModel, g.Attributed, g.Sentences, len(g.Claims),
 	)
 }
 

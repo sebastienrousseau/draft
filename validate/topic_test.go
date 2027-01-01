@@ -41,6 +41,10 @@ func TestTheTopicsOfATextAreFound(t *testing.T) {
 		{"an aside", "Under both budgets", "On the tasks lost under both budgets, it gets further.", ""},
 		{"an opening link", "of the pump trial", "It is part of the pump trial.", "pump trial"},
 		{"two things", "key and signature sizes", "It gives key and signature sizes for each.", "key and signature sizes"},
+		{"a name cut short", "Clinical E. coli", "Phylogeny showed that clinical E. coli clustered with others.", "clinical E. coli"},
+		{"a name given cut short", "Clinical E", "Phylogeny showed that clinical E. coli clustered with others.", ""},
+		{"an open species name", "massive Porites cf. lobata", "It holds massive Porites cf. lobata colonies.", "massive Porites cf. lobata"},
+		{"a letter that ends its sentence", "group B pumps", "It was group B. Pumps followed.", "group B"},
 		{"found at the second place", "pump trial", "The pump room held the pump trial.", "pump trial"},
 	} {
 		if got := strings.Join(TopicsIn(c.answer, c.passage), "|"); got != c.want {

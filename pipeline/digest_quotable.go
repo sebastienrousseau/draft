@@ -12,13 +12,15 @@ import (
 
 	"github.com/sebastienrousseau/draft/claims"
 	"github.com/sebastienrousseau/draft/internal/pdf"
+	"github.com/sebastienrousseau/draft/internal/picks"
+	"github.com/sebastienrousseau/draft/validate"
 )
 
 // leansOn is a quotation that reads as nothing on its own: it opens on a word
 // for something said before it, points back at it, or names a part of the
 // source the reader does not have. It is wide, because a paper gives many
 // times the quotations a digest has room for.
-var leansOn = regexp.MustCompile(`(?i)^(?:finding \d|(?:suppose|let|assume)\b|(?:first|second|third|fourth|fifth|sixth|last)(?:ly)?,|(?:as a result|that|it|its|others|another|they|their|such|here|but|and|yet|so|however|also|then|both|he|she|furthermore|moreover|finally|additionally|similarly|consequently|crucially|in addition|in contrast|among them)\b)|\b(?:in (?:that|each|such) \w+|this|therefore|thus|hence|instead|the former|the latter|a similar|the corresponding|the following|as follows|these|those|(?:do(?:es)?|did) so|it alone|(?:both|each|all|either) cases?|proves? the (?:claim|lemma|theorem|result))\b|\b(?:section|figure|fig\.|table|appendix|equation|algorithm|line|assumption|theorem|lemma|proposition|corollary|definition|remark|statement) ?\(?(?:\d|[A-Z]\b)|\(\d+\) (?:is|are|holds?)\b|\b(?:by|from|in|see|using) \(\d+\)|\bproblem statement\b|\b(?:tables?|figures?|lists?|examples?|shown|listed|given|described|reported|discussed) (?:below|above)\b`)
+var leansOn = regexp.MustCompile(`(?i)^(?:finding \d|similar (?:\p{L}+ )?(?:effects?|findings|patterns?|results|trends?)\b|(?:now )?(?:suppose|let|assume)\b|(?:first|second|third|fourth|fifth|sixth|last)(?:ly)?,|(?:as a result|that|it|its|others|another|they|their|such|here|but|and|yet|so|however|also|then|both|he|she|furthermore|moreover|finally|additionally|similarly|consequently|crucially|in addition|in contrast|among them)\b)|\b(?:in (?:that|each|such) \w+|this|therefore|thus|hence|instead|the former|the latter|a similar|the corresponding|the following|as follows|these|those|(?:do(?:es)?|did) so|it alone|(?:both|each|all|either) cases?|proves? the (?:claim|lemma|theorem|result))\b|\b(?:section|sec\.|figure|fig\.|table|appendix|equation|algorithm|line|assumption|example|notation|claim|theorem|lemma|proposition|corollary|definition|remark|statement) ?\(?(?:\d|[A-Z]\b)|\(\d+\) (?:is|are|holds?)\b|\b(?:by|from|in|see|using) \(\d+\)|\bproblem statement\b|\b(?:tables?|figures?|lists?|examples?|shown|listed|given|described|reported|discussed) (?:below|above)\b`)
 
 // lostRaise is a raised figure the PDF's text put on the line: "up to 2 to the
 // 64th messages" is read as "up to 264 messages", and a note's number sticks
@@ -27,7 +29,7 @@ var leansOn = regexp.MustCompile(`(?i)^(?:finding \d|(?:suppose|let|assume)\b|(?
 // word for work done, any power is: "a runtime of 290 operations" was printed
 // for 2 to the 90th (2607.18538, 2026-12-30), and "O(n2 ) memory complexity" for
 // the square (2505.20535, 2026-12-31).
-var lostRaise = regexp.MustCompile(`\b2(?:6\d|80|96|112|128|160|192|256|384|512)\b|\b2\d{2,3} (?:operations?|ops?|evaluations|encryptions|decryptions|computations|time)\b|\b\p{Ll}{2,}\d+\b|^\p{Lu}\p{Ll}+\d+,|\bO\([^()]*\p{Ll}\d`)
+var lostRaise = regexp.MustCompile(`\b2(?:6\d|80|96|112|128|160|192|256|384|512)\b|\b2\d{2,3} (?:operations?|ops?|evaluations|encryptions|decryptions|computations|time)\b|\b\p{Ll}{2,}\d+\b|\b\p{L}{3,}\d{1,3},\d{1,3}\b|^\p{Lu}\p{Ll}+\d+,|\bO\([^()]*\p{Ll}\d`)
 
 // leansLater opens on a word or two and then on something said before:
 // "Functionally, it serves as an interpersonal gauge" is of self-esteem, and
@@ -82,6 +84,9 @@ func textBefore(quote, body string) (string, bool) {
 	return body[:loc[0]], true
 }
 
+// labelled ends on the label of an abstract's part, "Results:".
+var labelled = regexp.MustCompile(`(?i)(?:^|[\n.]\s*)` + picks.Label + `:?\s*$`)
+
 // sentenceOver is the end of a sentence, with the number of a note after it.
 var sentenceOver = regexp.MustCompile(`[.!?:,;]["”’')\]]*(?:\[?\d+(?:[,–-]\d+)*\]?)?\s*$|\n[ \t]*\n\s*$|^\s*$`)
 
@@ -89,8 +94,17 @@ var sentenceOver = regexp.MustCompile(`[.!?:,;]["”’')\]]*(?:\[?\d+(?:[,–-]
 // a promising treatment" is verbatim, capital letter and all, and the end of
 // "cells directed against the antigen CD19" (PMC13869760, 2026-12-30).
 func opensSentence(before string) bool {
-	return sentenceOver.MatchString(before) || opensParagraph(before)
+	return sentenceOver.MatchString(before) || labelled.MatchString(before) || opensParagraph(before)
 }
+
+// listed is an entry of a reference list, or a record's number (both quoted
+// by qwen3.5:2b from PMC13852273, 2027-01-01).
+var listed = regexp.MustCompile(`^\p{Lu}[\p{L}’'-]+,? (?:\p{Lu}\.[ -]?){1,4}(?:,|&|and\b|et al)|^\d{5,} `)
+
+// cutStart opens on what is left of a sentence cut after "Sect." or "App.",
+// "3, we state", or on a page's year and running title, "2026 Pygmy blue whale
+// feeding drives" (2605.11841 and PMC13714375, 2027-01-01).
+var cutStart = regexp.MustCompile(`^(?:\d{1,2}|\p{Lu}), |^\p{Lu}\.\d|^(?:19|20)\d\d \p{Lu}`)
 
 var (
 	// aProposal opens on work a sentence before it introduced.
@@ -123,7 +137,7 @@ func quoteOf(rec claims.Record) string { return strings.Join(strings.Fields(rec.
 // misleadsAlone reports a quotation that says something else, or nothing, to
 // a reader who has only it.
 func misleadsAlone(q string) bool {
-	for _, pat := range []*regexp.Regexp{leansOn, leansLater, ownLabel, countsUnnamed} {
+	for _, pat := range []*regexp.Regexp{leansOn, leansLater, cutStart, listed, ownLabel, countsUnnamed} {
 		if pat.MatchString(q) {
 			return true
 		}
@@ -156,15 +170,24 @@ var panelLetter = regexp.MustCompile(`[.;)] [a-z],? \p{Lu}\p{Ll}|\([a-h]\) and \
 // The square ends a proof, and a control character is what the PDF left of a
 // sign it could not name.
 func garbled(q string) bool {
-	return strings.ContainsAny(q, markup) || panelLetter.MatchString(q) || lostSign.MatchString(q) || spacedCapitals.MatchString(q) || lostRaise.MatchString(q) ||
+	return strings.ContainsAny(q, markup) || panelLetter.MatchString(q) || lostSign.MatchString(q) || spacedCapitals.MatchString(q) || headingInside.MatchString(q) || formula.MatchString(q) || lostRaise.MatchString(q) ||
 		strings.ContainsFunc(q, func(c rune) bool { return utf8.RuneLen(c) == utf8.UTFMax || c == '■' || unicode.IsControl(c) })
 }
+
+// formula is one in the line, which the PDF's text flattens: "−(ν/2 + α0 )
+// log(RSSI /2 + β0 ) favors smaller residual sums" (2606.27385, 2027-01-01).
+var formula = regexp.MustCompile(`[−+]\(|\b(?:log|exp|max|min|lim|sup|inf) ?\(`)
+
+// headingInside is a heading the PDF's text put in front of the sentence after
+// it, without a stop: "lacks consistent spatial structure To elucidate the
+// presence of" (PMC13852273, 2027-01-01).
+var headingInside = regexp.MustCompile(`\p{Ll} (?:(?:To|We|In|As|For|When|This|These|Our) \p{Ll}+|The \p{Ll}+) (?:\p{Ll}+|\p{Lu}+) `)
 
 // quotable reports a claim whose quotation can be printed on its own.
 func quotable(rec claims.Record) bool {
 	q := quoteOf(rec)
 	n := len(strings.Fields(q))
-	if rec.Kind != "" || n < minQuoteWords || n > maxQuoteWords || garbled(q) {
+	if rec.Kind != "" || n < minQuoteWords || n > maxQuoteWords || garbled(q) || validate.RefersToLayout(q) {
 		return false
 	}
 	first := []rune(q)[0]

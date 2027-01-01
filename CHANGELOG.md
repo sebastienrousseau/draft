@@ -13,6 +13,11 @@ series until `0.0.999`.
   `--format html,docx` chooses other formats and `--format none` writes the
   Markdown alone. An article it cannot draw is saved without one, and the run
   says why.
+- **`--engine rules` makes a digest without a model.** Rules choose sentences of
+  the source, each checked to be there word for word, in seconds and about
+  45 MB, for a machine too small for `qwen3.5:4b`. It misses findings a
+  model picks. The manifest says that no model was used
+  ([ADR 0032](docs/adr/0032-a-digest-without-a-model.md)).
 - **The PDF is accessible and ready to print.** It is tagged, with a language,
   bookmarks, described links and tables whose cells name their column, and
   meets PDF/UA-2, Well-Tagged PDF 1.0 (accessibility) and PDF/A-4f by veraPDF.
@@ -121,6 +126,12 @@ series until `0.0.999`.
   bracket, and a title was added to the address.
 - **An offline digest does not quote a step of a proof**: a sentence that rests on
   a numbered assumption, theorem or formula says nothing without it.
+- **An offline digest quotes fewer sentences that are not a finding**: how the
+  work was done comes last and is not called a finding, a gap in the field is
+  not a limitation of the paper, and what a person said in an interview, a
+  sentence cut after "Sect." and a numbered example are left out.
+- **The titles of Scientific Reports, BMC, JMIR and Frontiers papers are read**,
+  and "Results:" in an abstract is no longer part of its sentence.
 - An invisible control character in an article no longer costs it its PDF.
 - **`draft check` no longer blames an entry for the page's footer.** MDPI prints
   a paper's own DOI at the foot of each page. It was read as part of the entry

@@ -50,6 +50,9 @@ type Request struct {
 	Schema map[string]any
 	// OnChunk, if set, receives streamed text as it arrives for live preview.
 	OnChunk func(string)
+	// Choices are the sentences whose numbers the prompt asks for, when it
+	// asks for numbers. Rules chooses among them; a model reads them in Prompt.
+	Choices []string
 }
 
 // ErrRefused reports that the model declined to answer a prompt. It is a
@@ -220,6 +223,8 @@ func chainForName(cfg config.Config, name string) []Engine {
 	switch name {
 	case config.EngineOllama:
 		return []Engine{ollama}
+	case config.EngineRules:
+		return []Engine{Rules{}}
 	case config.EngineAuto, "":
 		return append(autoChain(cfg), ollama)
 	default:
@@ -298,7 +303,7 @@ func CheckInstalled(cfg config.Config) error {
 // four places for the typo.
 func validateName(setting, name string) error {
 	switch name {
-	case config.EngineAuto, config.EngineOllama, "":
+	case config.EngineAuto, config.EngineOllama, config.EngineRules, "":
 		return nil
 	}
 	if provider, ok := isAPIName(name); ok {
@@ -311,8 +316,8 @@ func validateName(setting, name string) error {
 	if _, ok := LookupProvider(name); ok {
 		return nil
 	}
-	return fmt.Errorf("%s: unknown engine %q (want %s, %s, one of: %s, or %s)",
-		setting, name, config.EngineAuto, config.EngineOllama,
+	return fmt.Errorf("%s: unknown engine %q (want %s, %s, %s, one of: %s, or %s)",
+		setting, name, config.EngineAuto, config.EngineOllama, config.EngineRules,
 		strings.Join(ProviderNames(), ", "), strings.Join(prefixed(APIPrefix, APIProviderNames()), ", "))
 }
 

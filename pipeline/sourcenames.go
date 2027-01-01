@@ -5,6 +5,7 @@ package pipeline
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -28,6 +29,8 @@ type sourceInfo struct {
 // taken only when the first page says it too: a record is as often a file
 // name or a template's title, left by whatever made the file.
 func (s sourceInfo) recorded(title, authors string) sourceInfo {
+	// A record may hold a byte order mark around each name (PMC13869605).
+	title, authors = strings.ReplaceAll(title, "\uFEFF", ""), strings.ReplaceAll(authors, "\uFEFF", "")
 	page := strings.ToLower(claims.Normalise(s.head)) // "Workﬂow" for "Workflow"
 	onPage := func(text string) bool {
 		for _, w := range strings.Fields(strings.ToLower(claims.Normalise(text))) {
@@ -107,21 +110,81 @@ func readSourceInfo(text string) sourceInfo {
 		title = append(title, l)
 	}
 	info.Title = strings.Join(title, " ")
-	if t, a := underBanner(lines); t != "" {
+	if t, a := inJournal(head, lines); t != "" {
 		info.Title, info.Author = t, a
 	}
-	info.DOI = ownDOI(head)
-	if m := arxivStamp.FindStringSubmatch(head); m != nil {
-		info.Year = m[1]
-	} else if m := firstYear.FindStringSubmatch(head); m != nil {
-		info.Year = m[1]
-	}
+	info.DOI, info.Year = ownDOI(head), printedYear(head)
 	return info
+}
+
+// inJournal is the title and lead author of a page set in a way this knows a
+// journal by, the surest of them first.
+func inJournal(head string, lines []string) (title, author string) {
+	if m := citedAs.FindStringSubmatch(head); m != nil {
+		return strings.Join(strings.Fields(m[2]), " "), m[1]
+	}
+	if t, a := underKind(lines); t != "" {
+		return t, a
+	}
+	return underBanner(lines)
+}
+
+// printedYear is the year of arXiv's stamp, else the first on the page.
+func printedYear(head string) string {
+	for _, pat := range []*regexp.Regexp{arxivStamp, firstYear} {
+		if m := pat.FindStringSubmatch(head); m != nil {
+			return m[1]
+		}
+	}
+	return ""
 }
 
 // dottedNames is a line of authors as Springer Nature sets it, the first one's
 // surname kept: "Ojonukpe Sylvester Egwuche · Japie Greeff".
 var dottedNames = regexp.MustCompile(`^\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+){0,3}\s(\p{Lu}[\p{L}'’-]+)[\p{N},]*\s+·\s+\p{Lu}[\p{L}.'’-]*\s\p{L}`)
+
+// numberedNames is a line of authors with the numbers of their institutes:
+// "Khanyisa Mahonisi1, Joshua Mbanga1,2 , Arshad Ismail3,4".
+var numberedNames = regexp.MustCompile(`^\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+){0,3}\s(\p{Lu}[\p{L}'’-]+)\d[\d,]*\s*[,&]\s*\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+)*\s\p{Lu}[\p{L}'’-]+\d`)
+
+// citedAs is how a Frontiers paper asks to be cited, beside its title.
+var citedAs = regexp.MustCompile(`\nCITATION\s+(\p{Lu}[\p{L}'’-]+)[^()]{1,300}\(20\d\d\)\s+([^.]{10,400})\.\s`)
+
+// kindOfPaper is a line that only says what kind of paper follows, as BMC and
+// JMIR set it over the title.
+var kindOfPaper = regexp.MustCompile(`(?i)^(?:original (?:paper|article|research)|research(?: article)?|review(?: article)?|viewpoint|case report)$`)
+
+// underKind is the title and lead author under such a line: the next block of
+// lines, and the first of the names after it, which have institutes' numbers.
+func underKind(lines []string) (title, author string) {
+	at := slices.IndexFunc(lines, func(l string) bool { return kindOfPaper.MatchString(strings.TrimSpace(l)) })
+	if at < 0 {
+		return "", ""
+	}
+	var words []string
+	for _, l := range lines[at+1:] {
+		l = strings.TrimSpace(l)
+		if m := firstName.FindStringSubmatch(l); m != nil && len(words) > 0 {
+			return strings.Join(words, " "), m[1]
+		}
+		if l != "" {
+			words = append(words, strings.Fields(l)...)
+		}
+		if len(words) > maxTitleWords {
+			break
+		}
+	}
+	return "", ""
+}
+
+// firstName opens a line of names, the surname kept: "Xijia Tang1,2, PhD".
+var firstName = regexp.MustCompile(`^\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+){0,3}\s(\p{Lu}[\p{L}'’-]+)\d[\d,*†]*(?:[,;]|\s+and\b|\s*$)`)
+
+// maxTitleWords is how far a title goes on before what follows is no title.
+const maxTitleWords = 45
+
+// webAddress is the journal's, over its page.
+var webAddress = regexp.MustCompile(`^(?:https?://|www\.)\S+$`)
 
 // bannerWords are in a journal's own lines, which have dots too.
 var bannerWords = regexp.MustCompile(`(?i)\b(?:access|article|journal|reports?|research|review|volume|published)\b`)
@@ -129,14 +192,21 @@ var bannerWords = regexp.MustCompile(`(?i)\b(?:access|article|journal|reports?|r
 // underBanner is the title and lead author of a page that opens with its
 // journal's banner: the title is the lines right above the dotted names, and
 // is not the page's first block, which is where the banner is.
+//
+// Under a web address the names may have commas, as Scientific Reports sets
+// them, and the title more lines.
 func underBanner(lines []string) (title, author string) {
+	names, most := dottedNames, 3
+	if webAddress.MatchString(lines[0]) {
+		names, most = numberedNames, 6
+	}
 	for i, l := range lines {
-		m := dottedNames.FindStringSubmatch(strings.TrimSpace(l))
+		m := names.FindStringSubmatch(strings.TrimSpace(l))
 		if m == nil || bannerWords.MatchString(l) {
 			continue
 		}
 		from := i
-		for from > 0 && i-from < 3 && strings.TrimSpace(lines[from-1]) != "" {
+		for from > 0 && i-from < most && strings.TrimSpace(lines[from-1]) != "" {
 			from--
 		}
 		if from == 0 || from == i {

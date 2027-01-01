@@ -429,7 +429,7 @@ func queueEligible(it queueItem, cfg config.Config) bool {
 }
 
 func isLocalEngine(name string) bool {
-	return name == config.EngineOllama || name == config.EngineLocal
+	return name == config.EngineOllama || name == config.EngineLocal || name == config.EngineRules
 }
 
 // writeQueued writes one item's article, records the outcome in it, and

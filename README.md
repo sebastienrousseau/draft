@@ -499,6 +499,23 @@ is faster without swapping.
 DRAFT_LOCAL_URL=http://127.0.0.1:8000 draft --offline --engine api:local paper.pdf
 ```
 
+#### A digest without a model
+
+`--engine rules` makes a digest with no model at all: rules choose sentences of
+the source by their words, and every one is checked to be there word for word,
+as in any other run. It takes seconds and about 45 MB, needs neither Ollama nor
+a sign-in, and works with `--offline`.
+
+```sh
+draft --offline --engine rules paper.pdf
+```
+
+Rules do not understand what they read. They miss findings a model picks and
+sometimes quote a minor sentence, and of 26 papers they found too few
+sentences in five, which draft then says. They write nothing, so they make no
+other kind of article. Use them on a machine too small for a model, or for a
+first look ([ADR 0032](docs/adr/0032-a-digest-without-a-model.md)).
+
 #### Keeping a local run inside a memory budget
 
 macOS cannot cap a process's memory, and a local model's memory lives in
@@ -1604,7 +1621,7 @@ module, no TOML library.
 
 | Variable                    | Default                             | Purpose                                                               |
 | --------------------------- | ----------------------------------- | --------------------------------------------------------------------- |
-| `DRAFT_ENGINE`              | `auto`                              | Backend selection (auto, ollama, provider)                            |
+| `DRAFT_ENGINE`              | `auto`                              | Backend selection (auto, ollama, rules, provider)                     |
 | `DRAFT_EXTRACT_ENGINE`      | none                                | Backend for claim extraction (default: `DRAFT_ENGINE`)                |
 | `DRAFT_READER`              | `pdftotext`                         | Reader: `pdftotext`, `docling`, `olmocr` or `auto`                    |
 | `DRAFT_STYLE`               | none                                | JSON house-style file (word band, vocabulary, language)               |

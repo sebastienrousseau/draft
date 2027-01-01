@@ -36,10 +36,17 @@ const (
 	answerTokens  = 64
 )
 
+// Label matches the name of an abstract's part, which stands before a colon on
+// the line of its first sentence.
+const Label = `(?:Aims?|Background|Conclusions?|Discussion|Findings|Interpretation|Introduction|Methods?|Objectives?|Purpose|Results)`
+
 var (
 	paragraphs = regexp.MustCompile(`\n[^\S\n]*\n|\f`)
 	// itemStart is a list item, a statement of its own whatever ends it.
-	itemStart = regexp.MustCompile(`^\s*(?:[-*+•]|\d{1,2}[.)])\s+`)
+	// So is a part of an abstract after its label.
+	itemStart = regexp.MustCompile(`^\s*(?:[-*+•]|\d{1,2}[.)]|` + Label + `:)\s+`)
+	// gluedLabel is that label without its colon, as BMC sets it.
+	gluedLabel = regexp.MustCompile(`^(\s*` + Label + `\s+)\p{Lu}`)
 	// structure is a line that is not prose: a heading, a table row, a tag.
 	structure = regexp.MustCompile(`^\s*(?:#|\||<)`)
 	// caption is a figure's or table's own line, which names and does not
@@ -53,7 +60,7 @@ var (
 	// prompt asks for these to be left out, and qwen3.5:4b picks them.
 	signpost = regexp.MustCompile(`^(?:In this (?:section|subsection|appendix), we\b|(?:Section|Appendix) [\w.]+ (?:describes|presents|discusses|provides|reports|outlines|introduces|gives|covers|details|reviews)\b|The (?:rest|remainder) of (?:this|the) (?:paper|section|document|article) is (?:organi[sz]ed|structured)\b)|\b(?:is|are) (?:shown|discussed|described|listed|summari[sz]ed|presented|given|provided|detailed) (?:below|in (?:Section|Figure|Fig\.|Table|Appendix) [\w.]+)\.$`)
 	// abbreviation is a full stop that ends no sentence.
-	abbreviation = regexp.MustCompile(`(?:^|[\s(])(?:al|e\.g|i\.e|cf|vs|etc|Fig|Figs|Eq|Eqs|Sec|Ref|Refs|No|Dr|Prof|Mr|Ms|Mrs|St|[A-Z])\.$`)
+	abbreviation = regexp.MustCompile(`(?:^|[\s(])(?:al|e\.g|i\.e|cf|vs|etc|Fig|Figs|Eq|Eqs|Sec|Sect|App|Ref|Refs|No|Dr|Prof|Mr|Ms|Mrs|St|[A-Z])\.$`)
 	// dependent opens a sentence that says nothing without the one before.
 	dependent = regexp.MustCompile(`^(?:It|Its|They|Their|Them|This|These|Those|Such|He|She|Here|Both|However|Thus|Therefore|Hence|Moreover|Furthermore|Similarly|Conversely|Otherwise|Consequently|As a result|In contrast)\b`)
 	pick      = regexp.MustCompile(`"(\d{1,4}) ([a-z]+)"`)
@@ -91,6 +98,9 @@ func blocks(para string) []string {
 			continue
 		}
 		mark := itemStart.FindString(line)
+		if m := gluedLabel.FindStringSubmatch(line); m != nil {
+			mark = m[1]
+		}
 		text := strings.Join(strings.Fields(line[len(mark):]), " ")
 		ended = ends(text)
 		if open && mark == "" {

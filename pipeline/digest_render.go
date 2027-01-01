@@ -11,6 +11,7 @@ import (
 
 	"github.com/sebastienrousseau/draft/claims"
 	"github.com/sebastienrousseau/draft/frontmatter"
+	"github.com/sebastienrousseau/draft/internal/picks"
 	"github.com/sebastienrousseau/draft/rules"
 	"github.com/sebastienrousseau/draft/validate"
 )
@@ -64,10 +65,16 @@ func statusOf(rec claims.Record) string {
 	if rec.Strength != "demonstrated" || tentative.MatchString(q) {
 		return statusHypothesis
 	}
-	if (rec.Type == "result" || rec.Type == "limitation") && observed.MatchString(numberedKind.ReplaceAllString(q, "")) && !inGeneral.MatchString(q) {
+	if (rec.Type == "result" || rec.Type == "limitation") && wasObserved(q) {
 		return statusFinding
 	}
 	return statusDescription
+}
+
+// wasObserved reports a sentence on something seen, and not on how the work
+// was done or on what happens in general.
+func wasObserved(q string) bool {
+	return !picks.TellsMethod(q) && observed.MatchString(numberedKind.ReplaceAllString(q, "")) && !inGeneral.MatchString(q)
 }
 
 // creditsOthers is a sentence that ends on whose finding it is: a paper's
@@ -91,7 +98,7 @@ var (
 // tellsResult reports a sentence that says what came of the work: "the agent's
 // final deliverable is a script" was called a finding (2607.18538, 2026-12-31).
 func tellsResult(q string) bool {
-	return !describesWork.MatchString(q) && (observed.MatchString(q) || shows.MatchString(q))
+	return !describesWork.MatchString(q) && !picks.TellsMethod(q) && (observed.MatchString(q) || shows.MatchString(q))
 }
 
 // namesOthers is a sentence that says who found it: "Yu et al. (2024) show that
@@ -113,7 +120,7 @@ var claimsNew = regexp.MustCompile(`(?i)\bas far as we know\b|\bto (?:the best o
 // labelOf says what a key point is: a finding, a limitation, or neither.
 func labelOf(rec claims.Record) string {
 	q := quoteOf(rec)
-	if rec.Type == "limitation" && limits.MatchString(q) && !claimsNew.MatchString(q) {
+	if tellsLimit(rec) && limits.MatchString(q) && !claimsNew.MatchString(q) {
 		return "Limitation"
 	}
 	if (rec.Type != "result" && rec.Type != "metric") || !tellsResult(q) {

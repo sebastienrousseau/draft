@@ -470,7 +470,7 @@ func (r *Runner) extractAlternates(ctx context.Context, body string, refusal err
 // and the prompt variant x carried, since the text and JSON prompts
 // produce different output for the same section.
 func (r *Runner) extractKey(body string, e engine.Engine, x extraction) string {
-	if e == nil || r.cache == nil {
+	if e == nil || r.cache == nil || e.Name() == config.EngineRules { // rules answer at once, and change
 		return ""
 	}
 	return extractcache.Key(body, r.cfg.Reader, x.version(), e.Name(), engine.ModelFor(r.cfg, e, engine.KindExtract))

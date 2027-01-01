@@ -12,6 +12,7 @@ import (
 
 	"github.com/sebastienrousseau/draft/claims"
 	"github.com/sebastienrousseau/draft/internal/pdf"
+	"github.com/sebastienrousseau/draft/internal/picks"
 )
 
 // setting is what a quotation takes from its place in the source. Of nine
@@ -61,13 +62,14 @@ var (
 	paragraphBreak = regexp.MustCompile(`\n[ \t]*\n`)
 	// numberedHeading is a whole line such as "3.1. Symmetric Cryptography".
 	numberedHeading = regexp.MustCompile(`^\d+(?:\.\d+)*\.? \p{Lu}[^.!?]{2,80}$`)
-	// noteNumber opens a footnote: "1 At millimeter-wave frequencies".
-	noteNumber = regexp.MustCompile(`^\d{1,2} \p{Lu}`)
+	// noteNumber opens a footnote, "1 At millimeter-wave frequencies", or a
+	// section whose heading is on its first line, "2.3 New methods".
+	noteNumber = regexp.MustCompile(`^\d{1,2}(?:\.\d{1,2})* \p{Lu}`)
 	// leansEarly has a word for something said before among its first words:
 	// "In our experiments it is the task's standard objective" (2608.08809).
 	leansEarly = regexp.MustCompile(`(?i)^(?:[\p{L}\p{N}]+,? ){0,5}(?:it|its|they|their|them|he|she|that)\b|\bthe same (?:overall |general )?(?:trend|pattern|effect|result)s?\b`)
 	// shortened is a full stop that ends no sentence.
-	shortened = regexp.MustCompile(`(?:\b(?:al|Dr|Mr|Ms|Prof|Fig|Figs|Eq|Eqs|Sec|No|vs|cf|ca|approx|resp|St|e\.g|i\.e)|\b\p{Lu})\.$`)
+	shortened = regexp.MustCompile(`(?:\b(?:al|Dr|Mr|Ms|Prof|Fig|Figs|Eq|Eqs|Sec|Sect|App|No|vs|cf|ca|approx|resp|St|e\.g|i\.e)|\b\p{Lu})\.$`)
 )
 
 // serves says a digest can quote the sentence: about the source's own work and,
@@ -80,20 +82,44 @@ func (s setting) serves(local bool) bool {
 func (s settings) of(rec claims.Record) setting {
 	quote, body := rec.SourceQuote, s.bodies[rec.Section]
 	own, found := textBefore(quote, body)
-	if !found || gluedHeading(body[len(own):], quote) || noteNumber.MatchString(quote) {
+	if !found || opensOnHeading(body[len(own):], quote) {
 		return setting{}
 	}
 	before, from := s.widened(own, rec.Section)
 	if ofOneCase(quote, before) {
 		return setting{}
 	}
-	out := setting{others: saidOfOthers(quote, before)}
-	opens := opensParagraph(before)
-	out.alone = !out.others && !fromOthers(quote) && (opens || ownWork.MatchString(quote)) && !leansEarly.MatchString(quote)
+	out := setting{others: saidOfOthers(quote, before) || toldByOne(quote, before)}
+	opens := opensParagraph(before) || labelled.MatchString(before)
+	out.alone = !out.others && (opens || ownWork.MatchString(quote)) && needsNobody(quote)
 	if !opens {
 		out.before = s.asClaim(lastSentence(before), from)
 	}
 	return out
+}
+
+// opensOnHeading reports a quote that is set out in text with the heading or
+// the number before it.
+func opensOnHeading(text, quote string) bool {
+	return gluedHeading(text, quote) || noteNumber.MatchString(quote)
+}
+
+// needsNobody reports a quotation that credits nobody else and does not lean
+// on a word for something said before.
+func needsNobody(quote string) bool { return !fromOthers(quote) && !leansEarly.MatchString(quote) }
+
+// afterLabel is a sentence behind the label of an abstract's part.
+var afterLabel = regexp.MustCompile(`^\s*` + picks.Label + `:?\s+(\p{Lu})`)
+
+// one is a person speaking of themselves, which the one author of a paper
+// does with other verbs: "I show", "I argue".
+var one = regexp.MustCompile(`\bI(?:['’](?:m|ve|d)| (?:am|was|have|had|do|did|don['’]t|didn['’]t|can|can['’]t|could|would|feel|felt|think|thought|know|knew|want|wanted|need|tend|once|just|really))\b|\b(?:[Mm]y|to me)\b`)
+
+// toldByOne reports a quotation from what somebody asked has said: they speak
+// of themselves in it or before it in its paragraph.
+func toldByOne(quote, before string) bool {
+	paragraphs := paragraphBreak.Split(before, -1)
+	return one.MatchString(quote) || one.MatchString(paragraphs[len(paragraphs)-1])
 }
 
 // widened is own, what section label holds before a quotation, with the
@@ -113,6 +139,7 @@ func (s settings) widened(own, label string) (before, from string) {
 // asClaim is a sentence of section label as a claim that says what it quotes,
 // or the zero value when it cannot be printed or is not there word for word.
 func (s settings) asClaim(sentence, label string) claims.Record {
+	sentence = afterLabel.ReplaceAllString(sentence, "$1")
 	line := strings.Join(strings.Fields(sentence), " ")
 	rec := claims.Record{Claim: line, SourceQuote: line, Type: "definition", Strength: "demonstrated", Section: label}
 	if n := len(strings.Fields(line)); n < 4 || n > maxQuoteWords || !unicode.IsUpper([]rune(line)[0]) || garbled(line) {
@@ -220,7 +247,7 @@ func (r *Runner) toQuote(lead []restated, order []claims.Record) ([]restated, er
 		printed[sentenceOf(l.rec)] = true
 	}
 	var out []restated
-	for _, rec := range order {
+	for _, rec := range resultsThenMethods(order) {
 		quote, before := sentenceOf(rec), sentenceOf(r.settings[rec].before)
 		if len(out) == maxFindings || printed[quote] || printed[before] || !restatable(quoteOf(rec)) ||
 			slices.ContainsFunc(out, func(o restated) bool { return sameFigure(o.rec, rec) }) {

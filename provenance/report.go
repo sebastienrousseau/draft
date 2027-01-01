@@ -101,6 +101,9 @@ func art50EvidenceNote(marked bool, rec VerificationRecord) string {
 	if rec.Error != "" {
 		return "error: " + rec.Error
 	}
+	if RuleMade(rec.Disclosure.DigitalSourceType) {
+		return "no model used: sentences of the source chosen by rules"
+	}
 	if !marked {
 		return "unmarked: missing C2PA AI disclosure or IPTC trainedAlgorithmicMedia"
 	}

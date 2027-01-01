@@ -103,6 +103,7 @@ nav:
       - 0029 Local entailment warnings: docs/adr/0029-local-entailment-warnings.md
       - 0030 PDF for every reader: docs/adr/0030-pdf-for-every-reader.md
       - 0031 What a PDF carries: docs/adr/0031-what-a-pdf-carries.md
+      - 0032 A digest without a model: docs/adr/0032-a-digest-without-a-model.md
       - Template: docs/adr/template.md
   - Distribution:
       - Packaging: docs/packaging.md

@@ -60,6 +60,22 @@ func TestTheTitleIsReadUnderABanner(t *testing.T) {
 	}
 }
 
+// PMC13710198 was called "What the Source Reports" and named by its file
+// (2027-01-01): Scientific Reports sets its authors with commas.
+func TestATitleUnderAWebAddressIsRead(t *testing.T) {
+	const names = "Khanyisa Mahonisi1, Joshua Mbanga1,2 , Arshad Ismail3,4 & Sabiha Y. Essack1,5\n"
+	for _, c := range []struct{ page, title, author string }{
+		{"www.nature.com/scientificreports\n\nOPEN\n\nCommunity and clinical resistomes\nand mobilomes: a comparative\ngenomic snapshot of Escherichia\ncoli and Klebsiella pneumoniae\n" + names, "Community and clinical resistomes and mobilomes: a comparative genomic snapshot of Escherichia coli and Klebsiella pneumoniae", "Mahonisi"},
+		{"www.nature.com/scientificreports\n\nOPEN\n\n" + names, "", ""},
+		{"Banner\n\nOPEN\n\nPump trials\n" + names, "", ""},
+		{"www.example.org\n\nPump trials in Leeds1, Hull2 and York\n", "", ""},
+	} {
+		if title, author := underBanner(strings.Split(c.page, "\n")); title != c.title || author != c.author {
+			t.Errorf("%q: %q by %q", c.page, title, author)
+		}
+	}
+}
+
 func TestDescribeASource(t *testing.T) {
 	if got := (sourceInfo{Title: "PaperOrchestra", Author: "Song", Year: "2026"}).describe(); got != "“PaperOrchestra”, Song et al., 2026" {
 		t.Errorf("describe = %q", got)

@@ -284,7 +284,9 @@ type ManifestInput struct {
 	Model   string
 	// ExtractedBy names each engine and model the claims came from, as
 	// "engine/model", which need not be the one that wrote the article.
-	ExtractedBy   []string
+	ExtractedBy []string
+	// NoModel says no trained model read, chose or wrote any of it.
+	NoModel       bool
 	Reader        string
 	ReaderModel   string // the vision model a reader sent pages to, if any
 	PromptVersion string
@@ -425,6 +427,10 @@ type Grounding struct {
 // algorithm; it is what the C2PA actions assertion expects for model output.
 const digitalSourceType = "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia"
 
+// ruleSourceType is the IPTC term for content an algorithm made that was not
+// trained on anything: sentences of the source that draft's rules chose.
+const ruleSourceType = "http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia"
+
 // NewManifest builds the manifest definition for one article.
 func NewManifest(in ManifestInput) Manifest {
 	sum := sha256.Sum256([]byte(in.Body))
@@ -475,16 +481,18 @@ func NewManifest(in ManifestInput) Manifest {
 }
 
 func manifestAssertions(in ManifestInput, g Grounding, when time.Time) []Assertion {
-	out := []Assertion{
+	source, disclosure := digitalSourceType, []Assertion{{Label: AIDisclosureLabel, Data: newAIDisclosure(in.Model)}}
+	if in.NoModel {
+		source, disclosure = ruleSourceType, nil
+	}
+	out := append([]Assertion{
 		{Label: "c2pa.actions", Data: map[string]any{"actions": []map[string]any{{
 			"action":            "c2pa.created",
-			"digitalSourceType": digitalSourceType,
+			"digitalSourceType": source,
 			"softwareAgent":     map[string]string{"name": "draft", "version": in.Version},
 			"when":              when.UTC().Format(time.RFC3339),
 		}}}},
-		{Label: AIDisclosureLabel, Data: newAIDisclosure(in.Model)},
-		{Label: GroundingLabel, Data: g},
-	}
+	}, append(disclosure, Assertion{Label: GroundingLabel, Data: g})...)
 	if len(in.Refinement) > 0 {
 		out = append(out, Assertion{Label: RefineLabel, Data: map[string]any{"rounds": in.Refinement}})
 	}

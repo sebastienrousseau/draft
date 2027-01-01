@@ -216,3 +216,14 @@ func TestALimitationComesAfterTheFindings(t *testing.T) {
 		t.Errorf("without a finding: %v, then %v", first, scope)
 	}
 }
+
+// "Clinical E" headed a finding on E. coli (PMC13710198, 2027-01-01).
+func TestAHeadingKeepsASpeciesNameWhole(t *testing.T) {
+	for heading, fits := range map[string]bool{
+		"Unadjusted p": false, "Group B": true, "Clinical E.": false, "Clinical E. coli": true, "Massive Porites cf. lobata": true, "It fell. So did the rest": false, "In group B. Pumps": false, "Pumps, valves": false,
+	} {
+		if got := plainHeading(heading); got != fits {
+			t.Errorf("%q fits: %v", heading, got)
+		}
+	}
+}

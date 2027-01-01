@@ -62,7 +62,7 @@ func (r *Runner) sectioned() bool {
 
 // localEngine reports an engine that runs its model on this machine.
 func localEngine(name string) bool {
-	return name == config.EngineOllama || name == config.EngineLocal
+	return name == config.EngineOllama || name == config.EngineLocal || name == config.EngineRules
 }
 
 // sectionGroups splits the claims, in order, into consecutive groups of

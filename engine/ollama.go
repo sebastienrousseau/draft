@@ -292,7 +292,7 @@ func (o *Ollama) post(ctx context.Context, body []byte) (*http.Response, error) 
 	httpReq.Header.Set("Content-Type", "application/json")
 	resp, err := o.client.Do(httpReq)
 	if err != nil {
-		return nil, fmt.Errorf(`ollama unreachable at %s (start it with "ollama serve" or sign in to an agent CLI; "draft --doctor" shows what is ready): %w`, o.host, err)
+		return nil, fmt.Errorf(`ollama unreachable at %s (start it with "ollama serve" sign in to an agent CLI, or make a digest without a model with --engine rules; "draft --doctor" shows what is ready): %w`, o.host, err)
 	}
 	return resp, nil
 }

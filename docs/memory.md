@@ -171,3 +171,28 @@ or a claim that additional RAM alone resolves the observed failures.
 
 [attempts]: https://github.com/sebastienrousseau/draft/blob/v0.0.60/docs/evidence/2026-12-16-local-acceptance.json
 [long-ocr]: https://github.com/sebastienrousseau/draft/blob/v0.0.60/docs/evidence/2026-12-16-long-ocr.json
+
+## What 1 January 2027 measured
+
+Whole `--offline` digests of six papers `draft` had not seen, with an empty
+cache, on the same machine with other programs open. Memory is what Ollama
+reports for the loaded model, or draft's own peak where there is none.
+
+| Paper       | `--engine rules` | `qwen3.5:2b-q4_K_M` |
+| ----------- | ---------------- | ------------------- |
+| PMC13710198 | 1.5 s            | 283 s               |
+| PMC13852273 | 1.0 s            | 173 s               |
+| PMC13901081 | 1.1 s            | 187 s               |
+| PMC13913079 | 1.3 s            | 225 s               |
+| PMC13578720 | 1.7 s            | 194 s               |
+| PMC13869605 | 0.7 s            | 134 s               |
+| Memory      | 45 MB            | 1.7 GB              |
+
+Free memory stood at 20 to 24% after each run of the small model. With
+`qwen3.5:4b` it fell to 8 or 9%, and a guard stopped the fourth paper six times.
+
+Read side by side on the second paper, the rules quoted its main results. The small
+model quoted an entry of the reference list as a finding, and the large one a
+plastic bag the samples were kept in. On the third, `qwen3.5:4b` chose better
+than the rules. Both models were run before the rules were applied to their
+picks as well. This is a small sample, read by the agent that wrote the rules.
