@@ -35,23 +35,63 @@ func (s sourceInfo) recorded(title, authors string) sourceInfo {
 	onPage := func(text string) bool {
 		return !slices.ContainsFunc(strings.Fields(text), func(w string) bool { return !strings.Contains(page, lettersOf(w)) })
 	}
-	// A record can lack the space where the page began a line. The page then has
-	// the same letters in more words.
-	glued := gluedWords.MatchString(title) && lettersOf(title) == lettersOf(s.Title) &&
-		len(strings.Fields(s.Title)) > len(strings.Fields(title)) && !spacedCapitals.MatchString(s.Title)
-	if len(strings.Fields(title)) > 1 && onPage(title) && !glued {
+	if len(strings.Fields(title)) > 1 && onPage(title) && !s.spells(title) {
 		s.Title = texSigns.Replace(strings.Join(strings.Fields(title), " "))
 	}
 	names := authorBreak.Split(strings.TrimSpace(authors), -1)
 	first := strings.Fields(names[0])
-	if len(first) > 1 && onPage(first[len(first)-1]) {
-		s.Author = first[len(first)-1]
+	if namedLater(s.head, strings.Join(first, " ")) {
+		return s.withNumberedAuthor()
+	}
+	if len(first) > 1 && onPage(surnameOf(first)) {
+		s.Author = surnameOf(first)
 		s.Title = strings.TrimSpace(beforeName(s.Title, strings.Join(first, " ")))
 		// A record may name the first of six authors only (PMC13534601).
 		more := regexp.MustCompile(regexp.QuoteMeta(s.Author) + `[\s\p{N},*†∗]*(?:[,·&]|and\b)\s*\p{Lu}`)
 		s.Alone = len(names) == 1 && !more.MatchString(s.head)
 	}
 	return s
+}
+
+// spells reports whether the page has the letters of title and writes them
+// better. A record can lack the space where the page began a line: the page has
+// more words. It can have a gap for the "&" of "RTT&RSSI" (2612.00110).
+func (s sourceInfo) spells(title string) bool {
+	if lettersOf(title) != lettersOf(s.Title) || spacedCapitals.MatchString(s.Title) {
+		return false
+	}
+	return strings.Contains(title, "  ") ||
+		gluedWords.MatchString(title) && len(strings.Fields(s.Title)) > len(strings.Fields(title))
+}
+
+// namedLater reports whether the page names someone before name, whom the
+// record alone gives: the author who answers letters can be the fifth
+// (2510.06454, 2027-01-01).
+func namedLater(head, name string) bool {
+	before, _, found := strings.Cut(head, name)
+	return found && nameBefore.MatchString(before)
+}
+
+// nameBefore is the sign or word that parts two names, not a paragraph away:
+// "1234567890():,;" is how a journal tests its font.
+var nameBefore = regexp.MustCompile(`(?:[,;&·]|\band)[ \t]*\n?[ \t]*$`)
+
+// withNumberedAuthor is s with the first author its page gave, or none where
+// that may end in a raised letter: "Rutherforda" is Rutherford.
+func (s sourceInfo) withNumberedAuthor() sourceInfo {
+	if !regexp.MustCompile(regexp.QuoteMeta(s.Author) + "[" + nameMarks + "]").MatchString(s.head) {
+		s.Author = ""
+	}
+	return s
+}
+
+// surnameOf is the last word of a name, or its first where the last is an
+// initial: "Kaufhold Stephan P." (PMC13692775).
+func surnameOf(name []string) string {
+	if last := name[len(name)-1]; !strings.HasSuffix(last, ".") {
+		return last
+	}
+	return name[0]
 }
 
 // texSigns is how TeX writes "χ2" and the two dashes of a page.
@@ -103,7 +143,7 @@ func (s sourceInfo) link() string {
 var (
 	// authorLine opens a line of names: "Yiwen Song1 , Yale Song1" or
 	// "Moein Taherinezhad1 , Sebastian Maier2,3".
-	authorLine = regexp.MustCompile(`^\p{Lu}[\p{Ll}'’-]+(?:\s\p{Lu}\.)?\s(\p{Lu}[\p{L}'’-]+)\p{N}*\s*(?:[,†*∗\p{N}]|and\b|$)`)
+	authorLine = regexp.MustCompile(`^\p{Lu}[\p{Ll}'’-]+\.?(?:\s\p{Lu}\.)?\s(\p{Lu}[\p{L}'’-]+)\p{N}*\s*(?:[,†*∗\p{N}]|and\b|$)`)
 	// arxivStamp is the line arXiv prints down a preprint's margin.
 	arxivStamp = regexp.MustCompile(`arXiv:\S+\s+\[[^\]]+\]\s+\d{1,2}\s+\p{L}{3}\s+((?:19|20)\d{2})`)
 	// authorBreak parts the names in a PDF's author record.
@@ -124,20 +164,8 @@ func readSourceInfo(text string) sourceInfo {
 		head = head[:3000]
 	}
 	lines := strings.Split(strings.TrimSpace(firstStamp.ReplaceAllString(head, "")), "\n")
-	info := sourceInfo{head: head}
-	var title []string
-	for i, l := range lines {
-		l = strings.TrimSpace(l)
-		if m := authorLine.FindStringSubmatch(l); m != nil && i > 0 {
-			info.Author = m[1]
-			break
-		}
-		if l == "" || len(title) == 3 {
-			break
-		}
-		title = append(title, l)
-	}
-	info.Title = strings.Join(title, " ")
+	info := openingOf(lines)
+	info.head = head
 	if t, a := inJournal(head, lines); t != "" {
 		info.Title, info.Author = t, a
 	}
@@ -151,8 +179,40 @@ func readSourceInfo(text string) sourceInfo {
 	return info
 }
 
-// firstStamp is arXiv's stamp where it comes before the title.
-var firstStamp = regexp.MustCompile(`^\s*arXiv:\S+\s+\[[^\]]+\][^\n]*\n`)
+// openingOf is the title in the first lines, at most three, and the author
+// whose line ends it.
+func openingOf(lines []string) sourceInfo {
+	var info sourceInfo
+	var title []string
+	for i, l := range lines {
+		l = strings.TrimSpace(l)
+		if m := authorLine.FindStringSubmatch(l); m != nil && i > 0 && !runsOn.MatchString(lines[i-1]) {
+			info.Author, info.Alone = m[1], strings.HasSuffix(l, m[1]) && noOther(lines[i+1:])
+			break
+		}
+		if l == "" || len(title) == 3 {
+			break
+		}
+		title = append(title, l)
+	}
+	info.Title = strings.Join(title, " ")
+	return info
+}
+
+// runsOn ends a line of a title that the next line goes on with:
+// "Occupation Numbers in / Statistical Physics".
+var runsOn = regexp.MustCompile(`\b(?:an?|and|as|at|by|for|from|in|of|on|or|the|to|via|with)\s*$`)
+
+// noOther reports that lines, those after an author's, name no second one and
+// give one address at most.
+func noOther(lines []string) bool {
+	return strings.Count(strings.Join(lines, " "), "@") < 2 &&
+		!slices.ContainsFunc(lines, func(l string) bool { return authorLine.MatchString(strings.TrimSpace(l)) })
+}
+
+// firstStamp is arXiv's stamp, or a page number, where it comes before the
+// title.
+var firstStamp = regexp.MustCompile(`^\s*(?:arXiv:\S+\s+\[[^\]]+\][^\n]*|\d{1,3}[ \t]*)\n`)
 
 // noTitle is in a line that a template or a journal prints over a title.
 var noTitle = regexp.MustCompile(`(?i)\bmanuscript no\b|\bjournals template\b|\bcite this article\b|\btypeset using\b`)

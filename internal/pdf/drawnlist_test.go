@@ -172,6 +172,7 @@ func TestAWordBrokenAtALinesEndIsWhole(t *testing.T) {
 		"is a dis‐\ntinct, high‑speed tool":     "is a distinct, high‑speed tool",
 		"the parent–\nchild bond, 2020–\n2026":  "the parent–child bond, 2020–2026",
 		"differentiation—\npre":                 "differentiation—pre",
+		"N‒\ndoped dots":                        "N‒doped dots",
 		"with efficient \u00adcognition":        "with efficient cognition",
 		"a cogni\u00ad\ntive, non-\u00adlinear": "a cogni\u00ad\ntive, non-linear",
 		"a term –\nits meaning":                 "a term –\nits meaning",

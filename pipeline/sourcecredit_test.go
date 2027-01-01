@@ -138,3 +138,48 @@ func TestATitleWithAFigureInsideAWordIsNone(t *testing.T) {
 		}
 	}
 }
+
+// A record can name the author who answers letters, not the first one
+// (2510.06454), lose the "&" of a title (2612.00110), and a page number can
+// stand over the title of a sole author (2611.28045, 2027-01-01).
+func TestACreditTheRecordGetsWrongIsNotTaken(t *testing.T) {
+	const many = "Activity of Dots\nDavid Rutherforda, Marketa Barinkova, Jovana Prekodravac Filipovic b*,\n"
+	if got := readSourceInfo(many).recorded("", "Jovana Prekodravac"); got.Author == "Prekodravac" {
+		t.Errorf("the fifth author is credited: %q", got.Author)
+	}
+	if got := readSourceInfo("Activity of Dots\nJovana Prekodravac, David Rutherford\n").recorded("", "Jovana Prekodravac"); got.Author != "Prekodravac" {
+		t.Errorf("the first author is not credited: %q", got.Author)
+	}
+	if got := readSourceInfo("IndoorLoc-RTT&RSSI: A Dataset\nMiguel Matey-Sanz† , Sara Martin†\n").recorded("IndoorLoc-RTT   RSSI: A Dataset", "Miguel Matey-Sanz; Sara Martin"); got.Title != "IndoorLoc-RTT&RSSI: A Dataset" {
+		t.Errorf("title %q", got.Title)
+	}
+	if got := readSourceInfo("1\n\nReversal of Dialectics: Qualities in\nPhysics\nElmira. A. Isayeva\nInstitute of Physics, e-mail: a@b.com\n\nAbstract\nWe ask.\n"); got.Title != "Reversal of Dialectics: Qualities in Physics" || got.by() != "Isayeva" {
+		t.Errorf("%q by %q", got.Title, got.by())
+	}
+	for name, page := range map[string]string{
+		"two addresses":       "Reversal of Dialectics\nElmira Isayeva\na@b.com\nc@d.com\n",
+		"a second name":       "Reversal of Dialectics\nElmira Isayeva\nInstitute of Physics\nYang Liu\n",
+		"a line that runs on": "Reversal of Dialectics\nElmira Isayeva,\nInstitute of Physics\n",
+	} {
+		if got := readSourceInfo(page); got.by() != "Isayeva et al." {
+			t.Errorf("%s: by %q", name, got.by())
+		}
+	}
+}
+
+// GenoChar was credited to its last author, who answers letters, and another
+// paper to "P." (PMC13816490 and PMC13692775, 2027-01-01).
+func TestTheFirstAuthorComesFromThePageWhereTheRecordHasAnother(t *testing.T) {
+	for name, c := range map[string]struct{ page, authors, want string }{
+		"the last author":     {"GenoChar: a workflow\nof genomes\nJun Won Lee1, Kae Kyoung Kwon1,2 and Yun Jae Kim1,2\n", "Yun Jae Kim", "Lee et al."},
+		"a letter for a mark": {"Activity of Dots\nDavid Rutherforda, Marketa Barinkova, Jovana Ek b*,\n", "Jovana Ek", ""},
+		"a test of the font":  {"Drive of Pumps\n1234567890():,;\n\nLucie Bracq , Romain Guiet\n", "Lucie Bracq", "Bracq et al."},
+		"an initial last":     {"Drive of Pumps\nStephan P. Kaufhold1, Yang Liu2\n", "Kaufhold Stephan P., Liu Yang", "Kaufhold et al."},
+		"a title's last line": {"Occupation of Numbers in\nStatistical Physics\nYang Liu1, Ling Li2\n", "", "Liu et al."},
+	} {
+		got := readSourceInfo(c.page).recorded("", c.authors)
+		if (c.want == "") != (got.Author == "") || c.want != "" && got.by() != c.want {
+			t.Errorf("%s: by %q", name, got.by())
+		}
+	}
+}

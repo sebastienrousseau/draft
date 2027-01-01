@@ -83,7 +83,7 @@ var (
 	// otherHyphen is U+2010 or U+2011, and lineDash a dash, inside a word that
 	// two lines share.
 	otherHyphen = regexp.MustCompile(`(\p{L})[‐‑]\n(\p{Ll})`)
-	lineDash    = regexp.MustCompile(`([\p{L}\p{N}][–—])\n([\p{L}\p{N}])`)
+	lineDash    = regexp.MustCompile(`([\p{L}\p{N}][‒–—])\n([\p{L}\p{N}])`)
 	softInside  = regexp.MustCompile(`\x{AD}+([^\n\x{AD}])`)
 	// afterHyphen is what follows a hyphen inside a line.
 	afterHyphen = regexp.MustCompile(`\p{L}-(\p{L}+)`)
