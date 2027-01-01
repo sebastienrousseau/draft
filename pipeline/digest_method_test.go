@@ -121,3 +121,17 @@ func TestACaptionOrACitedStudyIsNotTheSourcesFinding(t *testing.T) {
 		t.Error("the authors' own sentence was taken for another's")
 	}
 }
+
+// Only the last paragraph, and the last study it tells, say whose a sentence
+// is.
+func TestTheLastStudyOfTheLastParagraphCounts(t *testing.T) {
+	const quote = "All herbs lowered the blood pressure."
+	for before, want := range map[string]bool{
+		"Cress is a herb.\n\nJardan et al. [53] investigated cress.\n\nBasil is a herb too. ":              false,
+		"Jardan et al. [53] investigated cress. We grew it as well. Khan et al. [54] investigated basil. ": true,
+	} {
+		if got := notOwn(quote, before); got != want {
+			t.Errorf("after %q: %v, want %v", before, got, want)
+		}
+	}
+}

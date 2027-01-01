@@ -35,12 +35,14 @@ func summaryOf(sections []pdf.Section) string {
 		}
 		for _, line := range strings.Split(sec.Body, "\n") {
 			line = strings.Join(strings.Fields(line), " ")
-			switch {
-			case summaryHead.MatchString(line):
+			if summaryHead.MatchString(line) {
 				room = summaryChars
-			case summaryOver.MatchString(line):
+				continue
+			}
+			if summaryOver.MatchString(line) {
 				room = 0
-			case room > 0:
+			}
+			if room > 0 {
 				room -= len(line)
 				out.WriteString(line + " ")
 			}

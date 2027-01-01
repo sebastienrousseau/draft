@@ -167,13 +167,13 @@ func (r *Runner) digestible(records []claims.Record, sections []pdf.Section) ([]
 // sentence, so it has to say what came out: the digest is shorter for it.
 func (r *Runner) worthQuoting(rec claims.Record) bool {
 	q := rec.SourceQuote
-	switch {
-	case !quotable(rec) || r.needsReview() && picks.Aside(q):
+	if !quotable(rec) || r.needsReview() && picks.Aside(q) {
 		return false
-	case r.writerName() == config.EngineRules:
-		return picks.Finds(q) && !picks.TellsMethod(q) && !picks.FieldGap(q) && !strings.Contains(r.beside, quoteOf(rec)) && !setsTheScene(quoteOf(rec), r.summary)
 	}
-	return true
+	if r.writerName() != config.EngineRules {
+		return true
+	}
+	return picks.Finds(q) && !picks.TellsMethod(q) && !picks.FieldGap(q) && !strings.Contains(r.beside, quoteOf(rec)) && !setsTheScene(quoteOf(rec), r.summary)
 }
 
 // standsWhole reports a quote that is a whole sentence of body, as the page has
