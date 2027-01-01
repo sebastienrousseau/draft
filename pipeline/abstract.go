@@ -137,10 +137,14 @@ func readsWhole(text string) bool {
 	})
 }
 
+// spaceLeft is the space that pdftotext puts after a lowered figure: "(CH3 O2 )"
+// and "meq O2 /kg" (PMC13905068, 2027-01-01).
+var spaceLeft = regexp.MustCompile(` \)| /\p{L}`)
+
 // isParagraph reports whole sentences that can be printed as the page has them.
 func isParagraph(p string) bool {
 	p = partLabel.ReplaceAllString(p, "")
-	if p == "" || furniture.MatchString(p) || strings.Contains(p, " )") || strings.Contains(p, "\u00AD") || garbled(statistic.ReplaceAllString(innerLabel.ReplaceAllString(p, "$1 $2"), " ")) {
+	if p == "" || furniture.MatchString(p) || spaceLeft.MatchString(p) || strings.Contains(p, "\u00AD") || garbled(statistic.ReplaceAllString(innerLabel.ReplaceAllString(p, "$1 $2"), " ")) {
 		return false
 	}
 	return unicode.IsUpper([]rune(p)[0]) && strings.ContainsAny(p[len(p)-1:], ".!?")
