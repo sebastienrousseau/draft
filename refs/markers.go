@@ -283,11 +283,15 @@ func only(list []Reference, match func(Reference) bool) []Reference {
 }
 
 // sameAuthor compares an entry's first author with a marker's by their
-// last words: an entry gives "Lab" for "Technion-Kishony Lab. (2024)."
-// where the marker says "(Technion-Kishony Lab, 2024)".
+// last words, folding Unicode hyphens and curly apostrophes so PDF line
+// typography never breaks a citation match (F198).
 func sameAuthor(entry, marker string) bool {
-	return entry != "" && strings.EqualFold(surname(entry), surname(marker))
+	return entry != "" && strings.EqualFold(foldAuthorPunct(surname(entry)), foldAuthorPunct(surname(marker)))
 }
+
+var authorPunct = strings.NewReplacer("\u2010", "-", "\u2011", "-", "\u2012", "-", "\u2013", "-", "\u2019", "'")
+
+func foldAuthorPunct(s string) string { return authorPunct.Replace(s) }
 
 // surname is a name's last word that is no initial, or its last word when it
 // has nothing else: "Meta" of "Meta AI", which a list's entry is read as too.

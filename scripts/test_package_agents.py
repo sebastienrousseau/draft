@@ -189,6 +189,11 @@ class Packages(unittest.TestCase):
         self.assertIn("agent package:", errors.getvalue())
         self.assertTrue((self.out / ".agents/skills/draft-check/SKILL.md").is_file())
 
+    def test_finder_ds_store_in_skills_is_ignored_and_not_packaged(self):
+        (self.root / "skills/.DS_Store").write_bytes(b"finder")
+        pa.package(self.root, self.out, "claude")
+        self.assertFalse((self.out / "skills/.DS_Store").exists())
+
     def test_script_entrypoint_validates_without_creating_output(self):
         output = io.StringIO()
         argv = [str(ROOT / "scripts/package-agents.py"), "--root", str(self.root), "--agent", "claude", "--check"]

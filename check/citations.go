@@ -66,15 +66,24 @@ func danglingCitations(body []marked, list []refs.Reference) []Finding {
 	}
 	times := map[string]int{}
 	for _, s := range body {
-		times[s.text]++
+		times[runningHeaderKey(s.text)]++
 	}
 	var out []Finding
 	for _, s := range body {
-		if times[s.text] < minRunning {
+		if times[runningHeaderKey(s.text)] < minRunning {
 			out = append(out, danglingIn(s, list)...)
 		}
 	}
 	return out
+}
+
+// pageNumInHeader strips page numbers on short running-header lines so
+// "Liu et al. (2026) 2" and "Liu et al. (2026) 3" count as the same header
+// instead of dangling citations (F198).
+var pageNumInHeader = regexp.MustCompile(`\b(?:page\s+)?\d{1,3}(?:\s+of\s+\d{1,3})?\s*$`)
+
+func runningHeaderKey(text string) string {
+	return strings.TrimSpace(pageNumInHeader.ReplaceAllString(strings.TrimSpace(text), ""))
 }
 
 // danglingIn is the dangling citations of one sentence.

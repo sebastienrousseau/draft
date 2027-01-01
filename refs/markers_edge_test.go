@@ -37,3 +37,14 @@ func TestEverySuperscriptOfASentenceIsRead(t *testing.T) {
 		t.Errorf("Superscripts = %v, want two labels", got)
 	}
 }
+
+func TestAuthorTypographyMatchesAcrossHyphensAndApostrophes(t *testing.T) {
+	list := []Reference{
+		{ID: "r1", FirstAuthor: "Shamsi-goushki", Year: 2026},
+		{ID: "r2", FirstAuthor: "O'Brien", Year: 2025},
+	}
+	got := Cited("Trials (Shamsi\u2011goushki et al., 2026) and (O\u2019Brien, 2025).", list)
+	if len(got) != 2 || got[0] != "r1" || got[1] != "r2" {
+		t.Errorf("Cited = %v, want [r1 r2]", got)
+	}
+}
