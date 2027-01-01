@@ -60,7 +60,7 @@ var (
 	// prompt asks for these to be left out, and qwen3.5:4b picks them.
 	signpost = regexp.MustCompile(`^(?:In this (?:section|subsection|appendix), we\b|(?:Section|Appendix) [\w.]+ (?:describes|presents|discusses|provides|reports|outlines|introduces|gives|covers|details|reviews)\b|The (?:rest|remainder) of (?:this|the) (?:paper|section|document|article) is (?:organi[sz]ed|structured)\b)|\b(?:is|are) (?:shown|discussed|described|listed|summari[sz]ed|presented|given|provided|detailed) (?:below|in (?:Section|Figure|Fig\.|Table|Appendix) [\w.]+)\.$`)
 	// abbreviation is a full stop that ends no sentence.
-	abbreviation = regexp.MustCompile(`(?:^|[\s(])(?:al|e\.g|i\.e|cf|vs|etc|Fig|Figs|Eq|Eqs|Sec|Sect|App|Ref|Refs|No|Dr|Prof|Mr|Ms|Mrs|St|[A-Z])\.$`)
+	abbreviation = regexp.MustCompile(`(?:^|[\s(])(?:al|e\.g|i\.e|cf|vs|etc|Fig|Figs|Eq|Eqs|Sec|Sect|App|Assump|Cor|Def|Defs|Lem|Prop|Rem|Thm|Ref|Refs|No|Dr|Prof|Mr|Ms|Mrs|St|[A-Z])\.$`)
 	// dependent opens a sentence that says nothing without the one before.
 	dependent = regexp.MustCompile(`^(?:It|Its|They|Their|Them|This|These|Those|Such|He|She|Here|Both|However|Thus|Therefore|Hence|Moreover|Furthermore|Similarly|Conversely|Otherwise|Consequently|As a result|In contrast)\b`)
 	pick      = regexp.MustCompile(`"(\d{1,4}) ([a-z]+)"`)

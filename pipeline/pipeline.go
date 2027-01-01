@@ -172,7 +172,9 @@ type runState struct {
 	// merely felt.
 	// settings is where each claim a digest can quote stands in its source,
 	// and settingsUsed the sentences before them that it printed.
-	settings     map[claims.Record]setting
+	settings map[claims.Record]setting
+	// summary is the abstracts and conclusions of a digest's sources.
+	summary      string
 	settingsUsed []claims.Record
 	// joined is the words of each source that may have lost a hyphen.
 	joined []map[string]bool

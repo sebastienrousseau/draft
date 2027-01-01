@@ -17,6 +17,10 @@ import (
 // A digest without a model (engine.Rules): what stands in for its choice of
 // findings and for its headings.
 
+// inSummary is what it weighs that the abstract or the conclusion says it: more
+// than its wording or a word of the title does.
+const inSummary = 4
+
 // saidOften is how many claims have to name a phrase before it heads one.
 const saidOften = 3
 
@@ -38,6 +42,9 @@ func (r *Runner) byTitle(order []claims.Record) []claims.Record {
 			}
 		}
 		near[rec] = weightOf(rec, false) + near[rec]/2
+		if strings.Contains(r.summary, quoteOf(rec)) {
+			near[rec] += inSummary
+		}
 	}
 	out := slices.Clone(order)
 	slices.SortStableFunc(out, func(a, b claims.Record) int { return cmp.Compare(near[b], near[a]) })

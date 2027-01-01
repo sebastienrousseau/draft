@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/sebastienrousseau/draft/claims"
+	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/internal/pdf"
 	"github.com/sebastienrousseau/draft/internal/picks"
@@ -135,7 +136,7 @@ func (r *Runner) digestible(records []claims.Record, sections []pdf.Section) ([]
 		return records, nil
 	}
 	src := newSettings(sections)
-	r.settings = map[claims.Record]setting{}
+	r.settings, r.summary = map[claims.Record]setting{}, summaryOf(sections)
 	var kept []claims.Record
 	hyphened := joinedHyphens(sections)
 	for _, words := range r.joined {
@@ -161,9 +162,17 @@ func (r *Runner) digestible(records []claims.Record, sections []pdf.Section) ([]
 
 // worthQuoting reports a claim whose quotation a digest can print. A local
 // model is not trusted to leave out a notice or what others found, and rules
-// look for it in every sentence.
+// look for it in every sentence. Where no model was used nobody has judged the
+// sentence, so it has to say what came out: the digest is shorter for it.
 func (r *Runner) worthQuoting(rec claims.Record) bool {
-	return quotable(rec) && (!r.needsReview() || !picks.Aside(rec.SourceQuote))
+	q := rec.SourceQuote
+	switch {
+	case !quotable(rec) || r.needsReview() && picks.Aside(q):
+		return false
+	case r.writerName() == config.EngineRules:
+		return picks.Finds(q) && !picks.TellsMethod(q) && !picks.FieldGap(q)
+	}
+	return true
 }
 
 // standsWhole reports a quote that is a whole sentence of body, as the page has

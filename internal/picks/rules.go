@@ -15,7 +15,7 @@ var (
 	// cameOf is a passive that says what came of the work and not what was
 	// done for it. They are the fewer, so a verb in neither list is a method:
 	// a result that is called "Scope" misleads nobody.
-	cameOf = regexp.MustCompile(`(?i)^(?:accompanied|achieved|affected|associated|attained|attributed|caused|classified|confirmed|correlated|damaged|decreased|depleted|detected|diagnosed|diminished|dominated|driven|elevated|eliminated|enhanced|enriched|exceeded|explained|flagged|found|identified|impaired|improved|increased|induced|infected|inhibited|killed|limited|linked|lost|lowered|missed|modulated|noted|observed|obtained|predicted|preserved|prevented|raised|reached|recovered|reduced|related|reported|repressed|restored|restricted|revealed|seen|shown|solved|suppressed|unaffected|unchanged|upregulated|downregulated)$`)
+	cameOf = regexp.MustCompile(`(?i)^(?:accompanied|achieved|affected|associated|attained|attributed|caused|classified|confirmed|correlated|damaged|decreased|depleted|detected|diagnosed|diminished|dominated|driven|elevated|eliminated|enhanced|enriched|exceeded|explained|flagged|found|identified|impaired|improved|increased|induced|infected|inhibited|killed|limited|linked|lost|lowered|missed|modulated|noted|observed|obtained|predicted|preserved|prevented|raised|reached|recovered|reduced|related|reported|repressed|restored|revealed|seen|shown|solved|suppressed|unaffected|unchanged|upregulated|downregulated)$`)
 	// setUp is the authors doing it themselves: "We used 3 tanks".
 	setUp = regexp.MustCompile(`(?i)\b(?:we|(?:this|the) (?:study|researchers|authors|team)) (?:then |also |first |next )?(?:appl(?:y|ied)|aim(?:s|ed)?|associated? [^.]{1,20} with|compared?|computed?|defined?|estimated?|evaluated?|form(?:ed)?|h[eo]ld|plan|set|var(?:y|ied)|collect(?:ed)?|conduct(?:ed)?|employ(?:ed)?|extract(?:ed)?|fit(?:ted)?|perform(?:ed)?|r[au]n|sampled?|split|train(?:ed)?|used?)\b`)
 	// setTo is a setting of the authors' own: "the threshold is set to 0.2".
@@ -37,9 +37,9 @@ var (
 	// announces is a sentence on what the paper does next.
 	announces = regexp.MustCompile(`(?i)^(?:here, )?we (?:first|then|next|now|finally|begin|start) |^in the (?:next|following) (?:part|section)\b|\bwe (?:give|provide|present) an? (?:\p{L}+ )?overview\b`)
 	// turnsOut is a verb that tells a result without the passive.
-	turnsOut = regexp.MustCompile(`(?i)\b(?:we (?:\p{L}+ly )?(?:find|found|observed?|detect(?:ed)?|show(?:ed)?|identif(?:y|ied))|achieve[sd]?|breaks?|broke|declined|decreased|die[ds]?|differ(?:s|ed)?|drop(?:s|ped)?|elicit(?:s|ed)?|evoke[sd]?|exceed(?:s|ed)?|exhibit(?:s|ed)?|fail(?:s|ed)?|falls?|fell|gr[eo]ws?|improve[sd]|increased|outperform(?:s|ed)?|predominated?|ranged|reache[sd]|reduce[sd]|remain(?:s|ed)|revealed|rises?|rose|show(?:s|ed)|solve[sd]?|survived|varied|yield(?:s|ed))\b`)
+	turnsOut = regexp.MustCompile(`(?i)\b(?:we (?:\p{L}+ly )?(?:find|found|observed?|detect(?:ed)?|show(?:ed)?|identif(?:y|ied))|achieve[sd]?|breaks?|broke|declined|decreased|die[ds]?|differ(?:s|ed)?|drop(?:s|ped)?|elicit(?:s|ed)?|evoke[sd]?|exceed(?:s|ed)?|exhibit(?:s|ed)?|fail(?:s|ed)?|falls?|fell|gr[eo]ws?|improve[sd]|increased|outperform(?:s|ed)?|predominated?|ranged|recorded \d+|reache[sd]|reduce[sd]|remain(?:s|ed)|revealed|rises?|rose|show(?:s|ed)|solve[sd]?|survived|varied|yield(?:s|ed))\b`)
 	// fieldGap is what is not known yet, which no work of the source's limits.
-	fieldGap = regexp.MustCompile(`(?i)\bthere (?:is|are|remains?) (?:still |currently )?(?:an? |only )?(?:dearth|few|lack|limited|little|paucity|scarcity|shortage)\b|\bremains? (?:largely |still |poorly |incompletely )*(?:elusive|scarce|unclear|understood|understudied|unexplored|unknown)\b`)
+	fieldGap = regexp.MustCompile(`(?i)\bthere (?:is|are|remains?) (?:still |currently )?(?:an? |only )?(?:dearth|few|lack|limited|little|paucity|scarcity|shortage)\b|\bremains? (?:largely |still |poorly |incompletely )*(?:elusive|scarce|unclear|understood|understudied|unexplored|unknown)\b|\bremains? (?:an?|one of) [^.,;]{0,40}\b(?:burdens?|causes?|challenges?|concerns?|issues?|problems?|questions?|threats?)\b`)
 )
 
 var (

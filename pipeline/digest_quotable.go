@@ -106,7 +106,7 @@ var listed = regexp.MustCompile(`^\p{Lu}[\p{L}’'-]+,? (?:\p{Lu}\.[ -]?){1,4}(?
 // feeding drives" (2605.11841 and PMC13714375, 2027-01-01). Or on the end of a
 // name, "4.8 returned", or a heading's last word, "Fit Subsequently, we"
 // (2611.10044 and 2611.10210, the same day).
-var cutStart = regexp.MustCompile(`^\d+\.\d+ \p{Ll}+ed\b|^\p{Lu}\p{Ll}+ (?:\p{Lu}\p{Ll}+ly|Then|Next|First|Here), |^(?:\d{1,2}|\p{Lu}), |^\d+\.\d+, |^\p{Lu}\.\d|^(?:19|20)\d\d \p{Lu}`)
+var cutStart = regexp.MustCompile(`^\d+\.\d+ \p{Ll}+ed\b|^\p{Lu}\p{Ll}+ (?:\p{Lu}\p{Ll}+ly|Then|Next|First|Here), |^(?:\d{1,2}|\p{Lu}), |^\d+\.\d+(?:,|\([ivx]+\)| (?:and|or|to|for|in)\b)|^\p{Lu}\.\d|^(?:19|20)\d\d \p{Lu}`)
 
 var (
 	// aProposal opens on work a sentence before it introduced.
@@ -172,13 +172,22 @@ var panelLetter = regexp.MustCompile(`[.;)] [a-z],? \p{Lu}\p{Ll}|\([a-h]\) and \
 // The square ends a proof, and a control character is what the PDF left of a
 // sign it could not name.
 func garbled(q string) bool {
-	return strings.ContainsAny(q, markup) || panelLetter.MatchString(q) || lostSign.MatchString(q) || spacedCapitals.MatchString(q) || headingInside.MatchString(q) || formula.MatchString(q) || lostRaise.MatchString(q) ||
-		strings.ContainsFunc(q, func(c rune) bool { return utf8.RuneLen(c) == utf8.UTFMax || c == '■' || unicode.IsControl(c) })
+	for _, pat := range []*regexp.Regexp{panelLetter, lostSign, spacedCapitals, headingInside, formula, notation, lostRaise} {
+		if pat.MatchString(q) {
+			return true
+		}
+	}
+	return strings.ContainsAny(q, markup) || strings.ContainsFunc(q, func(c rune) bool { return utf8.RuneLen(c) == utf8.UTFMax || c == '■' || unicode.IsControl(c) })
 }
 
 // formula is one in the line, which the PDF's text flattens: "−(ν/2 + α0 )
 // log(RSSI /2 + β0 ) favors smaller residual sums" (2606.27385, 2027-01-01).
 var formula = regexp.MustCompile(`[−+]\(|\b(?:log|exp|max|min|lim|sup|inf) ?\(`)
+
+// notation is a sign or a name of mathematics: "xi ∈ 0, 1", "h(m)" and "σm",
+// which stands for a raised or lowered letter (2611.13067, 2027-01-01). A
+// micrometre is none.
+var notation = regexp.MustCompile(`[∈∉∀∃¯∗⊂⊆∪∩→ℓ∂∇⊤]|\b\p{Ll}\(\p{Ll}\)|(?:^|[^\p{L}])[α-λν-ω]\p{Latin}`)
 
 // headingInside is a heading the PDF's text put in front of the sentence after
 // it, without a stop: "lacks consistent spatial structure To elucidate the

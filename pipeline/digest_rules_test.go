@@ -4,6 +4,8 @@
 package pipeline
 
 import (
+	"io/fs"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -39,6 +41,10 @@ func TestAFindingIsHeadedByWhatIsSaidOften(t *testing.T) {
 		if got := phraseOf(quote, records, yes); got != want {
 			t.Errorf("%q: %q, want %q", quote, got, want)
 		}
+	}
+	again := slices.Repeat([]claims.Record{rec("the water loss and the pump noise")}, saidOften)
+	if got := phraseOf("Water loss rose and pump noise fell.", again, yes); got != "Water loss" {
+		t.Errorf("of two said as often, the first: %q", got)
 	}
 	if got := phraseOf("Thermal tolerance rose.", records, func(string) bool { return false }); got != "" {
 		t.Errorf("an unfit heading: %q", got)
@@ -147,5 +153,56 @@ func TestOnlyADigestOfRulesAloneHasNoModel(t *testing.T) {
 	r, other := digestRunner(t, engine.Rules{}), digestRunner(t, &quoter{})
 	if !r.noModel([]claims.Record{byRules}) || r.noModel([]claims.Record{byRules, byModel}) || other.noModel([]claims.Record{byRules}) {
 		t.Error("the record of who made it is wrong")
+	}
+}
+
+// Rules answer with numbers alone, so they are always asked for numbers.
+func TestRulesAreAskedForSentences(t *testing.T) {
+	const body = "We found that the noise of the pumps fell in every town."
+	if x := newExtraction(body, engine.Rules{}, config.Config{}); len(x.sentences) != 1 || len(x.Choices) != 1 {
+		t.Errorf("rules were given %q", x.Choices)
+	}
+	if x := newExtraction(body, nil, config.Config{}); x.sentences != nil {
+		t.Errorf("no engine was given %q", x.sentences)
+	}
+}
+
+// The record of a digest says that no model was used, and only then.
+func TestTheRecordSaysThatNoModelWasUsed(t *testing.T) {
+	for _, c := range []struct {
+		writer engine.Engine
+		want   bool
+	}{{engine.Rules{}, true}, {&fakeEngine{name: config.EngineOllama}, false}} {
+		r, dir := digestRunner(t, c.writer), t.TempDir()
+		if _, _, err := r.save(t.Context(), dir, "# A title\n\nThe pump cools the air.", bandRecords(1)); err != nil {
+			t.Fatal(err)
+		}
+		said := false
+		_ = filepath.WalkDir(dir, func(path string, d fs.DirEntry, _ error) error {
+			said = said || !d.IsDir() && strings.HasSuffix(path, ".json") && strings.Contains(savedText(t, path), "algorithmicMedia")
+			return nil
+		})
+		if said != c.want {
+			t.Errorf("%s: no model %v, want %v", c.writer.Name(), said, c.want)
+		}
+	}
+}
+
+func TestATitleStandsUnderTheKindOfItsPaper(t *testing.T) {
+	const names = "Xijia Tang1,2, PhD"
+	long := strings.TrimSpace(strings.Repeat("word ", maxTitleWords))
+	for _, c := range []struct {
+		lines         []string
+		title, author string
+	}{
+		{[]string{"Original Paper", "Pumps in towns", names}, "Pumps in towns", "Tang"},
+		{[]string{"Original Paper", names, "Pumps in towns"}, "", ""},
+		{[]string{"Original Paper", long, names}, long, "Tang"},
+		{[]string{"Original Paper", long + " more", names}, "", ""},
+		{[]string{"Pumps in towns", names}, "", ""},
+	} {
+		if title, author := underKind(c.lines); title != c.title || author != c.author {
+			t.Errorf("%.60q: %q by %q", c.lines, title, author)
+		}
 	}
 }
