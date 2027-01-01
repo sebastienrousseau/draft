@@ -139,7 +139,7 @@ func readsWhole(text string) bool {
 // isParagraph reports whole sentences that can be printed as the page has them.
 func isParagraph(p string) bool {
 	p = partLabel.ReplaceAllString(p, "")
-	if p == "" || furniture.MatchString(p) || strings.Contains(p, " )") || garbled(statistic.ReplaceAllString(innerLabel.ReplaceAllString(p, "$1 $2"), " ")) {
+	if p == "" || furniture.MatchString(p) || strings.Contains(p, " )") || strings.Contains(p, "\u00AD") || garbled(statistic.ReplaceAllString(innerLabel.ReplaceAllString(p, "$1 $2"), " ")) {
 		return false
 	}
 	return unicode.IsUpper([]rune(p)[0]) && strings.ContainsAny(p[len(p)-1:], ".!?")

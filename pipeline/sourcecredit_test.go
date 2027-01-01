@@ -4,6 +4,7 @@
 package pipeline
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -98,6 +99,22 @@ func TestAYearInTheTextIsNotTheSources(t *testing.T) {
 	} {
 		if got := readSourceInfo(page).Year; got != want {
 			t.Errorf("year %q, want %q", got, want)
+		}
+	}
+}
+
+// "Microbial Potential Is Associated" says nothing of with what (PMC13907738,
+// 2027-01-01): a title that is a statement is given whole, or not at all.
+func TestAStatementIsNotCutShort(t *testing.T) {
+	for title, want := range map[string][]string{
+		"Microbial Potential Is Associated with Carbon in the Desert": {"Microbial Potential Is Associated with Carbon in the Desert"},
+		"Cholinergic blockade reveals a role for theta: a trial":      {"Cholinergic blockade reveals a role for theta: a trial", "Cholinergic blockade reveals a role for theta"},
+		"Associations of Diet with Sleep in Towns":                    {"Associations of Diet with Sleep in Towns", "Associations of Diet with Sleep", "Associations of Diet"},
+		"Evaluation for Pumps: Loss Is Low":                           {"Evaluation for Pumps: Loss Is Low", "Evaluation for Pumps"},
+	} {
+		got := slices.Compact(shorterTitles(title))
+		if !slices.Equal(got, want) {
+			t.Errorf("%q: %q, want %q", title, got, want)
 		}
 	}
 }

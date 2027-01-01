@@ -84,6 +84,7 @@ var (
 	// two lines share.
 	otherHyphen = regexp.MustCompile(`(\p{L})[‐‑]\n(\p{Ll})`)
 	lineDash    = regexp.MustCompile(`([\p{L}\p{N}][–—])\n([\p{L}\p{N}])`)
+	softInside  = regexp.MustCompile(`\x{AD}+([^\n\x{AD}])`)
 	// afterHyphen is what follows a hyphen inside a line.
 	afterHyphen = regexp.MustCompile(`\p{L}-(\p{L}+)`)
 )
@@ -113,9 +114,11 @@ func JoinedWords(ctx context.Context, path, text string) map[string]bool {
 
 // wholeWords is text with the words whole that pdftotext leaves broken at the
 // end of a line, since it knows only the plain hyphen: "dis‑\ntinct" is
-// "distinct", and "parent–\nchild" is one word with its dash.
+// "distinct", and "parent–\nchild" is one word with its dash. A soft hyphen
+// inside a line is not on the page; at its end it is the sign of a broken word,
+// which the reference reader looks for.
 func wholeWords(text string) string {
-	text = otherHyphen.ReplaceAllString(text, "$1$2")
+	text = softInside.ReplaceAllString(otherHyphen.ReplaceAllString(text, "$1$2"), "$1")
 	return lineDash.ReplaceAllString(text, "$1$2")
 }
 

@@ -384,6 +384,10 @@ func (r *Runner) sourceLine(names []string) string {
 // titlePart opens a part a title can do without: "for edge computing".
 var titlePart = regexp.MustCompile(` (?:for|in|on|with|from|via|using|by|to) `)
 
+// statesIt is the verb of a title that is a statement: "Potential Is Associated
+// with Carbon" cannot lose its end.
+var statesIt = regexp.MustCompile(`(?i)\b(?:is|are|was|were|has|have|can|may|do|does|did|(?:reveal|show|enable|allow|reduce|increase|improve|delay|drive|promote|regulate|modulate|mediate|predict|affect|influence|inhibit|suppress|induce|cause|alter|shape|reproduce|identif(?:y|ie)|uncover|link|highlight|suggest|indicate|demonstrate|support|require|depend|inform|protect|prevent|impair|enhance|adjust|expand|mark)s?)\b`)
+
 // shorterTitles is title, then what is left of it as its subtitle and its last
 // parts are taken off, while it still has two words after an article.
 func shorterTitles(title string) []string {
@@ -399,7 +403,7 @@ func shorterTitles(title string) []string {
 			return out
 		}
 		head = head[:at[len(at)-1][0]]
-		if len(strings.Fields(head)) < 2 {
+		if len(strings.Fields(head)) < 2 || statesIt.MatchString(head) {
 			return out
 		}
 		out = append(out, head)

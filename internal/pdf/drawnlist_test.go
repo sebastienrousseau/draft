@@ -168,12 +168,14 @@ func TestAWordIsToldByWhatFollowsOtherHyphens(t *testing.T) {
 // (PMC13248342 and PMC13670440, 2027-01-01).
 func TestAWordBrokenAtALinesEndIsWhole(t *testing.T) {
 	for text, want := range map[string]string{
-		"is a dis‑\ntinct tool":                "is a distinct tool",
-		"is a dis‐\ntinct, high‑speed tool":    "is a distinct, high‑speed tool",
-		"the parent–\nchild bond, 2020–\n2026": "the parent–child bond, 2020–2026",
-		"differentiation—\npre":                "differentiation—pre",
-		"a term –\nits meaning":                "a term –\nits meaning",
-		"Theorem‑\nProof":                      "Theorem‑\nProof",
+		"is a dis‑\ntinct tool":                 "is a distinct tool",
+		"is a dis‐\ntinct, high‑speed tool":     "is a distinct, high‑speed tool",
+		"the parent–\nchild bond, 2020–\n2026":  "the parent–child bond, 2020–2026",
+		"differentiation—\npre":                 "differentiation—pre",
+		"with efficient \u00adcognition":        "with efficient cognition",
+		"a cogni\u00ad\ntive, non-\u00adlinear": "a cogni\u00ad\ntive, non-linear",
+		"a term –\nits meaning":                 "a term –\nits meaning",
+		"Theorem‑\nProof":                       "Theorem‑\nProof",
 	} {
 		if got := NormaliseSpace(text); got != want {
 			t.Errorf("%q: read %q, want %q", text, got, want)
