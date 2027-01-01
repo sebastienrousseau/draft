@@ -188,6 +188,15 @@ func TestAWordBrokenAtALinesEndIsWhole(t *testing.T) {
 	}
 }
 
+// Plain text has none of the special line-end hyphens or dashes that wholeWords
+// repairs, so it must pass through without allocating regex copies.
+func TestWholeWordsAllocatesNothingOnPlainText(t *testing.T) {
+	plain := "Abstract\n" + strings.Repeat("word ", 200) + "\nResults\n"
+	if got := testing.AllocsPerRun(50, func() { _ = wholeWords(plain) }); got != 0 {
+		t.Errorf("wholeWords allocated %.0f times on plain text, want 0", got)
+	}
+}
+
 // "multi-" stood at the end of a line before "(n=6)", and was read as
 // "multi(n=6)" (PMC13810102, 2027-01-01).
 func TestAHyphenLostBeforeANumberOrABracketIsFound(t *testing.T) {

@@ -119,10 +119,19 @@ func JoinedWords(ctx context.Context, path, text string) map[string]bool {
 // end of a line, since it knows only the plain hyphen: "dis‑\ntinct" is
 // "distinct", and "parent–\nchild" is one word with its dash. A soft hyphen
 // inside a line is not on the page; at its end it is the sign of a broken word,
-// which the reference reader looks for.
+// which the reference reader looks for. Each regex pass is guarded so plain
+// text pays no full-document copy.
 func wholeWords(text string) string {
-	text = softInside.ReplaceAllString(otherHyphen.ReplaceAllString(text, "$1$2"), "$1")
-	return lineDash.ReplaceAllString(text, "$1$2")
+	if strings.Contains(text, "\u2010\n") || strings.Contains(text, "\u2011\n") {
+		text = otherHyphen.ReplaceAllString(text, "$1$2")
+	}
+	if strings.Contains(text, "\u00ad") {
+		text = softInside.ReplaceAllString(text, "$1")
+	}
+	if strings.Contains(text, "\u2012\n") || strings.Contains(text, "\u2013\n") || strings.Contains(text, "\u2014\n") {
+		text = lineDash.ReplaceAllString(text, "$1$2")
+	}
+	return text
 }
 
 // joinedAt is those words, each with the length of its first part.
