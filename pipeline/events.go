@@ -50,6 +50,8 @@ type (
 		// URL is the address a fetched source was downloaded from; empty
 		// for a file the user already had.
 		URL string `json:",omitempty"`
+		// Year is the source's publication year when known (P2.23).
+		Year int `json:",omitempty"`
 	}
 	// DoneEvent is the terminal success event.
 	DoneEvent struct {

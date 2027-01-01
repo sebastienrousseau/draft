@@ -44,8 +44,9 @@ const (
 )
 
 // sectioned says whether this run writes by section: as DRAFT_WRITE_MODE
-// says, else when the writer is local (Ollama or api:local). A skeleton that names its required
-// headings is written whole, since sections choose their own headings.
+// says, when --profile tight writes an article, else when the writer is local
+// (Ollama or api:local). A skeleton that names its required headings is
+// written whole, since sections choose their own headings.
 func (r *Runner) sectioned() bool {
 	if len(r.cfg.Skeleton.RequiredHeadings) > 0 {
 		return false
@@ -55,6 +56,9 @@ func (r *Runner) sectioned() bool {
 		return true
 	case "whole":
 		return false
+	}
+	if r.tightArticles() {
+		return true
 	}
 	e := r.chainFor(engine.KindWrite).active()
 	return e != nil && localEngine(e.Name())
@@ -93,6 +97,9 @@ func openingWords(maxWords int) int {
 func (r *Runner) writeSections(ctx context.Context, records []claims.Record, templates string, style rules.Style, maxWords int) (string, error) {
 	shown := writerLedger(records)
 	groups := sectionGroupsFor(shown, maxWords)
+	if r.tightArticles() {
+		groups = tightSectionGroups(shown)
+	}
 	opening := openingWords(maxWords)
 	body := maxWords - opening
 	r.log(fmt.Sprintf("writing %d section(s) within %d words, then a %d-word opening", len(groups), body, opening))

@@ -170,7 +170,7 @@ func (r *Runner) readDiscovered(ctx context.Context, cr *citedRef) []claims.Reco
 		return nil
 	}
 	sum := sha256.Sum256([]byte(text))
-	r.sourceDigests = append(r.sourceDigests, SourceDigest{Path: w.FullText, SHA256: hex.EncodeToString(sum[:])})
+	r.sourceDigests = append(r.sourceDigests, SourceDigest{Path: w.FullText, SHA256: hex.EncodeToString(sum[:]), Year: w.Year})
 	if r.sources == nil {
 		r.sources = map[string]sourceInfo{}
 	}

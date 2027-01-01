@@ -45,6 +45,10 @@ type Options struct {
 	// name it in prose, for the comparison-sentence rule. Fewer than two
 	// sources means there is nothing to compare.
 	SourceNames map[string][]string
+
+	// SourceYears maps each source to its publication year when known, so a
+	// sentence cannot claim an earlier paper built on or beat a later work.
+	SourceYears map[string]int
 }
 
 // indexOutsideProtected returns the offset of the first occurrence of term in s
@@ -107,6 +111,7 @@ func FaithfulnessWithOptions(article string, records []claims.Record, opts Optio
 		warnings = append(warnings, contraryToClaims(article, records)...)
 	}
 	errs = append(errs, comparisons(att, opts.SourceNames)...)
+	errs = append(errs, laterWorkBasis(article, opts.SourceNames, opts.SourceYears)...)
 	errs = append(errs, oppositeRates(article, records)...)
 	errs = append(errs, comparisonDirections(article, records)...)
 	errs = append(errs, retoldFigures(article)...)

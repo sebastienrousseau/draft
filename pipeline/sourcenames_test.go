@@ -86,14 +86,27 @@ func TestDescribeASource(t *testing.T) {
 }
 
 func TestTheComparisonRuleGetsNamesOnlyForSeveralSources(t *testing.T) {
-	r := &Runner{sources: map[string]sourceInfo{"po.pdf": {Title: "PaperOrchestra: x", Author: "Song"}}}
+	r := &Runner{sources: map[string]sourceInfo{"po.pdf": {Title: "PaperOrchestra: x", Author: "Song", Year: "2024"}}}
 	if r.validateOptions().SourceNames != nil {
 		t.Error("a single source was given names to compare")
 	}
-	r.sources["cr.pdf"] = sourceInfo{Title: "CycleResearcher", Author: "Weng"}
-	got := r.validateOptions().SourceNames
+	r.sources["cr.pdf"] = sourceInfo{Title: "CycleResearcher", Author: "Weng", Year: "2026"}
+	r.sources["bad.pdf"] = sourceInfo{Title: "Other", Author: "Ng", Year: "nope"}
+	opts := r.validateOptions()
+	got := opts.SourceNames
 	if strings.Join(got["po.pdf"], " ") != "Song PaperOrchestra" || strings.Join(got["cr.pdf"], " ") != "Weng CycleResearcher" {
 		t.Errorf("names %v", got)
+	}
+	if opts.SourceYears["po.pdf"] != 2024 || opts.SourceYears["cr.pdf"] != 2026 || opts.SourceYears["bad.pdf"] != 0 {
+		t.Errorf("years %v", opts.SourceYears)
+	}
+	r.sourceDigests = []SourceDigest{
+		{Path: "/tmp/po.pdf", SHA256: "aaa"},
+		{Path: "https://example.org/cr.pdf", SHA256: "bbb", Year: 2026},
+	}
+	srcs := r.ledgerSources()
+	if len(srcs) != 2 || srcs[0].Year != 2024 || srcs[1].Year != 2026 {
+		t.Errorf("ledgerSources = %+v", srcs)
 	}
 }
 

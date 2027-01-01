@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -465,8 +466,12 @@ func (r *Runner) validateOptions() validate.Options {
 	opts := validate.Options{StrictNumbers: r.cfg.StrictNumbers, Derived: derivedNumbers(r.derived), Contrary: r.cfg.Entailment == config.EntailmentLocal}
 	if len(r.sources) > 1 {
 		opts.SourceNames = map[string][]string{}
+		opts.SourceYears = map[string]int{}
 		for name, info := range r.sources {
 			opts.SourceNames[name] = info.names()
+			if y, err := strconv.Atoi(info.Year); err == nil && y > 0 {
+				opts.SourceYears[name] = y
+			}
 		}
 	}
 	return opts

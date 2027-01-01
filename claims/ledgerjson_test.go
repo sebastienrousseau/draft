@@ -234,3 +234,26 @@ func TestJSONLedgerRecordsOriginButResumeDoesNotTrustIt(t *testing.T) {
 		}
 	}
 }
+
+func TestJSONLedgerRecordsSourceYearAndCaptionKind(t *testing.T) {
+	rec := Record{
+		Claim:       "Training runs on 40 GPUs.",
+		SourceQuote: "We train on 40 GPUs.",
+		Kind:        KindCaption,
+		Section:     "Method",
+	}
+	data, err := RenderLedgerJSON(Ledger{
+		Sources: []LedgerSource{{Path: "paper.pdf", SHA256: "abc", Year: 2024}},
+		Claims:  []Record{rec},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(data, []byte(`"year":2024`)) || !bytes.Contains(data, []byte(`"kind":"caption"`)) {
+		t.Fatalf("unexpected ledger json: %s", data)
+	}
+	back, _, err := ResumeLedger(data, jsonLedgerSections)
+	if err != nil || len(back) != 1 || back[0].Kind != KindCaption {
+		t.Fatalf("resumed caption: %+v, err=%v", back, err)
+	}
+}

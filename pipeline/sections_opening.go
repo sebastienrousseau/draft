@@ -29,6 +29,9 @@ const (
 // recording only the opening's would refuse the sections' own citations.
 func (r *Runner) openingLedger(sections []string, groups [][]claims.Record, shown []claims.Record) string {
 	chosen := openingClaims(sections, groups)
+	if r.tightArticles() {
+		chosen = tightOpeningCap(chosen)
+	}
 	ledger := r.promptLedger(chosen) + r.referencesBlock(chosen)
 	r.referencesBlock(shown)
 	return ledger
