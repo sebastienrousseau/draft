@@ -142,8 +142,10 @@ func saidOfOthers(quote, before string) bool {
 // and the marks that would end the quotation early.
 const markup = "\"“”<>[]*_`|\\"
 
-// quoteOf is a claim's quotation on one line.
-func quoteOf(rec claims.Record) string { return strings.Join(strings.Fields(rec.SourceQuote), " ") }
+// quoteOf is a claim's quotation on one line, in letters that every font has.
+func quoteOf(rec claims.Record) string {
+	return picks.PartLetters(strings.Join(strings.Fields(rec.SourceQuote), " "))
+}
 
 // misleadsAlone reports a quotation that says something else, or nothing, to
 // a reader who has only it.

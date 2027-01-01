@@ -47,6 +47,7 @@ func (s sourceInfo) recorded(title, authors string) sourceInfo {
 	first := strings.Fields(names[0])
 	if len(first) > 1 && onPage(first[len(first)-1]) {
 		s.Author = first[len(first)-1]
+		s.Title = strings.TrimSpace(beforeName(s.Title, strings.Join(first, " ")))
 		// A record may name the first of six authors only (PMC13534601).
 		more := regexp.MustCompile(regexp.QuoteMeta(s.Author) + `[\s\p{N},*†∗]*(?:[,·&]|and\b)\s*\p{Lu}`)
 		s.Alone = len(names) == 1 && !more.MatchString(s.head)
@@ -54,18 +55,26 @@ func (s sourceInfo) recorded(title, authors string) sourceInfo {
 	return s
 }
 
+// beforeName is title up to name, where the page runs on into its authors.
+func beforeName(title, name string) string {
+	if at := strings.Index(title, name); at > 0 {
+		return title[:at]
+	}
+	return title
+}
+
 // gluedWords is "Rooms:Meeting" or "CompromisedProcessing".
 var gluedWords = regexp.MustCompile(`\p{Ll}[:,;]?\p{Lu}`)
 
 // lettersOf is the letters and digits of text in lower case. A page and its
-// record differ in dashes, spaces and ligatures ("Workﬂow").
+// record differ in dashes, spaces, accents and ligatures ("Workﬂow").
 func lettersOf(text string) string {
 	return strings.Map(func(c rune) rune {
 		if unicode.IsLetter(c) || unicode.IsDigit(c) {
 			return c
 		}
 		return -1
-	}, strings.ToLower(claims.Normalise(text)))
+	}, withoutAccents.Replace(claims.Normalise(text)))
 }
 
 // known reports a title that is the source's: the text's first lines alone
@@ -112,7 +121,7 @@ func readSourceInfo(text string) sourceInfo {
 	if len(head) > 3000 {
 		head = head[:3000]
 	}
-	lines := strings.Split(strings.TrimSpace(head), "\n")
+	lines := strings.Split(strings.TrimSpace(firstStamp.ReplaceAllString(head, "")), "\n")
 	info := sourceInfo{head: head}
 	var title []string
 	for i, l := range lines {
@@ -140,8 +149,11 @@ func readSourceInfo(text string) sourceInfo {
 	return info
 }
 
+// firstStamp is arXiv's stamp where it comes before the title.
+var firstStamp = regexp.MustCompile(`^\s*arXiv:\S+\s+\[[^\]]+\][^\n]*\n`)
+
 // noTitle is in a line that a template or a journal prints over a title.
-var noTitle = regexp.MustCompile(`(?i)\bmanuscript no\b|\bjournals template\b|\bcite this article\b`)
+var noTitle = regexp.MustCompile(`(?i)\bmanuscript no\b|\bjournals template\b|\bcite this article\b|\btypeset using\b`)
 
 // underHeader is s with the title and lead author of a page that opens with
 // something else: the block above the first line of numbered names. It ends

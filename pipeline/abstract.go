@@ -30,7 +30,7 @@ var (
 	// abstractHead opens one, on a line of its own or before its text.
 	abstractHead = regexp.MustCompile(`(?m)^[ \t]*(?:\d\.? )?(?:Abstract|ABSTRACT|A B S T R A C T)\b[ \t]*[—–:.-]*\s*`)
 	// abstractOver is a line that follows one.
-	abstractOver = regexp.MustCompile(`(?im)^[ \t]*(?:(?:[\dIVX]+[.|]?\s+)?i ?ntroduction[ \t]*$|(?:keywords?|key words|index terms|ccs concepts|plain language summary|author summary|trial registration|mathematics subject classification|contents)\b|(?-i:Subjects \p{Lu}))`)
+	abstractOver = regexp.MustCompile(`(?im)^[ \t]*(?:(?:[\dIVX]+[.|]?\s+)?i ?ntroduction[ \t]*$|(?:keywords?|key words|index terms|ccs concepts|plain language summary|author summary|trial registration|(?:\d{4} )?mathematics subject classification|contents)\b|(?:\d{4} )?msc[ \t]*(?:\(?\d|class|codes?\b|:)|(?-i:Subjects \p{Lu}))`)
 	// furniture is what a page prints around an abstract.
 	furniture = regexp.MustCompile(`(?i)^\d{1,4}$|©|@|\bdoi\b|doi\.org|creative commons|\blicen[cs]ed? under\b|\ball rights reserved\b|\bcorrespond(?:ing author|ence to)\b|\b(?:received|accepted|published|edited|reviewed)(?: by|:)|\bacademic editor`)
 	// partLabel opens a part of an abstract, and partAlone is all of a line.
@@ -139,7 +139,7 @@ func readsWhole(text string) bool {
 // isParagraph reports whole sentences that can be printed as the page has them.
 func isParagraph(p string) bool {
 	p = partLabel.ReplaceAllString(p, "")
-	if p == "" || furniture.MatchString(p) || garbled(statistic.ReplaceAllString(innerLabel.ReplaceAllString(p, "$1 $2"), " ")) {
+	if p == "" || furniture.MatchString(p) || strings.Contains(p, " )") || garbled(statistic.ReplaceAllString(innerLabel.ReplaceAllString(p, "$1 $2"), " ")) {
 		return false
 	}
 	return unicode.IsUpper([]rune(p)[0]) && strings.ContainsAny(p[len(p)-1:], ".!?")

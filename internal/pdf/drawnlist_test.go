@@ -164,6 +164,37 @@ func TestAWordIsToldByWhatFollowsOtherHyphens(t *testing.T) {
 	}
 }
 
+// A line can end on a hyphen or a dash that pdftotext leaves as it is
+// (PMC13248342 and PMC13670440, 2027-01-01).
+func TestAWordBrokenAtALinesEndIsWhole(t *testing.T) {
+	for text, want := range map[string]string{
+		"is a valu‑\nable tool":                "is a valuable tool",
+		"is a valu‐\nable, high‑speed tool":    "is a valuable, high‑speed tool",
+		"the parent–\nchild bond, 2020–\n2026": "the parent–child bond, 2020–2026",
+		"differentiation—\npre":                "differentiation—pre",
+		"a term –\nits meaning":                "a term –\nits meaning",
+		"Theorem‑\nProof":                      "Theorem‑\nProof",
+	} {
+		if got := NormaliseSpace(text); got != want {
+			t.Errorf("%q: read %q, want %q", text, got, want)
+		}
+	}
+	path := readAs(t, "A real‑\nworld loss of a real town.")
+	if got := JoinedWords(context.Background(), path, "A realworld loss of a real town."); !got["realworld"] {
+		t.Errorf("joined: %v", got)
+	}
+}
+
+// "multi-" stood at the end of a line before "(n=6)", and was read as
+// "multi(n=6)" (PMC13810102, 2027-01-01).
+func TestAHyphenLostBeforeANumberOrABracketIsFound(t *testing.T) {
+	path := readAs(t, "Mixed or multi-\n(n=6) methods for COVID-\n19 and a pro-\n(n=7), and a rise-\n[2].")
+	got := JoinedWords(context.Background(), path, "Mixed or multi(n=6) methods for COVID19 and a pro (n=7), and a rise [2].")
+	if !got["multi"] || !got["covid19"] || got["pro"] || got["rise"] || len(got) != 2 {
+		t.Errorf("joined: %v", got)
+	}
+}
+
 // A hyphen goes back where the source writes the word with it elsewhere and
 // never without it: "realworld" is on no page (2611.10664, 2027-01-01).
 func TestAHyphenLostAtALinesEndIsPutBack(t *testing.T) {

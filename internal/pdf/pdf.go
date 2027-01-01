@@ -338,7 +338,7 @@ var lineEndings = strings.NewReplacer("\r\n", "\n", "\r", "\n", "-\u00ad", "-")
 func NormaliseSpace(text string) string {
 	// One Replacer pass rather than two ReplaceAll passes: each pass copies the
 	// whole document, and these run on every source file.
-	text = runes.StripInvisible(lineEndings.Replace(text))
+	text = wholeWords(runes.StripInvisible(lineEndings.Replace(text)))
 	if multiBlank.MatchString(text) {
 		text = multiBlank.ReplaceAllString(text, "\n\n\n")
 	}

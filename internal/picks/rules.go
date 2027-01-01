@@ -67,7 +67,7 @@ var whatWeKnow = regexp.MustCompile(`(?i)\bour (?:\p{Ll}+ )?(?:knowledge|underst
 // 165 W LEDs" was a key point, and a plastic bag had a section (PMC13852273,
 // 2027-01-01).
 func TellsMethod(q string) bool {
-	q = joined.Replace(q)
+	q = PartLetters(q)
 	if aim.MatchString(q) {
 		return !weFound.MatchString(q)
 	}
@@ -98,6 +98,9 @@ func FieldGap(q string) bool {
 
 // joined parts the letters some PDFs print as one: "ﬁrst", "chieﬂy".
 var joined = strings.NewReplacer("ﬀ", "ff", "ﬁ", "fi", "ﬂ", "fl", "ﬃ", "ffi", "ﬄ", "ffl")
+
+// PartLetters is text with each of those as the letters it is.
+func PartLetters(text string) string { return joined.Replace(text) }
 
 // Finds reports a sentence that says what came out, what is offered or what is
 // asked, and not only something about the work.

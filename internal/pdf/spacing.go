@@ -77,6 +77,13 @@ func respaced(line string, spaced map[string]string) string {
 var (
 	lineHyphen = regexp.MustCompile(`(\p{L}{2,})-\n(\p{L}+)`)
 	letterRun  = regexp.MustCompile(`\p{L}+`)
+	// signHyphen is one before a number or a bracket on the next line, which
+	// pdftotext leaves out too: "COVID-\n19".
+	signHyphen = regexp.MustCompile(`(\p{L}{2,})-\n(\p{N}+|\()`)
+	// otherHyphen is U+2010 or U+2011, and lineDash a dash, inside a word that
+	// two lines share.
+	otherHyphen = regexp.MustCompile(`(\p{L})[‐‑]\n(\p{Ll})`)
+	lineDash    = regexp.MustCompile(`([\p{L}\p{N}][–—])\n([\p{L}\p{N}])`)
 	// afterHyphen is what follows a hyphen inside a line.
 	afterHyphen = regexp.MustCompile(`\p{L}-(\p{L}+)`)
 )
@@ -95,7 +102,21 @@ func JoinedWords(ctx context.Context, path, text string) map[string]bool {
 	for w := range joinedAt(drawn, text) {
 		out[w] = true
 	}
+	small := strings.ToLower(text)
+	for _, m := range signHyphen.FindAllStringSubmatch(strings.ToLower(drawn), -1) {
+		if strings.Contains(small, m[1]+m[2]) {
+			out[strings.TrimSuffix(m[1]+m[2], "(")] = true
+		}
+	}
 	return out
+}
+
+// wholeWords is text with the words whole that pdftotext leaves broken at the
+// end of a line, since it knows only the plain hyphen: "valu‑\nable" is
+// "valuable", and "parent–\nchild" is one word with its dash.
+func wholeWords(text string) string {
+	text = otherHyphen.ReplaceAllString(text, "$1$2")
+	return lineDash.ReplaceAllString(text, "$1$2")
 }
 
 // joinedAt is those words, each with the length of its first part.
@@ -109,7 +130,7 @@ func joinedAt(drawn, text string) map[string]int {
 		follows[m[1]] = true
 	}
 	joined, first := map[string]int{}, map[string]int{}
-	for _, m := range lineHyphen.FindAllStringSubmatch(strings.ToLower(NormaliseSpace(drawn)), -1) {
+	for _, m := range lineHyphen.FindAllStringSubmatch(strings.ToLower(NormaliseSpace(otherHyphen.ReplaceAllString(drawn, "$1-\n$2"))), -1) {
 		for w := range seen {
 			at := joinOf(w, m[1], m[2])
 			if at > 0 && (seen[w[:at]]+seen[w[:at]+"s"] > 0 || follows[w[at:]]) {

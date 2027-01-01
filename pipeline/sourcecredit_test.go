@@ -33,8 +33,30 @@ func TestARecordsTitleIsFoundHoweverThePageSetsIt(t *testing.T) {
 			t.Errorf("read %q, want %q", got.Title, title)
 		}
 	}
+	// A record's author ends the title that the page runs on into.
+	if got := readSourceInfo("On pumps of\nold towns\nY. Sungtaek Ju∗\n").recorded("On pr–umps", "Y. Sungtaek Ju"); got.Title != "On pumps of old towns" || got.Author != "Ju" {
+		t.Errorf("read %q by %q", got.Title, got.Author)
+	}
+	if got := readSourceInfo("Lucie Bracq on pumps\n\n").recorded("", "Lucie Bracq"); got.Title != "Lucie Bracq on pumps" {
+		t.Errorf("a title that opens with the name: %q", got.Title)
+	}
 	if got := readSourceInfo("On pumps\n").recorded("Template – of pumps", ""); got.Title != "On pumps" {
 		t.Errorf("a title the page does not have: %q", got.Title)
+	}
+}
+
+// A page can hold an accent apart from its letter (2611.28217, 2027-01-01).
+func TestAnAuthorIsFoundWhereAccentsStandApart(t *testing.T) {
+	const page = "WIMPs as FIMPs\nGenevie\u0300ve Be\u0301langer,a Nicola\u0301s Bernal,b\nAlexander Pukhov,d Thomas Reggio\n"
+	if got := readSourceInfo(page).recorded("WIMPs as FIMPs", "Geneviève Bélanger; Nicolás Bernal"); got.Author != "Bélanger" {
+		t.Errorf("author %q", got.Author)
+	}
+	// The record wrote the sign without its ring (2612.00174).
+	if got := readSourceInfo("Preprint typeset using LATEX style\n\nThe 2175A\u030A Bump\n").recorded("The 2175A Bump", ""); got.Title != "The 2175A Bump" {
+		t.Errorf("title %q", got.Title)
+	}
+	if got := readSourceInfo("Preprint typeset using LATEX style\n\nThe Bump\n"); got.Title != "" {
+		t.Errorf("a template's line is the title: %q", got.Title)
 	}
 }
 
@@ -42,6 +64,7 @@ func TestARecordsTitleIsFoundHoweverThePageSetsIt(t *testing.T) {
 func TestALineOverTheTitleIsNotTheTitle(t *testing.T) {
 	for page, want := range map[string][2]string{
 		"Zhang et al. BMC Genomics\n\nRESEARCH\n\nOpen Access\n\nDynamic methylation during\nbovine differentiation\nDianqi Zhang1†, Jiawei Du1†, Ni Gao1\n":                                                                      {"Dynamic methylation during bovine differentiation", "Zhang"},
+		"arXiv:2611.28404v1 [physics.comp-ph] 20 Nov 2026\n\nUncertainty in burning of\nrocket engines\nY. Sungtaek Ju∗\n\nAbstract\n":                                                                                            {"Uncertainty in burning of rocket engines Y. Sungtaek Ju∗", ""},
 		"Astronomy & Astrophysics manuscript no. main\nNovember 24, 2026\n\nFaster periodogram\n":                                                                                                                                 {"", ""},
 		"Correction\nCite this article: Mak MHC, Horner A. 2026\nCorrection to: A report\n":                                                                                                                                       {"", ""},
 		"RESEARCH ARTICLE\n\nGeometric grammar reveals high-\nthroughput boundaries\nShuyu Zhong\n\n*\n\nAbstract\n\nCitation: Zhong S (2026) Geometric grammar reveals high-\nthroughput boundaries. PLoS Comput Biol\n22(12)\n": {"Geometric grammar reveals high-throughput boundaries", "Zhong"},
