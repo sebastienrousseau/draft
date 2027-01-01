@@ -20,7 +20,7 @@ import (
 // for something said before it, points back at it, or names a part of the
 // source the reader does not have. It is wide, because a paper gives many
 // times the quotations a digest has room for.
-var leansOn = regexp.MustCompile(`(?i)^(?:finding \d|similar (?:\p{L}+ )?(?:effects?|findings|patterns?|results|trends?)\b|(?:now )?(?:suppose|let|assume)\b|(?:first|second|third|fourth|fifth|sixth|last)(?:ly)?,|(?:as a result|that|it|its|others|another|they|their|such|here|but|and|yet|so|however|also|then|both|he|she|furthermore|moreover|finally|for example|for instance|additionally|similarly|consequently|crucially|in addition|in contrast|among them)\b)|\b(?:in (?:that|each|such) \w+|(?:after|before|since|until|by|at) that (?:time|point|date|day)|this|therefore|thus|hence|instead|the former|the latter|a similar|the corresponding|the following|as follows|these|those|(?:do(?:es)?|did) so|it alone|(?:both|each|all|either) cases?|proves? the (?:claim|lemma|theorem|result))\b|\b(?:section|sec\.|figure|fig\.|table|appendix|equation|algorithm|line|assumption|example|notation|claim|theorem|lemma|proposition|corollary|definition|remark|statement) ?\(?(?:S?\d|[A-Z]\b)|\(\d+\) (?:is|are|holds?)\b|\b(?:by|from|in|see|using) \(\d+\)|\bproblem statement\b|\b(?:tables?|figures?|lists?|examples?|shown|listed|given|described|reported|discussed) (?:below|above)\b`)
+var leansOn = regexp.MustCompile(`(?i)^(?:finding \d|similar (?:\p{L}+ )?(?:effects?|findings|patterns?|results|trends?)\b|(?:now )?(?:assume|consider|denote|let|recall|suppose)\b|(?:first|second|third|fourth|fifth|sixth|last)(?:ly)?,|(?:as a result|that|it|its|others|another|they|their|such|here|but|and|yet|so|however|also|then|both|he|she|furthermore|moreover|finally|for example|for instance|additionally|similarly|consequently|crucially|in addition|in contrast|among them)\b)|\b(?:in (?:that|each|such) \w+|(?:after|before|since|until|by|at) that (?:time|point|date|day)|this|therefore|thus|hence|instead|the former|the latter|a similar|the corresponding|the following|as follows|these|those|(?:do(?:es)?|did) so|it alone|(?:both|each|all|either) cases?|proves? the (?:claim|lemma|theorem|result))\b|\b(?:section|sec\.|figure|figs?\.?|table|appendix|equation|algorithm|line|assumption|example|notation|claim|theorem|lemma|proposition|corollary|definition|remark|statement) ?\(?(?:S?\d|[A-Z]\b)|\(\d+\) (?:is|are|holds?)\b|\b(?:by|from|in|see|using) \(\d+\)|\bproblem statement\b|^(?:bars|lines|numbers|values) (?:are|indicate|represent|show)\b|^learning rate \p{Ll}+ by\b|\b(?:tables?|figures?|lists?|examples?|shown|listed|given|described|reported|discussed) (?:below|above)\b`)
 
 // lostRaise is a raised figure the PDF's text put on the line: "up to 2 to the
 // 64th messages" is read as "up to 264 messages", and a note's number sticks
@@ -29,7 +29,7 @@ var leansOn = regexp.MustCompile(`(?i)^(?:finding \d|similar (?:\p{L}+ )?(?:effe
 // word for work done, any power is: "a runtime of 290 operations" was printed
 // for 2 to the 90th (2607.18538, 2026-12-30), and "O(n2 ) memory complexity" for
 // the square (2505.20535, 2026-12-31).
-var lostRaise = regexp.MustCompile(`\b2(?:6\d|80|96|112|128|160|192|256|384|512)\b|\b2\d{2,3} (?:operations?|ops?|evaluations|encryptions|decryptions|computations|time)\b|\b\p{Ll}{2,}\d+\b|\b\p{L}{3,}\d{1,3},\d{1,3}\b|^\p{Lu}\p{Ll}+\d+,|\bO\([^()]*\p{Ll}\d`)
+var lostRaise = regexp.MustCompile(`\b2(?:6\d|80|96|112|128|160|192|256|384|512)\b|\b2\d{2,3} (?:operations?|ops?|evaluations|encryptions|decryptions|computations|time)\b|\b\p{Ll}{2,}\d+\b|\b\p{L}{3,}\d{1,3},\d{1,3}\b|^\p{Lu}\p{Ll}+\d+,|\bO\([^()]*\p{Ll}\d|[×·] ?10(?:[1-9]\d?|[−-]\d)\b`)
 
 // leansLater opens on a word or two and then on something said before:
 // "Functionally, it serves as an interpersonal gauge" is of self-esteem, and
@@ -181,7 +181,7 @@ var panelLetter = regexp.MustCompile(`[.;)] [a-z],? \p{Lu}\p{Ll}|\([a-h]\) and \
 // The square ends a proof, and a control character is what the PDF left of a
 // sign it could not name.
 func garbled(q string) bool {
-	for _, pat := range []*regexp.Regexp{panelLetter, lostSign, spacedCapitals, headingInside, formula, notation, lostRaise} {
+	for _, pat := range []*regexp.Regexp{panelLetter, lostSign, spacedCapitals, headingInside, formula, notation, loneLetter, lostRaise} {
 		if pat.MatchString(q) {
 			return true
 		}
@@ -197,6 +197,10 @@ var formula = regexp.MustCompile(`[−+]\(|\b(?:log|exp|max|min|lim|sup|inf) ?\(
 // which stands for a raised or lowered letter (2611.13067, 2027-01-01). A
 // micrometre is none, nor is the n or p of a test.
 var notation = regexp.MustCompile(`[∈∉∀∃¯∗⊂⊆∪∩→ℓ∂∇⊤]|\b\p{Ll}\(\p{Ll}\)|\b[a-moqsu-y] [≥≤=] \d|(?:^|[^\p{L}])[α-λν-ω]\p{Latin}`)
+
+// loneLetter is a quantity of the paper's own by its letter alone: "the memory
+// c no longer decays" (2611.13146, 2027-01-01). "10 h" and "r = 0.5" are not.
+var loneLetter = regexp.MustCompile(`\p{L},? [b-z](?:,? \p{L}|\.$)`)
 
 // headingInside is a heading the PDF's text put in front of the sentence after
 // it, without a stop: "lacks consistent spatial structure To elucidate the

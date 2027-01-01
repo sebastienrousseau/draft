@@ -5,8 +5,10 @@ package pipeline
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
+	"github.com/sebastienrousseau/draft/claims"
 	"github.com/sebastienrousseau/draft/internal/pdf"
 )
 
@@ -104,4 +106,33 @@ func besideResults(sections []pdf.Section) string {
 		}
 	}
 	return out.String()
+}
+
+// figures are the numbers of a sentence, whose other words say what they are of.
+var figures = regexp.MustCompile(`\d[\d.,]*`)
+
+// withoutTwins is records without those that differ from another in figures
+// alone. What sets them apart is said elsewhere: "A total of 982 shared species"
+// were of the faeces and 1,012 of the milk (PMC13918381, 2027-01-01).
+func withoutTwins(records []claims.Record) []claims.Record {
+	worded := func(rec claims.Record) string { return figures.ReplaceAllString(quoteOf(rec), "#") }
+	said := map[string]int{}
+	for _, rec := range records {
+		said[worded(rec)]++
+	}
+	return slices.DeleteFunc(slices.Clone(records), func(rec claims.Record) bool { return said[worded(rec)] > 1 })
+}
+
+// ofNow is a sentence on how things are.
+var ofNow = regexp.MustCompile(`\b(?:is|are|has|have|remains?)\b`)
+
+// setsTheScene reports a quote that says how things are, with no figure, before
+// the first word summary has of its authors' own work: an abstract opens on
+// what is known.
+func setsTheScene(quote, summary string) bool {
+	if !ofNow.MatchString(quote) || figures.MatchString(quote) {
+		return false
+	}
+	own := ownWork.FindStringIndex(summary)
+	return own != nil && strings.Contains(summary[:own[0]], quote)
 }

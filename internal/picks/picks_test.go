@@ -142,3 +142,13 @@ func FuzzPicksStayInTheSource(f *testing.F) {
 		}
 	})
 }
+
+// MDPI runs an abstract's parts on in one paragraph, each after its label
+// (PMC13909017, 2027-01-01).
+func TestALabelInsideAnAbstractIsNoPartOfItsSentence(t *testing.T) {
+	got := Sentences("Methods: We asked all of the nine towns. Results: The loss of water fell by 3% in May. Results were the same in June.")
+	want := []string{"We asked all of the nine towns.", "The loss of water fell by 3% in May.", "Results were the same in June."}
+	if !slices.Equal(got, want) {
+		t.Errorf("%q", got)
+	}
+}

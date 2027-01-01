@@ -47,6 +47,8 @@ var (
 	itemStart = WithLabel(`^\s*(?:[-*+•]|\d{1,2}[.)]|LABEL:)\s+`)
 	// gluedLabel is that label without its colon, as BMC sets it.
 	gluedLabel = WithLabel(`^(\s*LABEL\s+)\p{Lu}`)
+	// partLabel is that label in the middle of a paragraph.
+	partLabel = WithLabel(`^LABEL: `)
 	// structure is a line that is not prose: a heading, a table row, a tag.
 	structure = regexp.MustCompile(`^\s*(?:#|\||<)`)
 	// caption is a figure's or table's own line, which names and does not
@@ -154,6 +156,7 @@ func statements(block string) []string {
 	var out []string
 	previous := ""
 	for _, s := range split(block) {
+		s = partLabel.ReplaceAllString(s, "")
 		if !whole(s) {
 			previous = ""
 			continue

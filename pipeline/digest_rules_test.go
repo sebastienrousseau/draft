@@ -198,6 +198,7 @@ func TestATitleStandsUnderTheKindOfItsPaper(t *testing.T) {
 		{[]string{"Original Paper", "Pumps in towns", names}, "Pumps in towns", "Tang"},
 		{[]string{"Original Paper", names, "Pumps in towns"}, "", ""},
 		{[]string{"Article", "Pumps in towns", "Abdullah F. Alajmi 1 , * , Fatma A. Madouh 1"}, "Pumps in towns", "Alajmi"},
+		{[]string{"Original research", "Pumps in towns", "Tolusha Dahanayake Yapa \u200d \u200d ,1,2 Peter Griffiths \u200d ,1,3"}, "Pumps in towns", "Yapa"},
 		{[]string{"Original Paper", long, names}, long, "Tang"},
 		{[]string{"Original Paper", long + " more", names}, "", ""},
 		{[]string{"Pumps in towns", names}, "", ""},

@@ -134,6 +134,9 @@ series until `0.0.999`.
   say of a study it cites, unless the authors speak of their own work. Formulas
   and sentences cut after "Def." or "Thm." are left out too. Without a model, so
   is what stands under a heading for methods or background.
+- **An offline digest no longer quotes a page number as part of a sentence**
+  ("15 receiver reaches back"), or "228 × 103 cells" for 228 × 10³, or two
+  sentences that differ in their figures alone.
 - **The titles of Scientific Reports, BMC, JMIR and Frontiers papers are read**,
   and "Results:" in an abstract is no longer part of its sentence.
 - An invisible control character in an article no longer costs it its PDF.

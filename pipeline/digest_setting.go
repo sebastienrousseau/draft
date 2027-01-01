@@ -60,6 +60,8 @@ var (
 	// paragraphOver is text a paragraph ends on.
 	paragraphOver  = regexp.MustCompile(`\n[ \t]*\n\s*$`)
 	paragraphBreak = regexp.MustCompile(`\n[ \t]*\n`)
+	// pageNumber is a line of its own in the middle of a sentence.
+	pageNumber = regexp.MustCompile(`^\d{1,4}[ \t]*\n`)
 	// numberedHeading is a whole line such as "3.1. Symmetric Cryptography".
 	numberedHeading = regexp.MustCompile(`^\d+(?:\.\d+)*\.? \p{Lu}[^.!?]{2,80}$`)
 	// noteNumber opens a footnote, "1 At millimeter-wave frequencies", or a

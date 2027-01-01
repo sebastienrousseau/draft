@@ -80,7 +80,7 @@ func (r *Runner) digests() bool { return r.cfg.Skeleton.Digest }
 //
 // Nor does it describe what another paper proposed as the source's own.
 func closesSentence(quote, body string) bool {
-	if before, _ := textBefore(quote, body); !opensSentence(before) || notOwn(quote, before) {
+	if before, _ := textBefore(quote, body); !opensSentence(before) || notOwn(quote, before) || pageNumber.MatchString(body[len(before):]) {
 		return false
 	}
 	quote, body = claims.Normalise(quote), claims.Normalise(body)
@@ -153,6 +153,7 @@ func (r *Runner) digestible(records []claims.Record, sections []pdf.Section) ([]
 			r.settings[rec] = at
 		}
 	}
+	kept = withoutTwins(kept)
 	r.log(fmt.Sprintf("%d of %d claim(s) rest on a sentence that can be quoted on its own", len(kept), len(records)))
 	if len(kept) < minFindings {
 		return nil, tooFewFindings(len(kept))
@@ -170,7 +171,7 @@ func (r *Runner) worthQuoting(rec claims.Record) bool {
 	case !quotable(rec) || r.needsReview() && picks.Aside(q):
 		return false
 	case r.writerName() == config.EngineRules:
-		return picks.Finds(q) && !picks.TellsMethod(q) && !picks.FieldGap(q) && !strings.Contains(r.beside, quoteOf(rec))
+		return picks.Finds(q) && !picks.TellsMethod(q) && !picks.FieldGap(q) && !strings.Contains(r.beside, quoteOf(rec)) && !setsTheScene(quoteOf(rec), r.summary)
 	}
 	return true
 }

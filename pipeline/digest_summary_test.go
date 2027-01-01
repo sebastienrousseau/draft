@@ -103,3 +103,44 @@ func TestADigestWithoutAModelLeavesTheMethodsOut(t *testing.T) {
 		t.Error("a model's pick is judged by where it stands")
 	}
 }
+
+// The number of a page stands on a line of its own, and a sentence that runs
+// over the page was printed from it on: "15 receiver reaches back to the age"
+// (2611.13146, 2027-01-01).
+func TestAPageNumberOpensNoSentence(t *testing.T) {
+	for body, want := range map[string]bool{
+		"The spread is physical, so a\n\n15\nreceiver reaches back to the age of the net.": false,
+		"The spread is physical.\n\n15 receivers reach back to the age of the net.":        true,
+	} {
+		quote := body[strings.Index(body, "15"):]
+		if got := closesSentence(quote, body); got != want {
+			t.Errorf("%q: %v, want %v", quote, got, want)
+		}
+	}
+}
+
+// Two sentences that differ in their figures alone are of two things neither
+// names: the species shared in milk and in faeces (PMC13918381, 2027-01-01).
+func TestSentencesThatDifferInFiguresAloneAreLeftOut(t *testing.T) {
+	rec := func(q string) claims.Record { return claims.Record{SourceQuote: q} }
+	milk, other, faeces := rec("A total of 1,012 shared species made 41.58% of all."), rec("The loss fell by 3%."), rec("A total of 982 shared species\nmade 79.13% of all.")
+	if got := withoutTwins([]claims.Record{milk, other, faeces}); !slices.Equal(got, []claims.Record{other}) {
+		t.Errorf("kept %v", got)
+	}
+}
+
+// An abstract opens on what everybody knows, until its authors speak
+// (PMC13920198, 2027-01-01). A figure or a past tense is of a result.
+func TestAnAbstractsOpeningIsBackground(t *testing.T) {
+	summary := "Towns have a higher loss of water than farms. Loss was higher in May. Farms are 3% better. Here we ask why. Pumps are better than wells."
+	for q, want := range map[string]bool{
+		"Towns have a higher loss of water than farms.": true, "Loss was higher in May.": false, "Farms are 3% better.": false, "Pumps are better than wells.": false,
+	} {
+		if got := setsTheScene(q, summary); got != want {
+			t.Errorf("%q: %v, want %v", q, got, want)
+		}
+	}
+	if setsTheScene("Towns have a higher loss.", "Towns have a higher loss. Farms have less.") {
+		t.Error("an abstract that never names its authors lost its first sentence")
+	}
+}

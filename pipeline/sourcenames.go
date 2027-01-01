@@ -178,7 +178,7 @@ func underKind(lines []string) (title, author string) {
 }
 
 // firstName opens a line of names, the surname kept: "Xijia Tang1,2, PhD".
-var firstName = regexp.MustCompile(`^\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+){0,3}\s(\p{Lu}[\p{L}'’-]+)\s?\d[\d,*†]*(?:\s?[,;]|\s+and\b|\s*$)`)
+var firstName = regexp.MustCompile(`^\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+){0,3}\s(\p{Lu}[\p{L}'’-]+)(?:\s?\d[\d,*†]*(?:\s?[,;]|\s+and\b|\s*$)|[\s\p{Cf}]*,\d[\d,]*\s+\p{Lu})`)
 
 // maxTitleWords is how far a title goes on before what follows is no title.
 const maxTitleWords = 45

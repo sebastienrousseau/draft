@@ -18,11 +18,14 @@ var (
 	cameOf = regexp.MustCompile(`(?i)^(?:accompanied|achieved|affected|associated|attained|attributed|caused|classified|confirmed|correlated|damaged|decreased|depleted|detected|diagnosed|diminished|dominated|driven|elevated|eliminated|enhanced|enriched|exceeded|explained|flagged|found|identified|impaired|improved|increased|induced|infected|inhibited|killed|limited|linked|lost|lowered|missed|modulated|noted|observed|obtained|predicted|preserved|prevented|raised|reached|recovered|reduced|related|reported|repressed|restored|revealed|seen|shown|solved|suppressed|unaffected|unchanged|upregulated|downregulated)$`)
 	// setUp is the authors doing it themselves: "We used 3 tanks".
 	setUp = regexp.MustCompile(`(?i)\b(?:we|(?:this|the) (?:study|researchers|authors|team)) (?:then |also |first |next )?(?:appl(?:y|ied)|aim(?:s|ed)?|associated? [^.]{1,20} with|compared?|computed?|defined?|estimated?|evaluated?|form(?:ed)?|h[eo]ld|plan|set|var(?:y|ied)|collect(?:ed)?|conduct(?:ed)?|employ(?:ed)?|extract(?:ed)?|fit(?:ted)?|perform(?:ed)?|r[au]n|sampled?|split|train(?:ed)?|used?)\b`)
+	// weVaried is a cause the authors changed, where a loss that varied is a
+	// result.
+	weVaried = regexp.MustCompile(`(?i)\bwe (?:\p{L}+ly )?var(?:y|ied)\b`)
 	// setTo is a setting of the authors' own: "the threshold is set to 0.2".
 	setTo = regexp.MustCompile(`(?i)\b(?:is|are|was|were) (?:set|fixed|initiali[sz]ed) (?:to|at) `)
 	// aim is what was going to be tested, and how: its verbs are of the
 	// question, as in "to identify variants that differed".
-	aim = regexp.MustCompile(`(?i)^to \p{Ll}+ [^,]*, |\b(?:was|were) (?:\p{Ll}+ )?(?:used|applied|performed|conducted) (?:to|for)\b|\b(?:was|were) (?:classified|confirmed|detected|found|identified|obtained|predicted) (?:using|by means of)\b`)
+	aim = regexp.MustCompile(`(?i)^to \p{Ll}+ [^,]*, |\b(?:was|were) (?:\p{Ll}+ )?(?:used|applied|performed|conducted) (?:to|for)\b|\b(?:was|were) (?:classified|confirmed|detected|found|identified|obtained|predicted) (?:using|by means of|by \p{Lu}[\p{Lu}\d-]+)\b`)
 	// weFound is the answer, in a sentence that opens with the question.
 	weFound = regexp.MustCompile(`(?i)\b(?:we|and) (?:\p{L}+ly )?(?:found|observed|detected|showed|identified)\b`)
 	// compares is a result told by its direction alone: "reported higher
@@ -39,7 +42,7 @@ var (
 	// turnsOut is a verb that tells a result without the passive.
 	turnsOut = regexp.MustCompile(`(?i)\b(?:we (?:\p{L}+ly )?(?:find|found|observed?|detect(?:ed)?|show(?:ed)?|identif(?:y|ied))|achieve[sd]?|breaks?|broke|declined|decreased|die[ds]?|differ(?:s|ed)?|drop(?:s|ped)?|elicit(?:s|ed)?|evoke[sd]?|exceed(?:s|ed)?|exhibit(?:s|ed)?|fail(?:s|ed)?|falls?|fell|gr[eo]ws?|improve[sd]|increased|outperform(?:s|ed)?|predominated?|ranged|recorded \d+|reache[sd]|reduce[sd]|remain(?:s|ed)|revealed|rises?|rose|show(?:s|ed)|solve[sd]?|survived|varied|yield(?:s|ed))\b`)
 	// fieldGap is what is not known yet, which no work of the source's limits.
-	fieldGap = regexp.MustCompile(`(?i)\bthere (?:is|are|remains?) (?:still |currently )?(?:an? |only )?(?:dearth|few|lack|limited|little|paucity|scarcity|shortage)\b|\bremains? (?:largely |still |poorly |incompletely )*(?:elusive|scarce|unclear|understood|understudied|unexplored|unknown)\b|\bremains? (?:an?|one of) [^.,;]{0,40}\b(?:burdens?|causes?|challenges?|concerns?|issues?|problems?|questions?|threats?)\b`)
+	fieldGap = regexp.MustCompile(`(?i)\bthere (?:is|are|remains?) (?:still |currently )?(?:an? |only )?(?:dearth|few|lack|limited|little|paucity|scarcity|shortage)\b|\bremains? (?:largely |still |poorly |incompletely )*(?:elusive|scarce|unclear|understood|understudied|unexplored|unknown|unresolved)\b|\bremains? (?:an?|one of) [^.,;]{0,40}\b(?:burdens?|causes?|challenges?|concerns?|issues?|problems?|questions?|threats?)\b`)
 )
 
 var (
@@ -63,6 +66,9 @@ func TellsMethod(q string) bool {
 	q = joined.Replace(q)
 	if aim.MatchString(q) {
 		return !weFound.MatchString(q)
+	}
+	if weVaried.MatchString(q) && !weFound.MatchString(q) {
+		return true
 	}
 	if turnsOut.MatchString(q) || weFound.MatchString(q) {
 		return false
