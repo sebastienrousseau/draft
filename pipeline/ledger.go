@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
 
@@ -71,10 +70,8 @@ func (r *Runner) ledgerSources() []claims.LedgerSource {
 	for _, s := range r.sourceDigests {
 		base := filepath.Base(s.Path)
 		year := s.Year
-		if year <= 0 {
-			if y, err := strconv.Atoi(r.sources[base].Year); err == nil && y > 0 {
-				year = y
-			}
+		if year == 0 {
+			year = parseSourceYear(r.sources[base].Year)
 		}
 		out = append(out, claims.LedgerSource{Path: base, SHA256: s.SHA256, Year: year})
 	}

@@ -92,13 +92,23 @@ func TestTheComparisonRuleGetsNamesOnlyForSeveralSources(t *testing.T) {
 	}
 	r.sources["cr.pdf"] = sourceInfo{Title: "CycleResearcher", Author: "Weng", Year: "2026"}
 	r.sources["bad.pdf"] = sourceInfo{Title: "Other", Author: "Ng", Year: "nope"}
+	r.sources["zero.pdf"] = sourceInfo{Title: "Zero", Author: "Li", Year: "0"}
 	opts := r.validateOptions()
 	got := opts.SourceNames
 	if strings.Join(got["po.pdf"], " ") != "Song PaperOrchestra" || strings.Join(got["cr.pdf"], " ") != "Weng CycleResearcher" {
 		t.Errorf("names %v", got)
 	}
-	if opts.SourceYears["po.pdf"] != 2024 || opts.SourceYears["cr.pdf"] != 2026 || opts.SourceYears["bad.pdf"] != 0 {
+	if opts.SourceYears["po.pdf"] != 2024 || opts.SourceYears["cr.pdf"] != 2026 {
 		t.Errorf("years %v", opts.SourceYears)
+	}
+	if _, ok := opts.SourceYears["bad.pdf"]; ok {
+		t.Errorf("non-numeric year stored: %v", opts.SourceYears)
+	}
+	if _, ok := opts.SourceYears["zero.pdf"]; ok {
+		t.Errorf("zero year stored: %v", opts.SourceYears)
+	}
+	if parseSourceYear("1") != 1 || parseSourceYear("0") != 0 || parseSourceYear("-1") != 0 {
+		t.Errorf("parseSourceYear boundaries failed")
 	}
 	r.sourceDigests = []SourceDigest{
 		{Path: "/tmp/po.pdf", SHA256: "aaa"},

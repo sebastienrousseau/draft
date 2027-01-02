@@ -461,6 +461,16 @@ func (r *Runner) Close() error {
 	return first
 }
 
+// parseSourceYear returns the positive integer year in raw, or 0 when raw is
+// missing or not a positive integer.
+func parseSourceYear(raw string) int {
+	y, err := strconv.Atoi(raw)
+	if err != nil || y < 1 {
+		return 0
+	}
+	return y
+}
+
 // validateOptions is the validation policy for this run.
 func (r *Runner) validateOptions() validate.Options {
 	opts := validate.Options{StrictNumbers: r.cfg.StrictNumbers, Derived: derivedNumbers(r.derived), Contrary: r.cfg.Entailment == config.EntailmentLocal}
@@ -469,7 +479,7 @@ func (r *Runner) validateOptions() validate.Options {
 		opts.SourceYears = map[string]int{}
 		for name, info := range r.sources {
 			opts.SourceNames[name] = info.names()
-			if y, err := strconv.Atoi(info.Year); err == nil && y > 0 {
+			if y := parseSourceYear(info.Year); y != 0 {
 				opts.SourceYears[name] = y
 			}
 		}

@@ -39,9 +39,16 @@ func TestTightProfileCapsEachCallToItsSectionShare(t *testing.T) {
 	if got := tightSectionGroups(nil); got != nil {
 		t.Fatalf("empty records gave %v", got)
 	}
+	exact := make([]claims.Record, maxTightClaimsPerCall)
+	if groups := tightSectionGroups(exact); len(groups) != 1 || len(groups[0]) != maxTightClaimsPerCall {
+		t.Fatalf("exact multiple gave %d groups of %v, want 1 group of %d", len(groups), groups, maxTightClaimsPerCall)
+	}
 	short := []claims.Record{{Claim: "a", SourceQuote: "a"}}
 	if got := tightOpeningCap(short); len(got) != 1 {
 		t.Fatalf("short opening cap = %d, want 1", len(got))
+	}
+	if got := tightOpeningCap(exact); len(got) != maxTightClaimsPerCall {
+		t.Fatalf("exact opening cap = %d, want %d", len(got), maxTightClaimsPerCall)
 	}
 
 	var recs []claims.Record

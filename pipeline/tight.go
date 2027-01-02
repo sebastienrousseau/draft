@@ -37,8 +37,5 @@ func tightSectionGroups(records []claims.Record) [][]claims.Record {
 // tightOpeningCap keeps the opening call inside the same per-call claim limit
 // as the body sections when running under the tight profile.
 func tightOpeningCap(records []claims.Record) []claims.Record {
-	if len(records) <= maxTightClaimsPerCall {
-		return records
-	}
-	return records[:maxTightClaimsPerCall]
+	return records[:min(len(records), maxTightClaimsPerCall)]
 }
