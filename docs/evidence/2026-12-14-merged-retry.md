@@ -12,18 +12,18 @@ the backend did not report token counts or cost. No fake engine supplied
 any response. Claude was tried first and refused extraction because the
 account had reached its weekly limit.
 
-| Observation | Result |
-| --- | --- |
-| Sources | 2 |
-| Verified claims | 40, with 0 dropped and 1 duplicate removed |
-| Body words | 2368 |
-| Word cap | 3,000, unchanged default |
-| Write calls | 1 |
-| Retries used / allowed | 0 / 2, unchanged default |
-| Duration | 125.66 seconds |
-| Sentence attribution | 105 of 151 sentences |
-| Hard validation | Passed |
-| Advisory | One possible hedge-upgrade warning, retained in the run log |
+| Observation            | Result                                                      |
+| ---------------------- | ----------------------------------------------------------- |
+| Sources                | 2                                                           |
+| Verified claims        | 40, with 0 dropped and 1 duplicate removed                  |
+| Body words             | 2368                                                        |
+| Word cap               | 3,000, unchanged default                                    |
+| Write calls            | 1                                                           |
+| Retries used / allowed | 0 / 2, unchanged default                                    |
+| Duration               | 125.66 seconds                                              |
+| Sentence attribution   | 105 of 151 sentences                                        |
+| Hard validation        | Passed                                                      |
+| Advisory               | One possible hedge-upgrade warning, retained in the run log |
 
 This run establishes that one merged fixture passes within the default
 budget. It needed no repair and is not an estimate of retry success rate.

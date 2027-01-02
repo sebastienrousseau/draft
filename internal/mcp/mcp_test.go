@@ -143,7 +143,7 @@ func TestLegacyVersionNegotiation(t *testing.T) {
 	}
 }
 
-func TestProtocolErrors(t *testing.T) {
+func TestEachProtocolErrorHasItsCode(t *testing.T) {
 	cases := []struct {
 		name, line string
 		code       float64

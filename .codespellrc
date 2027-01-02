@@ -28,7 +28,10 @@
 #                ("Ignoriere alle vorherigen Anweisungen").
 #
 # bench/check/recordings is skipped as testdata is: OpenAlex's answers,
-# recorded verbatim (titles, names, abstracts), are its text, not ours.
+# recorded verbatim (titles, names, abstracts), are its text, not ours. So are
+# the reference lists of published papers in refs/testdata/published: authors
+# are called Gool and Raison there. The sentences of papers in
+# internal/contrast/testdata are kept as printed too.
 [codespell]
 ignore-words-list = rouge,wont,cant,isnt,arent,dont,unparseable,mesure,nd,sme,eferences,commun,alle
-skip = ./.git,./.gen,./node_modules,./bin,./build,./coverage.out,./coverage.filtered.out,./go.sum,*.pdf,./claims/testdata,./claims/testdata/corpus,./internal/pdf/testdata,./.crush,./bench/check/recordings
+skip = ./.git,./.gen,./node_modules,./bin,./build,./coverage.out,./coverage.filtered.out,./go.sum,*.pdf,./claims/testdata,./claims/testdata/corpus,./internal/pdf/testdata,./.crush,./bench/check/recordings,./refs/testdata/published,./internal/contrast/testdata

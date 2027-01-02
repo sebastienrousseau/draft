@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-func TestParseCSV(t *testing.T) {
+func TestARaggedRecordIsAnError(t *testing.T) {
 	got, err := ParseCSV([]byte("\xef\xbb\xbfmodel,accuracy,\"notes, long\"\nbase,0.10,\"two\nlines\"\nours,0.82,\n"), ',')
 	want := Table{Columns: []string{"model", "accuracy", "notes, long"}, Rows: [][]string{{"base", "0.10", "two\nlines"}, {"ours", "0.82", ""}}}
 	if err != nil || !reflect.DeepEqual(got, want) {
@@ -85,7 +85,7 @@ func TestParseJSONRefusals(t *testing.T) {
 	}
 }
 
-func TestMarkdown(t *testing.T) {
+func TestRowsBecomeAMarkdownTable(t *testing.T) {
 	tab := Table{Columns: []string{"model", "a|b"}, Rows: [][]string{{"base  one", "1\n2"}}}
 	want := "| model | a¦b |\n| --- | --- |\n| base one | 1 2 |"
 	if got := tab.Markdown(); got != want {
@@ -129,7 +129,7 @@ func TestMarkdownBlocksStayUnderTheBudgetEachWithAHeader(t *testing.T) {
 	}
 }
 
-func TestRender(t *testing.T) {
+func TestAnUnknownDataFormatIsAnError(t *testing.T) {
 	for _, c := range []struct{ ext, in, want string }{
 		{".csv", "a,b\nx,1\n", "| a | b |\n| --- | --- |\n| x | 1 |"},
 		{".tsv", "a\tb\nx\t1\n", "| a | b |\n| --- | --- |\n| x | 1 |"},

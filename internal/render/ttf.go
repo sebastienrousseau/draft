@@ -9,13 +9,14 @@ import (
 )
 
 // A TrueType font is a directory of tables. The PDF needs four things from
-// one: which glyph draws a character (cmap), how wide each glyph is (hmtx),
+// one: which glyph draws a character (cmap), how wide each glyph is (hmtx,
+// and GPOS for pairs, see kern.go),
 // the font's overall metrics (head, hhea, post), and the outlines of
 // the glyphs it uses (glyf, loca), which subset copies into a smaller font
 // with the same glyph IDs.
 //
 // The only fonts read are the ones embedded in this package, so the reader
-// trusts its input: TestEmbeddedFonts proves each one parses and holds the
+// trusts its input: TestTheEmbeddedFontsHaveSaneMetrics proves each one parses and holds the
 // tables used here, and nothing else ever reaches it.
 
 // ttfont is a parsed TrueType font. Lengths are in font units.
@@ -25,6 +26,7 @@ type ttfont struct {
 	numGlyphs  int
 	advances   []int
 	cmap       map[rune]uint16
+	pairs      [][]byte // the kerning subtables (kern.go)
 	ascent     int
 	descent    int
 	capHeight  int
@@ -55,8 +57,9 @@ func parseTTF(data []byte) *ttfont {
 		f.advances[g] = be16(hmtx, 4*min(g, metrics-1))
 	}
 	f.cmap = readCmap(f.tables["cmap"])
-	// These fonts' OS/2 table predates its cap-height field, so the cap
-	// height is where the outline of H tops out.
+	f.pairs = kernTables(f.tables["GPOS"])
+	// Not every OS/2 table here has a cap-height field, so the cap height is
+	// where the outline of H tops out.
 	start, _ := f.glyphRange(int(f.cmap['H']))
 	f.capHeight = bes16(f.tables["glyf"], start+8)
 	return f
@@ -156,7 +159,9 @@ func (f *ttfont) subset(used []uint16) []byte {
 	binary.BigEndian.PutUint32(head[8:], 0) // checkSumAdjustment: a PDF reader does not check it
 	tables := map[string][]byte{"head": head, "glyf": glyf, "loca": loca}
 	for _, t := range []string{"hhea", "maxp", "hmtx", "cvt ", "fpgm", "prep"} {
-		tables[t] = f.tables[t]
+		if f.tables[t] != nil { // the last three hold hinting, which not every font has
+			tables[t] = f.tables[t]
+		}
 	}
 	return writeSFNT(tables)
 }

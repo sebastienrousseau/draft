@@ -4,7 +4,10 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
@@ -30,9 +33,20 @@ import (
 
 // checkOptions is what `draft check` is asked to do.
 type checkOptions struct {
-	sources, bib, data, zotero, reader, failOn string
-	offline, jsonOut, sarifOut, noSupport      bool
-	files                                      []string
+	sources, bib, data, zotero, reader, failOn, recordPath  string
+	offline, jsonOut, sarifOut, htmlOut, noSupport, noLinks bool
+	files                                                   []string
+}
+
+const checkUsage = "usage: draft check [flags] paper.pdf|paper.tex|paper.md|paper.docx ..."
+
+// hiddenIn is how to look for hidden text in the file at path, or nil for one
+// that is not a PDF.
+func hiddenIn(path string) func(context.Context) ([]pdf.Hidden, error) {
+	if !strings.EqualFold(filepath.Ext(path), ".pdf") {
+		return nil
+	}
+	return func(ctx context.Context) ([]pdf.Hidden, error) { return pdf.HiddenText(ctx, path) }
 }
 
 // checkHTTP is the HTTP client `draft check` asks lookups with, and
@@ -41,6 +55,10 @@ type checkOptions struct {
 var (
 	checkHTTP     = &http.Client{}
 	checkAttempts = 0
+	// checkGap is the least time between two requests to one registry, given
+	// what that registry asks for. Tests answer their own requests, and
+	// waiting on them was over half the time this package's tests took.
+	checkGap = func(asked time.Duration) time.Duration { return asked }
 	// checkDownloadHTTP fetches full texts at addresses records give,
 	// through the fetch guard.
 	checkDownloadHTTP = fetch.Guarded()
@@ -75,7 +93,16 @@ func checkWith(ctx context.Context, argv []string, stdout, stderr io.Writer) int
 			fmt.Fprintf(stderr, "draft check: %s: %v\n", f, err)
 			return check.ExitUsage
 		}
-		reports = append(reports, check.Check(ctx, f, text, opts))
+		fileOpts := opts
+		fileOpts.Hidden = hiddenIn(f)
+		fileOpts.DrawnList = func(ctx context.Context) string { return pdf.DrawnList(ctx, f, text) }
+		reports = append(reports, check.Check(ctx, f, text, fileOpts))
+	}
+	if o.recordPath != "" {
+		if err := writeCheckRecordFile(reports[0], o.files[0], o.failOn, o.recordPath); err != nil {
+			fmt.Fprintln(stderr, "draft check:", err)
+			return check.ExitUsage
+		}
 	}
 	if err := writeReports(reports, o, stdout); err != nil {
 		fmt.Fprintln(stderr, "draft check:", err)
@@ -95,22 +122,45 @@ func parseCheck(argv []string, stderr io.Writer) (checkOptions, int) {
 	o.files = fs.Args()
 	switch {
 	case len(o.files) == 0:
-		fmt.Fprintln(stderr, "usage: draft check [flags] paper.pdf|paper.tex|paper.md|paper.docx ...")
+		fmt.Fprintln(stderr, checkUsage)
 		return o, check.ExitUsage
 	case !check.ValidFailOn(o.failOn):
 		fmt.Fprintf(stderr, "draft check: --fail-on %q: want fabricated, unsupported or any\n", o.failOn)
 		return o, check.ExitUsage
-	case o.jsonOut && o.sarifOut:
-		fmt.Fprintln(stderr, "draft check: choose one of --json and --sarif")
+	}
+	if countFormats(o.jsonOut, o.sarifOut, o.htmlOut) > 1 {
+		fmt.Fprintln(stderr, "draft check: choose at most one of --json, --sarif and --html")
+		return o, check.ExitUsage
+	}
+	if o.recordPath != "" && len(o.files) != 1 {
+		fmt.Fprintln(stderr, "draft check: --record accepts exactly one manuscript")
 		return o, check.ExitUsage
 	}
 	return o, -1
 }
 
+func countFormats(flags ...bool) int {
+	n := 0
+	for _, f := range flags {
+		if f {
+			n++
+		}
+	}
+	return n
+}
+
+func writeCheckRecordFile(rep check.Report, sourcePath, failOn, recordPath string) error {
+	raw, err := os.ReadFile(sourcePath)
+	if err != nil {
+		return err
+	}
+	sum := sha256.Sum256(bytes.Clone(raw))
+	return rep.WriteRecord(recordPath, hex.EncodeToString(sum[:]), failOn)
+}
+
 // newCheckFlagSet declares the subcommand's flags, storing each into o.
 func newCheckFlagSet(o *checkOptions, stderr io.Writer) *flag.FlagSet {
-	fs := flag.NewFlagSet("draft check", flag.ContinueOnError)
-	fs.SetOutput(stderr)
+	fs := commandFlags("draft check", checkUsage, stderr)
 	fs.StringVar(&o.sources, "sources", "", "folder of local copies of cited works, named by arXiv id, DOI (/ as _), key or label")
 	fs.StringVar(&o.bib, "bib", "", "BibTeX file of the manuscript's references, which you vouch for")
 	fs.StringVar(&o.data, "data", "", "data file every number the manuscript states must appear in")
@@ -120,7 +170,10 @@ func newCheckFlagSet(o *checkOptions, stderr io.Writer) *flag.FlagSet {
 	fs.BoolVar(&o.offline, "offline", false, "use local sources only (--bib, --zotero, --sources); send nothing over the network")
 	fs.BoolVar(&o.jsonOut, "json", false, "write the report as JSON (draft.check-report/v1)")
 	fs.BoolVar(&o.sarifOut, "sarif", false, "write the report as SARIF 2.1.0, for code scanning")
+	fs.BoolVar(&o.htmlOut, "html", false, "write a self-contained HTML report")
+	fs.StringVar(&o.recordPath, "record", "", "write a draft.verification-record/v1 check receipt to this file")
 	fs.BoolVar(&o.noSupport, "no-support", false, "do not ask a model whether cited works support their sentences")
+	fs.BoolVar(&o.noLinks, "no-links", false, "do not open the pages that references give as links")
 	return fs
 }
 
@@ -134,18 +187,15 @@ func checkSetup(ctx context.Context, cfg config.Config, o checkOptions) (check.O
 	texts := check.SourceTexts{Dir: o.sources, Extract: pdf.Extract}
 	if !o.offline {
 		f := func(interval time.Duration, header map[string]string) *resolve.Fetcher {
-			return &resolve.Fetcher{Client: checkHTTP, UserAgent: "draft/" + version, Interval: interval, Cache: cache, Header: header, Attempts: checkAttempts}
+			return &resolve.Fetcher{Client: checkHTTP, UserAgent: "draft/" + version, Interval: checkGap(interval), Cache: cache, Header: header, Attempts: checkAttempts}
 		}
-		crossref := &resolve.Crossref{Fetcher: f(time.Second, nil), Mailto: cfg.References.CrossrefMailto}
-		opts.Lookups = append(opts.Lookups, &resolve.ArXiv{Fetcher: f(3*time.Second, nil)}, crossref,
-			&resolve.OpenAlex{Fetcher: f(200*time.Millisecond, resolve.OpenAlexHeader(cfg.References.OpenAlexKey))})
-		if key := cfg.References.SemanticScholarKey; key != "" {
-			opts.Lookups = append(opts.Lookups, &resolve.SemanticScholar{Fetcher: f(1100*time.Millisecond, map[string]string{"x-api-key": key})})
+		pages := f(time.Second, nil)
+		pages.Client, pages.Attempts = checkDownloadHTTP, 1
+		if o.noLinks {
+			pages = nil
 		}
-		doi := f(time.Second, nil)
-		opts.DOIExists = func(ctx context.Context, d string) (bool, error) { return doi.DOIExists(ctx, "", d) }
-		opts.MissingFrom = crossref.MissingFrom
-		texts.Download = downloader(&resolve.Fetcher{Client: checkDownloadHTTP, UserAgent: "draft/" + version, Interval: time.Second, MaxBody: 64 << 20, Attempts: checkAttempts})
+		check.Online{Fetcher: f, Pages: pages, CrossrefMailto: cfg.References.CrossrefMailto, OpenAlexKey: cfg.References.OpenAlexKey, SemanticScholarKey: cfg.References.SemanticScholarKey}.Ask(&opts)
+		texts.Download = downloader(&resolve.Fetcher{Client: checkDownloadHTTP, UserAgent: "draft/" + version, Interval: checkGap(time.Second), MaxBody: 64 << 20, Attempts: checkAttempts})
 	}
 	opts.Texts = texts
 	if !o.noSupport {
@@ -229,6 +279,9 @@ func (c chainSupporter) Support(ctx context.Context, claim string, passages []st
 func writeReports(reports []check.Report, o checkOptions, w io.Writer) error {
 	if o.sarifOut {
 		return check.WriteSARIF(w, version, reports...)
+	}
+	if o.htmlOut {
+		return check.WriteHTML(w, o.failOn, reports...)
 	}
 	for _, r := range reports {
 		var err error

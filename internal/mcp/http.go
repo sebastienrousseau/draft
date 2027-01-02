@@ -101,7 +101,7 @@ func (s *Server) serveHTTP(w http.ResponseWriter, r *http.Request) {
 		writeReply(w, errorReply(m.ID, e))
 		return
 	}
-	rep := s.handle(r.Context(), m, &sess)
+	rep := s.replyTo(r.Context(), m, &sess)
 	if rep == nil {
 		w.WriteHeader(http.StatusAccepted) // a notification or a response
 		return

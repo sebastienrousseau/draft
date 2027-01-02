@@ -4,7 +4,9 @@
 package config
 
 import (
+	"errors"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/sebastienrousseau/draft/skeleton"
@@ -25,10 +27,34 @@ func skeletonDir() string {
 // (2026-12-25 and 26). A digest leaves such sentences out. A review keeps the
 // article's rules, since what it enhances was written as one.
 func (c *Config) defaultSkeleton(flags Flags) string {
+	if c.writes() == EngineRules && !flags.Review {
+		return skeleton.Abstract
+	}
 	if c.Offline && !flags.Review {
 		return skeleton.Digest
 	}
 	return skeleton.Default
+}
+
+// writes is the engine that writes the article.
+func (c *Config) writes() string {
+	if c.WriteEngine != "" {
+		return c.WriteEngine
+	}
+	return c.Engine
+}
+
+// RulesError says why a run cannot use EngineRules, or is nil. Without a model
+// a run quotes its source's abstract and writes nothing, so that engine and
+// the abstract's shape go together, and it has no answer for a run that edits
+// or has a model write.
+func (c Config) RulesError() error {
+	quotes, shaped := c.writes() == EngineRules, c.Skeleton.Name == skeleton.Abstract
+	used := quotes || slices.Contains([]string{c.ExtractEngine, c.EditEngine}, EngineRules)
+	if quotes && shaped || !used && !shaped {
+		return nil
+	}
+	return errors.New("the rules engine has no model: it quotes a source's abstract and makes nothing else, so use --engine rules and leave --skeleton out, or choose another --engine and another shape")
 }
 
 // expandSkeleton expands "~" in a skeleton given as a path.

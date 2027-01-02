@@ -2,12 +2,12 @@
 
 Four shared skills cover distinct native Draft workflows:
 
-| Skill | Use |
-| --- | --- |
-| `draft-article` | Create a research draft from local source files. |
-| `draft-check` | Audit an existing manuscript's references and support. |
+| Skill             | Use                                                          |
+| ----------------- | ------------------------------------------------------------ |
+| `draft-article`   | Create a research draft from local source files.             |
+| `draft-check`     | Audit an existing manuscript's references and support.       |
 | `draft-factcheck` | Correct a saved native article set against archived sources. |
-| `draft-review` | Prepare verification and a human review view. |
+| `draft-review`    | Prepare verification and a human review view.                |
 
 They retain draft maturity. Their validators check packaging and portability,
 not whether an agent follows the instructions or improves on an unassisted
@@ -38,6 +38,12 @@ for Gemini. agy uses `skills/`, `.antigravity-plugin/plugin.json` and the
 native `mcp_config.json` declaration. Agent versions and surfaces differ; an expected
 directory layout
 is not evidence that a particular installed agent loaded it.
+
+Three were seen listing all four skills, each in a folder that held nothing but
+the package, on 2026-12-30: Claude Code 2.1.358 (`claude --plugin-dir <package>`),
+codex-cli 0.175.0 and agy, both from `.agents/skills/` in the working folder. agy
+did not list them from its own package laid in that folder: install that one as a
+plugin. Cursor and Gemini were not tried.
 
 The Claude manifest declares `draft serve --root .` over stdio. Its root is
 the host's working directory. Review that directory before enabling the MCP

@@ -5,6 +5,7 @@ package engine
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"os/exec"
@@ -120,6 +121,8 @@ var requiredRestrictions = map[string][][]string{
 		{"--safe-mode"}, // no hooks, plugins, MCP servers or CLAUDE.md
 	},
 	"codex": {
+		{"--json"},               // or a tool it runs goes unseen
+		{"-c", codexHermetic[1]}, // use no tool
 		{"--ignore-user-config"},
 		{"--disable", "shell_tool"},
 		{"--disable", "unified_exec"},
@@ -131,9 +134,43 @@ var requiredRestrictions = map[string][][]string{
 		{"--settings", `{"allowNonWorkspaceAccess":false,"enableTerminalSandbox":true,"permissions":{"deny":["command(*)","read_file(*)","write_file(*)","read_url(*)","mcp(*)"]}}`},
 	},
 	"copilot": {
+		{"--acp"},
 		{"--disable-builtin-mcps"},
 		{"--no-custom-instructions"},
 	},
+	"claude-acp": {},
+	"gemini-acp": {
+		{"--experimental-acp"},
+	},
+	"codex-acp": {},
+}
+
+// The claude ACP adapter has no flags: what takes its tools away is sent with
+// each new session. Checked against claude-code-acp 0.16.2 on 2026-12-30, whose
+// claude then reports no tools and no MCP servers, and answers NO-ACCESS when
+// told to read a canary file. Without the "*" rule 18 tools were left.
+func TestTheClaudeAdapterIsStartedWithoutTools(t *testing.T) {
+	params := filepath.Join(t.TempDir(), "params.json")
+	t.Setenv("HELPER_ACP_NEWPARAMS", params)
+	withExec("acp-agent", func() {
+		if _, err := acpEngine(t, config.Config{}).Generate(context.Background(), Request{Prompt: "x"}); err != nil {
+			t.Fatal(err)
+		}
+	})
+	raw, err := os.ReadFile(params)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sent struct {
+		Meta json.RawMessage `json:"_meta"`
+	}
+	if err := json.Unmarshal(raw, &sent); err != nil {
+		t.Fatal(err)
+	}
+	const want = `{"claudeCode":{"options":{"disallowedTools":["*"],"extraArgs":{"safe-mode":null,"strict-mcp-config":null},"settingSources":[]}},"disableBuiltInTools":true}`
+	if string(sent.Meta) != want {
+		t.Errorf("session/new was sent _meta %s\nwant %s", sent.Meta, want)
+	}
 }
 
 func TestProvidersKeepTheirRestrictions(t *testing.T) {
@@ -181,7 +218,7 @@ func containsRun(args, want []string) bool {
 // so Generate still completes normally.
 func captureExec(got **exec.Cmd) func(ctx context.Context, name string, args ...string) *exec.Cmd {
 	return func(ctx context.Context, name string, args ...string) *exec.Cmd {
-		cs := append([]string{"-test.run=TestHelperProcess", "--", name}, args...)
+		cs := append([]string{"-test.run=TestTheHelperActsAsAProvider", "--", name}, args...)
 		cmd := exec.CommandContext(ctx, os.Args[0], cs...)
 		cmd.Env = append(os.Environ(), "GO_WANT_HELPER_PROCESS=1", "HELPER_MODE=default")
 		*got = cmd

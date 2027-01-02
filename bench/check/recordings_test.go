@@ -6,9 +6,11 @@ package check
 import (
 	"context"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -109,3 +111,71 @@ func TestRecordingsRoundTrip(t *testing.T) {
 }
 
 func writeFile(path string) error { return os.WriteFile(path, nil, 0o600) }
+
+// The search by authors asks OpenAlex too, so it is recorded with the rest, and
+// one the recordings lack fails the run: skipped, it would go unmeasured.
+func TestTheSearchByAuthorsIsRecorded(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, `{"results":[{"display_name":"Grounded drafting"}]}`)
+	}))
+	defer srv.Close()
+	f := &resolve.Fetcher{Client: srv.Client(), Attempts: 1}
+	both := func() nativecheck.Options {
+		return nativecheck.Options{Lookups: []resolve.Lookup{
+			&resolve.Extra{Lookup: &resolve.ArXivSearch{ArXiv: resolve.ArXiv{Fetcher: f}}},
+			&resolve.Extra{Lookup: &resolve.OpenAlexAuthors{OpenAlex: resolve.OpenAlex{Fetcher: f, BaseURL: srv.URL}}}}}
+	}
+	entry := refs.Parse("[1] Ana Alvarez, Bo Kane. Grounded drafting in practice. ICLR, 2022.", "x")[0]
+	rec := Recordings{Dir: t.TempDir()}
+	for _, c := range []struct {
+		name   string
+		rec    Recordings
+		record bool
+		want   int
+	}{{"recording", rec, true, 1}, {"replay", rec, false, 1}, {"not recorded", Recordings{Dir: t.TempDir()}, false, 0}} {
+		o := UseOpenAlexRecordings(both(), c.rec, c.record)
+		if _, kept := o.Lookups[0].(*resolve.Extra).Lookup.(*resolve.ArXivSearch); !kept {
+			t.Fatalf("%s: the arXiv search was replaced", c.name)
+		}
+		works, _, err := o.Lookups[1].Find(context.Background(), entry)
+		if (err != nil) != (c.want == 0) || len(works) != c.want {
+			t.Errorf("%s: %v, %v", c.name, works, err)
+		}
+	}
+}
+
+// A recording run is sent with the key that raises the allowance, and what it
+// keeps does not hold it.
+func TestARecordingRunUsesTheKey(t *testing.T) {
+	const key = "bench-key-for-this-test"
+	t.Setenv("OPENALEX_API_KEY", key)
+	sent := ""
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sent = r.Header.Get("Authorization")
+		_, _ = io.WriteString(w, `{"id":"https://openalex.org/W1","title":"Grounded drafting"}`)
+	}))
+	defer srv.Close()
+	dir := t.TempDir()
+	o := LiveOptions(t.TempDir(), srv.Client())
+	live := o.Lookups[3].(*resolve.OpenAlex)
+	live.BaseURL = srv.URL
+	works, _, err := UseOpenAlexRecordings(o, Recordings{Dir: dir}, true).Lookups[3].Find(context.Background(), refs.Reference{DOI: "10.1234/grounded"})
+	if err != nil || len(works) != 1 || sent != "Bearer "+key {
+		t.Fatalf("works %v, err %v, sent %q", works, err, sent)
+	}
+	kept := 0
+	err = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		kept++
+		body, err := os.ReadFile(path)
+		if strings.Contains(path+string(body), key) {
+			t.Errorf("%s holds the key", path)
+		}
+		return err
+	})
+	if err != nil || kept != 1 {
+		t.Errorf("%d answers kept, %v", kept, err)
+	}
+}

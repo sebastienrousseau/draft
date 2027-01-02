@@ -100,8 +100,16 @@ A paid edition would take on those obligations from its first sale. The
 Online, `draft` drives an AI coding-agent CLI in its non-interactive mode and
 asks it only for text. What that agent can do depends on the provider:
 
-- `claude` and `codex` are started with no tools at all, and none of your own
-  hooks, plugins or MCP servers.
+- `claude` is started with no tools at all, and none of your own hooks, plugins
+  or MCP servers.
+- `codex` is started without its shell, web search, apps, browser, and your own
+  hooks, plugins and MCP servers, and is denied reads outside its working
+  directory, system files excepted. codex 0.175.0 keeps other tools:
+  subagents, `apply_patch`, lists of MCP resources, an image viewer under the
+  same limits, and JavaScript without files or network. draft tells it to use
+  none, and throws its answer away when its record shows that it did; the
+  record leaves out the last two. codex also reads your own `~/.codex/AGENTS.md`, and
+  has no switch for that: what you wrote there can affect an article.
 - An agent driven over ACP (`copilot`, `claude-acp`, …) is refused every
   permission it asks for, and a turn in which it runs a tool anyway is
   cancelled and its answer thrown away.
@@ -135,32 +143,32 @@ each fix arrived with a test that failed on the code before it. Upgrade to
 v0.0.49 or later to have them all. Four were also published as GitHub
 security advisories; their rows link to them.
 
-| Issue | Severity | Affected | Fixed in |
-| --- | --- | --- | --- |
-| A claim could smuggle an unverified record into the writer's ledger ([GHSA-9p2j-qgwf-4x4j](https://github.com/sebastienrousseau/draft/security/advisories/GHSA-9p2j-qgwf-4x4j)) | Critical | before v0.0.43 | v0.0.43 |
-| A run with no verified claims still wrote and saved an article | Critical | before v0.0.43 | v0.0.43 |
-| Continuation prompts reached the writer without the verified claims | Critical | before v0.0.43 | v0.0.43 |
-| Providers ran with the user's own tools, hooks and MCP servers ([GHSA-29qh-hrjr-jxfv](https://github.com/sebastienrousseau/draft/security/advisories/GHSA-29qh-hrjr-jxfv)) | High | before v0.0.46 | v0.0.44 (`claude`, `codex`, `copilot`); v0.0.46 (`agy`; `cursor-agent` and `grok` are no longer picked automatically) |
-| Every credential in the environment reached every provider ([GHSA-42v5-vc9x-6j9m](https://github.com/sebastienrousseau/draft/security/advisories/GHSA-42v5-vc9x-6j9m)) | Medium | before v0.0.44 | v0.0.44 |
-| A per-call timeout could not stop a hung provider | High | before v0.0.44 | v0.0.44 |
-| `--verify` accepted a credential whose data hash excluded the article ([GHSA-775q-46fj-c77j](https://github.com/sebastienrousseau/draft/security/advisories/GHSA-775q-46fj-c77j)) | High | before v0.0.45 | v0.0.45 |
-| A credential vouched for the article but not for the manifest's digests, review or AI disclosure | High | before v0.0.48 | v0.0.48 |
-| Deleting the credential made a signed set verify as unsigned | Medium | before v0.0.48 | v0.0.48 |
-| A resumed ledger was verified against all sections joined (audit A-M1) | Medium | before v0.0.48 | v0.0.48 |
-| A resumed run recorded no ledger digest and skipped the second gate (audit A-M2) | Medium | before v0.0.48 | v0.0.48 |
-| A comma, or digits in another script, let a claim's number pass against a quote without it | Medium | before v0.0.48 | v0.0.48 |
-| `--review` could add a number no verified claim contains | Medium | before v0.0.48 | v0.0.48 |
-| `--verify` reported a certificate as trusted when `c2patool` had not said so | Low | before v0.0.48 | v0.0.48 |
-| The writer could put invented words in quotation marks (audit A-M3) | Medium | before v0.0.49 | v0.0.49 |
-| `--review` showed the editor raw, unverified source text (audit A-M4) | Medium | before v0.0.49 | v0.0.49 |
-| Concurrent runs shared and deleted one ledger (audit A-M5) | Medium | before v0.0.49 | v0.0.49 |
-| Script and `javascript:` links could reach the published article (audit S-M4) | Medium | before v0.0.49 | v0.0.49 |
-| Release builds took unpinned inputs (audit S-L4) | Low | before v0.0.49 | v0.0.49 |
-| Invisible Unicode in a source reached the model (audit S-L2) | Low | before v0.0.49 | v0.0.49 |
-| Scratch files were world-readable and failed output followed symlinks (audit S-L5) | Low | before v0.0.49 | v0.0.49 |
-| `--verify` hung on a FIFO source, and manifests held absolute paths (audit S-L6) | Low | before v0.0.49 | v0.0.49 |
-| An API redirect to another host received the API key (audit S-L7) | Low | before v0.0.49 | v0.0.49 |
-| Model text could send escape sequences to the terminal (audit S-L8) | Low | before v0.0.49 | v0.0.49 |
+| Issue                                                                                                                                                                             | Severity | Affected       | Fixed in                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| A claim could smuggle an unverified record into the writer's ledger ([GHSA-9p2j-qgwf-4x4j](https://github.com/sebastienrousseau/draft/security/advisories/GHSA-9p2j-qgwf-4x4j))   | Critical | before v0.0.43 | v0.0.43                                                                                                               |
+| A run with no verified claims still wrote and saved an article                                                                                                                    | Critical | before v0.0.43 | v0.0.43                                                                                                               |
+| Continuation prompts reached the writer without the verified claims                                                                                                               | Critical | before v0.0.43 | v0.0.43                                                                                                               |
+| Providers ran with the user's own tools, hooks and MCP servers ([GHSA-29qh-hrjr-jxfv](https://github.com/sebastienrousseau/draft/security/advisories/GHSA-29qh-hrjr-jxfv))        | High     | before v0.0.46 | v0.0.44 (`claude`, `codex`, `copilot`); v0.0.46 (`agy`; `cursor-agent` and `grok` are no longer picked automatically) |
+| Every credential in the environment reached every provider ([GHSA-42v5-vc9x-6j9m](https://github.com/sebastienrousseau/draft/security/advisories/GHSA-42v5-vc9x-6j9m))            | Medium   | before v0.0.44 | v0.0.44                                                                                                               |
+| A per-call timeout could not stop a hung provider                                                                                                                                 | High     | before v0.0.44 | v0.0.44                                                                                                               |
+| `--verify` accepted a credential whose data hash excluded the article ([GHSA-775q-46fj-c77j](https://github.com/sebastienrousseau/draft/security/advisories/GHSA-775q-46fj-c77j)) | High     | before v0.0.45 | v0.0.45                                                                                                               |
+| A credential vouched for the article but not for the manifest's digests, review or AI disclosure                                                                                  | High     | before v0.0.48 | v0.0.48                                                                                                               |
+| Deleting the credential made a signed set verify as unsigned                                                                                                                      | Medium   | before v0.0.48 | v0.0.48                                                                                                               |
+| A resumed ledger was verified against all sections joined (audit A-M1)                                                                                                            | Medium   | before v0.0.48 | v0.0.48                                                                                                               |
+| A resumed run recorded no ledger digest and skipped the second gate (audit A-M2)                                                                                                  | Medium   | before v0.0.48 | v0.0.48                                                                                                               |
+| A comma, or digits in another script, let a claim's number pass against a quote without it                                                                                        | Medium   | before v0.0.48 | v0.0.48                                                                                                               |
+| `--review` could add a number no verified claim contains                                                                                                                          | Medium   | before v0.0.48 | v0.0.48                                                                                                               |
+| `--verify` reported a certificate as trusted when `c2patool` had not said so                                                                                                      | Low      | before v0.0.48 | v0.0.48                                                                                                               |
+| The writer could put invented words in quotation marks (audit A-M3)                                                                                                               | Medium   | before v0.0.49 | v0.0.49                                                                                                               |
+| `--review` showed the editor raw, unverified source text (audit A-M4)                                                                                                             | Medium   | before v0.0.49 | v0.0.49                                                                                                               |
+| Concurrent runs shared and deleted one ledger (audit A-M5)                                                                                                                        | Medium   | before v0.0.49 | v0.0.49                                                                                                               |
+| Script and `javascript:` links could reach the published article (audit S-M4)                                                                                                     | Medium   | before v0.0.49 | v0.0.49                                                                                                               |
+| Release builds took unpinned inputs (audit S-L4)                                                                                                                                  | Low      | before v0.0.49 | v0.0.49                                                                                                               |
+| Invisible Unicode in a source reached the model (audit S-L2)                                                                                                                      | Low      | before v0.0.49 | v0.0.49                                                                                                               |
+| Scratch files were world-readable and failed output followed symlinks (audit S-L5)                                                                                                | Low      | before v0.0.49 | v0.0.49                                                                                                               |
+| `--verify` hung on a FIFO source, and manifests held absolute paths (audit S-L6)                                                                                                  | Low      | before v0.0.49 | v0.0.49                                                                                                               |
+| An API redirect to another host received the API key (audit S-L7)                                                                                                                 | Low      | before v0.0.49 | v0.0.49                                                                                                               |
+| Model text could send escape sequences to the terminal (audit S-L8)                                                                                                               | Low      | before v0.0.49 | v0.0.49                                                                                                               |
 
 **Ledger record smuggling.** A claim field kept its newlines, and the ledger
 the writer reads is line-structured, so text extracted from a crafted source

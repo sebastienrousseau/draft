@@ -19,12 +19,50 @@ const headlineSections = 3
 // yearPat is a year, which many sections state and which is no result.
 var yearPat = regexp.MustCompile(`^(?:19|20)\d\d$`)
 
-// headlines picks up to k of idx that state the source's main results: the
-// claims whose figures the most sections repeat, each next one chosen for
-// figures the ones before it do not have. A source with no such figure, such
-// as a standard, gives none. Mined table cells neither count nor qualify,
-// since a table is all figures.
+// statesResult is how a source words its own result, in a quote.
+var statesResult = regexp.MustCompile(`(?i)\b(?:(?:results?|findings|experiments|evaluation|analysis|study) (?:\w+ )?(?:show|demonstrate|indicate|suggest|confirm|reveal|establish)(?:s|es)?|we (?:\w+ )?(?:show|find|found|demonstrate|conclude|observe|prove)d? that|here,? we (?:report|show)|outperform(?:s|ed)?)\b`)
+
+// headlines picks up to k of idx that state the source's main results: first,
+// for half of k, those the source itself calls its result in words, then the
+// claims whose figures the most sections repeat, then more of the first kind.
+// On figures alone, a paper whose result has none ("avoidance is more robust
+// with more bandwidth, detection with less") reached no writer: its articles
+// told how the method works and not what was found. A source with neither,
+// such as a standard, gives none.
 func headlines(records []Record, idx []int, k int) []int {
+	stated := statedResults(records, idx)
+	out := slices.Clone(stated[:min(len(stated), (k+1)/2)])
+	out = append(out, repeatedFigures(records, without(idx, out), k-len(out))...)
+	more := without(stated, out)
+	return append(out, more[:min(len(more), k-len(out))]...)
+}
+
+// statedResults is the members of idx whose quote states a result in words:
+// those of the source's first tenth, where its abstract is, then those of its
+// last, where it concludes, then the others.
+func statedResults(records []Record, idx []int) []int {
+	order := slices.Sorted(slices.Values(idx))
+	var first, last, between []int
+	for at, i := range order {
+		if records[i].Kind != "" || !statesResult.MatchString(records[i].SourceQuote) {
+			continue
+		}
+		group := &between
+		if 10*at < len(order) {
+			group = &first
+		}
+		if 10*at >= 9*len(order) {
+			group = &last
+		}
+		*group = append(*group, i)
+	}
+	return slices.Concat(first, last, between)
+}
+
+// repeatedFigures picks up to k of idx whose figures the most sections repeat,
+// each next one chosen for figures the ones before it do not have. Mined table
+// cells neither count nor qualify, since a table is all figures.
+func repeatedFigures(records []Record, idx []int, k int) []int {
 	figures, sections := figureSections(records, idx)
 	var out []int
 	for len(out) < k {

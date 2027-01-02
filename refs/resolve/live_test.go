@@ -10,11 +10,11 @@ import (
 	"time"
 )
 
-// TestLiveResolution asks the real Crossref and arXiv APIs about public
+// TestTheLiveRegistriesAnswerAsParsed asks the real Crossref and arXiv APIs about public
 // papers, so the parsers are checked against what the services answer
 // today, not only against fixtures. It sends the entries below and nothing
 // else, and runs only when DRAFT_LIVE_REFS=1.
-func TestLiveResolution(t *testing.T) {
+func TestTheLiveRegistriesAnswerAsParsed(t *testing.T) {
 	if os.Getenv("DRAFT_LIVE_REFS") != "1" {
 		t.Skip("set DRAFT_LIVE_REFS=1 to ask Crossref and arXiv")
 	}

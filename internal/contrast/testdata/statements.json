@@ -1,0 +1,2129 @@
+{
+ "note": "One to four sentences of each of these papers, all CC BY 4.0, with claims a model (claude sonnet) wrote about them on 2026-12-30 without seeing the rules they test: two that follow from the sentence, one that says the opposite and one that says more than it does. The sentences are unchanged but for line breaks. The rules were fixed before they were first run on these.",
+ "papers": [
+  {
+   "id": "2410.04252",
+   "title": "Lazy Qubit Reordering for Accelerating Parallel State-Vector-based Quantum Circuit Simulation",
+   "authors": "Teranishi, Hiraoka, Mizukami",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2410.04252",
+   "statements": [
+    {
+     "sentence": "With the increasing number of qubits in real quantum computers, there is a growing need to conduct large-scale quantum circuit simulations on classical computers.",
+     "right": [
+      "As actual quantum hardware gains more qubits, simulating large quantum circuits on classical machines is increasingly necessary.",
+      "Demand for large-scale classical simulation of quantum circuits is rising."
+     ],
+     "reversed": "As real quantum computers acquire more qubits, the need to simulate large quantum circuits classically is shrinking.",
+     "overstated": "Large-scale classical simulation is now the only way to validate any quantum computer."
+    },
+    {
+     "sentence": "Based on this assumption, the approach accepts the increased number of qubit reorderings to reduce overall communication time.",
+     "right": [
+      "Relying on this assumption, the method tolerates more qubit reorderings in order to lower the total time spent communicating.",
+      "The approach accepts additional qubit reorderings."
+     ],
+     "reversed": "Relying on this assumption, the method avoids any extra qubit reorderings, even though this leaves overall communication time higher.",
+     "overstated": "Increasing the number of qubit reorderings always reduces overall communication time, whatever the setting."
+    },
+    {
+     "sentence": "Some researchers [17, 43] reduced communication frequency for specific quantum operations.",
+     "right": [
+      "For certain quantum operations, a number of researchers [17, 43] lowered how often communication occurs.",
+      "Some prior work [17, 43] reduced communication frequency."
+     ],
+     "reversed": "Some researchers [17, 43] increased how often communication occurs for particular quantum operations.",
+     "overstated": "Researchers [17, 43] eliminated communication for all quantum operations."
+    },
+    {
+     "sentence": "We propose two novel scheduling methods tailored for p-SVQCS to reduce the frequency of qubit reorderings, on the subject of the variational quantum eigensolver (VQE) [30], a representative quantum-classical hybrid algorithm.",
+     "right": [
+      "For the variational quantum eigensolver (VQE), a representative hybrid quantum-classical algorithm, we introduce two new scheduling methods designed for p-SVQCS that aim to make qubit reorderings less frequent.",
+      "We propose two scheduling methods for p-SVQCS."
+     ],
+     "reversed": "For the VQE, we propose two new p-SVQCS scheduling methods intended to make qubit reorderings more frequent.",
+     "overstated": "Our two scheduling methods minimize qubit reorderings optimally for every quantum algorithm and simulator."
+    }
+   ]
+  },
+  {
+   "id": "2512.04239",
+   "title": "Configuration-Constrained Tube MPC for Periodic Operation",
+   "authors": "Badalamenti, Borja-Conde, Mulagaleti",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2512.04239",
+   "statements": [
+    {
+     "sentence": "More recently, configuration-constrained (CC) polytopic tubes [24] have emerged as a flexible alternative, enabling vertex-based in- variance checks that are both necessary and sufficient.",
+     "right": [
+      "Configuration-constrained polytopic tubes [24] have recently appeared as a flexible option that permits invariance to be checked at vertices with conditions that are both necessary and sufficient.",
+      "CC polytopic tubes [24] have recently emerged as a flexible alternative."
+     ],
+     "reversed": "Recently proposed CC polytopic tubes [24] offer vertex-based invariance checks that are only sufficient, not necessary.",
+     "overstated": "CC polytopic tubes [24] have replaced all other tube formulations as the superior choice for every control problem."
+    },
+    {
+     "sentence": "By contradiction, we show that this set is singleton, i.e., it only consists the optimal PFIT. Since we analyze this optimizer at a fixed for all appropriate indices (i, j, l).",
+     "right": [
+      "A proof by contradiction establishes that the set has just one element, namely the optimal PFIT.",
+      "The set in question is shown to be a singleton."
+     ],
+     "reversed": "We show by contradiction that the set contains several elements besides the optimal PFIT.",
+     "overstated": "Every optimizer set arising in any such problem consists solely of the optimal PFIT."
+    },
+    {
+     "sentence": "Each stage cost may depend on external signals, such as economic weights or reference trajectories.",
+     "right": [
+      "External signals, for example reference trajectories or economic weights, can influence the cost at each stage.",
+      "Stage costs may depend on external signals."
+     ],
+     "reversed": "No stage cost can depend on external signals such as reference trajectories or economic weights.",
+     "overstated": "Every stage cost is determined entirely by external signals."
+    }
+   ]
+  },
+  {
+   "id": "2602.14697",
+   "title": "Evolutionary System Prompt Learning for Reinforcement Learning in LLMs",
+   "authors": "Zhang, Chen, Stadie",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2602.14697",
+   "statements": [
+    {
+     "sentence": "The child is added to S with rating (µk , σk2 + ∆σ 2 ); inheriting the parent’s rating with increased uncertainty favors exploration.",
+     "right": [
+      "The child joins S with its parent's rating but a larger variance, and this added uncertainty encourages exploration.",
+      "The child is added to S with a rating inherited from its parent."
+     ],
+     "reversed": "The child enters S with its parent's rating and reduced uncertainty, which favors exploration.",
+     "overstated": "Giving the child inherited ratings with higher uncertainty guarantees optimal exploration."
+    },
+    {
+     "sentence": "Recent work on prompt evolution and LLM agents demonstrates that prompt (or context) engineering is a powerful mechanism for improving test-time performance.",
+     "right": [
+      "Recent studies of LLM agents and prompt evolution show that engineering prompts or context is a powerful way to raise performance at test time.",
+      "Prompt engineering can improve test-time performance."
+     ],
+     "reversed": "Recent work on LLM agents and prompt evolution shows that prompt or context engineering does little to improve test-time performance.",
+     "overstated": "Recent work proves that prompt engineering is the most powerful way to improve performance on any task."
+    },
+    {
+     "sentence": "More recently, FunSearch [Romera-Paredes et al., 2024] and AlphaEvolve [Novikov et al., 2025] demonstrate that LLM-guided evolutionary search over programs can yield novel discoveries.",
+     "right": [
+      "FunSearch and AlphaEvolve have recently shown that evolutionary search over programs, guided by LLMs, is capable of producing new discoveries.",
+      "LLM-guided program search can lead to novel discoveries."
+     ],
+     "reversed": "FunSearch and AlphaEvolve indicate that LLM-guided evolutionary program search is unable to produce anything new.",
+     "overstated": "FunSearch and AlphaEvolve show that LLM-guided evolutionary search reliably yields breakthroughs on any problem."
+    },
+    {
+     "sentence": "This joint optimization yields synergistic dynamics in which improved prompts accelerate learning, and improved weights amplify the benefits of prompt evolution.",
+     "right": [
+      "Optimizing the two jointly creates mutually reinforcing behavior: better prompts speed up learning, while better weights increase the gains from evolving prompts.",
+      "Under joint optimization, improved prompts speed up learning."
+     ],
+     "reversed": "Joint optimization produces antagonistic dynamics, where better prompts slow learning and better weights diminish the gains from prompt evolution.",
+     "overstated": "Joint optimization of prompts and weights always produces the best possible performance on every task."
+    }
+   ]
+  },
+  {
+   "id": "2605.09654",
+   "title": "Metropolis-Adjusted Diffusion Models",
+   "authors": "Lam, Farghly, Williams",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2605.09654",
+   "statements": [
+    {
+     "sentence": "In the Euler regime, additional predictor or MADM corrector steps both improve FID, though predictor steps are more beneficial as predictor error dominates in this setting.",
+     "right": [
+      "In the Euler regime, adding either predictor or MADM corrector steps improves FID, but predictor steps help more because predictor error is dominant there.",
+      "Extra MADM corrector steps improve FID in the Euler regime."
+     ],
+     "reversed": "In the Euler regime, MADM corrector steps are more helpful than predictor steps, since predictor error is not the dominant source.",
+     "overstated": "Predictor steps are more beneficial than corrector steps in every sampling regime."
+    },
+    {
+     "sentence": "This suggests that MADM improves or matches the sample quality from deterministic sampling.",
+     "right": [
+      "The indication is that MADM yields sample quality at least as good as that of deterministic sampling.",
+      "This suggests MADM does not worsen sample quality relative to deterministic sampling."
+     ],
+     "reversed": "This suggests that MADM degrades sample quality compared with deterministic sampling.",
+     "overstated": "This proves that MADM always produces better samples than deterministic sampling."
+    },
+    {
+     "sentence": "This result shows that the score can be used not only to construct Langevin proposals, but also to estimate the acceptance probability that corrects their discretisation bias.",
+     "right": [
+      "According to this result, the score serves both to build Langevin proposals and to estimate the acceptance probability that corrects their discretisation bias.",
+      "The score can be used to construct Langevin proposals."
+     ],
+     "reversed": "This result shows that the score is useful only for building Langevin proposals and cannot estimate the acceptance probability.",
+     "overstated": "The score yields the exact acceptance probability and removes all sources of sampling error."
+    },
+    {
+     "sentence": "The former served as the natural baseline that balances efficiency and sample quality, while the latter served as a diagnostic to verify that corrector steps improve sample quality when an appreciable error gap exists.",
+     "right": [
+      "The first was the natural baseline trading off efficiency against sample quality, and the second was a diagnostic for checking that corrector steps raise sample quality when there is a sizeable error gap.",
+      "The former was used as the baseline."
+     ],
+     "reversed": "The latter was the natural baseline balancing efficiency and quality, whereas the former was the diagnostic for corrector steps.",
+     "overstated": "The latter confirmed that corrector steps improve sample quality under all conditions."
+    }
+   ]
+  },
+  {
+   "id": "2607.23338",
+   "title": "Does Graph Compression Preserve Signal Propagation?",
+   "authors": "Banerjee, Saifuddin",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2607.23338",
+   "statements": [
+    {
+     "sentence": "Sparsification methods better preserve signal diversity and resist oversmoothing, yet their propagation trajectories diverge progressively from the original graph as depth increases.",
+     "right": [
+      "Sparsification keeps signals more diverse and counters oversmoothing, but as depth grows its propagation path drifts further from that of the original graph.",
+      "Sparsification methods resist oversmoothing better."
+     ],
+     "reversed": "Sparsification methods lose signal diversity and worsen oversmoothing, although their trajectories stay close to the original graph's.",
+     "overstated": "Sparsification completely prevents oversmoothing at any depth."
+    },
+    {
+     "sentence": "Sparsification-based methods retain higher energy and rank at larger depths than the uncompressed graph, indicating reduced oversmoothing and stronger signal diversity, but at the cost of a propagation trajectory that increasingly diverges from the original as depth increases.",
+     "right": [
+      "At greater depths, sparsification-based methods keep more energy and rank than the uncompressed graph, which points to less oversmoothing and more diverse signals, though their propagation trajectory departs increasingly from the original.",
+      "Sparsification-based methods retain higher rank than the uncompressed graph at larger depths."
+     ],
+     "reversed": "At larger depths, the uncompressed graph retains more energy and rank than sparsification-based methods do.",
+     "overstated": "Sparsification-based methods are superior to the uncompressed graph in every respect at all depths."
+    },
+    {
+     "sentence": "Since compression alters the propagation operator itself, oversmoothing and compression are not independent: [14] shows that dropping edges and coarsening nodes shift a graph’s eigenvalues and Dirichlet energy in similar ways.",
+     "right": [
+      "Because compression changes the propagation operator, it is linked to oversmoothing; [14] shows that edge dropping and node coarsening move a graph's eigenvalues and Dirichlet energy in similar ways.",
+      "Oversmoothing and compression are not independent of each other."
+     ],
+     "reversed": "Since compression leaves the propagation operator unchanged, oversmoothing and compression are independent of one another.",
+     "overstated": "[14] shows that dropping edges and coarsening nodes have identical effects on every property of any graph."
+    },
+    {
+     "sentence": "Intuitively, as propagation depth increases, repeated neighborhood aggregation causes node representations to become increasingly similar, driving the energy toward zero.",
+     "right": [
+      "The intuition is that deeper propagation, through repeated aggregation over neighbors, makes node representations more and more alike and pushes the energy toward zero.",
+      "Intuitively, node representations grow more similar as propagation deepens."
+     ],
+     "reversed": "Intuitively, deeper propagation makes node representations increasingly distinct, pushing the energy away from zero.",
+     "overstated": "At any finite depth, all node representations are exactly identical and the energy is zero."
+    }
+   ]
+  },
+  {
+   "id": "2608.00916",
+   "title": "Tevatron Meets Megatron: Expert-Parallel LLM Reranker Training on an Academic Budget",
+   "authors": "Xu, Ma, Zhuang",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2608.00916",
+   "statements": [
+    {
+     "sentence": "With single runs and no variance estimates (Section 4.1), we do not read this as an advantage in either direction.",
+     "right": [
+      "Because we have only single runs without variance estimates (Section 4.1), we do not interpret this as favoring either side.",
+      "We do not interpret this result as an advantage for either side."
+     ],
+     "reversed": "Despite having single runs and no variance estimates (Section 4.1), we interpret this as a clear advantage for one side.",
+     "overstated": "Our results demonstrate that the two approaches are exactly equivalent in performance."
+    },
+    {
+     "sentence": "The distillation comparison calls for experiments varying temperature, group size, and — most promisingly — teacher capacity, since our 8B teacher leaves no clear capacity headroom to distill into.",
+     "right": [
+      "Further experiments on distillation should vary temperature, group size and, most promisingly, teacher capacity, because the 8B teacher used here offers no clear spare capacity to distill from.",
+      "The distillation comparison calls for experiments that vary teacher capacity."
+     ],
+     "reversed": "The distillation comparison needs no further experiments on teacher capacity, since the 8B teacher offers ample headroom.",
+     "overstated": "Using a larger teacher than 8B will certainly make distillation succeed."
+    },
+    {
+     "sentence": "With the teacher temperature fixed at 2, distillation improves NDCG@10 on CFE and TOU but reduces it on ARG and NQ across the evaluated configurations.",
+     "right": [
+      "At a fixed teacher temperature of 2, distillation raised NDCG@10 on CFE and TOU and lowered it on ARG and NQ in the configurations evaluated.",
+      "In the evaluated configurations with temperature 2, distillation improved NDCG@10 on CFE."
+     ],
+     "reversed": "With the teacher temperature at 2, distillation lowers NDCG@10 on CFE and TOU but raises it on ARG and NQ.",
+     "overstated": "Distillation improves NDCG@10 on CFE and TOU at any teacher temperature and configuration."
+    }
+   ]
+  },
+  {
+   "id": "2608.05174",
+   "title": "Art in Humanity&#39;s Code",
+   "authors": "Baudry, Gamage, Fernandez",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2608.05174",
+   "statements": [
+    {
+     "sentence": "Hyrynsalmi et al. [30] emphasize the need to make software communities more diverse and inclusive, especially for underrepresented groups, while Vasilescu et al. [31] examine 3 the positive correlation between gender diversity and team productivity.",
+     "right": [
+      "Hyrynsalmi et al. [30] stress that software communities should become more diverse and inclusive, particularly toward underrepresented groups, and Vasilescu et al. [31] study the positive association of gender diversity with team productivity.",
+      "Vasilescu et al. [31] examine a positive correlation between gender diversity and team productivity."
+     ],
+     "reversed": "Vasilescu et al. [31] examine a negative correlation between gender diversity and team productivity.",
+     "overstated": "Vasilescu et al. [31] prove that gender diversity causes higher productivity in all teams."
+    },
+    {
+     "sentence": "The figure shows a relatively high number of non-active accounts, particularly in the two educational categories, where participation is often tied to a specific period of study, teaching, or course involvement.",
+     "right": [
+      "According to the figure, inactive accounts are fairly numerous, especially in the two education-related categories, in which involvement is frequently linked to a particular term of studying, teaching, or taking part in a course.",
+      "The figure indicates a fairly high count of inactive accounts."
+     ],
+     "reversed": "The figure shows that inactive accounts are comparatively few, including in the two educational categories.",
+     "overstated": "The figure shows that most accounts in the educational categories are inactive because every user leaves once their course ends."
+    },
+    {
+     "sentence": "Status codes below 400 are considered online, whereas 4xx or 5xx indicate that the resource is no longer available.",
+     "right": [
+      "A resource counts as online if its status code is under 400, while a code in the 4xx or 5xx range signals that it is no longer available.",
+      "Status codes under 400 are treated as meaning the resource is online."
+     ],
+     "reversed": "Status codes below 400 are taken to mean the resource is unavailable, whereas 4xx or 5xx codes mark it as online.",
+     "overstated": "A 4xx or 5xx status code proves that the resource has been permanently deleted and can never be recovered."
+    }
+   ]
+  },
+  {
+   "id": "2608.08809",
+   "title": "Tevatron-Elastic: A Unified Abstraction for Training Elastic Retrievers and Rerankers",
+   "authors": "Wang, Zhuang, Ma",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2608.08809",
+   "statements": [
+    {
+     "sentence": "Depth and token reduce compute and leave the index unchanged; width reduces the index and leaves compute unchanged.",
+     "right": [
+      "The depth and token axes lower computation without altering the index, whereas the width axis shrinks the index without altering computation.",
+      "Reducing width makes the index smaller."
+     ],
+     "reversed": "Depth and token shrink the index but do not affect compute, while width cuts compute but does not affect the index.",
+     "overstated": "Depth, token and width reductions each lower both compute and index size without any cost to quality."
+    },
+    {
+     "sentence": "Pooling the sequence partway up the stack reduces the floating-point operations (FLOPs) of those upper layers [15, 52]. • width — the dimensionality of the output embedding.",
+     "right": [
+      "Applying pooling to the sequence midway through the layers lowers FLOPs in the layers above, and width refers to the size of the output embedding.",
+      "Width denotes the dimensionality of the output embedding."
+     ],
+     "reversed": "Pooling the sequence partway up the stack raises the FLOPs required by the upper layers.",
+     "overstated": "Pooling the sequence partway up the stack reduces the FLOPs of every layer in the model."
+    },
+    {
+     "sentence": "We posit that these compression axes are complementary rather than competing: because they reduce different costs, they can be applied independently and composed.",
+     "right": [
+      "The authors hypothesise that the compression axes complement rather than compete with one another, since each lowers a different cost and so they can be used separately and combined.",
+      "The authors propose that these compression axes can be combined."
+     ],
+     "reversed": "The authors posit that these compression axes compete with each other and therefore cannot be applied together.",
+     "overstated": "It is proven that the compression axes never interfere, so combining them yields fully additive gains with no loss in quality."
+    },
+    {
+     "sentence": "Fewer layers mean less encoder/scorer compute and lower latency [6, 27, 34, 37]. • token — how many sequence positions flow through the upper layers.",
+     "right": [
+      "Using fewer layers reduces encoder/scorer computation and latency, and the token axis concerns the number of sequence positions passing through the upper layers.",
+      "Having fewer layers lowers latency."
+     ],
+     "reversed": "Cutting the number of layers increases encoder/scorer compute and slows responses.",
+     "overstated": "Reducing the number of layers lowers latency with no effect whatsoever on retrieval accuracy."
+    }
+   ]
+  },
+  {
+   "id": "2608.30113",
+   "title": "Supraglacial Lake Fate Is Knowable Long Before the Season Ends",
+   "authors": "Hossain, Gani",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2608.30113",
+   "statements": [
+    {
+     "sentence": "If refreeze genuinely cannot be separated from a very late slow drainage until freeze-up, no modeling will make an early refreeze label trustworthy.",
+     "right": [
+      "Should it truly be impossible to distinguish refreeze from a very late, slow drainage lasting until freeze-up, then no modelling can render an early refreeze label reliable.",
+      "If refreeze truly cannot be told apart from very late slow drainage, modelling will not make early refreeze labels trustworthy."
+     ],
+     "reversed": "Even if refreeze cannot be separated from very late slow drainage, suitable modelling can still produce a trustworthy early refreeze label.",
+     "overstated": "Because refreeze cannot be distinguished from late slow drainage, no refreeze label of any kind can ever be trusted."
+    },
+    {
+     "sentence": "We use that identity to select the regularization strength within each training fold from ten logarithmically spaced values in [10−3, 103 ], so no hyperparameter sees test data.",
+     "right": [
+      "Using that identity, the regularisation strength is chosen inside each training fold from ten log-spaced candidates between 10⁻³ and 10³, which keeps test data away from hyperparameter selection.",
+      "Regularisation strength is selected within each training fold."
+     ],
+     "reversed": "The regularisation strength is tuned using the test data, so the hyperparameter is exposed to the held-out samples.",
+     "overstated": "Selecting the regularisation strength within training folds eliminates every possible form of data leakage from the study."
+    },
+    {
+     "sentence": "The majority-class floor fixes the other end of the range: it reaches no class target at any cutoff, under either scheme.",
+     "right": [
+      "The other end of the range is set by the majority-class baseline, which under both schemes fails to meet any class target at every cutoff.",
+      "The majority-class baseline reaches no class target under either scheme."
+     ],
+     "reversed": "The majority-class floor attains the class targets at some cutoffs under both schemes.",
+     "overstated": "No simple baseline of any kind can reach a class target under any scheme."
+    },
+    {
+     "sentence": "The dependence is a hazard for the temporal question rather than a defect in the retrospective results, but any pipeline that may one day be asked when something became knowable should use trailing operators from the start.",
+     "right": [
+      "Rather than a flaw in the retrospective results, the dependence poses a risk for temporal questions; still, pipelines that might later need to say when something became knowable ought to use trailing operators from the outset.",
+      "Pipelines that may eventually face questions about when something became knowable should adopt trailing operators from the beginning."
+     ],
+     "reversed": "The dependence invalidates the retrospective results, while posing no risk to questions about timing.",
+     "overstated": "Every pipeline must use trailing operators, since any other choice makes its results wrong."
+    }
+   ]
+  },
+  {
+   "id": "2610.13740",
+   "title": "SmolWAM: A Latent World-Action Model for Robotic Manipulation on Edge Devices",
+   "authors": "Owolabi, Olawore, Adelakun",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2610.13740",
+   "statements": [
+    {
+     "sentence": "One-step, single-frame teacher inference accounts for a 5× latency reduction; the architectural changes provide a further 2.2× reduction.",
+     "right": [
+      "A fivefold cut in latency is attributed to one-step, single-frame teacher inference, and the changes to the architecture yield an additional 2.2-fold cut.",
+      "Architectural changes further reduce latency by 2.2×."
+     ],
+     "reversed": "One-step, single-frame teacher inference increases latency fivefold, and the architectural changes add to it further.",
+     "overstated": "Architectural changes alone are responsible for the entire latency reduction of more than tenfold on any hardware."
+    },
+    {
+     "sentence": "Appendix A.6 shows both models from the same initial states.",
+     "right": [
+      "In Appendix A.6, the two models are displayed starting from identical initial states.",
+      "Appendix A.6 presents both models."
+     ],
+     "reversed": "Appendix A.6 shows the two models starting from different initial states.",
+     "overstated": "Appendix A.6 demonstrates that both models behave identically from every possible initial state."
+    },
+    {
+     "sentence": "Of the A100 latency, the transformer takes 37 ms, VAE encoding 13 ms, and preprocessing 7 ms; Appendix A.1 shows success against cost.",
+     "right": [
+      "On the A100, the latency includes 37 ms for the transformer, 13 ms for VAE encoding and 7 ms for preprocessing, and success versus cost is shown in Appendix A.1.",
+      "The transformer accounts for 37 ms of the A100 latency."
+     ],
+     "reversed": "On the A100, VAE encoding takes longer than the transformer does.",
+     "overstated": "On any GPU, the transformer takes 37 ms, VAE encoding 13 ms and preprocessing 7 ms."
+    },
+    {
+     "sentence": "For the third-person view, RAFT [39] flow endpoint error decreases from 1.63 to 1.43 pixels.",
+     "right": [
+      "In the third-person view, the endpoint error of RAFT optical flow drops from 1.63 px to 1.43 px.",
+      "RAFT flow endpoint error goes down in the third-person view."
+     ],
+     "reversed": "For the third-person view, RAFT flow endpoint error rises from 1.43 to 1.63 pixels.",
+     "overstated": "RAFT flow endpoint error falls from 1.63 to 1.43 pixels across all camera views."
+    }
+   ]
+  },
+  {
+   "id": "2611.10022",
+   "title": "How Much Skill Orchestration Can LLM Agents Compile Away? Execution-Grounded Specialization for Token-Efficient Skill Use",
+   "authors": "Ni, Wang, Zhang",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2611.10022",
+   "statements": [
+    {
+     "sentence": "The prompt shows the capsule’s name and description, and the model decides whether it applies.",
+     "right": [
+      "The model is shown the capsule's name and description in the prompt and judges whether the capsule is applicable.",
+      "The model determines whether the capsule applies."
+     ],
+     "reversed": "Whether the capsule applies is decided without the model, which is not shown its name or description.",
+     "overstated": "Given only the capsule's name and description, the model always decides correctly whether it applies."
+    },
+    {
+     "sentence": "Total tokens decrease by 5%, but one task holds 18% of the direct tokens, and without it they increase by 11% (Appendix A.2).",
+     "right": [
+      "Overall token use falls by 5%, yet a single task accounts for 18% of direct tokens, and excluding it turns the change into an 11% increase.",
+      "Total token use drops by 5%."
+     ],
+     "reversed": "Total tokens rise by 5%, and excluding the dominant task would turn this into an 11% decrease.",
+     "overstated": "The method consistently saves tokens across tasks, cutting usage by at least 5%."
+    },
+    {
+     "sentence": "If that also fails, later executions run with the source skill alone.",
+     "right": [
+      "Should that fail as well, subsequent executions use only the source skill.",
+      "A further failure affects how later executions run."
+     ],
+     "reversed": "If that also fails, later executions drop the source skill and do not run with it.",
+     "overstated": "After any single failure, all executions permanently run with the source skill alone."
+    },
+    {
+     "sentence": "We further show that capsules stay effective under controlled request changes and that the executordriven design and replay both contribute to the savings.",
+     "right": [
+      "The authors additionally demonstrate that capsules remain effective when requests are varied in a controlled way, and that replay and the executor-driven design each help produce the savings.",
+      "Replay is shown to contribute to the savings."
+     ],
+     "reversed": "The authors show that capsules lose their effectiveness under controlled changes to requests.",
+     "overstated": "Capsules remain fully effective under any change to the request, and replay alone explains all of the savings."
+    }
+   ]
+  },
+  {
+   "id": "2611.10169",
+   "title": "Capturability-Aware Footstep Planning in Cluttered Environments: A Recursively Feasible Sequential MPC on Axis-Aligned Safe Corridors",
+   "authors": "Kyriakopoulos, Kumbhar, Narkhede",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2611.10169",
+   "statements": [
+    {
+     "sentence": "The suggested footsteps are realized via an Operational Space Control-based QP (OSC-QP).",
+     "right": [
+      "An OSC-based quadratic program (OSC-QP) is used to execute the proposed footsteps.",
+      "The suggested footsteps are carried out using a QP."
+     ],
+     "reversed": "The suggested footsteps are realised without any Operational Space Control-based QP.",
+     "overstated": "The OSC-QP guarantees that every suggested footstep is executed exactly."
+    },
+    {
+     "sentence": "This is in stark contrast with the prior method, which may fail to suggest a footstep due to MPC infeasibility.",
+     "right": [
+      "This differs sharply from the earlier method, which can fail to propose a footstep when the MPC problem is infeasible.",
+      "The prior method may sometimes fail to suggest a footstep."
+     ],
+     "reversed": "Much like this, the prior method always suggests a footstep because its MPC never becomes infeasible.",
+     "overstated": "The prior method always fails to suggest a footstep because its MPC is infeasible."
+    },
+    {
+     "sentence": "Unlike the proposed method, the prior method lacks such guarantees and may therefore result in unsafe behaviors when encountering obstructions such as closed doors.",
+     "right": [
+      "In contrast to the proposed approach, the earlier one has no such guarantees and so might behave unsafely when it meets obstacles like closed doors.",
+      "The prior method may behave unsafely when faced with obstructions."
+     ],
+     "reversed": "Like the proposed method, the prior method carries these guarantees and therefore stays safe around obstructions such as closed doors.",
+     "overstated": "The prior method will inevitably collide with any closed door, whereas the proposed method is safe in all situations."
+    },
+    {
+     "sentence": "Gradually reducing the target velocity until the switching policy is activated practically eliminates this caveat.",
+     "right": [
+      "Lowering the target velocity step by step until the switching policy engages all but removes this limitation.",
+      "Gradual reduction of the target velocity mitigates this caveat."
+     ],
+     "reversed": "Gradually lowering the target velocity until the switching policy activates does little to address this caveat.",
+     "overstated": "Gradually reducing the target velocity completely eliminates this and all other limitations."
+    }
+   ]
+  },
+  {
+   "id": "2611.10664",
+   "title": "Task-Critical Part Alignment Improves Imitation of Object Interactions",
+   "authors": "Hadjivelichkov, Ægidius, Modugno",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2611.10664",
+   "statements": [
+    {
+     "sentence": "Quantitative experiments on various real-world tasks demonstrate an overall success rate improvement of 13.8% over the baseline DINOBot, accompanied by a reduction in the average number of alignment iterations.",
+     "right": [
+      "Across several real-world tasks, quantitative tests show overall success rising by 13.8% relative to the DINOBot baseline, along with fewer alignment iterations on average.",
+      "The average number of alignment iterations was lower than with the DINOBot baseline."
+     ],
+     "reversed": "Real-world experiments show that the baseline DINOBot achieves a 13.8% higher success rate and needs fewer alignment iterations.",
+     "overstated": "The method improves success by at least 13.8% on every real-world task."
+    },
+    {
+     "sentence": "To improve functional relevance, we focus on Regions of Interaction (RoIs) that are critical for executing the task.",
+     "right": [
+      "In order to increase functional relevance, attention is directed to the Regions of Interaction (RoIs) that are essential to carrying out the task.",
+      "The authors focus on Regions of Interaction."
+     ],
+     "reversed": "To improve functional relevance, the authors disregard the Regions of Interaction needed to perform the task.",
+     "overstated": "Focusing on Regions of Interaction is the only way to achieve functional relevance in any task."
+    },
+    {
+     "sentence": "Recent object-centric approaches such as DINOBot [1] have shown that sample efficiency can be significantly improved by focusing only on object interactions, although limited to object interaction skills.",
+     "right": [
+      "Recent object-centric methods, for example DINOBot, have demonstrated that attending solely to object interactions can markedly improve sample efficiency, though this is restricted to object interaction skills.",
+      "Object-centric approaches have shown that sample efficiency can be considerably improved."
+     ],
+     "reversed": "Recent object-centric approaches such as DINOBot have shown that focusing only on object interactions substantially worsens sample efficiency.",
+     "overstated": "Object-centric approaches such as DINOBot always greatly improve sample efficiency for every kind of robotic skill."
+    },
+    {
+     "sentence": "Papagianis et al. [20] highlight the importance of adapting the end-effector pose during deployment with respect to the tool object’s current pose, allowing a more accurate trajectory replay.",
+     "right": [
+      "Papagianis et al. stress that at deployment it is important to adjust the end-effector pose according to the tool object's current pose, which permits more accurate replay of the trajectory.",
+      "Papagianis et al. emphasise the value of adapting the end-effector pose during deployment."
+     ],
+     "reversed": "Papagianis et al. argue that the end-effector pose need not be adapted to the tool's current pose, since doing so makes trajectory replay less accurate.",
+     "overstated": "Papagianis et al. prove that adapting the end-effector pose guarantees perfectly accurate trajectory replay."
+    }
+   ]
+  },
+  {
+   "id": "2611.10697",
+   "title": "Hallucination-Guided Unlearning: Using Hallucination Traces to Reveal Overfitted Memories",
+   "authors": "Zhang, Zhong, Gai",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2611.10697",
+   "statements": [
+    {
+     "sentence": "On the WMDP auxiliary task, HGU yields the strongest forgetting (e.g., 14.2 on Economics) while improving Retain (52.7) and MMLU (57.2).",
+     "right": [
+      "For the WMDP auxiliary task, HGU achieves the greatest degree of forgetting (for instance, 14.2 on Economics) and also raises Retain to 52.7 and MMLU to 57.2.",
+      "HGU produces the strongest forgetting on the WMDP auxiliary task."
+     ],
+     "reversed": "On the WMDP auxiliary task, HGU gives the weakest forgetting of the methods, although Retain (52.7) and MMLU (57.2) improve.",
+     "overstated": "HGU yields the strongest forgetting and the best utility on every benchmark and task."
+    },
+    {
+     "sentence": "Minimizing Lforget reduces the probability of hallucinated tokens on hallucinated positions, while Lkeep distills the original next-token distributions to preserve general utility.",
+     "right": [
+      "Lowering Lforget makes hallucinated tokens less probable at hallucinated positions, whereas Lkeep preserves general utility by distilling the original distributions over the next token.",
+      "Minimizing Lforget makes hallucinated tokens less likely at hallucinated positions."
+     ],
+     "reversed": "Minimizing Lforget raises the likelihood of hallucinated tokens at hallucinated positions, while Lkeep distills the original next-token distributions to preserve general utility.",
+     "overstated": "Minimizing Lforget eliminates hallucinated tokens entirely, while Lkeep fully preserves general utility."
+    },
+    {
+     "sentence": "These patterns suggest that hallucination traces contain a structured subset of externally unsupported and internally localized tokens.",
+     "right": [
+      "The patterns indicate that hallucination traces may include a structured group of tokens that lack external support and are localized internally.",
+      "Hallucination traces may contain some tokens that are not externally supported."
+     ],
+     "reversed": "These patterns suggest that hallucination traces contain no structured subset of externally unsupported, internally localized tokens.",
+     "overstated": "These patterns prove that hallucination traces consist entirely of externally unsupported and internally localized tokens."
+    },
+    {
+     "sentence": "We use the model’s own failures to identify candidates for unlearning.",
+     "right": [
+      "Candidates for unlearning are identified by drawing on the failures of the model itself.",
+      "The model's failures are used to find unlearning candidates."
+     ],
+     "reversed": "We identify unlearning candidates without making any use of the model's own failures.",
+     "overstated": "The model's own failures identify every item that needs to be unlearned, with perfect accuracy."
+    }
+   ]
+  },
+  {
+   "id": "2611.10861",
+   "title": "SWXAI: A Unified Multimodal Explainability Library for Space Weather Forecasting and Heliophysics",
+   "authors": "Mervyn, Ji, Georgoulis",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2611.10861",
+   "statements": [
+    {
+     "sentence": "The novel, customizable visualization shows which channels, and at which intervals, most influence the flare prediction, capturing the cross-channel temporal reasoning central to space weather forecasting.",
+     "right": [
+      "A new, customizable visualization reveals the channels and time intervals with the greatest influence on the flare prediction, thereby capturing the temporal reasoning across channels that is central to space weather forecasting.",
+      "The visualization shows which channels most influence the flare prediction."
+     ],
+     "reversed": "The novel visualization cannot show which channels or intervals have the most influence on the flare prediction.",
+     "overstated": "The visualization reveals the true physical causes of solar flares across all channels and intervals."
+    },
+    {
+     "sentence": "Machine learning is increasingly applied across both domains for tasks such as solar flare prediction, active-region characterization, and imageor time-series-based analyses [24].",
+     "right": [
+      "In both domains, machine learning is being used more and more for tasks including the prediction of solar flares, the characterization of active regions, and analyses based on images or time series.",
+      "Machine learning is increasingly used for solar flare prediction."
+     ],
+     "reversed": "The use of machine learning for tasks such as solar flare prediction and active-region characterization is declining in both domains.",
+     "overstated": "Machine learning has become the standard and dominant method for all tasks in both domains."
+    },
+    {
+     "sentence": "Existing explainability tools address each modality in isolation, with incompatible interfaces and no shared structure [3].",
+     "right": [
+      "Current explainability tools treat each modality separately, and their interfaces are incompatible and lack a common structure.",
+      "Existing explainability tools handle modalities in isolation."
+     ],
+     "reversed": "Existing explainability tools treat the modalities jointly, with compatible interfaces and a shared structure.",
+     "overstated": "No explainability tool could ever handle multiple modalities within a shared structure."
+    },
+    {
+     "sentence": "For the time-series workflow, no existing library provides model-agnostic occlusion over scikit-learn and aeon classifiers, so the direct baseline requires reimplementing the method itself.",
+     "right": [
+      "In the time-series workflow, model-agnostic occlusion for scikit-learn and aeon classifiers is not offered by any existing library, meaning that a direct baseline has to reimplement the method.",
+      "For time series, existing libraries lack model-agnostic occlusion for scikit-learn and aeon classifiers."
+     ],
+     "reversed": "For the time-series workflow, existing libraries already provide model-agnostic occlusion over scikit-learn and aeon classifiers, so the baseline need not reimplement the method.",
+     "overstated": "No existing library provides any form of explainability for time-series classifiers of any kind."
+    }
+   ]
+  },
+  {
+   "id": "2611.10936",
+   "title": "Can small transformers learn the language of Coxeter groups?",
+   "authors": "Grigsby, Huang, Katyal",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2611.10936",
+   "statements": [
+    {
+     "sentence": "In this paper, a word is called reduced if it contains no two identical generators next to each other.",
+     "right": [
+      "Here, the term reduced refers to a word in which no identical generators are adjacent to one another.",
+      "In this paper, a reduced word does not have the same generator twice in a row."
+     ],
+     "reversed": "In this paper, a word is called reduced if it contains at least two identical generators side by side.",
+     "overstated": "In all of the literature, a word is called reduced only if no generator appears in it more than once."
+    }
+   ]
+  },
+  {
+   "id": "2611.13214",
+   "title": "Collision Avoidance and Collision Detection Strategies to Counteract Large-Scale FMCW Automotive Radar Interference",
+   "authors": "Miccoli, Todisco, Cuccoli",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2611.13214",
+   "statements": [
+    {
+     "sentence": "For these reasons, modern vehicles are increasingly equipped with multiple frequency modulated continuous wave (FMCW)-based radar sensors operating in the millimeter-wave bands in the 76–81 GHz band, with regional variations.",
+     "right": [
+      "For these reasons, today's vehicles are more and more often fitted with several FMCW radar sensors working at millimeter-wave frequencies in the 76–81 GHz band, subject to regional differences.",
+      "Modern vehicles are increasingly equipped with multiple FMCW-based radar sensors."
+     ],
+     "reversed": "For these reasons, modern vehicles are increasingly being fitted with fewer FMCW radar sensors, often none.",
+     "overstated": "All modern vehicles worldwide carry multiple FMCW radar sensors operating across the full 76–81 GHz band."
+    },
+    {
+     "sentence": "Conversely, decreasing the interference threshold enables more frequency changes and this increases the probability of detecting free channels.",
+     "right": [
+      "On the other hand, lowering the interference threshold allows frequency changes to happen more often, which raises the likelihood of finding free channels.",
+      "A lower interference threshold permits more frequency changes."
+     ],
+     "reversed": "Lowering the interference threshold allows fewer frequency changes, which reduces the chance of detecting free channels.",
+     "overstated": "Lowering the interference threshold guarantees that a free channel will always be detected."
+    },
+    {
+     "sentence": "The proposal is investigated assuming no propagation delay, which means an ideal and unrealistic scenario where radars are co-located.",
+     "right": [
+      "The proposal is studied under the assumption of zero propagation delay, corresponding to an idealized, unrealistic case in which the radars are co-located.",
+      "The analysis of the proposal assumes there is no propagation delay."
+     ],
+     "reversed": "The proposal is investigated with propagation delay taken into account, representing a realistic scenario in which radars are spatially separated.",
+     "overstated": "The proposal is shown to perform well in realistic scenarios regardless of propagation delay."
+    },
+    {
+     "sentence": "In contrast, when Kcd exceeds Kch , the performance degrades significantly, as shown by the squaremarked curve.",
+     "right": [
+      "By contrast, performance deteriorates markedly once Kcd is larger than Kch, as the curve with square markers illustrates.",
+      "Performance worsens when Kcd is greater than Kch."
+     ],
+     "reversed": "In contrast, when Kcd exceeds Kch, performance improves considerably, as the square-marked curve shows.",
+     "overstated": "Whenever Kcd exceeds Kch by any amount, in any system, performance collapses completely."
+    }
+   ]
+  },
+  {
+   "id": "2611.13914",
+   "title": "From Counterfactual Edits to Human Narratives: LLM-Driven Interpretations for Recommender System Explanations",
+   "authors": "Cahlik, Mohammadi, Alves",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2611.13914",
+   "statements": [
+    {
+     "sentence": "We manually refine these judge prompts on a human-labeled validation dataset to better align the optimization signal with human judgments.",
+     "right": [
+      "To bring the optimization signal closer to human judgments, the judge prompts are refined by hand using a validation set labeled by humans.",
+      "The judge prompts are manually refined on a validation dataset."
+     ],
+     "reversed": "We leave the judge prompts unchanged and do not manually tune them against any human-labeled validation data.",
+     "overstated": "Our manual refinement of the judge prompts makes the optimization signal match human judgments exactly."
+    },
+    {
+     "sentence": "Counterfactual explanation (CFX) methods provide an effective way to show which changes to a user’s interaction history would alter a recommendation.",
+     "right": [
+      "CFX methods are an effective means of demonstrating what modifications to a user's history of interactions would change a recommendation.",
+      "Counterfactual explanation methods can show which changes to interaction history would alter a recommendation."
+     ],
+     "reversed": "Counterfactual explanation methods are ineffective at showing which changes to a user's interaction history would alter a recommendation.",
+     "overstated": "Counterfactual explanation methods are the only effective way to explain any recommendation."
+    },
+    {
+     "sentence": "The findings suggest that combining causal counterfactual reasoning with summarization is a practical step toward more trustworthy and actionable explanations for recommender-system users.",
+     "right": [
+      "According to the findings, pairing causal counterfactual reasoning with summarization may be a practical move toward explanations that recommender-system users can trust and act on more.",
+      "The findings suggest that combining causal counterfactual reasoning with summarization is a practical step for improving explanations."
+     ],
+     "reversed": "The findings suggest that combining causal counterfactual reasoning with summarization does not help make explanations more trustworthy or actionable.",
+     "overstated": "The findings establish that combining causal counterfactual reasoning with summarization fully solves the problem of trustworthy, actionable explanations."
+    },
+    {
+     "sentence": "As recommendations become ubiquitous across online platforms, explanations that improve user trust [29], accountability [32, 34], and informed decision-making [26, 38] are increasingly important.",
+     "right": [
+      "With recommendations now pervasive on online platforms, it matters more and more to have explanations that enhance user trust, accountability, and informed decisions.",
+      "Explanations that improve user trust are increasingly important."
+     ],
+     "reversed": "As recommendations spread across online platforms, explanations that support user trust, accountability, and informed decisions are becoming less important.",
+     "overstated": "Explanations are now the single most important factor in the success of every online recommendation platform."
+    }
+   ]
+  },
+  {
+   "id": "PMC13615978",
+   "title": "Clathrin adaptors drive phase separation in endocytosis and trafficking",
+   "authors": "Draper-Barr, Schiller, Veith et al.",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.1038/s42003-026-11043-9",
+   "statements": [
+    {
+     "sentence": "This suggests a dual client/driver role for Sla2, potentially tied to its critical function in regulating the Pan1/End3/Sla1 complex33,34.",
+     "right": [
+      "This points to Sla2 possibly acting as both client and driver, which may be linked to its crucial role in regulating the Pan1/End3/Sla1 complex.",
+      "Sla2 may have a dual role as client and driver."
+     ],
+     "reversed": "This suggests that Sla2 does not have a dual role and acts solely as a client.",
+     "overstated": "Sla2 is a dual client/driver because it regulates the Pan1/End3/Sla1 complex."
+    },
+    {
+     "sentence": "Ent5 is found only in Phyla Ascomycota and Basidiomycota Dikarya (higher fungi, including Saccharomyces cerevisiae) and has been implicated in the trafﬁcking of chitin synthase Chs3 (UniProt ID P29465)27.",
+     "right": [
+      "Ent5 occurs only in the Ascomycota and Basidiomycota phyla of Dikarya (higher fungi such as Saccharomyces cerevisiae), and it has been linked to the trafficking of the chitin synthase Chs3.",
+      "Ent5 has been implicated in Chs3 trafficking."
+     ],
+     "reversed": "Ent5 is widely found outside Ascomycota and Basidiomycota and has been implicated in Chs3 trafficking.",
+     "overstated": "Ent5 is present in every fungal species and is essential for all trafficking of chitin synthases."
+    }
+   ]
+  },
+  {
+   "id": "PMC13710198",
+   "title": "Community and clinical resistomes and mobilomes: a comparative genomic snapshot of Escherichia coli and Klebsiella pneumoniae",
+   "authors": "Mahonisi, Mbanga, Ismail et al.",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.1038/s41598-026-64511-x",
+   "statements": [
+    {
+     "sentence": "The overlap of resistomes, mobilomes, STs and phylogenies suggests genomic relatedness between isolates from both settings, highlighting the importance of AMR surveillance in community settings.",
+     "right": [
+      "Shared resistomes, mobilomes, STs and phylogenetic patterns indicate that isolates from the two settings may be genomically related, which underlines why AMR surveillance in the community matters.",
+      "The findings suggest that isolates from the two settings are genomically related."
+     ],
+     "reversed": "The lack of overlap in resistomes, mobilomes, STs and phylogenies suggests that isolates from the two settings are genomically unrelated.",
+     "overstated": "The overlap proves that isolates are being directly transmitted from one setting to the other."
+    },
+    {
+     "sentence": "Previous studies have shown that overexpression of this efflux pump confers resistance to CIP40,41.",
+     "right": [
+      "Earlier research has demonstrated that CIP resistance results when this efflux pump is overexpressed.",
+      "Overexpression of this efflux pump has been shown to confer CIP resistance."
+     ],
+     "reversed": "Previous studies have shown that overexpressing this efflux pump does not confer resistance to CIP.",
+     "overstated": "Previous studies have shown that overexpression of this efflux pump is the sole cause of CIP resistance."
+    },
+    {
+     "sentence": "In South Africa, CIP is widely used at both primary healthcare and hospital levels for common infections, including urinary tract infections (UTIs), which may contribute to local selective pressure34,35.",
+     "right": [
+      "CIP is commonly prescribed in South African primary care and hospitals for common infections such as UTIs, and this may add to selective pressure locally.",
+      "In South Africa, CIP is widely used for common infections."
+     ],
+     "reversed": "In South Africa, CIP is rarely used at primary healthcare or hospital level for common infections such as UTIs.",
+     "overstated": "Widespread CIP use in South Africa is the cause of local resistance through selective pressure."
+    },
+    {
+     "sentence": "Between 2015 and 2021, a 60% prevalence of blaNDM genes was observed in hospitals associated with the Group for Enteric, Respiratory and Meningeal disease Surveillance in South Africa (GERMS-SA) linked to the NHLS in KwaZulu-Natal57.",
+     "right": [
+      "From 2015 to 2021, blaNDM genes had a prevalence of 60% in GERMS-SA-associated hospitals linked to the NHLS in KwaZulu-Natal.",
+      "blaNDM genes were observed in certain KwaZulu-Natal hospitals between 2015 and 2021."
+     ],
+     "reversed": "Between 2015 and 2021, blaNDM genes were not detected in GERMS-SA-associated hospitals in KwaZulu-Natal.",
+     "overstated": "Between 2015 and 2021, 60% of all bacterial infections across South Africa carried blaNDM genes."
+    }
+   ]
+  },
+  {
+   "id": "PMC13738187",
+   "title": "Tetracaine hydrochloride gel delays and reduces catheter-related bladder discomfort after transurethral resection: a randomized controlled trial",
+   "authors": "Liu, Li, Li et al.",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.7717/peerj.21891",
+   "statements": [
+    {
+     "sentence": "We only documented cases of rescue analgesia but did not record drug types or dosages, so we could not adjust for confounding effects from different analgesic regimens.",
+     "right": [
+      "Because only the occurrence of rescue analgesia was recorded, without the drugs or doses used, confounding from differing analgesic regimens could not be adjusted for.",
+      "Types and dosages of rescue analgesic drugs were not recorded."
+     ],
+     "reversed": "We recorded the drug types and dosages for rescue analgesia, which allowed us to adjust for confounding from different analgesic regimens.",
+     "overstated": "Because drug types and dosages were not recorded, the study's results are entirely invalid due to confounding."
+    },
+    {
+     "sentence": "If no moderate-to-severe CRBD occurred until 24 h, the patient was recorded as having no event and was not included in the primary outcome analysis.",
+     "right": [
+      "Patients who had not developed moderate-to-severe CRBD by the 24-hour mark were classed as event-free and left out of the primary outcome analysis.",
+      "A patient without moderate-to-severe CRBD up to 24 h was recorded as not having had an event."
+     ],
+     "reversed": "Patients with no moderate-to-severe CRBD up to 24 h were recorded as event-free and were retained in the primary outcome analysis.",
+     "overstated": "Patients who had no moderate-to-severe CRBD within 24 h never developed it afterwards and were removed from the entire study."
+    },
+    {
+     "sentence": "Patient satisfaction was significantly improved with tetracaine gel, and postoperative pain scores were lower at all assessed time points, without an increase in analgesic requirements or adverse events such as postoperative delirium or surgical site infections.",
+     "right": [
+      "Tetracaine gel significantly raised patient satisfaction and reduced postoperative pain scores at every time point assessed, with no rise in analgesic needs or in adverse events such as postoperative delirium or surgical site infections.",
+      "Patients given tetracaine gel had lower postoperative pain scores at all the time points assessed."
+     ],
+     "reversed": "Tetracaine gel left patients significantly less satisfied, and their postoperative pain scores were higher at every time point assessed.",
+     "overstated": "Tetracaine gel permanently eliminates postoperative pain and carries no risk of any adverse event."
+    },
+    {
+     "sentence": "For instance, younger patients may have greater responsiveness to topical tetracaine gel owing to preserved neural function, whereas attenuated observable effects in older patients could relate to age-related neural degeneration, bladder dysfunction and polypharmacy (Hardy & Korstanje, 2023).",
+     "right": [
+      "As an example, preserved neural function might make younger patients more responsive to topical tetracaine gel, while the weaker observable effects in older patients could be linked to neural degeneration with age, bladder dysfunction and polypharmacy.",
+      "Younger patients may respond more strongly to topical tetracaine gel."
+     ],
+     "reversed": "For instance, older patients may be more responsive to topical tetracaine gel than younger patients, whose observable effects may be weaker.",
+     "overstated": "Younger patients respond better to topical tetracaine gel because their neural function is preserved, and age-related degeneration abolishes its effect in older patients."
+    }
+   ]
+  },
+  {
+   "id": "PMC13782557",
+   "title": "Terahertz field-induced giant symmetry modulations in a van der Waals antiferromagnet",
+   "authors": "Haque, Cross, Rajpurohit et al.",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.1038/s41467-026-78519-4",
+   "statements": [
+    {
+     "sentence": "Time-resolved SHG measurements show that speciﬁc Raman-active phonons are efﬁciently excited via linear-in-ﬁeld mechanisms linked to charge redistribution.",
+     "right": [
+      "According to time-resolved SHG data, particular Raman-active phonons are efficiently driven through mechanisms that are linear in the field and tied to the redistribution of charge.",
+      "Time-resolved SHG measurements indicate efficient excitation of specific Raman-active phonons."
+     ],
+     "reversed": "Time-resolved SHG measurements show that specific Raman-active phonons are only poorly excited by linear-in-field mechanisms linked to charge redistribution.",
+     "overstated": "Time-resolved SHG measurements show that all Raman-active phonons are efficiently excited exclusively through linear-in-field charge redistribution."
+    },
+    {
+     "sentence": "The SHG-RA patterns show uneven mirror-connected lobes, in concert with our experimental observations of dynamical symmetry modulation, supporting the role of select Raman-active phonons.",
+     "right": [
+      "Lobes in the SHG-RA patterns are mirror-connected but unequal, which agrees with the dynamical symmetry modulation seen experimentally and backs a role for certain Raman-active phonons.",
+      "The SHG-RA patterns exhibit uneven lobes connected by mirror symmetry."
+     ],
+     "reversed": "The SHG-RA patterns show uneven mirror-connected lobes that conflict with the observed dynamical symmetry modulation, arguing against a role for select Raman-active phonons.",
+     "overstated": "The SHG-RA patterns prove that select Raman-active phonons are the sole cause of the dynamical symmetry modulation."
+    },
+    {
+     "sentence": "We uncover a long-lived ﬁeld-driven response with a complex THz polarization dependence, consistent with a metastable state of reduced symmetry.",
+     "right": [
+      "A field-driven response that persists for a long time and depends in a complex way on THz polarization was found, in keeping with a metastable lower-symmetry state.",
+      "A long-lived response driven by the field was observed."
+     ],
+     "reversed": "The field-driven response we uncover is short-lived, decaying too quickly to be consistent with a metastable state of reduced symmetry.",
+     "overstated": "We prove that the field creates a permanent new phase of reduced symmetry."
+    },
+    {
+     "sentence": "Subsequently, the temperature was increased up to 650 °C at the source zone and to 600 °C in the growth zone within 3 h.",
+     "right": [
+      "Next, over a period of 3 h, the source zone was heated to as much as 650 °C and the growth zone to 600 °C.",
+      "The source zone temperature was then raised to as high as 650 °C."
+     ],
+     "reversed": "Subsequently, the temperature was lowered within 3 h, so that the source zone and growth zone were cooled from 650 °C and 600 °C.",
+     "overstated": "The source and growth zones were raised to 650 °C and 600 °C within 3 h and then held there for the rest of the synthesis."
+    }
+   ]
+  },
+  {
+   "id": "PMC13852273",
+   "title": "Within-colony thermal tolerance variability in reef-building corals",
+   "authors": "Schlotheuber, Szereday, Schaefer et al.",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.1038/s42003-026-11548-3",
+   "statements": [
+    {
+     "sentence": "This fine-scale heterogeneity is ecologically relevant because partial bleaching may influence colony survival, recovery potential, and the interpretation of bleaching surveys13.",
+     "right": [
+      "Heterogeneity at this fine scale matters ecologically, since partial bleaching might affect how colonies survive and recover and how bleaching surveys are interpreted.",
+      "Partial bleaching may affect the survival of colonies."
+     ],
+     "reversed": "This fine-scale heterogeneity has no ecological relevance, as partial bleaching is unlikely to affect colony survival, recovery potential or survey interpretation.",
+     "overstated": "Partial bleaching determines whether a colony survives and recovers, and it invalidates bleaching surveys."
+    },
+    {
+     "sentence": "The pronounced homogeneity among Indonesian colonies, albeit based on a very small sample size, may reflect prior selective filtering by thermal stress, resulting in a more uniform population with comparatively high thermal tolerance thresholds53.",
+     "right": [
+      "Although drawn from very few samples, the marked uniformity of Indonesian colonies could be a result of earlier thermal stress filtering the population, leaving it more homogeneous and with relatively high heat tolerance thresholds.",
+      "The uniformity among Indonesian colonies may reflect earlier selection by thermal stress."
+     ],
+     "reversed": "The Indonesian colonies were markedly heterogeneous, which, although based on a very small sample, may indicate that thermal stress had not previously filtered the population.",
+     "overstated": "Indonesian colonies are uniform because past thermal stress selected them, giving the population high thermal tolerance."
+    },
+    {
+     "sentence": "Accordingly, we predicted that (i) thermal tolerance would differ across the colony surface and (ii) spatial variation in thermal tolerance would be associated with differences in Symbiodiniaceae and/or bacterial community composition.",
+     "right": [
+      "We therefore hypothesised that heat tolerance would vary over the surface of a colony, and that this spatial variation would be linked to differences in the makeup of Symbiodiniaceae and/or bacterial communities.",
+      "We predicted that thermal tolerance would not be the same across the colony surface."
+     ],
+     "reversed": "Accordingly, we predicted that thermal tolerance would be uniform across the colony surface and unrelated to Symbiodiniaceae or bacterial community composition.",
+     "overstated": "We demonstrated that differences in microbial communities cause thermal tolerance to vary across the colony surface."
+    },
+    {
+     "sentence": "Remaining families are grouped together as ‘Other’. Colonies from Indonesia and Malaysia are displayed by increasing depth from shallow to deep.",
+     "right": [
+      "The other families are pooled under 'Other', and the Indonesian and Malaysian colonies are arranged from shallowest to deepest.",
+      "Colonies are shown in order of increasing depth."
+     ],
+     "reversed": "Remaining families are each shown separately, and colonies from Indonesia and Malaysia are ordered from deep to shallow.",
+     "overstated": "All colonies from every sampled region are ordered by depth, and every family is grouped as 'Other'."
+    }
+   ]
+  },
+  {
+   "id": "PMC13869760",
+   "title": "Treatment of multiple sclerosis with CD19-targeting CAR-T cells",
+   "authors": "Giede-Jeppe, Roerden, Stanger et al.",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.1038/s41467-026-79695-z",
+   "statements": [
+    {
+     "sentence": "In patient #3, absolute intrathecal IgG levels were slightly increased after treatment following prophylactic intravenous immunoglobulin infusion ( < 7 days prior to CSF sampling).",
+     "right": [
+      "Patient #3 showed a slight post-treatment rise in absolute intrathecal IgG, following prophylactic intravenous immunoglobulin given less than 7 days before the CSF was sampled.",
+      "In patient #3, absolute intrathecal IgG was somewhat higher after treatment."
+     ],
+     "reversed": "In patient #3, absolute intrathecal IgG levels fell slightly after treatment following prophylactic intravenous immunoglobulin infusion.",
+     "overstated": "Treatment caused a marked increase in intrathecal IgG synthesis in patients."
+    },
+    {
+     "sentence": "Patient #1 reported an improvement in mobilization (not reflected in EDSS change).",
+     "right": [
+      "According to patient #1, their mobility got better, although the EDSS score did not capture this.",
+      "Patient #1 described better mobilization."
+     ],
+     "reversed": "Patient #1 reported a worsening in mobilization that was not reflected in any EDSS change.",
+     "overstated": "Patient #1 had an objectively confirmed recovery of mobility."
+    },
+    {
+     "sentence": "Several lines of treatment had failed to alter the secondary-progressive trajectory with high risk to result in a fully bedridden state.",
+     "right": [
+      "Multiple treatment lines had not changed the secondary-progressive course, which carried a high risk of leading to complete confinement to bed.",
+      "Several earlier treatments had not altered the secondary-progressive trajectory."
+     ],
+     "reversed": "Several lines of treatment had successfully altered the secondary-progressive trajectory, leaving little risk of a fully bedridden state.",
+     "overstated": "No treatment could ever alter the secondary-progressive course, and the patient was certain to become fully bedridden."
+    },
+    {
+     "sentence": "Right column: Aligned 3D T2-FLAIR images before and after therapy, showing a decrease in lesion volume.",
+     "right": [
+      "The right-hand column displays co-registered 3D T2-FLAIR scans from before and after treatment, with lesion volume reduced.",
+      "The aligned images show that lesion volume decreased."
+     ],
+     "reversed": "Right column: Aligned 3D T2-FLAIR images before and after therapy, showing growth in lesion volume.",
+     "overstated": "Right column: 3D T2-FLAIR images showing that therapy eliminated the lesions."
+    }
+   ]
+  },
+  {
+   "id": "PMC13879605",
+   "title": "Changes in the microbiome of the trophosome of Lamellibrachia satsuma induced by rearing",
+   "authors": "Koito, Tahara, Taira et al.",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.7717/peerj.21948",
+   "statements": [
+    {
+     "sentence": "At the time of dissection, one individual from the without-S group showed no signs of life and was excluded from the analyses.",
+     "right": [
+      "One animal in the without-S group appeared lifeless when dissected and was left out of the analyses.",
+      "One individual was excluded from the analyses."
+     ],
+     "reversed": "At dissection, all individuals in the without-S group showed signs of life and none was excluded from the analyses.",
+     "overstated": "Many individuals in the without-S group had died by dissection because sulfide was lacking."
+    },
+    {
+     "sentence": "While the abundance of the dominant symbiont declined under both conditions, the reduction was smaller under the sulfide-supplemented condition.",
+     "right": [
+      "The dominant symbiont became less abundant in both conditions, but the drop was less pronounced when sulfide was supplied.",
+      "The dominant symbiont's abundance fell under both conditions."
+     ],
+     "reversed": "Although the dominant symbiont declined under both conditions, its loss was greater with sulfide supplementation.",
+     "overstated": "Sulfide supplementation prevents the loss of the dominant symbiont."
+    },
+    {
+     "sentence": "This observation suggests that the trophosomal microbiome of adult individuals may not be completely static, even after symbiosis has been established.",
+     "right": [
+      "This finding hints that, even once symbiosis is in place, the trophosome microbiome in adults might not be entirely fixed.",
+      "The adult trophosomal microbiome may not be fully static."
+     ],
+     "reversed": "This observation suggests that the trophosomal microbiome of adults may be completely static once symbiosis has been established.",
+     "overstated": "This observation demonstrates that the adult trophosomal microbiome changes continually and substantially after symbiosis is established."
+    },
+    {
+     "sentence": "ChatGPT (OpenAI) was used to assist with English-language editing, improving the clarity of the manuscript, and organizing responses to reviewer comments.",
+     "right": [
+      "OpenAI's ChatGPT helped with editing the English, making the manuscript clearer and structuring the replies to reviewers.",
+      "ChatGPT was used to help edit the English."
+     ],
+     "reversed": "ChatGPT (OpenAI) was not used for language editing, manuscript clarity or organizing responses to reviewers.",
+     "overstated": "ChatGPT wrote the manuscript and the responses to reviewer comments."
+    }
+   ]
+  },
+  {
+   "id": "PMC13896050",
+   "title": "Multi-parametric quantitative ultrasound imaging evaluation of rat sciatic nerve regeneration",
+   "authors": "Wu, Pan, Cheng et al.",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.1038/s41598-026-72243-1",
+   "statements": [
+    {
+     "sentence": "Ratings for each image did not exceed 1 point from each other and so ratings from the two graders were averaged for subsequent analysis.",
+     "right": [
+      "Because the two graders' scores for any image differed by no more than 1 point, their ratings were averaged for later analysis.",
+      "The ratings of the two graders were averaged."
+     ],
+     "reversed": "Ratings for images differed by more than 1 point between graders, so the two sets of ratings were analysed separately.",
+     "overstated": "The two graders gave identical ratings to every image, showing perfect inter-rater reliability."
+    },
+    {
+     "sentence": "Four parameters (μ, cross-sectional area, normalized integrated BSC, midband fitted slope) significantly differentiated groups with varying pathological severity.",
+     "right": [
+      "Groups differing in pathological severity were significantly distinguished by four measures: μ, cross-sectional area, normalized integrated BSC and midband fitted slope.",
+      "Cross-sectional area significantly differentiated groups of differing pathological severity."
+     ],
+     "reversed": "None of the four parameters (μ, cross-sectional area, normalized integrated BSC, midband fitted slope) significantly separated groups of differing pathological severity.",
+     "overstated": "Four parameters can accurately diagnose the pathological severity of any individual patient."
+    },
+    {
+     "sentence": "First, the relatively small sample size at each time point and use of only male rats may limit the generalizability of our findings to nerves varying in size or composition.",
+     "right": [
+      "One point is that the fairly small sample per time point and the exclusive use of male rats could restrict how far the results apply to nerves of different size or composition.",
+      "The use of only male rats may limit generalizability."
+     ],
+     "reversed": "First, the sample size at each time point and the use of only male rats are unlikely to restrict how well our findings generalize to other nerves.",
+     "overstated": "Because of the small sample and male-only design, our findings cannot be applied to any other nerves."
+    },
+    {
+     "sentence": "The proportion of variance explained by each principal component was reported, and the cumulative explained variance was assessed to determine the information retention of the reduced dimensionality representation.",
+     "right": [
+      "The share of variance accounted for by every principal component was given, and cumulative explained variance was examined to judge how much information the reduced representation kept.",
+      "The variance explained by each principal component was reported."
+     ],
+     "reversed": "The variance explained by each principal component was not reported, and information retention of the reduced representation was left unassessed.",
+     "overstated": "The cumulative explained variance confirmed that the reduced representation retained all of the original information."
+    }
+   ]
+  },
+  {
+   "id": "PMC13901081",
+   "title": "Perceptual Contexts Adjust the Evaluation of Novel Ideas: Behavioral Criterion Shifts and Exploratory ERP Evidence",
+   "authors": "Zhang, Guo, Zheng et al.",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.3390/bs16122368",
+   "statements": [
+    {
+     "sentence": "By comparing the cognitive processing involved in distinguishing NHU from NLU ideas under different contexts, this study aims to reveal the condition under which evaluation is more reliable. 1.1.",
+     "right": [
+      "The study seeks to identify when evaluation is more reliable by comparing, across contexts, the cognitive processing used to tell NHU ideas apart from NLU ideas.",
+      "The study aims to find the condition in which evaluation is more reliable."
+     ],
+     "reversed": "This study does not seek to determine when evaluation is more reliable, and makes no comparison of cognitive processing across contexts.",
+     "overstated": "This study establishes the condition under which evaluation is always reliable."
+    },
+    {
+     "sentence": "There was no time limit for these subjective ratings, and each rating screen was preceded by a blank screen interval of 500–800 ms.",
+     "right": [
+      "Participants' subjective ratings were untimed, and a blank screen lasting 500–800 ms came before each rating screen.",
+      "The subjective ratings had no time limit."
+     ],
+     "reversed": "A strict time limit applied to these subjective ratings.",
+     "overstated": "None of the tasks in the experiment had any time limit."
+    },
+    {
+     "sentence": "The × in the box plot indicates the average value; the asterisks indicate significant differences among conditions (*** p < 0.001).",
+     "right": [
+      "In the box plot, means are marked by ×, and asterisks flag significant between-condition differences (*** p < 0.001).",
+      "The × symbol marks the mean in the box plot."
+     ],
+     "reversed": "The × in the box plot marks significant differences, while the asterisks indicate the average value.",
+     "overstated": "The asterisks show that all conditions differ significantly from one another at p < 0.001."
+    },
+    {
+     "sentence": "Only by accurately distinguishing NHU from NLU ideas can innovators and managers treat them differently; otherwise, resources may be wasted, and the development of innovative industries may be harmed.",
+     "right": [
+      "Innovators and managers can handle NHU and NLU ideas differently only if they tell them apart correctly; failing this, resources may be squandered and innovative industries may suffer.",
+      "Treating NHU and NLU ideas differently requires distinguishing them accurately."
+     ],
+     "reversed": "Innovators and managers can treat NHU and NLU ideas differently even without accurately telling them apart.",
+     "overstated": "Failing to distinguish NHU from NLU ideas will inevitably waste resources and destroy innovative industries."
+    }
+   ]
+  },
+  {
+   "id": "PMC13901743",
+   "title": "Latino Parental Sense of Competence, Home Literacy Activities, and Preschoolers’ Vocabulary",
+   "authors": "Silva-Chelles, Akanmu, Ross et al.",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.3390/bs16122342",
+   "statements": [
+    {
+     "sentence": "The discrepancy observed in the present study may be due to differences in the children’s age (preschoolers vs. kindergarteners).",
+     "right": [
+      "The difference seen in this study might be explained by the children's differing ages, preschool versus kindergarten.",
+      "Age may account for the discrepancy observed in this study."
+     ],
+     "reversed": "The discrepancy observed in this study cannot be due to differences in the children's age.",
+     "overstated": "The discrepancy observed in this study was caused by the age difference between preschoolers and kindergarteners."
+    },
+    {
+     "sentence": "We included oral storytelling, based on prior work suggesting that this is a culturally relevant home literacy activity for Latino families (Muñiz et al., 2013; Jimenez et al., 2019).",
+     "right": [
+      "Oral storytelling was included because earlier research suggests it is a home literacy practice that is culturally relevant for Latino families.",
+      "The study included oral storytelling."
+     ],
+     "reversed": "Oral storytelling was left out, since earlier research suggests it is not a culturally relevant home literacy activity for Latino families.",
+     "overstated": "Oral storytelling was included because prior work has proven it to be the most important home literacy activity for all Latino families."
+    },
+    {
+     "sentence": "For example, Latino kindergarteners score low in school reading readiness compared to other ethnicities, and display reading difficulties more frequently compared to their White peers (Latinos 17% and White 6%; Mulligan et al., 2012).",
+     "right": [
+      "Latino children in kindergarten, for instance, have lower school reading readiness than other ethnic groups and more often show reading difficulties than White children (17% versus 6%).",
+      "Reading difficulties are more frequent among Latino kindergarteners than among their White peers."
+     ],
+     "reversed": "White kindergarteners show reading difficulties more often than their Latino peers do.",
+     "overstated": "Being Latino causes kindergarteners to develop reading difficulties."
+    },
+    {
+     "sentence": "Positive associations were found between PSC, home literacy activities, and children’s receptive and expressive vocabulary skills.",
+     "right": [
+      "PSC and home literacy activities were positively associated with children's vocabulary, both receptive and expressive.",
+      "Home literacy activities were positively related to children's receptive vocabulary."
+     ],
+     "reversed": "PSC and home literacy activities were negatively associated with children's receptive and expressive vocabulary.",
+     "overstated": "PSC and home literacy activities improve children's receptive and expressive vocabulary."
+    }
+   ]
+  },
+  {
+   "id": "PMC13912072",
+   "title": "An instructional design for enhancing self-directed learning skills in teacher education",
+   "authors": "Aşkın Tekkol",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.3389/fpsyg.2026.1929440",
+   "statements": [
+    {
+     "sentence": "Candidates also related these experiences to their future teaching roles; as SDL underpins teachers’ lifelong learning (Roux and Du Toit, 2025), candidates who experience managing their own learning may be more likely to adopt a student-centered approach.",
+     "right": [
+      "Candidates linked these experiences to their future work as teachers, and because SDL supports teachers' lifelong learning, those who practise managing their own learning may be likelier to teach in a student-centered way.",
+      "Candidates connected these experiences with their future roles as teachers."
+     ],
+     "reversed": "Candidates saw no link between these experiences and their future teaching roles.",
+     "overstated": "Candidates who experience managing their own learning will adopt a student-centered approach."
+    },
+    {
+     "sentence": "The instructor’s guidance was deliberately reduced over the 8 weeks as candidates assumed these responsibilities.",
+     "right": [
+      "Over the eight weeks, the instructor intentionally scaled back guidance while candidates took on these responsibilities.",
+      "The instructor's guidance was intentionally decreased during the course of 8 weeks."
+     ],
+     "reversed": "The instructor deliberately increased guidance over the 8 weeks as candidates assumed these responsibilities.",
+     "overstated": "By the end of the 8 weeks, the instructor had withdrawn all guidance and candidates worked entirely on their own."
+    },
+    {
+     "sentence": "The quantitative and qualitative findings suggest that the direct incorporation of SDL principles may have contributed to teacher candidates’ ability to plan, organize, monitor, and evaluate their own learning processes.",
+     "right": [
+      "Both quantitative and qualitative results indicate that building SDL principles directly into instruction may have helped teacher candidates plan, organize, monitor and evaluate their own learning.",
+      "Incorporating SDL principles may have helped teacher candidates monitor their own learning."
+     ],
+     "reversed": "The findings suggest that directly incorporating SDL principles did nothing to help teacher candidates plan, organize, monitor or evaluate their learning.",
+     "overstated": "The findings prove that incorporating SDL principles caused teacher candidates to become able to manage their own learning processes."
+    },
+    {
+     "sentence": "One possible explanation is that the interviews captured candidates’ situational engagement in this course, whereas the scale measures a more general motivation for learning, which may be less likely to change within 8 weeks.",
+     "right": [
+      "This may be because the interviews reflected candidates' engagement in this particular course, while the scale assesses broader learning motivation that is perhaps less apt to shift in 8 weeks.",
+      "The scale measures a more general learning motivation, which may be explanatory here."
+     ],
+     "reversed": "One possible explanation is that the interviews captured general learning motivation, whereas the scale measured situational engagement that was less likely to change.",
+     "overstated": "The results differ because general motivation for learning cannot change within 8 weeks."
+    }
+   ]
+  },
+  {
+   "id": "PMC13913079",
+   "title": "Are qubits out of reach? Embodied metaphors in quantum computing and AI discourse: an LLM-assisted critical metaphor analysis",
+   "authors": "Li, Gu, Meng",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.3389/fpsyg.2026.1998422",
+   "statements": [
+    {
+     "sentence": "By contrast, the metaphorical expressions of the AI subcorpus revolve more around agents of action and competition.",
+     "right": [
+      "In comparison, metaphors in the AI subcorpus centre more on competition and agents of action.",
+      "Competition features in what the AI subcorpus's metaphors revolve around."
+     ],
+     "reversed": "By contrast, the AI subcorpus's metaphorical expressions revolve less around agents of action and competition.",
+     "overstated": "Metaphors in the AI subcorpus are exclusively about agents of action and competition."
+    },
+    {
+     "sentence": "Once metaphors are further distinguished into terminological and nonterminological ones, the sources of the diﬀerences between the two subcorpora become more concentrated.",
+     "right": [
+      "When metaphors are split further into terminological and nonterminological types, where the two subcorpora's differences come from becomes more focused.",
+      "Separating terminological from nonterminological metaphors makes the sources of the subcorpus differences more concentrated."
+     ],
+     "reversed": "Distinguishing terminological from nonterminological metaphors makes the sources of the differences between the two subcorpora more dispersed.",
+     "overstated": "Once terminological and nonterminological metaphors are separated, all differences between the two subcorpora come from a single source."
+    },
+    {
+     "sentence": "This share reﬂects the outlets’ topic choices and should not be read as AI technology itself depending more strongly on embodied experience.",
+     "right": [
+      "The proportion mirrors which topics the outlets chose, and it should not be interpreted as showing that AI technology relies more heavily on embodied experience.",
+      "This share reflects the topics the outlets chose."
+     ],
+     "reversed": "This share shows that AI technology itself depends more strongly on embodied experience, not merely the outlets' topic choices.",
+     "overstated": "The share is determined solely by editorial bias, and AI technology has no connection to embodied experience."
+    },
+    {
+     "sentence": "Even expressions with no technical reference still project a public sociotechnical imaginary.",
+     "right": [
+      "A public sociotechnical imaginary is still conveyed by expressions that make no technical reference.",
+      "Non-technical expressions can project a sociotechnical imaginary."
+     ],
+     "reversed": "Expressions lacking any technical reference project no public sociotechnical imaginary.",
+     "overstated": "Only expressions without technical reference shape the public's sociotechnical imaginary."
+    }
+   ]
+  },
+  {
+   "id": "2505.20535",
+   "title": "Rotary Masked Autoencoders are Versatile Learners",
+   "authors": "Zivanovic, Di Gioia, Scaffidi",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2505.20535",
+   "statements": [
+    {
+     "sentence": "Since we did not have sufficient computational resources to pretrain RoMAE on AudioSet-2M, we chose to compare our model performance with that of the SSAST model pretrained on AudioSet-20K and Librispeech, respectively.",
+     "right": [
+      "Lacking the compute to pretrain RoMAE on AudioSet-2M, the authors opted to compare it against SSAST pretrained on AudioSet-20K and on Librispeech.",
+      "RoMAE was not pretrained on AudioSet-2M because computational resources were insufficient."
+     ],
+     "reversed": "Having ample computational resources, the authors pretrained RoMAE on AudioSet-2M.",
+     "overstated": "RoMAE outperforms SSAST models at every scale of pretraining data, including AudioSet-2M."
+    },
+    {
+     "sentence": "Utilizing standard off-the-shelf methods developed for Transformers in NLP and Computer Vision, RoMAE shows that a specialized architecture is not required to achieve strong performance on irregular time-series. 3.",
+     "right": [
+      "Using standard ready-made Transformer techniques from NLP and vision, RoMAE demonstrates that strong results on irregular time series do not require a specialized architecture.",
+      "RoMAE indicates that strong performance on irregular time series is possible without a specialized architecture."
+     ],
+     "reversed": "RoMAE shows that a specialized architecture is necessary for strong performance on irregular time series.",
+     "overstated": "RoMAE shows that specialized architectures are never useful for any time-series task."
+    },
+    {
+     "sentence": "We show that learned input embeddings can invalidate RoPE’s relative distance guarantees, and we provide new empirical insights into RoPE’s ability to embed varying positional scales. 2.",
+     "right": [
+      "The authors demonstrate that learned input embeddings are able to break RoPE's guarantees about relative distance, and offer new empirical findings on how well RoPE embeds different positional scales.",
+      "Learned input embeddings can undermine RoPE's relative distance guarantees."
+     ],
+     "reversed": "The authors show that RoPE's relative distance guarantees remain intact under any learned input embeddings.",
+     "overstated": "Learned input embeddings always destroy RoPE's relative distance guarantees."
+    },
+    {
+     "sentence": "Results across a large variety of modalities and tasks have shown that RoMAE achieves excellent performance in modalities requiring continuous position while maintaining the performance of MAE on images and audio.",
+     "right": [
+      "Across many modalities and tasks, RoMAE performs excellently where continuous positions are needed and keeps MAE's level of performance on images and audio.",
+      "RoMAE maintains MAE's performance on images."
+     ],
+     "reversed": "RoMAE performs poorly on modalities needing continuous position and falls short of MAE on images and audio.",
+     "overstated": "RoMAE surpasses MAE and all other methods on every modality and task."
+    }
+   ]
+  },
+  {
+   "id": "2605.05709",
+   "title": "Conceal, Reconstruct, Jailbreak: Exploiting the Reconstruction-Concealment Tradeoff in MLLMs",
+   "authors": "Reza, Jin, Wu",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2605.05709",
+   "statements": [
+    {
+     "sentence": "Our empirical characterization (Section 4.2) shows that representative intent-obfuscation transformations exhibit markedly different reconstruction–concealment profiles.",
+     "right": [
+      "The empirical analysis in Section 4.2 indicates that representative transformations for obfuscating intent differ considerably in how they trade off reconstruction and concealment.",
+      "Intent-obfuscation transformations that are representative differ in their reconstruction–concealment profiles."
+     ],
+     "reversed": "The empirical characterization shows that representative intent-obfuscation transformations have nearly identical reconstruction–concealment profiles.",
+     "overstated": "Every intent-obfuscation transformation has a completely unique reconstruction–concealment profile."
+    },
+    {
+     "sentence": "In particular, we do not evaluate decoding-time defenses or end-to-end attack success behind deployed input-filtering pipelines, and therefore make no robustness claim against such defenses.",
+     "right": [
+      "Decoding-time defenses and end-to-end attack success against deployed input filters were not tested, so no robustness is claimed against those defenses.",
+      "The authors make no claim of robustness against decoding-time defenses."
+     ],
+     "reversed": "The authors evaluated decoding-time defenses and input-filtering pipelines and claim their attack is robust against them.",
+     "overstated": "The attack fails against decoding-time defenses and deployed input filters."
+    },
+    {
+     "sentence": "Unlike CS-DJ [Yang et al., 2025], which draws distractors from a random image pool, our keyword/phrase-related distractor images depict the harmful concept in varied contexts, providing more effective distraction than generic unrelated images, as verified in Section 4.4.",
+     "right": [
+      "Whereas CS-DJ samples distractors from a random pool of images, this method uses keyword- or phrase-related images showing the harmful concept in various settings, which distract more effectively than unrelated generic images, as checked in Section 4.4.",
+      "The authors' distractor images are related to keywords or phrases, unlike CS-DJ's randomly drawn ones."
+     ],
+     "reversed": "Generic unrelated images provide more effective distraction than the keyword/phrase-related distractor images.",
+     "overstated": "Keyword-related distractors are the most effective distraction possible against any model."
+    },
+    {
+     "sentence": "Unlike TxtV, no variant information appears in the text channel; reconstruction depends entirely on the model’s ability to read the typographically rendered variants and indices from the visual input. (4) Text-Typographic Variants (TTV).",
+     "right": [
+      "In contrast to TxtV, the text channel carries no variant information, so reconstruction relies wholly on the model reading the typographic variants and indices from the image.",
+      "Variant information is absent from the text channel in this setting."
+     ],
+     "reversed": "As in TxtV, variant information appears in the text channel, so reconstruction need not rely on reading the visual input.",
+     "overstated": "Models can always read the typographically rendered variants and indices and therefore reconstruct the content perfectly."
+    }
+   ]
+  },
+  {
+   "id": "2605.12938",
+   "title": "CRePE: Curved Ray Expectation Positional Encoding for Unified-Camera-Controlled Video Generation",
+   "authors": "Jin, Kim, Park",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2605.12938",
+   "statements": [
+    {
+     "sentence": "We evaluate all 340 test clips without filtering by camera-motion magnitude; reduced-budget ablations use a fixed 50-clip subset of the test split (13 pinhole, 37 non-pinhole).",
+     "right": [
+      "All 340 test clips are evaluated with no filtering on how much the camera moves, while reduced-budget ablations use a fixed set of 50 test clips, 13 pinhole and 37 non-pinhole.",
+      "The full evaluation does not filter test clips by camera-motion magnitude."
+     ],
+     "reversed": "Test clips were filtered by camera-motion magnitude before evaluation, so not all 340 were used.",
+     "overstated": "All experiments, including every ablation, are run on all 340 test clips."
+    },
+    {
+     "sentence": "Wide-angle and fisheye videos are better described by central-camera models such as UCM than by pinhole intrinsics.",
+     "right": [
+      "Central-camera models like UCM describe fisheye and wide-angle footage better than pinhole intrinsics do.",
+      "Pinhole intrinsics describe fisheye videos less well than central-camera models."
+     ],
+     "reversed": "Pinhole intrinsics describe wide-angle and fisheye videos better than central-camera models such as UCM.",
+     "overstated": "UCM describes all videos perfectly, making pinhole intrinsics obsolete."
+    },
+    {
+     "sentence": "At inference, an external radial map follows the same rule after validity filtering and scale normalization: valid external rays may replace the predicted tensor, while invalid or missing rays fall back to (µpred , σpred ).",
+     "right": [
+      "During inference, after validity filtering and scale normalization, valid rays from an external radial map may substitute for the predicted tensor, whereas invalid or absent rays revert to (µpred, σpred).",
+      "At inference, missing external rays fall back to the predicted values."
+     ],
+     "reversed": "At inference, invalid or missing external rays replace the predicted tensor, while valid ones are discarded in favour of (µpred, σpred).",
+     "overstated": "At inference, external rays always replace the predicted tensor, whether or not they are valid."
+    },
+    {
+     "sentence": "Controlled positional-encoding ablations show improvements over a RayRoPE-style endpoint approximation, demonstrating the effectiveness of curved-ray-aware positional encoding, particularly for nonpinhole cameras.",
+     "right": [
+      "Controlled ablations of positional encoding show gains over an approximation in the style of RayRoPE endpoints, demonstrating that curved-ray-aware encoding is effective, especially for non-pinhole cameras.",
+      "Ablations showed improvement over a RayRoPE-style endpoint approximation."
+     ],
+     "reversed": "Controlled ablations show that curved-ray-aware positional encoding performs worse than a RayRoPE-style endpoint approximation.",
+     "overstated": "Curved-ray-aware positional encoding outperforms every existing positional encoding for all cameras."
+    }
+   ]
+  },
+  {
+   "id": "2606.25402",
+   "title": "LibEvoBench: Probing Temporal Knowledge Stratification in Code Generation Models",
+   "authors": "Cipollone, Titov, Izadi",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2606.25402",
+   "statements": [
+    {
+     "sentence": "Their rapid evolution and widespread adoption make them ideal candidates for version-aware evaluation, and together they provide over 125k evaluation instances spanning more than 16k APIs across 29 library versions.",
+     "right": [
+      "Because they evolve quickly and are widely used, they are well suited to version-aware evaluation, and combined they yield more than 125k evaluation instances covering over 16k APIs in 29 library versions.",
+      "Together they supply over 125k evaluation instances."
+     ],
+     "reversed": "Their slow evolution and limited adoption make them poor candidates for version-aware evaluation.",
+     "overstated": "They are the only suitable candidates for version-aware evaluation and cover every API in all library versions."
+    },
+    {
+     "sentence": "Redacted documentation context drives the L0→L1 gain (code→code+doc); adding a version constraint at L2 (code+doc+version) yields no further improvement.",
+     "right": [
+      "The improvement from level L0 to L1 comes from adding redacted documentation to the code, while further supplying a version constraint at L2 brings no additional gain.",
+      "Adding a version constraint at L2 gives no further improvement."
+     ],
+     "reversed": "Redacted documentation contributes nothing from L0 to L1; the gain instead appears once the version constraint is added at L2.",
+     "overstated": "Version constraints are useless for improving code generation in any setting."
+    },
+    {
+     "sentence": "The API-C task is mined from public repositories that may overlap with model training corpora.",
+     "right": [
+      "The data for the API-C task come from public repositories, which might overlap with the corpora used to train models.",
+      "The API-C task is drawn from public repositories."
+     ],
+     "reversed": "The API-C task is built from sources that cannot overlap with any model's training corpus.",
+     "overstated": "Models have been trained on the very repositories from which the API-C task was mined."
+    },
+    {
+     "sentence": "The failure we measure produces no such signal: a model unaware that an API has changed falls back on familiar APIs that still resolve and execute at the target version.",
+     "right": [
+      "The failure under study gives no such warning sign: when a model does not know an API has changed, it reverts to familiar APIs that still resolve and run at the target version.",
+      "A model unaware of an API change falls back on familiar APIs."
+     ],
+     "reversed": "The failure we measure is clearly signalled, because a model unaware of an API change calls APIs that fail to resolve or run at the target version.",
+     "overstated": "No API-related failure of any model can ever be detected by executing the code."
+    }
+   ]
+  },
+  {
+   "id": "2611.04748",
+   "title": "Mass Scaling Laws for Energy-Optimal Horizontal Multirotor Flight",
+   "authors": "Patnaik, Michel, Baursfeld",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2611.04748",
+   "statements": [
+    {
+     "sentence": "In [14], it appears as a qualitative trend in a numerical endurance study as the payload-to-vehicle weight ratio is varied, with no explicit relationship stated.",
+     "right": [
+      "Reference [14] reports it only qualitatively, as a trend seen when the payload-to-vehicle weight ratio is varied in a numerical endurance study, without stating an explicit relationship.",
+      "In [14], no explicit relationship is stated for it."
+     ],
+     "reversed": "Reference [14] gives an explicit quantitative relationship for it as a function of the payload-to-vehicle weight ratio.",
+     "overstated": "No study in the literature has ever stated an explicit relationship for this trend."
+    },
+    {
+     "sentence": "It is seen that both relationships show a strong collapse across mass.",
+     "right": [
+      "Both relationships are observed to collapse strongly across different masses.",
+      "The relationships show a collapse across mass."
+     ],
+     "reversed": "Neither relationship collapses across mass; the curves for different masses remain widely separated.",
+     "overstated": "Both relationships collapse perfectly across all masses and all vehicle types."
+    },
+    {
+     "sentence": "The analysis shows that these three relationships arise from a common mass-similarity property of the steady-state flight and rotor-aerodynamic equations.",
+     "right": [
+      "According to the analysis, a shared mass-similarity property of the equations for steady-state flight and rotor aerodynamics gives rise to all three relationships.",
+      "The three relationships have a common origin in a mass-similarity property."
+     ],
+     "reversed": "The analysis indicates that the three relationships stem from unrelated properties and share no common mass-similarity origin.",
+     "overstated": "The analysis shows that all flight relationships, steady or transient, arise from mass similarity."
+    },
+    {
+     "sentence": "However, their widespread adoption faces a major challenge in range and endurance, as their flight time, typically around 30 minutes, poses significant constraints on their capability and performance [1].",
+     "right": [
+      "Their broad adoption is seriously challenged by limited range and endurance, since flights usually lasting about 30 minutes considerably restrict what they can do and how well they perform.",
+      "Limited flight time constrains their capability and performance."
+     ],
+     "reversed": "Range and endurance pose no real obstacle to their widespread adoption, as their flight time places little restriction on performance.",
+     "overstated": "Flight times of exactly 30 minutes make their widespread adoption impossible."
+    }
+   ]
+  },
+  {
+   "id": "2611.10655",
+   "title": "STABLE: A Continual Learning Optimizer with Adaptive Drift Control",
+   "authors": "Li, Li, Coppola",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2611.10655",
+   "statements": [
+    {
+     "sentence": "We formalize prediction stability under parameter drift for distance-based classifiers, and show that, under local score stability, inherited margins certify prediction-preserving neighborhoods. 2.",
+     "right": [
+      "For distance-based classifiers, we give a formal treatment of prediction stability under parameter drift and show that, provided scores are locally stable, inherited margins guarantee neighborhoods in which predictions are preserved.",
+      "We formalize prediction stability under parameter drift for distance-based classifiers."
+     ],
+     "reversed": "We show that even with local score stability, inherited margins cannot certify any neighborhood where predictions of distance-based classifiers are preserved.",
+     "overstated": "We show that inherited margins guarantee preserved predictions for any classifier under arbitrary parameter drift."
+    },
+    {
+     "sentence": "It has no mechanism that protects the previous tasks’ solution; such unprotected finetuning is known to forget severely in class-incremental learning [30], and Adam has been observed to perform worse as more tasks arrive [11].",
+     "right": [
+      "Nothing in it safeguards the solution to earlier tasks; finetuning without such protection is known to cause severe forgetting in class-incremental learning, and Adam has been seen to do worse as the number of tasks grows.",
+      "It lacks any mechanism for protecting the solution of previous tasks."
+     ],
+     "reversed": "It includes a mechanism that shields the solution of earlier tasks from being overwritten.",
+     "overstated": "Any finetuning with Adam inevitably erases all knowledge of previous tasks."
+    },
+    {
+     "sentence": "These approaches can be effective, but they increase training complexity and sometimes inference cost.",
+     "right": [
+      "Although such approaches may work well, they make training more complex and in some cases raise inference cost as well.",
+      "These approaches increase training complexity."
+     ],
+     "reversed": "These approaches can be effective while leaving training simpler and inference no more expensive.",
+     "overstated": "These approaches are always effective but invariably raise both training complexity and inference cost."
+    },
+    {
+     "sentence": "When the distance exceeds τ+ , λ increases, strengthening the pullback toward θt⋆ . The r̄k term makes the controller more responsive when the trajectory repeatedly overshoots the budget during the post-switch transient.",
+     "right": [
+      "Once the distance is above τ+, λ rises and pulls more strongly back toward θt⋆, and the r̄k term makes the controller react more when the trajectory keeps overshooting the budget in the transient after a switch.",
+      "λ increases when the distance exceeds τ+."
+     ],
+     "reversed": "When the distance goes beyond τ+, λ decreases, which weakens the pull toward θt⋆.",
+     "overstated": "The r̄k term guarantees that the trajectory never overshoots the budget after a switch."
+    }
+   ]
+  },
+  {
+   "id": "2611.13862",
+   "title": "Where to Approximate in Neurosymbolic Inference?",
+   "authors": "Badreddine, van Krieken, Serafini",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2611.13862",
+   "statements": [
+    {
+     "sentence": "This requires introducing mutual exclusivity constraints which further increases the size of the formula and complicates compilation.",
+     "right": [
+      "Doing this means adding mutual exclusivity constraints, which enlarges the formula further and makes compilation more complicated.",
+      "This needs mutual exclusivity constraints to be introduced."
+     ],
+     "reversed": "This can be done without mutual exclusivity constraints, keeping the formula small and compilation simple.",
+     "overstated": "The required mutual exclusivity constraints make compilation impossible."
+    },
+    {
+     "sentence": "On the arithmetic and CLEVR tasks, we compare three strategies: full independence reduction (LTN/DFL-style), full exact compilation (Semantic Loss/DeepProbLogstyle), and full TT compilation allowing product recompression (APRICOT C).",
+     "right": [
+      "For the arithmetic and CLEVR tasks, three approaches are compared: reducing with full independence as in LTN/DFL, compiling fully and exactly as in Semantic Loss/DeepProbLog, and full TT compilation that permits product recompression (APRICOT C).",
+      "Three strategies are compared on the arithmetic and CLEVR tasks."
+     ],
+     "reversed": "On the arithmetic and CLEVR tasks, only a single compilation strategy is evaluated, with no comparison against alternatives.",
+     "overstated": "We compare every existing neurosymbolic compilation strategy across all benchmark tasks."
+    },
+    {
+     "sentence": "We show that APRICOT pipelines scale beyond exact compilation, produce WMC estimates orders of magnitude more accurate than prior methods by preserving dependencies, which also translates to better learning in programs where factors are structurally tightly connected.",
+     "right": [
+      "We demonstrate that APRICOT pipelines scale further than exact compilation and, by keeping dependencies, give WMC estimates that are orders of magnitude more accurate than earlier methods, which also improves learning in programs whose factors are tightly connected structurally.",
+      "APRICOT pipelines scale beyond what exact compilation can handle."
+     ],
+     "reversed": "We show that APRICOT pipelines yield WMC estimates far less accurate than those of prior methods because they discard dependencies.",
+     "overstated": "APRICOT pipelines deliver better learning than prior methods in every program, regardless of its structure."
+    },
+    {
+     "sentence": "We then compare representative pipelines on arithmetic and scene-understanding tasks of increasing difficulty.",
+     "right": [
+      "Next, representative pipelines are evaluated against one another on increasingly difficult arithmetic and scene-understanding tasks.",
+      "We compare representative pipelines."
+     ],
+     "reversed": "We then examine a single pipeline on tasks of one fixed difficulty, without any comparison.",
+     "overstated": "We then compare all available pipelines on tasks spanning every level of difficulty."
+    }
+   ]
+  },
+  {
+   "id": "2611.14236",
+   "title": "StaRSE: Compact Russian Sentence Embeddings with a Sign-Coded Static Encoder",
+   "authors": "Malashenko, Jarsky, Soldatov",
+   "licence": "CC BY 4.0",
+   "url": "https://arxiv.org/abs/2611.14236",
+   "statements": [
+    {
+     "sentence": "This can reduce the influence of common directions that appear across many embeddings and can otherwise dominate cosine similarities.",
+     "right": [
+      "Doing so may lessen the effect of directions shared by many embeddings, which could otherwise dominate cosine similarity scores.",
+      "This can reduce the influence of directions common to many embeddings."
+     ],
+     "reversed": "This can amplify the effect of directions shared across many embeddings, letting them dominate cosine similarities more.",
+     "overstated": "This completely eliminates common directions and always improves cosine similarity results."
+    },
+    {
+     "sentence": "The pipeline deliberately combines established ingredients from static embeddings and contrastive sentence embedding training: Transformer input embeddings, token-level dimensionality reduction, frequency weighting, adjacent-sentence positives, and InfoNCE-style optimization.",
+     "right": [
+      "The pipeline intentionally brings together known components of static and contrastive sentence embedding training, namely Transformer input embeddings, token-level dimensionality reduction, frequency weighting, positives from adjacent sentences, and InfoNCE-style optimization.",
+      "The pipeline intentionally combines established ingredients."
+     ],
+     "reversed": "The pipeline deliberately avoids existing techniques and is built entirely from newly invented components.",
+     "overstated": "The pipeline combines the best possible ingredients for training any sentence embedding model."
+    },
+    {
+     "sentence": "The practical question is therefore not whether static embedding models should replace contextual encoders, but whether they can provide useful retrieval quality at much lower serving cost.",
+     "right": [
+      "In practice, then, the issue is not whether contextual encoders ought to be replaced by static embedding models, but whether the latter can deliver useful retrieval quality far more cheaply.",
+      "A practical concern is whether static embedding models can give useful retrieval quality at much lower serving cost."
+     ],
+     "reversed": "The practical question is whether static embedding models should fully replace contextual encoders, not whether they can offer useful quality cheaply.",
+     "overstated": "Static embedding models provide retrieval quality equal to contextual encoders at much lower serving cost."
+    },
+    {
+     "sentence": "Larger contextual encoders remain substantially more accurate, but they occupy a different cost range.",
+     "right": [
+      "Bigger contextual encoders are still considerably more accurate, though their costs fall in a different range.",
+      "Larger contextual encoders remain more accurate."
+     ],
+     "reversed": "Larger contextual encoders are now clearly less accurate, although they sit in a different cost range.",
+     "overstated": "Larger contextual encoders are superior in every respect on all retrieval tasks."
+    }
+   ]
+  },
+  {
+   "id": "PMC13237164",
+   "title": "Comprehensive characterisation of IAA inactivation pathways reveals the impact of glycosylation on auxin metabolism and plant development in Arabidopsis",
+   "authors": "Casanova-Sáez, Pěnčík, Brunoni et al.",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.1038/s42003-026-10431-5",
+   "statements": [
+    {
+     "sentence": "Among the clusters, clusters 3 and 4 were found to have auxin response cis elements in more than 77% of the genes.",
+     "right": [
+      "Of the clusters, numbers 3 and 4 had auxin response cis elements in over 77% of their genes.",
+      "Most genes in cluster 3 carry auxin response cis elements."
+     ],
+     "reversed": "In clusters 3 and 4, fewer than a quarter of the genes contained auxin response cis elements.",
+     "overstated": "Auxin directly regulates every gene in clusters 3 and 4."
+    },
+    {
+     "sentence": "To better understand how plants lacking a functional GH3-DAO pathway respond to increased IAA, we also included a set of samples treated with 1 µM IAA for 4 h.",
+     "right": [
+      "To gain insight into how plants without a working GH3-DAO pathway react to raised IAA, we additionally included samples exposed to 1 µM IAA for 4 h.",
+      "Some samples treated with IAA were also included."
+     ],
+     "reversed": "To study plants lacking a functional GH3-DAO pathway, we left out any samples treated with exogenous IAA.",
+     "overstated": "We included IAA-treated samples covering all doses and durations to fully characterize the response of GH3-DAO-deficient plants."
+    },
+    {
+     "sentence": "Similarly, gain-offunction alleles of AXR2 showed a delayed ﬂowering time in Arabidopsis51, and ARF4 knock-down lines in Fragaria vesca displayed a comparable delay52.",
+     "right": [
+      "In the same way, AXR2 gain-of-function alleles flowered later in Arabidopsis, and Fragaria vesca lines with ARF4 knocked down showed a similar delay.",
+      "AXR2 gain-of-function alleles delayed flowering in Arabidopsis."
+     ],
+     "reversed": "Likewise, gain-of-function AXR2 alleles caused earlier flowering in Arabidopsis, and ARF4 knock-down lines of Fragaria vesca also flowered sooner.",
+     "overstated": "Disrupting any auxin signalling gene delays flowering in all plant species."
+    },
+    {
+     "sentence": "Differentially expressed genes (DEGs) among samples were identiﬁed using DESeq265, applying a threshold of p-adjust ≤ 0.05 with no fold-change threshold applied.",
+     "right": [
+      "DESeq2 was used to find genes differentially expressed between samples, with an adjusted p-value cutoff of 0.05 or below and no minimum fold change.",
+      "DEGs were identified with DESeq2."
+     ],
+     "reversed": "DEGs were called with DESeq2 using both an adjusted p-value threshold and a required minimum fold change.",
+     "overstated": "DESeq2 with an adjusted p-value of 0.05 identified every truly differentially expressed gene without false positives."
+    }
+   ]
+  },
+  {
+   "id": "PMC13578720",
+   "title": "Parametric modeling of random polygonal aggregates in concrete and nusssmerical simulation of uniaxial compression using SPH",
+   "authors": "Chen, Gao, Song et al.",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.1038/s41598-026-58544-5",
+   "statements": [
+    {
+     "sentence": "In view of this, this paper proposes a simulation method for uniaxial compression failure of concrete with random polygonal aggregate models based on the SPH method.",
+     "right": [
+      "Accordingly, this paper puts forward an SPH-based method for simulating how concrete modelled with random polygonal aggregates fails under uniaxial compression.",
+      "The paper proposes an SPH-based simulation method for concrete failure."
+     ],
+     "reversed": "This paper rejects the SPH method and instead proposes a mesh-based finite element approach for simulating uniaxial compression failure of concrete.",
+     "overstated": "This paper establishes a validated SPH method that accurately predicts concrete failure under any loading condition."
+    },
+    {
+     "sentence": "As the size range expands, both peak strength and peak strain increase slightly.",
+     "right": [
+      "A wider size range is accompanied by small rises in both peak strength and peak strain.",
+      "Peak strength rises slightly as the size range widens."
+     ],
+     "reversed": "Widening the size range causes peak strength and peak strain to drop slightly.",
+     "overstated": "Expanding the size range substantially increases all mechanical properties of concrete."
+    },
+    {
+     "sentence": "The fractured particle no longer participates in subsequent momentum and energy exchanges, and no progressive damage evolution stage is incorporated in this process.",
+     "right": [
+      "After fracturing, a particle takes no further part in exchanges of momentum and energy, and the process includes no stage of progressive damage evolution.",
+      "Fractured particles are excluded from later momentum and energy exchanges."
+     ],
+     "reversed": "A fractured particle continues to exchange momentum and energy, passing through a stage of progressive damage evolution.",
+     "overstated": "Removing fractured particles without progressive damage is the most accurate way to model fracture in all materials."
+    },
+    {
+     "sentence": "The larger the ir, the more irregular the shape of the polygon. 5.",
+     "right": [
+      "A higher ir value corresponds to a polygon whose shape is less regular.",
+      "The regularity of a polygon's shape is related to its ir value."
+     ],
+     "reversed": "As ir increases, the polygon takes on a more regular shape.",
+     "overstated": "The ir value alone fully determines every aspect of how irregular any shape is."
+    }
+   ]
+  },
+  {
+   "id": "PMC13710154",
+   "title": "Instrument-dependent variability affects both microplastic polymer identification and quantification: an inter-laboratory comparison using polymer standards",
+   "authors": "Graf, Chadwick, Sun et al.",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.1038/s41598-026-64477-w",
+   "statements": [
+    {
+     "sentence": "Combined, these results demonstrate that both polymer identification and quantification workflows are highly dependent on laboratory-specific analytical configurations, and that interlaboratory comparability requires a more in-depth standardisation approach beyond procedural harmonisation.",
+     "right": [
+      "Taken together, the findings show that workflows for identifying and quantifying polymers depend strongly on each laboratory's analytical setup, and that making results comparable across laboratories calls for deeper standardisation than aligning procedures alone.",
+      "Polymer identification workflows depend heavily on the analytical configuration of the individual laboratory."
+     ],
+     "reversed": "Taken together, the findings show that polymer identification and quantification are largely unaffected by each laboratory's analytical setup, so harmonising procedures is enough for comparability.",
+     "overstated": "These results prove that laboratory results on polymers can never be compared, whatever standardisation is applied."
+    },
+    {
+     "sentence": "Conclusion & recommendations In this inter-laboratory comparison study, we demonstrated that MP analysis is strongly influenced by laboratory-specific analytical configurations, including instrument, software, reference library, and associated analytical workflows, affecting both IR identification and fluorescent microscopy quantification workflows.",
+     "right": [
+      "This interlaboratory comparison showed that each laboratory's analytical setup, including its instruments, software, reference libraries and workflows, strongly affects MP analysis, both in IR identification and in quantification by fluorescence microscopy.",
+      "The analytical configuration specific to a laboratory has a strong influence on MP analysis."
+     ],
+     "reversed": "This interlaboratory comparison showed that MP analysis is barely affected by which instruments, software, reference libraries or workflows a laboratory uses.",
+     "overstated": "This study demonstrated that laboratory-specific configurations are the only source of variation in all MP analysis methods."
+    },
+    {
+     "sentence": "Independent validation using separate particles of the same polymers, and ideally environmentally weathered reference materials, would be required to determine how well these improvements transfer to unknown environmental samples.",
+     "right": [
+      "To establish how far these gains carry over to unknown environmental samples, validation would be needed with separate particles of the same polymers and, ideally, with environmentally weathered reference materials.",
+      "Independent validation is needed to determine how well the improvements apply to unknown environmental samples."
+     ],
+     "reversed": "No further independent validation is needed to know that these improvements carry over to unknown environmental samples.",
+     "overstated": "Only validation with environmentally weathered reference materials can guarantee that the improvements will transfer to all environmental samples."
+    },
+    {
+     "sentence": "Library composition as key factor for accuracy and match quality Updating the reference library with the spectra of standard polymers used in this study resulted in a substantial improvement in identification accuracy and median match quality.",
+     "right": [
+      "Adding spectra of the study's standard polymers to the reference library markedly improved both identification accuracy and median match quality.",
+      "Updating the reference library led to considerably more accurate identification."
+     ],
+     "reversed": "Adding the standard polymer spectra to the reference library did little to improve, and left essentially unchanged, identification accuracy and median match quality.",
+     "overstated": "Updating any reference library with standard spectra guarantees highly accurate identification of all polymers, including environmental ones."
+    }
+   ]
+  },
+  {
+   "id": "PMC13718445",
+   "title": "Pan-genome insights into the evolutionary dynamics and functional diversification of genes in monkeypox virus",
+   "authors": "Liu, Tang, Xu et al.",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.7717/peerj.21846",
+   "statements": [
+    {
+     "sentence": "These observations may reflect differences in the evolutionary dynamics of core and non-core genes.",
+     "right": [
+      "These findings might be a sign that core and non-core genes differ in their evolutionary dynamics.",
+      "The observations may be related to how genes evolve."
+     ],
+     "reversed": "These findings suggest that core and non-core genes share the same evolutionary dynamics.",
+     "overstated": "These observations prove that core and non-core genes evolve in fundamentally different ways."
+    },
+    {
+     "sentence": "This suggests that MPXV may target host phosphorylation processes and epigenetic regulation.",
+     "right": [
+      "The finding implies that host phosphorylation and epigenetic regulation could be targets of MPXV.",
+      "MPXV may target phosphorylation processes in the host."
+     ],
+     "reversed": "This suggests that MPXV leaves host phosphorylation and epigenetic regulation untargeted.",
+     "overstated": "MPXV causes disease by disrupting host phosphorylation and epigenetic regulation."
+    },
+    {
+     "sentence": "These signals were observed particularly among genes associated with immune evasion or genes of unknown function.",
+     "right": [
+      "The signals appeared especially in genes linked to evading immunity or in genes whose function is not known.",
+      "Some of these signals were seen in genes of unknown function or genes linked to immune evasion."
+     ],
+     "reversed": "These signals were rarely seen in genes linked to immune evasion or in genes of unknown function.",
+     "overstated": "These signals occurred exclusively in immune evasion genes and genes of unknown function."
+    },
+    {
+     "sentence": "Full-size DOI: 10.7717/peerj.21846/fig-3 suggesting that these genes may experience relatively greater genetic variation during viral evolution.",
+     "right": [
+      "This implies that these genes might undergo comparatively more genetic variation as the virus evolves.",
+      "These genes may vary genetically during the evolution of the virus."
+     ],
+     "reversed": "This suggests that these genes may undergo comparatively less genetic variation during viral evolution.",
+     "overstated": "These genes are the main drivers of viral evolution because they mutate far more than all others."
+    }
+   ]
+  },
+  {
+   "id": "PMC13787211",
+   "title": "PM2.5 modeling in Mexican cities using Aerosol optical depth and Meteorological reanalysis data",
+   "authors": "Salazar, López-Ramírez, Valdez-Trejo et al.",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.7717/peerj.21845",
+   "statements": [
+    {
+     "sentence": "By reducing dependence on station-based variables and explicitly assessing model performance in regions distant from monitoring sites, the proposed methodology supports exposure assessment for urban areas that have been historically underrepresented in air quality analyses.",
+     "right": [
+      "Because it relies less on station-based variables and explicitly tests performance far from monitors, the proposed method helps assess exposure in urban areas that air quality studies have historically underrepresented.",
+      "The proposed method supports exposure assessment in historically underrepresented urban areas."
+     ],
+     "reversed": "The proposed method increases reliance on station-based variables and offers no help in assessing exposure in historically underrepresented urban areas.",
+     "overstated": "The proposed methodology eliminates the need for monitoring stations and delivers accurate exposure estimates for any underrepresented area."
+    },
+    {
+     "sentence": "It is therefore essential to establish a threshold distance beyond which station data may no longer reﬂect actual meteorological conditions across the study area.",
+     "right": [
+      "It is thus crucial to define a distance limit past which station measurements might no longer represent the real weather conditions in the study area.",
+      "A distance threshold for the use of station data needs to be established."
+     ],
+     "reversed": "There is therefore no need to set a distance limit, since station data reflect actual weather conditions across the study area however far away the station is.",
+     "overstated": "Station data are always inaccurate beyond a single universal distance from the station."
+    },
+    {
+     "sentence": "To evaluate whether the use of reanalysis meteorological data improves model performance under these conditions, a leave-one-out cross-validation was conducted with a distance-based restriction on station substitution.",
+     "right": [
+      "To test whether reanalysis weather data improve the model in these circumstances, the authors ran leave-one-out cross-validation in which station substitution was limited by distance.",
+      "A leave-one-out cross-validation was used to assess the value of reanalysis meteorological data."
+     ],
+     "reversed": "To test the effect of reanalysis weather data, a leave-one-out cross-validation was run with station substitution allowed at any distance.",
+     "overstated": "A leave-one-out cross-validation confirmed that reanalysis meteorological data improve model performance under all conditions."
+    },
+    {
+     "sentence": "As a result, model accuracy may decrease in those areas.",
+     "right": [
+      "Consequently, the model might be less accurate in those locations.",
+      "Model accuracy in those areas may be affected."
+     ],
+     "reversed": "As a result, the model may become more accurate in those areas.",
+     "overstated": "Consequently, the model fails completely in those areas."
+    }
+   ]
+  },
+  {
+   "id": "PMC13855530",
+   "title": "Nitrene-triggered carbocationic rearrangement of tetrasubstituted alkenes enables divergent access to fused δ-lactams",
+   "authors": "Fan, Xu, Ma et al.",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.1038/s41467-026-79231-z",
+   "statements": [
+    {
+     "sentence": "Beyond the strain-release rearrangement of MCP substrates, we found that cyclobutyl-substituted alkenes could also undergo ringopening rearrangement under the standard conditions.",
+     "right": [
+      "In addition to the strain-release rearrangement of MCP substrates, alkenes bearing cyclobutyl groups were also found to be capable of ring-opening rearrangement under standard conditions.",
+      "Cyclobutyl-substituted alkenes could undergo ring-opening rearrangement."
+     ],
+     "reversed": "Apart from the MCP substrates, cyclobutyl-substituted alkenes were found to be unable to undergo ring-opening rearrangement under the standard conditions.",
+     "overstated": "All strained-ring alkenes undergo efficient ring-opening rearrangement under any conditions."
+    },
+    {
+     "sentence": "Reaction temperature was found to exert a strong inﬂuence; lower temperatures led to diminished yields, whereas elevated temperatures had no appreciable effect (entries 13-14).",
+     "right": [
+      "Temperature strongly affected the reaction: yields fell at lower temperatures, while raising the temperature made no noticeable difference.",
+      "Running the reaction at lower temperatures reduced the yield."
+     ],
+     "reversed": "Lowering the temperature did not reduce the yield, indicating that the reaction is largely insensitive to cooling.",
+     "overstated": "Yield rises steadily with temperature, so higher temperatures always give better results."
+    },
+    {
+     "sentence": "For the γ-H substrate, the reaction proceeded signiﬁcantly more slowly; nevertheless, extending the reaction time to 17 h still furnished the desired product 3n in 42% yield.",
+     "right": [
+      "The γ-H substrate reacted much more slowly, but lengthening the reaction to 17 h still gave product 3n in 42% yield.",
+      "The reaction of the γ-H substrate was considerably slower."
+     ],
+     "reversed": "The γ-H substrate reacted considerably faster than the others.",
+     "overstated": "Extending the reaction time fully overcomes the low reactivity of all γ-H substrates, giving high yields."
+    },
+    {
+     "sentence": "Notably, omitting NaBArF4 led to an even higher efﬁciency, delivering the product in 97% isolated yield (entry 10, Condition A).",
+     "right": [
+      "Remarkably, leaving out NaBArF4 made the reaction even more efficient, with a 97% isolated yield under Condition A.",
+      "The product could be obtained in high yield without NaBArF4."
+     ],
+     "reversed": "Notably, omitting NaBArF4 lowered the efficiency of the reaction.",
+     "overstated": "NaBArF4 is detrimental to this class of reactions and should always be omitted."
+    }
+   ]
+  },
+  {
+   "id": "PMC13869605",
+   "title": "Supporting flow-related experience and perceived restoration in novice craft participation: a bamboo-weaving design study",
+   "authors": "Wang, Zhang, Liu et al.",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.3389/fpsyg.2026.2025724",
+   "statements": [
+    {
+     "sentence": "Requests for access may be directed to the corresponding authors and will be considered subject to participant consent and institutional ethics requirements.",
+     "right": [
+      "Those seeking access may contact the corresponding authors, and requests will be assessed according to participant consent and institutional ethics rules.",
+      "Access requests may be sent to the corresponding authors."
+     ],
+     "reversed": "Access requests will be granted automatically, without regard to participant consent or ethics requirements.",
+     "overstated": "Anyone who contacts the corresponding authors will be given access."
+    },
+    {
+     "sentence": "For novices, some demands may support meaningful participation, whereas others may consume effort without contributing to the intended craft outcome or to the conditions that support flow.",
+     "right": [
+      "Among beginners, certain demands may help them participate meaningfully, while others may use up effort without advancing the intended craft result or the conditions that support flow.",
+      "Some demands placed on novices may support meaningful participation."
+     ],
+     "reversed": "For novices, every demand is likely to contribute to the intended craft outcome or to flow, and none merely consumes effort.",
+     "overstated": "For all learners, most craft demands waste effort and prevent flow."
+    },
+    {
+     "sentence": "For novices, the technical threshold of a craft may introduce demands that are peripheral to the core participatory experience.",
+     "right": [
+      "A craft's technical entry requirements may impose on beginners some demands that lie at the margins of the core experience of participating.",
+      "Technical thresholds in crafts may place demands on novices."
+     ],
+     "reversed": "For novices, any demands arising from a craft's technical threshold are central to the core experience of participation.",
+     "overstated": "The technical threshold of every craft prevents novices from having a meaningful participatory experience."
+    },
+    {
+     "sentence": "Cognitive load theory provides an analogy: extraneous load arises from poorly designed instruction or task structure and increases cognitive demand without contributing to learning (Sweller, 1988; Sweller et al., 1998).",
+     "right": [
+      "An analogy comes from cognitive load theory, in which badly designed instruction or tasks create extraneous load that raises mental demand without aiding learning.",
+      "In cognitive load theory, extraneous load does not contribute to learning."
+     ],
+     "reversed": "In cognitive load theory, extraneous load comes from poor task design and adds demand that helps learning.",
+     "overstated": "Cognitive load theory proves that any increase in cognitive demand harms learning."
+    }
+   ]
+  },
+  {
+   "id": "PMC13877959",
+   "title": "Bistable origami robot for adaptive multimodal motion actuated by nonuniform magnetic fields",
+   "authors": "Huang, Miao, Ma et al.",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.1038/s41467-026-79010-w",
+   "statements": [
+    {
+     "sentence": "Completing the entire integrated track without interruption (a single continuous run) was more challenging.",
+     "right": [
+      "It was harder to finish the whole integrated track in one unbroken run.",
+      "A continuous run of the full track posed a greater challenge."
+     ],
+     "reversed": "Finishing the whole integrated track in a single uninterrupted run was easier.",
+     "overstated": "It was impossible to complete the integrated track in a single continuous run."
+    },
+    {
+     "sentence": "The maximum payload mass when gripping spheres follows a non-linear trend, as shown in Figs. 3J and S19.",
+     "right": [
+      "When spheres are gripped, the largest payload mass that can be held varies non-linearly.",
+      "The maximum payload for spheres does not follow a linear trend."
+     ],
+     "reversed": "The maximum payload mass for gripping spheres varies linearly.",
+     "overstated": "For objects of any shape, the maximum payload mass increases exponentially."
+    },
+    {
+     "sentence": "Both increasing the base current and the frequency enhanced the crawling speed.",
+     "right": [
+      "Raising either the base current or the frequency made crawling faster.",
+      "A higher base current increased crawling speed."
+     ],
+     "reversed": "Increasing the base current and the frequency slowed crawling.",
+     "overstated": "Crawling speed rises without limit in direct proportion to base current and frequency."
+    },
+    {
+     "sentence": "Both higher base current and frequency contribute to increased turning speed.",
+     "right": [
+      "Turning is faster when the base current or the frequency is raised, as each contributes to the gain.",
+      "Higher frequency helps increase turning speed."
+     ],
+     "reversed": "Higher base current and frequency both act to reduce turning speed.",
+     "overstated": "Base current and frequency are the only factors that determine turning speed, which they raise without limit."
+    }
+   ]
+  },
+  {
+   "id": "PMC13900781",
+   "title": "Revisiting Predictors of Parental Burnout: Measurement, Statistics and Data Interpretation. Comment on Usta et al. (2026). Predictors of Burnout in Parents of Children with Autism: The Importance of Physical Space. Behavioral Sciences, 16(6), 964",
+   "authors": "Chen, Chen",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.3390/bs16122264",
+   "statements": [
+    {
+     "sentence": "Conflicts of Interest: The authors declare no conflicts of interest.",
+     "right": [
+      "The authors state that they have no competing interests.",
+      "No conflicts of interest are declared."
+     ],
+     "reversed": "The authors report that they do have conflicts of interest.",
+     "overstated": "The authors have been independently verified to be free of any financial or personal ties whatsoever."
+    },
+    {
+     "sentence": "It should be noted that the authors only adjusted item wording for parenting situations but did not carry out construct validity, content validity or other validity examinations for measuring parental burnout.",
+     "right": [
+      "Notably, the authors merely adapted how items were phrased to fit parenting contexts, without testing construct, content, or any other form of validity for the measurement of parental burnout.",
+      "The authors did not examine the construct validity of the parental burnout measure."
+     ],
+     "reversed": "Beyond rewording items for parenting situations, the authors also carried out construct, content, and other validity checks on the parental burnout measure.",
+     "overstated": "Because the authors only reworded the items and skipped validity testing, their measure of parental burnout is invalid."
+    },
+    {
+     "sentence": "Future investigations may extend the present findings to other clinical populations, including children with attention-deficit/hyperactivity disorder (ADHD).",
+     "right": [
+      "Later research might apply the current findings to further clinical groups, among them children with ADHD.",
+      "Future studies may extend these findings to other clinical populations."
+     ],
+     "reversed": "Future studies have no scope to extend these findings to other clinical populations, such as children with ADHD.",
+     "overstated": "The present findings apply to other clinical populations, including children with ADHD."
+    }
+   ]
+  },
+  {
+   "id": "PMC13901011",
+   "title": "AI-Enabled Personalized Learning Support and L2 Learning Engagement: Associations with Psychological Need Satisfaction and Autonomous L2 Motivation",
+   "authors": "Sai, Sun",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.3390/bs16122225",
+   "statements": [
+    {
+     "sentence": "That study used vocabulary knowledge as the endpoint and represented autonomous motivation as a higher-order factor.",
+     "right": [
+      "In that study, the outcome was vocabulary knowledge, and autonomous motivation was modelled as a higher-order construct.",
+      "That study took vocabulary knowledge as its endpoint."
+     ],
+     "reversed": "That study did not treat vocabulary knowledge as its endpoint, and it modelled autonomous motivation without any higher-order factor.",
+     "overstated": "That study showed that autonomous motivation, as a higher-order factor, causes gains in vocabulary knowledge."
+    },
+    {
+     "sentence": "Intrinsic motivation and identified regulation are each positively associated with L2 learning engagement.",
+     "right": [
+      "Both intrinsic motivation and identified regulation show a positive association with engagement in second-language learning.",
+      "Intrinsic motivation is positively linked to L2 learning engagement."
+     ],
+     "reversed": "Higher intrinsic motivation and identified regulation each go along with lower engagement in L2 learning.",
+     "overstated": "Intrinsic motivation and identified regulation each directly increase L2 learning engagement."
+    },
+    {
+     "sentence": "For the multidimensional need-satisfaction and engagement totals, HTMT provides a descriptive composite diagnostic rather than a complete test of higher-order discriminant validity.",
+     "right": [
+      "With respect to the total scores for multidimensional need satisfaction and engagement, HTMT serves as a descriptive composite diagnostic and not as a full test of discriminant validity at the higher-order level.",
+      "For these totals, HTMT is not a complete test of higher-order discriminant validity."
+     ],
+     "reversed": "For the multidimensional need-satisfaction and engagement totals, HTMT amounts to a full test of higher-order discriminant validity rather than merely a descriptive diagnostic.",
+     "overstated": "HTMT is uninformative about discriminant validity for any multidimensional construct."
+    },
+    {
+     "sentence": "Engaged students may ask more useful questions, revise prompts, or select resources more carefully.",
+     "right": [
+      "Students who are engaged might pose more helpful questions, refine their prompts, or be more careful in choosing resources.",
+      "Engaged students may revise their prompts."
+     ],
+     "reversed": "Engaged students are likely to ask less useful questions, leave prompts unrevised, and choose resources with less care.",
+     "overstated": "Engaged students consistently ask better questions, revise prompts, and select resources more carefully."
+    }
+   ]
+  },
+  {
+   "id": "PMC13912649",
+   "title": "Relationship between online social support and college students’ online altruistic behavior: a moderated mediation model",
+   "authors": "Xie, Xie",
+   "licence": "CC BY 4.0",
+   "url": "https://doi.org/10.3389/fpsyg.2026.2020046",
+   "statements": [
+    {
+     "sentence": "When the proposed mechanisms—need satisfaction and self-efficacy enhancement—operate together, they may jointly strengthen the support–motivation pathway among low-self-esteem individuals (Zell et al., 2020; Trombini et al., 2025).",
+     "right": [
+      "If the two proposed mechanisms, satisfying needs and boosting self-efficacy, work in combination, they might together reinforce the pathway from support to motivation in people with low self-esteem.",
+      "Need satisfaction and self-efficacy enhancement, acting together, may strengthen the support–motivation link for individuals low in self-esteem."
+     ],
+     "reversed": "Even when need satisfaction and self-efficacy enhancement operate jointly, they may weaken the support–motivation pathway among people with low self-esteem.",
+     "overstated": "Need satisfaction and self-efficacy enhancement together strengthen the support–motivation pathway in all individuals."
+    },
+    {
+     "sentence": "This prediction is grounded in the premise that converting external support signals into motivational states is closely tied to self-worth, whereas translating motivation into behavior relies more on internal intention and less on contingent self-evaluation.",
+     "right": [
+      "The prediction rests on the assumption that turning external signals of support into motivation is closely linked to self-worth, while turning motivation into action depends more on internal intention and less on contingent evaluation of the self.",
+      "The prediction assumes that converting external support signals into motivational states is closely bound up with self-worth."
+     ],
+     "reversed": "This prediction assumes that turning motivation into behaviour depends more heavily on contingent self-evaluation than on internal intention.",
+     "overstated": "This prediction is based on the established fact that self-worth alone determines whether support becomes motivation and has no role in behaviour."
+    },
+    {
+     "sentence": "Individuals with low self-esteem, who possess a more fragile and less internalized sense of self-worth, tend to rely heavily on external recognition and emotional affirmation.",
+     "right": [
+      "People low in self-esteem, whose sense of their own worth is more brittle and less internalised, are inclined to depend strongly on recognition from others and emotional affirmation.",
+      "People with low self-esteem tend to rely heavily on external recognition."
+     ],
+     "reversed": "People with low self-esteem, despite their fragile sense of self-worth, generally depend little on outside recognition or emotional affirmation.",
+     "overstated": "All individuals with low self-esteem depend entirely on external recognition and emotional affirmation."
+    },
+    {
+     "sentence": "This process, in turn, may activate online altruistic motivation, prompting helping behaviors that reinforce group membership and sustain positive social bonds (Liu et al., 2021; Tao and Carlo, 2026).",
+     "right": [
+      "This process may then trigger altruistic motivation online, encouraging helpful acts that strengthen a sense of belonging to the group and maintain positive social ties.",
+      "This process may activate online altruistic motivation."
+     ],
+     "reversed": "This process may in turn suppress online altruistic motivation, discouraging the helping behaviours that would reinforce group membership and social bonds.",
+     "overstated": "This process invariably produces online altruistic motivation, which causes helping behaviours that secure lasting social bonds."
+    }
+   ]
+  }
+ ]
+}

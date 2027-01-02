@@ -10,7 +10,7 @@ import (
 )
 
 // One article, by its volume and first page or by its DOI, is in one journal.
-func TestAnotherJournal(t *testing.T) {
+func TestAnArticleIsInOneJournal(t *testing.T) {
 	const article = "Kane, B. (2016). Rethinking coastal tides through governance. %, 12(1), 106-112."
 	for _, c := range []struct {
 		name, journal, doi, venue, page string

@@ -188,19 +188,19 @@ func TestReviewModelEditReloadsTheText(t *testing.T) {
 	if cmd == nil {
 		t.Fatal("e ran no editor")
 	}
-	next, _ := m.Update(edited_(nil))
+	next, _ := m.Update(editorDone(nil))
 	m = next.(Model)
 	if m.verdict[0] != "" || m.verdict[1] != "accept" || !strings.Contains(m.View().Content, "It reached 0.83.") {
 		t.Errorf("after the edit: %v\n%s", m.verdict, m.View().Content)
 	}
-	next, _ = m.Update(edited_(errors.New("editor exited 1")))
+	next, _ = m.Update(editorDone(errors.New("editor exited 1")))
 	if v := next.(Model).View().Content; !strings.Contains(v, "editor exited 1") {
 		t.Errorf("a failed edit is not shown:\n%s", v)
 	}
 }
 
-// edited_ is the message the editor's process sends back when it exits.
-func edited_(err error) tea.Msg { return edited(err) }
+// editorDone is the message the editor's process sends back when it exits.
+func editorDone(err error) tea.Msg { return edited(err) }
 
 func TestReviewModelWithoutAnEditorOrAText(t *testing.T) {
 	m := keys(t, newModel(t, nil), "e")
@@ -220,7 +220,7 @@ func TestReviewModelWithoutAnEditorOrAText(t *testing.T) {
 		},
 		Edit: func() *exec.Cmd { return exec.Command("true") },
 	})
-	next, _ := m.Update(edited_(nil))
+	next, _ := m.Update(editorDone(nil))
 	if v := next.(Model).View().Content; !strings.Contains(v, "gone") {
 		t.Errorf("a failed reload is not shown:\n%s", v)
 	}
@@ -313,7 +313,7 @@ func TestReviewTakesTheScreen(t *testing.T) {
 	}
 }
 
-func TestEvidencePages(t *testing.T) {
+func TestTheEvidenceScrollsWithinItsEnds(t *testing.T) {
 	m, _ := New(Config{Load: func() (Text, error) { return longText(), nil }})
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 50, Height: 24})
 	m = keys(t, next.(Model), "pgdown")

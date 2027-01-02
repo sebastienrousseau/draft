@@ -10,7 +10,7 @@ import (
 
 // The footer names the backend actually in use, so a run that fell back to
 // Ollama is visible without reading the log pane.
-func TestEngineFootnote(t *testing.T) {
+func TestTheFooterNamesTheEngineInUse(t *testing.T) {
 	var m Model
 	if got := m.engineFootnote(); got != "draft" {
 		t.Errorf("with no engine yet: got %q, want %q", got, "draft")

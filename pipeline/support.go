@@ -152,7 +152,7 @@ func (r *Runner) editIdentity() string {
 	if e == nil {
 		return ""
 	}
-	return e.Name() + "\x00" + engine.ResolveModel(r.cfg, e)
+	return e.Name() + "\x00" + engine.ModelFor(r.cfg, e, engine.KindEdit)
 }
 
 func supportKey(digest, claim, engineName string) string {

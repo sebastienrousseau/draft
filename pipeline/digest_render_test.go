@@ -11,7 +11,7 @@ import (
 	"github.com/sebastienrousseau/draft/claims"
 )
 
-func TestStatusOf(t *testing.T) {
+func TestAQuotationIsARuleAFindingOrLess(t *testing.T) {
 	for _, c := range []struct{ quote, kind, strength, want string }{
 		{"Servers MUST refuse the key", "definition", "demonstrated", statusRule},
 		{"Servers must refuse the key", "definition", "demonstrated", statusDescription},
@@ -20,9 +20,12 @@ func TestStatusOf(t *testing.T) {
 		{"An attacker reads 3 keys", "result", "hedged", statusHypothesis},
 		{"An attacker reads 3 keys", "result", "demonstrated", statusFinding},
 		{"An attacker reads 3 keys", "limitation", "demonstrated", statusFinding},
+		{"Keys the server fails to refuse can be read", "result", "demonstrated", statusDescription},
 		{"We found that attackers read keys", "result", "demonstrated", statusFinding},
 		{"An attacker reads 3 keys", "method", "demonstrated", statusDescription},
 		{"An attacker reads keys", "result", "demonstrated", statusDescription},
+		{"Its state ultimately reaches the 1-step region", "result", "demonstrated", statusDescription},
+		{"The 1-step region holds 40 states", "result", "demonstrated", statusFinding},
 	} {
 		if got := statusOf(claims.Record{SourceQuote: c.quote, Type: c.kind, Strength: c.strength}); got != c.want {
 			t.Errorf("%q (%s, %s): %s, want %s", c.quote, c.kind, c.strength, got, c.want)
@@ -30,10 +33,16 @@ func TestStatusOf(t *testing.T) {
 	}
 }
 
-func TestKeyPoint(t *testing.T) {
+func TestAKeyPointSaysWhatKindItIs(t *testing.T) {
 	for _, c := range []struct{ quote, kind, want string }{
-		{"It is so", "result", "**Finding:** L."}, {"It is so", "metric", "**Finding:** L."},
-		{"It is so", "limitation", "**Limitation:** L."}, {"It is so", "method", "**Scope:** L."},
+		{"It breaks so", "result", "**Finding:** L."}, {"It improves so", "metric", "**Finding:** L."}, {"It is so", "result", "**Scope:** L."},
+		{"We report speed and shows", "metric", "**Scope:** L."}, {"The workload we test on uses 2 dimensions", "result", "**Scope:** L."},
+		{"We excluded 387 redundant nodes", "metric", "**Scope:** L."},
+		{"Pairs up to 150 μm apart were retained", "metric", "**Scope:** L."}, {"The error fell by 2% as pairs were found", "result", "**Finding:** L."},
+		{"The workload shows we use 2 dimensions", "result", "**Scope:** L."}, {"In summer, the load we use fell by 2%", "result", "**Finding:** L."},
+		{"It is not so", "limitation", "**Limitation:** L."}, {"It is so", "limitation", "**Scope:** L."},
+		{"As far as we know, no prior work has studied it", "limitation", "**Scope:** L."}, {"To the best of our knowledge, it is not known", "limitation", "**Scope:** L."},
+		{"No previous study has measured it", "limitation", "**Scope:** L."}, {"We know of no limit", "limitation", "**Limitation:** L."}, {"It breaks so", "method", "**Scope:** L."},
 		{"It may be about 3", "result", "**Finding:** L. (hypothesis)"}, {"It is about 3", "result", "**Finding:** L. (estimate)"},
 	} {
 		rec := claims.Record{SourceQuote: c.quote, Type: c.kind, Strength: "demonstrated"}
@@ -46,7 +55,7 @@ func TestKeyPoint(t *testing.T) {
 	}
 }
 
-func TestContextLine(t *testing.T) {
+func TestAContextSaysWhereItStands(t *testing.T) {
 	for _, c := range []struct {
 		at, before int
 		want       string
@@ -109,7 +118,7 @@ func TestTheTableSaysWhenThereIsNoPage(t *testing.T) {
 func TestSeveralSourcesAreEachNamed(t *testing.T) {
 	r := digestRunner(t, &quoter{})
 	at := func(section string) finding { return finding{restated: restated{rec: claims.Record{Section: section}}} }
-	names := sourceNames([]finding{at("b.pdf section 1"), at("a.pdf section 1"), at("b.pdf section 2")})
+	names := sourceNames(nil, []finding{at("b.pdf section 1"), at("a.pdf section 1"), at("b.pdf section 2")})
 	if got := r.sourceLine(names); got != "b.pdf; a.pdf" {
 		t.Errorf("%q", got)
 	}
@@ -124,7 +133,7 @@ func TestReadingTimeRoundsUp(t *testing.T) {
 	}
 }
 
-func TestSourceTitle(t *testing.T) {
+func TestTheTitleIsTheOneSources(t *testing.T) {
 	r := digestRunner(t, &quoter{})
 	rec := siteRecords(1)[0]
 	for _, c := range []struct {
@@ -133,15 +142,16 @@ func TestSourceTitle(t *testing.T) {
 		want  string
 	}{
 		{"Pumps: A Trial", 26, "A digest of Pumps: A Trial"}, {"Pumps: A Trial", 25, "A digest of Pumps"},
-		{"Pumps: A Trial", 16, ""}, {"Pumps: A Trial", 0, "A digest of Pumps: A Trial"},
-		{"The cooling of pumps for homes in winter", 60, "A digest of the cooling of pumps for homes in winter"},
-		{"The cooling of pumps for homes in winter", 43, "A digest of the cooling of pumps for homes"},
-		{"The cooling of pumps for homes in winter", 33, "A digest of the cooling of pumps"},
-		{"The cooling of pumps for homes in winter", 31, ""},
-		{"Pump cooling in winter", 24, "A digest of Pump cooling"},
-		{"Pumps in winter storms", 20, ""}, // one word is no title
+		{"Pumps: A Trial", 24, "A digest of Pumps"}, {"Pumps: A Trial", 16, ""}, {"Pumps: A Trial", 0, "A digest of Pumps: A Trial"},
+		{"The cooling of pumps for homes in winter", 52, "A digest of the cooling of pumps for homes in winter"},
+		{"The cooling of pumps for homes in winter", 51, "A digest of Lee et al. (2026)"},
+		{"The Pumps are Cooling", 0, "A digest of The Pumps are Cooling"}, {"A Trial of Pumps", 0, "A digest of A Trial of Pumps"}, // (2608.27750)
+		{"Can small pumps learn the weather?", 30, "A digest of Lee et al. (2026)"},
+		{"Can small pumps learn the weather?", 26, "A digest of Lee et al."}, // of no known year
+		{"Pump cooling in winter", 24, "A digest of Lee et al."},
+		{"Pumps in winter storms", 20, ""}, // nor do the authors fit
 	} {
-		r.sources = map[string]sourceInfo{"trial.pdf": {Title: c.title, Author: "Lee"}}
+		r.sources = map[string]sourceInfo{"trial.pdf": {Title: c.title, Author: "Lee", Year: map[bool]string{true: "2026"}[c.limit > 26]}}
 		r.cfg.Skeleton.MaxTitleChars = c.limit
 		if got := r.sourceTitle(rec); got != c.want {
 			t.Errorf("%q within %d: %q", c.title, c.limit, got)

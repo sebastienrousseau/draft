@@ -121,7 +121,7 @@ func TestReportValidatesAgainstSchema(t *testing.T) {
 	}
 }
 
-func TestSarifValidates(t *testing.T) {
+func TestTheSarifLogListsEveryFindingAndRule(t *testing.T) {
 	var buf bytes.Buffer
 	rep := fullReport(t)
 	if err := WriteSARIF(&buf, "0.0.56", rep, Report{Source: "empty.md"}); err != nil {
@@ -198,10 +198,11 @@ func TestTextReportSaysWhatItFound(t *testing.T) {
 		}
 	}
 	verdicts := map[string]Report{
-		"clean":                                {},
-		"no errors at --fail-on fabricated, 1": {Summary: Summary{Warnings: 1}, Findings: []Finding{{Code: RefUncited, Severity: Warn}}},
-		"incomplete":                           {Unavailable: true},
-		"passes --fail-on fabricated, with 1 error(s), 0 warning(s)": {Summary: Summary{Errors: 1}, Findings: []Finding{{Code: NumUnsourced, Severity: Error}}},
+		"clean": {},
+		"nothing wrong found, but 35 of 36 references were not checked": {Summary: Summary{References: 36, Resolved: 1, Unchecked: 35}},
+		"no errors at --fail-on fabricated, 1":                          {Summary: Summary{Warnings: 1}, Findings: []Finding{{Code: RefUncited, Severity: Warn}}},
+		"incomplete":                                                    {Unavailable: true},
+		"passes --fail-on fabricated, with 1 error(s), 0 warning(s)":    {Summary: Summary{Errors: 1}, Findings: []Finding{{Code: NumUnsourced, Severity: Error}}},
 	}
 	for want, rep := range verdicts {
 		if got := rep.verdict(FailFabricated); !strings.HasPrefix(got, want) {

@@ -67,6 +67,11 @@ res := r.Resolve(ctx, list[0]) // res.Status is "resolved", res.Work the record
 | `resolve.BibFile`         | Lookup in BibTeX records the user vouches for, without the network                                       |
 | `resolve.Fetcher`         | HTTP with a per-source rate, bounded retries that honour `Retry-After`, a response cache and size limits |
 | `resolve.OpenAlex`        | Lookup by DOI, else by title, in OpenAlex: abstracts and open-access PDFs, no key                        |
+| `resolve.PubMed`          | Lookup by the PubMed number an entry links, in NCBI's public API                                         |
+| `resolve.ArXivSearch`     | Search of arXiv by title and authors, for an entry without an identifier                                 |
+| `resolve.OpenAlexAuthors` | Search of OpenAlex for what an entry's first authors wrote together                                      |
+| `resolve.Page`            | The work the page an entry links describes, and whether the page exists                                  |
+| `resolve.Extra`           | A lookup asked last, and no more once it has failed                                                      |
 | `resolve.SemanticScholar` | Lookup by DOI, arXiv id or title; its API key goes in a header, never a URL or log                       |
 | `resolve.Zotero`          | A local Zotero library as records, read with `sqlite3`; stored PDFs are full texts                       |
 | `Complete`                | Fills an entry's missing fields from another reader, keeping only stretches of it                        |

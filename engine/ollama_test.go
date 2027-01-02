@@ -79,7 +79,7 @@ func TestOllamaHonoursNumPredictAndKeepAlive(t *testing.T) {
 	}
 }
 
-func TestOllamaTruncated(t *testing.T) {
+func TestALengthStopMarksTheAnswerTruncated(t *testing.T) {
 	o := ollamaFor(t, func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(`{"response":"partial","done":true,"done_reason":"length"}` + "\n"))
 	})
@@ -110,7 +110,7 @@ func TestOllamaHTTPError(t *testing.T) {
 	}
 }
 
-func TestOllamaUnreachable(t *testing.T) {
+func TestAClosedOllamaServerIsUnreachable(t *testing.T) {
 	o := NewOllama(config.Config{OllamaHost: "http://127.0.0.1:0"})
 	if _, err := o.Generate(context.Background(), Request{}); err == nil || !strings.Contains(err.Error(), "unreachable") {
 		t.Errorf("expected unreachable error, got %v", err)
@@ -212,9 +212,62 @@ func TestOllamaSchemaAndGBNF(t *testing.T) {
 		t.Errorf("expected GBNF grammar in options, got %q", g)
 	}
 
+	// Calling a second time reuses the cached GBNF grammar without recompiling.
+	if _, err := o.Generate(context.Background(), Request{Kind: KindExtract, Schema: schema}); err != nil {
+		t.Fatalf("second Generate with cached Schema: %v", err)
+	}
+	// Unmarshallable schema value falls back to FromJSONSchema directly.
+	if _, err := o.cachedGrammar(map[string]any{"type": func() {}}); err == nil {
+		t.Error("unmarshallable schema should fail")
+	}
+
 	// An unsupported schema must fail fast before contacting the server.
 	if _, err := o.Generate(context.Background(), Request{Kind: KindExtract, Schema: map[string]any{"type": "number"}}); err == nil {
 		t.Error("unsupported schema type should return a gbnf error")
+	}
+}
+
+func TestOllamaProfileFallbackResolvesInstalledModel(t *testing.T) {
+	var gotModel string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/tags" {
+			_, _ = w.Write([]byte(`{"models":[{"name":"qwen3.5:4b"}]}`))
+			return
+		}
+		var body map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		gotModel, _ = body["model"].(string)
+		_, _ = w.Write([]byte(`{"response":"ok","done":true,"done_reason":"stop"}` + "\n"))
+	}))
+	t.Cleanup(srv.Close)
+
+	o := NewOllama(config.Config{
+		OllamaHost:      srv.URL,
+		OllamaModel:     "qwen3.5:9b",
+		ExtractModel:    "qwen3.5:9b",
+		EditModel:       "qwen3.5:9b",
+		ProfileFallback: "qwen3.5:4b",
+	})
+	// What is recorded is what answers, asked before or after (F136).
+	if got := ModelFor(config.Config{OllamaModel: "qwen3.5:9b"}, o, KindWrite); got != "qwen3.5:4b" {
+		t.Errorf("ModelFor = %q, want the fallback", got)
+	}
+	if _, err := o.Generate(context.Background(), Request{Kind: KindWrite}); err != nil {
+		t.Fatal(err)
+	}
+	if gotModel != "qwen3.5:4b" {
+		t.Errorf("model = %q, want fallback qwen3.5:4b", gotModel)
+	}
+
+	// When /api/tags fails, the primary model stays untouched.
+	bad := NewOllama(config.Config{
+		OllamaHost:      "http://127.0.0.1:0",
+		OllamaModel:     "qwen3.5:9b",
+		ProfileFallback: "qwen3.5:4b",
+	})
+	bad.resolveProfileFallback()
+	if bad.write != "qwen3.5:9b" {
+		t.Errorf("write = %q after unreachable tags", bad.write)
 	}
 }
 
@@ -231,5 +284,42 @@ func TestOllamaWaitsLongEnoughForAColdModelLoad(t *testing.T) {
 	}
 	if tr.ResponseHeaderTimeout > 10*time.Minute {
 		t.Errorf("ResponseHeaderTimeout = %v; a silent server should still be caught", tr.ResponseHeaderTimeout)
+	}
+}
+
+// A schema is compiled once: the next request sends what the first one kept.
+func TestAGrammarIsCompiledOnce(t *testing.T) {
+	o := NewOllama(config.Config{})
+	req := Request{Kind: KindExtract, Prompt: "p", Schema: map[string]any{"type": "string"}}
+	if _, err := o.requestBody(req); err != nil {
+		t.Fatal(err)
+	}
+	if len(o.grammars) != 1 {
+		t.Fatalf("kept %d grammars, want 1", len(o.grammars))
+	}
+	for key := range o.grammars {
+		o.grammars[key] = "kept"
+	}
+	body, err := o.requestBody(req)
+	if err != nil || !strings.Contains(string(body), `"grammar":"kept"`) {
+		t.Errorf("the kept grammar was not used: %v %s", err, body)
+	}
+}
+
+type wrappedOllama struct{ Engine }
+
+func TestModelForNamesEachKindsModel(t *testing.T) {
+	cfg := config.Config{OllamaModel: "w", ExtractModel: "x", EditModel: "e"}
+	o := NewOllama(cfg)
+	for kind, want := range map[Kind]string{KindWrite: "w", KindExtract: "x", KindEdit: "e"} {
+		if got := ModelFor(cfg, o, kind); got != want {
+			t.Errorf("ModelFor(%v) = %q, want %q", kind, got, want)
+		}
+	}
+	if got := ModelFor(cfg, wrappedOllama{o}, KindEdit); got != "e" {
+		t.Errorf("ModelFor(a wrapped Ollama) = %q, want its edit model", got)
+	}
+	if got := ModelFor(cfg, nil, KindWrite); got != "" {
+		t.Errorf("ModelFor(nil) = %q", got)
 	}
 }

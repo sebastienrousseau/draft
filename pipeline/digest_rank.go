@@ -29,6 +29,14 @@ var (
 	// exact is a figure too particular for two findings to share by chance.
 	// "119" is not: "97 of 119 servers" and "115 of 119 servers" are two.
 	exact = regexp.MustCompile(`\d+[.,]\d+`)
+	// limitationCue marks a sentence that states a boundary or caveat in its
+	// own words even when Type was labelled "result" or "method" (F106).
+	limitationCue = regexp.MustCompile(`(?i)\b(?:limitation|drawback|caveat|restricted to|does not general\w+|future work)\b`)
+	headlineFigRe = regexp.MustCompile(`\b(?:\d{1,3}(?:,\d{3})+|\d{2,}(?:\.\d+)?|\d+\.\d+)\b`)
+	// howSure is a figure that says how sure a finding is, not what it is: a
+	// "95% confidence interval" is in every section of some papers (F144).
+	howSure      = regexp.MustCompile(`(?i)\b\d+(?:\.\d+)?\s?%\s*(?:confidence|credible|prediction|CIs?\b)|\bconfidence (?:level|interval)s? (?:of|at) \d+(?:\.\d+)?\s?%|\bp\s?[<=≤]\s?0?\.\d+`)
+	headlineYrRe = regexp.MustCompile(`^(?:19|20)\d\d$`)
 )
 
 // weightOf is how likely a claim is to be what its source is about, read off
@@ -50,23 +58,86 @@ func weightOf(rec claims.Record, opening bool) int {
 	if rec.Type == "result" || rec.Type == "limitation" {
 		w++
 	}
+	if limitationCue.MatchString(rec.SourceQuote) {
+		w++
+	}
 	return w
 }
 
 // central is records with the weightiest first, and those of one weight in
-// the source's order.
+// the source's order. Figures repeated across three or more sections of the
+// same source receive a headline boost (F106).
 func central(records []claims.Record) []claims.Record {
 	opening := map[string]string{} // by source, the section its first claim is in
+	headlines := headlineFiguresBySource(records)
 	weight := map[claims.Record]int{}
 	for _, rec := range records {
 		src := sourceOf(rec.Section)
 		if _, ok := opening[src]; !ok {
 			opening[src] = rec.Section
 		}
-		weight[rec] = weightOf(rec, rec.Section == opening[src])
+		w := weightOf(rec, rec.Section == opening[src])
+		if hasHeadlineFigure(rec.SourceQuote, headlines[src]) {
+			w += 2
+		}
+		weight[rec] = w
 	}
 	out := slices.Clone(records)
 	slices.SortStableFunc(out, func(a, b claims.Record) int { return cmp.Compare(weight[b], weight[a]) })
+	return out
+}
+
+func headlineFiguresBySource(records []claims.Record) map[string]map[string]bool {
+	secBySrcFig := map[string]map[string]map[string]bool{}
+	for _, rec := range records {
+		if rec.Kind == "" {
+			recordQuoteFigures(secBySrcFig, rec)
+		}
+	}
+	return frequentSourceFigures(secBySrcFig, 3)
+}
+
+func recordQuoteFigures(into map[string]map[string]map[string]bool, rec claims.Record) {
+	src := sourceOf(rec.Section)
+	if into[src] == nil {
+		into[src] = map[string]map[string]bool{}
+	}
+	for _, f := range headlineFigures(rec.SourceQuote) {
+		if into[src][f] == nil {
+			into[src][f] = map[string]bool{}
+		}
+		into[src][f][rec.Section] = true
+	}
+}
+
+func frequentSourceFigures(secBySrcFig map[string]map[string]map[string]bool, minSecs int) map[string]map[string]bool {
+	out := map[string]map[string]bool{}
+	for src, figs := range secBySrcFig {
+		for f, secs := range figs {
+			if len(secs) >= minSecs {
+				if out[src] == nil {
+					out[src] = map[string]bool{}
+				}
+				out[src][f] = true
+			}
+		}
+	}
+	return out
+}
+
+func hasHeadlineFigure(quote string, headlines map[string]bool) bool {
+	return slices.ContainsFunc(headlineFigures(quote), func(f string) bool { return headlines[f] })
+}
+
+// headlineFigures are the figures in a quote that could be its finding, with
+// no commas: not a year, nor how sure the finding is.
+func headlineFigures(quote string) []string {
+	var out []string
+	for _, raw := range headlineFigRe.FindAllString(howSure.ReplaceAllString(quote, " "), -1) {
+		if f := strings.ReplaceAll(raw, ",", ""); !headlineYrRe.MatchString(f) {
+			out = append(out, f)
+		}
+	}
 	return out
 }
 

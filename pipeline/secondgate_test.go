@@ -12,7 +12,7 @@ import (
 	"github.com/sebastienrousseau/draft/engine"
 )
 
-func TestVerdictSupported(t *testing.T) {
+func TestOnlyAClearRefusalDropsAClaim(t *testing.T) {
 	for text, want := range map[string]bool{
 		"SUPPORTED":                 true,
 		"supported":                 true,

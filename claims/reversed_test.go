@@ -43,7 +43,7 @@ func TestAClaimMustAgreeWithItsQuoteAboutNot(t *testing.T) {
 }
 
 // Sentences are kept apart: a denial next door is about something else.
-func TestSentencesOf(t *testing.T) {
+func TestEachSentenceIsReadApart(t *testing.T) {
 	got := sentencesOf("runs", "it runs. he runs far! no run. she runs")
 	if strings.Join(got, "|") != "it runs|he runs far|she runs" {
 		t.Errorf("%q", got)
@@ -52,7 +52,7 @@ func TestSentencesOf(t *testing.T) {
 
 // The scan only saves the patterns work, so a claim that denies nothing must
 // not reach them.
-func TestMayDeny(t *testing.T) {
+func TestOnlyAClaimWithADenialIsScanned(t *testing.T) {
 	for text, want := range map[string]bool{
 		"the pump cools the room": false, "none": true, "It is NOT so": true, "it isn't": true, "it isn’t": true, "in time": false, "n": false, "": false,
 	} {

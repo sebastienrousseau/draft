@@ -58,7 +58,7 @@ func TestDoclingSectionsKnowTheirPages(t *testing.T) {
 	}
 }
 
-func TestPaginateMarkdown(t *testing.T) {
+func TestMarkdownIsSplitAtItsPages(t *testing.T) {
 	md := "# The Title Line\n\nAlpha text here.\n\nBeta text here.\n\n| a | b |\n\nGamma longer snake\\_case text."
 	cases := []struct {
 		name   string

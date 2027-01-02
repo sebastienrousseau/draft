@@ -158,7 +158,7 @@ func TestVerifyReportsAReviewOfOtherText(t *testing.T) {
 	}
 }
 
-func TestAttestRefusals(t *testing.T) {
+func TestAttestExitsWhenItCannotSign(t *testing.T) {
 	hermeticAttest(t)
 	day, stem := writeSet(t, "# Title\n\nA sentence.", false)
 	body := filepath.Join(day, "source", stem+"-body.md")

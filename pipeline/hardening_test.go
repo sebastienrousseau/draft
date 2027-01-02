@@ -166,7 +166,7 @@ func TestSectionsSkipsOneBadSourceButKeepsTheRest(t *testing.T) {
 
 // looksTruncated is what makes continuation work for backends that cannot
 // report a stop reason — which is every session provider bar stream-json.
-func TestLooksTruncated(t *testing.T) {
+func TestACutAnswerIsRecognised(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		res  engine.Result
@@ -177,6 +177,7 @@ func TestLooksTruncated(t *testing.T) {
 		{name: "unterminated tail", text: "The sentence just stops mid", want: true},
 		{name: "clean full stop", text: "The sentence ends properly.", want: false},
 		{name: "trailing whitespace ignored", text: "Ends properly.  \n\n", want: false},
+		{name: "a reference list ends on a file name", text: "It ends.\n\n## References\n\n1. 2611.13214.pdf", want: false},
 		{name: "empty is not truncated", text: "", want: false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

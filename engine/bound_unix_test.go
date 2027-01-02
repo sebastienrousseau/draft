@@ -102,7 +102,7 @@ func TestSessionSucceedsWhenAGrandchildHoldsStderr(t *testing.T) {
 	proc.WaitDelay = 200 * time.Millisecond
 	defer func() { execCommand, proc.WaitDelay = orig, origDelay }()
 
-	s, _ := NewSession("codex", config.Config{CallTimeout: time.Minute})
+	s, _ := NewSession("cursor-agent", config.Config{CallTimeout: time.Minute})
 	var res Result
 	var err error
 	within(t, 5*time.Second, func() { res, err = s.Generate(context.Background(), Request{Prompt: "x"}) })

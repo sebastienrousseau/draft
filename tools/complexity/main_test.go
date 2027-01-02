@@ -14,7 +14,7 @@ import (
 	"testing"
 )
 
-func TestHalsteadDifficulty(t *testing.T) {
+func TestHalsteadDifficultyFollowsItsFormula(t *testing.T) {
 	// Operators: func ( { return + (5); operands f a int int a 1 (6 in
 	// total, 4 distinct). Closing brackets and inserted newlines are not
 	// counted. (5/2) * (6/4) = 3.75.
@@ -26,14 +26,14 @@ func TestHalsteadDifficulty(t *testing.T) {
 	}
 }
 
-func TestFuncName(t *testing.T) {
+func TestAMethodIsNamedWithItsType(t *testing.T) {
 	src := `package p
-func F() {}
-func (T) A() {}
-func (t *T) B() {}
-func (g G[K]) C() {}
-func (g *H[K, V]) D() {}
-func (x [2]int) E() {}
+func readPlain() {}
+func (T) readValue() {}
+func (t *T) readPointer() {}
+func (g G[K]) readGeneric() {}
+func (g *H[K, V]) readTwice() {}
+func (x [2]int) readArray() {}
 `
 	f, err := parser.ParseFile(token.NewFileSet(), "p.go", src, parser.AllErrors)
 	if err != nil {
@@ -43,7 +43,7 @@ func (x [2]int) E() {}
 	for _, d := range f.Decls {
 		got = append(got, funcName(d.(*ast.FuncDecl)))
 	}
-	want := "F T.A T.B G.C H.D ?.E"
+	want := "readPlain T.readValue T.readPointer G.readGeneric H.readTwice ?.readArray"
 	if strings.Join(got, " ") != want {
 		t.Errorf("funcName = %v, want %s", got, want)
 	}
@@ -116,7 +116,7 @@ func gate(t *testing.T, dir string, extra ...string) (int, string) {
 	return code, out.String() + errs.String()
 }
 
-func TestGateLifecycle(t *testing.T) {
+func TestTheGateFailsOnANewOffenderOnly(t *testing.T) {
 	dir := tree(t, 12)
 	if code, out := gate(t, dir); code != 1 || !strings.Contains(out, "a/a.go Busy: cyclomatic 13 is over 10") {
 		t.Fatalf("a new offender must fail: %d %q", code, out)
@@ -156,7 +156,7 @@ func TestGateLifecycle(t *testing.T) {
 	}
 }
 
-func TestGateErrors(t *testing.T) {
+func TestTheGateRefusesABadBaseline(t *testing.T) {
 	dir := tree(t, 1)
 	if code, _ := gate(t, dir, "-nope"); code != 2 {
 		t.Errorf("bad flag: %d", code)

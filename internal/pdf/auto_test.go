@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-func TestNeedsVLM(t *testing.T) {
+func TestAFlattenedTableNeedsAModel(t *testing.T) {
 	table := "Model\nAccuracy\nRouter\n0.82\nBaseline\n0.74\nOracle\n0.91\nRandom\n0.25\n" +
 		"Seed 1\n0.80\nSeed 2\n0.83\nSeed 3\n0.81\nMean\n0.81\n"
 	prose := strings.Repeat("The router reached an accuracy of 0.82 on the first page.\n", 20)

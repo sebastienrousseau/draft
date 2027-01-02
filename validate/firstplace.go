@@ -48,3 +48,19 @@ func namesField(said []string, among string) bool {
 		return slices.ContainsFunc(said, func(s string) bool { return sameStem(s, w) })
 	})
 }
+
+// where is the condition a first place just before it holds under.
+var where = regexp.MustCompile(`^[^.,;:()]*? (?:for|in|under|when|during)\b`)
+
+// bestWhere reports a first place in t that holds under a condition.
+func bestWhere(t string) bool {
+	return slices.ContainsFunc(firstPlace.FindAllStringIndex(t, -1), func(at []int) bool { return where.MatchString(t[at[1]:]) })
+}
+
+// lostBound reports that h gives a first place without where p says it holds:
+// "represents the best technique for low system bandwidth" was headed
+// "Collision detection represents the best technique" (2611.13214,
+// 2026-12-31).
+func lostBound(h, p string) bool {
+	return firstPlace.MatchString(h) && bestWhere(p) && !bestWhere(h)
+}

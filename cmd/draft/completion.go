@@ -31,7 +31,7 @@ func flagNames(help [][2]string) []string {
 }
 
 // completionEngines are the values --engine accepts beyond provider names.
-var completionEngines = []string{"auto", "ollama"}
+var completionEngines = []string{"auto", "ollama", "rules"}
 
 // writeCompletion prints a completion script for shell to w. It returns false
 // for an unknown shell.

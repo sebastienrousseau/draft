@@ -56,7 +56,7 @@ func TestLimitationRetentionWithNoLimitationsOrAllKept(t *testing.T) {
 }
 
 // The count is what provenance records, so it must agree with the check.
-func TestLimitationCounts(t *testing.T) {
+func TestTheLimitationsKeptAreCounted(t *testing.T) {
 	article := "The method was evaluated only on English-language papers."
 	given, kept := LimitationCounts(article, limitationLedger)
 	if given != 2 || kept != 1 {

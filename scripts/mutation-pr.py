@@ -5,6 +5,7 @@
 import argparse
 import json
 import os
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -13,6 +14,12 @@ GREMLINS = "github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0"
 TIMEOUT_COEFFICIENTS = (3, 10, 30)
 CI_WORKERS = 4
 LOCAL_WORKERS = 2
+# Each of its mutants runs the whole module's tests, so its changed files are
+# shared between CI jobs one by one; every other package goes to one job whole.
+SHARED_PACKAGE = "./cmd/draft"
+# What a changed line of it costs, next to one of another package: 1.6 and 0.5
+# seconds in the jobs of 2026-12-30.
+SHARED_COST = 3
 
 
 def select_packages(paths, allowed):
@@ -50,6 +57,47 @@ def campaign_base(package, paths, base, full=None):
     return base if production_changed(package, paths) else None
 
 
+def part_of(value):
+    """Read "2/5" as the second of five parts."""
+    match = re.fullmatch(r"([1-9]\d*)/([1-9]\d*)", value)
+    if not match or not 2 <= int(match[2]) or int(match[1]) > int(match[2]):
+        raise argparse.ArgumentTypeError(f"want a part such as 1/5, of two or more, not {value!r}")
+    return int(match[1]), int(match[2])
+
+
+def owners(parts, packages, files):
+    """The part that tests each package, and each of the shared package's files.
+
+    packages and files give the changed lines of each. The dearest goes first,
+    always to the part with the least to do so far.
+    """
+    cost = dict(packages) | {path: SHARED_COST * lines for path, lines in files.items()}
+    load = {number: 0 for number in range(1, parts + 1)}
+    owner = {}
+    for name in sorted(cost, key=lambda item: (-cost[item], item)):
+        owner[name] = min(load, key=lambda number: (load[number], number))
+        load[owner[name]] += cost[name] + 1
+    return owner
+
+
+def share_of(part, selected, lines):
+    """The packages of a part, and the shared package's files it leaves out.
+
+    lines gives each package's changed lines by file. Only what another part was
+    given is left out, so a file nobody was given is tested by every part that
+    tests the shared package, and one part always does.
+    """
+    index, parts = part
+    files = lines.get(SHARED_PACKAGE, {})
+    whole = {package: sum(lines[package].values()) for package in selected if package != SHARED_PACKAGE}
+    owner = owners(parts, whole, files)
+    packages = [package for package in whole if owner[package] == index]
+    elsewhere = sorted(Path(path).name for path in files if owner[path] != index)
+    if SHARED_PACKAGE in selected and (index in {owner[path] for path in files} or not files and index == 1):
+        packages.append(SHARED_PACKAGE)
+    return packages, elsewhere
+
+
 def report_problems(report):
     """Only an actual kill or a non-compiling mutant is a resolved mutant."""
     problems = []
@@ -79,7 +127,7 @@ def mutation_workers(environment):
     return int(value)
 
 
-def mutation_command(package, package_dir, report, coefficient, base):
+def mutation_command(package, package_dir, report, coefficient, base, exclude=()):
     """Select the owning tests even for a command declared as package main."""
     command = ["go", "run", GREMLINS, "unleash", str(package_dir),
                "--workers", str(mutation_workers(os.environ)),
@@ -92,6 +140,8 @@ def mutation_command(package, package_dir, report, coefficient, base):
     # complete suite, including their actual owning package.
     if package == "./cmd/draft":
         command.append("--integration")
+    for name in exclude:
+        command.extend(["--exclude-files", f"^{re.escape(name)}$"])
     if base is not None:
         command.extend(["--diff", base])
     return command
@@ -101,7 +151,7 @@ def retry_mutation_timeout(coefficient, problems):
     return coefficient in TIMEOUT_COEFFICIENTS[:-1] and any("TIMED OUT" in problem for problem in problems)
 
 
-def run_package(package, report, base=None, whole=True):
+def run_package(package, report, base=None, whole=True, exclude=()):
     """Rerun with bounded longer limits; a timeout is never accepted as a kill."""
     environment = os.environ.copy()
     # Gremlins v0.6.0 builds the single argument "-cpu 1", which Go
@@ -125,7 +175,7 @@ def run_package(package, report, base=None, whole=True):
     package_dir = Path(package).resolve()
     for coefficient in TIMEOUT_COEFFICIENTS:
         report.unlink(missing_ok=True)
-        command = mutation_command(package, package_dir, report, coefficient, base)
+        command = mutation_command(package, package_dir, report, coefficient, base, exclude)
         result = subprocess.run(command, env=environment, cwd=package_dir, check=False)
         if not report.exists():
             print(f"{package}: mutation tool produced no report")
@@ -157,6 +207,14 @@ def changed_paths(base):
         ["git", "diff", "--name-only", "--no-renames", "-z", revision + "...HEAD"]
     )
     return [path for path in output.decode().split("\0") if path]
+
+
+def changed_lines(base, package):
+    """Lines added to each non-test Go file directly in package since base."""
+    output = subprocess.check_output(
+        ["git", "diff", "--numstat", "--no-renames", "-z", base + "...HEAD", "--", package], text=True)
+    rows = [row.split("\t") for row in output.split("\0") if row]
+    return {path: int(added) for added, _, path in rows if production_changed(package, [path])}
 
 
 def self_test(out):
@@ -194,13 +252,20 @@ def main():
     mode.add_argument("--full", action="store_true")
     mode.add_argument("--self-test", action="store_true")
     parser.add_argument("--out", type=Path, default=Path(".gen/mutation-pr"))
+    parser.add_argument("--part", type=part_of, help="with --base, run part I of N, as 2/5")
     args = parser.parse_args()
+    if args.part and not args.base:
+        parser.error("--part needs --base")
     if args.self_test:
         return self_test(args.out.resolve())
     target = "mutation-full-packages" if args.full else "mutation-packages"
     allowed = subprocess.check_output(["make", "--no-print-directory", target], text=True).split()
     paths = [] if args.full else changed_paths(args.base)
     selected = allowed if args.full else select_packages(paths, allowed)
+    elsewhere = []
+    if args.part:
+        lines = {package: changed_lines(args.base, package) for package in selected}
+        selected, elsewhere = share_of(args.part, selected, lines)
     if not selected:
         print("mutation: no gate code, tests, fixtures or module requirements changed")
         return 0
@@ -219,7 +284,11 @@ def main():
             print(f"{package}: no changed production code")
             continue
         base = campaign_base(package, paths, args.base, full)
-        if run_package(package, report, base, whole=package in full):
+        exclude = ()
+        if args.part and package == SHARED_PACKAGE:
+            exclude = elsewhere
+            print(f"{package}: part {args.part[0]} of {args.part[1]}, leaving out {', '.join(exclude) or 'nothing'}")
+        if run_package(package, report, base, whole=package in full, exclude=exclude):
             failed.append(package)
     if failed:
         print(f"mutation: failed in {', '.join(failed)}")

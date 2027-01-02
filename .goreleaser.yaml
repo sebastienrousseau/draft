@@ -84,6 +84,10 @@ archives:
         dst: share/fish/vendor_completions.d/draft.fish
       - LICENSE-MIT
       - LICENSE-APACHE
+      # The binary holds the fonts of its PDFs, whose licences ask to travel
+      # with them.
+      - LICENSES/OFL-1.1.txt
+      - LICENSES/LicenseRef-DejaVu.txt
       - README.md
       - CHANGELOG.md
 
@@ -132,6 +136,12 @@ nfpms:
         file_info: { mode: 0644 }
       - src: LICENSE-APACHE
         dst: /usr/share/licenses/draft/LICENSE-APACHE
+        file_info: { mode: 0644 }
+      - src: LICENSES/OFL-1.1.txt
+        dst: /usr/share/licenses/draft/OFL-1.1.txt
+        file_info: { mode: 0644 }
+      - src: LICENSES/LicenseRef-DejaVu.txt
+        dst: /usr/share/licenses/draft/LicenseRef-DejaVu.txt
         file_info: { mode: 0644 }
 
 checksum:

@@ -13,7 +13,7 @@ import (
 	"github.com/sebastienrousseau/draft/skeleton"
 )
 
-func TestEndsSentence(t *testing.T) {
+func TestOnlyAnEndMarkEndsASentence(t *testing.T) {
 	cases := []struct {
 		tail string
 		want bool
@@ -34,7 +34,7 @@ func TestEndsSentence(t *testing.T) {
 	}
 }
 
-func TestErrorsStructure(t *testing.T) {
+func TestABadStructureIsAnError(t *testing.T) {
 	good := "# Title\n\n**Thesis.**\n\n" +
 		`<aside class="post-lead" aria-label="Article summary"></aside>` + "\n\n" +
 		"> **Executive Summary**\n>\n> - point\n\n## Section\n\n" +
@@ -65,7 +65,7 @@ func TestErrorsCatchesInflectedBannedWord(t *testing.T) {
 	}
 }
 
-func TestContainsEmoji(t *testing.T) {
+func TestAnEmojiInTextIsFound(t *testing.T) {
 	if !ContainsEmoji("a rocket 🚀 here") {
 		t.Error("expected emoji detected")
 	}
@@ -254,5 +254,29 @@ func TestASkeletonSetsTheStructureADraftIsHeldTo(t *testing.T) {
 	}
 	if errs := ErrorsWithSkeleton("# T\n\nNo sections.\n", style, rw); !slices.Contains(errs, "missing section headings") {
 		t.Errorf("errors %q", errs)
+	}
+}
+
+func TestAnArticleMayEndOnItsLastReference(t *testing.T) {
+	for end, want := range map[string]bool{
+		"## References\n\n1. 2611.13214.pdf":                          true,
+		"## References\n\n1. Source document 2611.13214.pdf \n":       true,
+		"## Sources\n\n- https://example.org/a-paper":                 true,
+		"### Bibliography\n\n[2] Kane, B. Tides. Ocean Letters, 2019": true,
+		"## References\n\n3) Kane, B. doi 10.1234/tides":              true,
+		"## References\n\n1. Kane, B. Rethinking coas":                false,
+		"## References\n\nIt lists paper.pdf":                         false,
+		"## Results\n\n1. paper.pdf":                                  false,
+		"## References\n\n1. A.pdf\n\n## Notes\n\n1. b.pdf":           false,
+		"1. paper.pdf": false,
+		"It ends.":     true,
+		"":             false,
+	} {
+		if got := EndsWhole(end); got != want {
+			t.Errorf("%q: %v, want %v", end, got, want)
+		}
+	}
+	if !EndsWhole("# References\n\n1. paper.pdf") {
+		t.Error("a heading on the first line is not seen")
 	}
 }

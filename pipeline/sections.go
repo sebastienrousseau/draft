@@ -44,8 +44,9 @@ const (
 )
 
 // sectioned says whether this run writes by section: as DRAFT_WRITE_MODE
-// says, else when the writer is local (Ollama or api:local). A skeleton that names its required
-// headings is written whole, since sections choose their own headings.
+// says, when --profile tight writes an article, else when the writer is local
+// (Ollama or api:local). A skeleton that names its required headings is
+// written whole, since sections choose their own headings.
 func (r *Runner) sectioned() bool {
 	if len(r.cfg.Skeleton.RequiredHeadings) > 0 {
 		return false
@@ -56,19 +57,29 @@ func (r *Runner) sectioned() bool {
 	case "whole":
 		return false
 	}
+	if r.tightArticles() {
+		return true
+	}
 	e := r.chainFor(engine.KindWrite).active()
 	return e != nil && localEngine(e.Name())
 }
 
 // localEngine reports an engine that runs its model on this machine.
 func localEngine(name string) bool {
-	return name == config.EngineOllama || name == config.EngineLocal
+	return name == config.EngineOllama || name == config.EngineLocal || name == config.EngineRules
 }
 
 // sectionGroups splits the claims, in order, into consecutive groups of
-// near-equal size.
+// near-equal size, capped so each section gets at least ~300 words of budget.
 func sectionGroups(records []claims.Record) [][]claims.Record {
+	return sectionGroupsFor(records, 0)
+}
+
+func sectionGroupsFor(records []claims.Record, maxWords int) [][]claims.Record {
 	n := min(max(len(records)/claimsPerSection, minSections), maxSections, len(records))
+	if maxWords > 0 {
+		n = min(n, max(2, maxWords/250))
+	}
 	groups := make([][]claims.Record, 0, n)
 	for i := range n {
 		groups = append(groups, records[i*len(records)/n:(i+1)*len(records)/n])
@@ -85,7 +96,10 @@ func openingWords(maxWords int) int {
 // the prompt's aim, then its opening.
 func (r *Runner) writeSections(ctx context.Context, records []claims.Record, templates string, style rules.Style, maxWords int) (string, error) {
 	shown := writerLedger(records)
-	groups := sectionGroups(shown)
+	groups := sectionGroupsFor(shown, maxWords)
+	if r.tightArticles() {
+		groups = tightSectionGroups(shown)
+	}
 	opening := openingWords(maxWords)
 	body := maxWords - opening
 	r.log(fmt.Sprintf("writing %d section(s) within %d words, then a %d-word opening", len(groups), body, opening))
@@ -170,7 +184,7 @@ func (r *Runner) answerPart(ctx context.Context, partPrompt string, words int) (
 		Kind:        engine.KindWrite,
 		Prompt:      partPrompt,
 		Temperature: writeTemperature,
-		NumPredict:  writeNumPredict(words, r.cfg.PredictLength),
+		NumPredict:  writeTokenLimit(words, r.cfg.PredictLength),
 		OnChunk:     func(s string) { r.emit(TokenEvent(s)) },
 	})
 	if err != nil {

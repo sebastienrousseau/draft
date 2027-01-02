@@ -113,7 +113,7 @@ func TestCanonicalizeReportsUnmarshalableValues(t *testing.T) {
 	}
 }
 
-func TestEmptyContainers(t *testing.T) {
+func TestEmptyContainersStayEmpty(t *testing.T) {
 	got, err := Canonicalize(map[string]any{"a": []any{}, "o": map[string]any{}})
 	if err != nil {
 		t.Fatal(err)

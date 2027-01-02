@@ -42,7 +42,7 @@ var Rules = map[string]string{
 	NumUnsourced:    "A number in no cited work, or not in the data file",
 	HedgeUpgrade:    "A sentence that states as settled what the cited work hedges",
 	QuoteUnsourced:  "A quotation not found in the cited work",
-	Injection:       "Invisible characters, or text addressed to a model reading the manuscript",
+	Injection:       "Invisible characters, text a page holds but does not show, or text addressed to a model reading the manuscript",
 }
 
 // ValidFailOn reports whether level is a --fail-on level.
@@ -126,6 +126,11 @@ func (rep Report) verdict(level string) string {
 	}
 	if rep.Summary.Warnings > 0 {
 		return fmt.Sprintf("no errors at --fail-on %s, %d warning(s)", level, rep.Summary.Warnings)
+	}
+	if rep.Summary.Unchecked > 0 {
+		// Offline with nothing to check against, all are: "clean" said that
+		// a paper was in order of which not one reference was looked at.
+		return fmt.Sprintf("nothing wrong found, but %d of %d references were not checked", rep.Summary.Unchecked, rep.Summary.References)
 	}
 	return "clean"
 }

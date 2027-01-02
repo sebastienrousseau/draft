@@ -66,6 +66,9 @@ func acpFakeAgent(badVersion bool) {
 				send(map[string]any{"jsonrpc": "2.0", "id": msg.ID, "error": map[string]any{"code": -32603, "message": "Internal error", "data": map[string]any{"details": "Query closed before response received"}}})
 				continue
 			}
+			if f := os.Getenv("HELPER_ACP_NEWPARAMS"); f != "" {
+				_ = os.WriteFile(f, msg.Params, 0o600)
+			}
 			sessions++
 			reply(msg.ID, map[string]any{"sessionId": fmt.Sprintf("s%d", sessions)})
 		case "session/set_model":

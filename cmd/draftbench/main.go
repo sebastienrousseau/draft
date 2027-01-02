@@ -30,7 +30,7 @@ type settings struct {
 
 func run(ctx context.Context, args []string, out, stderr io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "usage: draftbench prepare|run|compare [flags]")
+		fmt.Fprintln(stderr, "usage: draftbench prepare|run|compare|grounding [flags]")
 		return 2
 	}
 	options, err := parse(args[1:], stderr)
@@ -51,6 +51,8 @@ func run(ctx context.Context, args []string, out, stderr io.Writer) int {
 	case "compare":
 		err = compare(options)
 		data = []byte("draftbench: no drop greater than two percentage points\n")
+	case "grounding":
+		data, err = measureGrounding(options)
 	default:
 		err = fmt.Errorf("unknown command %q", args[0])
 	}

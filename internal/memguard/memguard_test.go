@@ -13,7 +13,7 @@ import (
 
 const gib = int64(1) << 30
 
-func TestParseBudget(t *testing.T) {
+func TestAMemoryBudgetIsReadOrRefused(t *testing.T) {
 	for in, want := range map[string]int64{
 		"":      0,
 		"1/3":   8 * gib / 3,

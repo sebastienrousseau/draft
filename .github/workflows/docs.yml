@@ -39,7 +39,7 @@ jobs:
       # Intra-repo links only, checked by a script in this repository rather
       # than a third-party action: it needs no network, it verifies heading
       # anchors as well as file paths, and `make docs-lint` runs exactly this.
-      - name: Check intra-repo links
+      - name: Check intra-repo links (link-check)
         run: python3 scripts/check-links.py
 
       # The house style has no em dash; this keeps the prose it governs
@@ -73,13 +73,36 @@ jobs:
       - name: Distribution recipe contracts and exact coverage
         run: make recipe-cover
 
+      - name: Portable agent skill packages and exact coverage
+        run: |
+          make agent-cover
+          for agent in agy claude codex cursor gemini; do
+            python3 scripts/package-agents.py --agent "$agent" --check
+          done
+
+      - name: Public Go package documentation (go doc warnings)
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "stable"
+          cache: true
+
+      - name: Check public Go package documentation with go doc (zero warnings)
+        run: |
+          set -euo pipefail
+          for pkg in $(go list ./... | grep -v '/internal/' | grep -v '/cmd/' | grep -v '/examples/' | grep -v '/tools/'); do
+            out="$(go doc "$pkg")"
+            test -n "$out"
+          done
+
       - name: Verify the hash-locked development tool bootstrap
         run: |
           set -euo pipefail
+          expected="pre-commit $(sed -n 's/^pre-commit==//p' .github/requirements/pre-commit.in)"
+          test -n "${expected#pre-commit }"
           python3 -m venv "$RUNNER_TEMP/draft-precommit"
           "$RUNNER_TEMP/draft-precommit/bin/python" -m pip install --require-hashes -r .github/requirements/pre-commit.txt
           "$RUNNER_TEMP/draft-precommit/bin/python" -m pip check
-          test "$("$RUNNER_TEMP/draft-precommit/bin/pre-commit" --version)" = 'pre-commit 4.6.2'
+          test "$("$RUNNER_TEMP/draft-precommit/bin/pre-commit" --version)" = "$expected"
 
   # The manual is built on every pull request so it cannot rot between
   # releases, and published only from main. Its pages are the repository's own

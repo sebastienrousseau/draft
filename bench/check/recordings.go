@@ -67,17 +67,29 @@ const (
 // cheaply: without a key, one address shares a budget of about a hundred
 // searches a day (2026-12-23). OpenAlex publishes its data under CC0, so
 // the answers can be committed.
+//
+// The search by authors, which a check goes on without when it fails, fails the
+// run here: a benchmark that skipped it would measure less than draft does.
 func UseOpenAlexRecordings(o nativecheck.Options, rec Recordings, record bool) nativecheck.Options {
 	for i, l := range o.Lookups {
-		live, ok := l.(*resolve.OpenAlex)
-		if !ok {
-			continue
+		switch l := l.(type) {
+		case *resolve.OpenAlex:
+			o.Lookups[i] = recorded(*l, rec, record)
+		case *resolve.Extra:
+			if authors, ok := l.Lookup.(*resolve.OpenAlexAuthors); ok {
+				o.Lookups[i] = &resolve.OpenAlexAuthors{OpenAlex: *recorded(authors.OpenAlex, rec, record)}
+			}
 		}
-		f := &resolve.Fetcher{Client: live.Fetcher.Client, UserAgent: live.Fetcher.UserAgent, Interval: recordInterval, Cache: rec, Attempts: recordAttempts, Timeout: live.Fetcher.Timeout}
-		if !record {
-			f.Client, f.Interval, f.Attempts = &http.Client{Transport: notRecorded{}}, 0, 1
-		}
-		o.Lookups[i] = &resolve.OpenAlex{Fetcher: f, BaseURL: live.BaseURL}
 	}
 	return o
+}
+
+// recorded is live answering from rec, or asking and recording.
+func recorded(live resolve.OpenAlex, rec Recordings, record bool) *resolve.OpenAlex {
+	f := &resolve.Fetcher{Client: live.Fetcher.Client, UserAgent: live.Fetcher.UserAgent, Header: live.Fetcher.Header, Interval: recordInterval, Cache: rec, Attempts: recordAttempts, Timeout: live.Fetcher.Timeout}
+	if !record {
+		f.Client, f.Interval, f.Attempts = &http.Client{Transport: notRecorded{}}, 0, 1
+	}
+	live.Fetcher = f
+	return &live
 }

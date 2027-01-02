@@ -18,7 +18,7 @@ import (
 	"github.com/sebastienrousseau/draft/validate"
 )
 
-func TestSlugify(t *testing.T) {
+func TestATitleBecomesASlug(t *testing.T) {
 	cases := map[string]string{
 		"Hello, World!":      "hello-world",
 		"  Trim -- Dashes  ": "trim-dashes",
@@ -43,7 +43,7 @@ func TestSlugifyLongTruncates(t *testing.T) {
 	}
 }
 
-func TestExtractTitle(t *testing.T) {
+func TestAMissingTitleHasAFallback(t *testing.T) {
 	if got := extractTitle("# My Title\n\nbody"); got != "My Title" {
 		t.Errorf("got %q", got)
 	}
@@ -71,7 +71,7 @@ func TestStripThinkingWithTags(t *testing.T) {
 	}
 }
 
-func TestCreatePrivate(t *testing.T) {
+func TestATakenNameIsNeverOverwritten(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, "a.md")
 	if got, err := createPrivate(p, []byte("one")); err != nil || got != p {
@@ -89,7 +89,7 @@ func TestCreatePrivate(t *testing.T) {
 	}
 }
 
-func TestShortPath(t *testing.T) {
+func TestThePathUnderHomeIsShortened(t *testing.T) {
 	cfg := config.Config{HomeDir: "/home/seb"}
 	if got := shortPath(cfg, "/home/seb/Drop/x.md"); got != "~/Drop/x.md" {
 		t.Errorf("got %q", got)
@@ -109,7 +109,7 @@ func TestEnforceStyleSkipsEmptyReplacement(t *testing.T) {
 	}
 }
 
-func TestLoadTemplates(t *testing.T) {
+func TestTemplatesAreLoadedWhenPresent(t *testing.T) {
 	// No template dir -> empty (built-in style used downstream).
 	if got := loadTemplates(config.Config{HomeDir: t.TempDir(), DraftsDir: t.TempDir()}); got != "" {
 		t.Errorf("expected empty templates, got %q", got)

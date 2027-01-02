@@ -39,13 +39,12 @@ func runAttest(o options, stdout, stderr io.Writer) int {
 	for _, w := range cfg.Warnings {
 		fmt.Fprintln(stderr, "draft: warning:", w)
 	}
-	rv, signed, manifestPath, err := attest(cfg, o)
+	targets, err := expandAttestTargets(o.attestPath, o.args)
 	if err != nil {
 		fmt.Fprintln(stderr, "draft: attest:", err)
 		return 1
 	}
-	fmt.Fprint(stdout, reviewReport(rv, signed, manifestPath))
-	return 0
+	return runAttestTargets(cfg, o, targets, stdout, stderr)
 }
 
 // checkReviewer refuses a review with no reviewer or a malformed role, for

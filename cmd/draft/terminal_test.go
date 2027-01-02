@@ -42,7 +42,7 @@ func TestHeadlessStderrCarriesNoControlSequences(t *testing.T) {
 		{"json", runHeadlessJSON},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			cfg, full := tmpSource(t, "paper.txt")
+			cfg, full := sourceFile(t, "paper.txt")
 			runner := pipeline.NewRunner(cfg, []engine.Engine{escapeEngine{}}, nil)
 			var stdout, stderr strings.Builder
 			if tc.run(context.Background(), cfg, runner, []pipeline.Job{{Sources: []string{full}}}, &stdout, &stderr) == 0 {

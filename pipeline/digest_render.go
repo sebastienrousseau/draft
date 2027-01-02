@@ -11,6 +11,7 @@ import (
 
 	"github.com/sebastienrousseau/draft/claims"
 	"github.com/sebastienrousseau/draft/frontmatter"
+	"github.com/sebastienrousseau/draft/internal/picks"
 	"github.com/sebastienrousseau/draft/rules"
 	"github.com/sebastienrousseau/draft/validate"
 )
@@ -23,6 +24,7 @@ const (
 	statusHypothesis  = "Value hypothesis"
 	statusOpinion     = "Opinion"
 	statusDescription = "Description"
+	statusCited       = "Reported from other work: the source cites it here"
 )
 
 // The statuses are read off the quotation, because the extractor calls nearly
@@ -38,10 +40,22 @@ var (
 	estimate = regexp.MustCompile(`(?i)\b(?:about|around|roughly|approximately|nearly|estimated?|on average)\b`)
 )
 
+// numberedKind is a kind with a number in its name, which is no figure: "the
+// 1-step capture region" made a remark a finding (2611.10169, 2026-12-31).
+var numberedKind = regexp.MustCompile(`\b\d+[-–]\p{L}+`)
+
+// inGeneral is a remark on what happens in general: "scenarios where the primary
+// node fails without warning can be similarly tricky" is no finding (RFC 9958,
+// 2026-12-31).
+var inGeneral = regexp.MustCompile(`(?i)\bcan (?:also )?be\b`)
+
 // statusOf is the evidence status of a claim. A result that is not told as
 // something observed is called a description, the lesser of the two.
 func statusOf(rec claims.Record) string {
 	q := rec.SourceQuote
+	if fromOthers(q) {
+		return statusCited
+	}
 	if mandates.MatchString(q) {
 		return statusRule
 	}
@@ -51,23 +65,77 @@ func statusOf(rec claims.Record) string {
 	if rec.Strength != "demonstrated" || tentative.MatchString(q) {
 		return statusHypothesis
 	}
-	if (rec.Type == "result" || rec.Type == "limitation") && observed.MatchString(q) {
+	if (rec.Type == "result" || rec.Type == "limitation") && wasObserved(q) {
 		return statusFinding
 	}
 	return statusDescription
 }
 
+// wasObserved reports a sentence on something seen, and not on how the work
+// was done or on what happens in general.
+func wasObserved(q string) bool {
+	return !picks.TellsMethod(q) && observed.MatchString(numberedKind.ReplaceAllString(q, "")) && !inGeneral.MatchString(q)
+}
+
+// creditsOthers is a sentence that ends on whose finding it is: a paper's
+// background was a "Finding" among the key points (PMC13912649, 2026-12-30).
+var creditsOthers = regexp.MustCompile(`(?:\(\p{Lu}[^()]*(?:19|20)\d\d\w?\)|\[\d+(?:[,–-] ?\d+)*\])[.!?]?$`)
+
+var (
+	// limits is a word a limitation is told with. "Our experience suggests
+	// several directions" was labelled one (2608.08809, 2026-12-31).
+	limits = regexp.MustCompile(`(?i)\b(?:limit\w*|not?|none|only|cannot|unable|lacks?|lacking|without|beyond|constrain\w*|restrict\w*|assumes?|assumed|assuming|assumptions?|preliminary|future|however|although|may|might)\b`)
+	// describesWork says what was done and not what came of it: "We report
+	// document encoding and query encoding" is no finding, nor is "The workload
+	// we test on uses 2 positional dimensions" (2505.20535, 2026-12-31). "Pairs
+	// with a centroid distance ≤150 μm were retained" headed a digest
+	// (PMC13534601, 2026-12-31), and "We excluded 387 redundant nodes" was a key
+	// point (2605.22333, 2026-12-31).
+	shows         = regexp.MustCompile(`(?i)\b(?:demonstrate[sd]?|shows?|showed|proves?|improves?|reduces?|increases?|decreases?|yields?|results? in|remains?)\b`)
+	describesWork = regexp.MustCompile(`(?i)^we (?:excluded|report|measure|evaluate|compute|compare|define|set|use|train|describe|consider|test|plot)\b|^the [^,]*\bwe (?:use|test|train)\b|\b(?:was|were) (?:retained|excluded|included|removed|discarded|filtered|selected|chosen|set|used|trained|split)\b`)
+)
+
+// tellsResult reports a sentence that says what came of the work: "the agent's
+// final deliverable is a script" was called a finding (2607.18538, 2026-12-31).
+func tellsResult(q string) bool {
+	return !describesWork.MatchString(q) && !picks.TellsMethod(q) && (observed.MatchString(q) || shows.MatchString(q))
+}
+
+// namesOthers is a sentence that says who found it: "Yu et al. (2024) show that
+// MPXV terminal regions are hotspots" was called a description of the paper
+// that cites them (PMC13718445, 2026-12-31).
+var namesOthers = regexp.MustCompile(`\p{Lu}[\p{L}’'-]+(?: et al\.?,?| (?:and|&) \p{Lu}[\p{L}’'-]+)? ?(?:\((?:19|20)\d\d\w?\)|\[\d+\]) (?:\p{Ll}+ly |also |first |have |has )?(?:shows?|showed|finds?|found|proves?|(?:report|suggest|present|develop)(?:s|ed)?|identif(?:y|ies|ied)|(?:observe|demonstrate|propose|argue|introduce|conclude|describe|estimate|measure|achieve|note)[sd]?)\b|^According to [^,]*(?:\((?:19|20)\d\d\w?\)|\[\d+\]),`)
+
+// fromOthers reports a sentence that says whose work it is from: "Analysis of
+// 404 genomes identified ... (Agarwal et al., 2024)" stood in a digest of a
+// paper that used 157 (PMC13718445, 2026-12-31).
+func fromOthers(q string) bool {
+	return (creditsOthers.MatchString(q) || namesOthers.MatchString(q)) && !ownWork.MatchString(q)
+}
+
+// claimsNew is a paper saying that nobody did its work before, which was
+// called its limitation for the "no" (2611.10936, 2026-12-31).
+var claimsNew = regexp.MustCompile(`(?i)\bas far as we know\b|\bto (?:the best of )?our knowledge\b|\bno (?:prior|previous|earlier|existing) (?:\p{L}+ )?(?:work|stud(?:y|ies)|research|papers?)\b`)
+
+// labelOf says what a key point is: a finding, a limitation, or neither.
+func labelOf(rec claims.Record) string {
+	q := quoteOf(rec)
+	if tellsLimit(rec) && limits.MatchString(q) && !claimsNew.MatchString(q) {
+		return "Limitation"
+	}
+	if (rec.Type != "result" && rec.Type != "metric") || !tellsResult(q) {
+		return "Scope"
+	}
+	if fromOthers(q) {
+		return "Background"
+	}
+	return "Finding"
+}
+
 // keyPoint is a claim's line among the key points: what it is, the line, and
 // its status where a reader would otherwise take it for a finding.
 func keyPoint(l restated) string {
-	label := "Scope"
-	switch l.rec.Type {
-	case "result", "metric":
-		label = "Finding"
-	case "limitation":
-		label = "Limitation"
-	}
-	line := "**" + label + ":** " + l.line
+	line := "**" + labelOf(l.rec) + ":** " + l.line
 	if statusOf(l.rec) == statusHypothesis {
 		return line + " (hypothesis)"
 	}
@@ -137,18 +205,35 @@ func (r *Runner) credit(rec claims.Record) string {
 	return line
 }
 
-// sourceNames are the sources of a digest, in the order it quotes them.
-func sourceNames(found []finding) []string {
+// placeOf is where a line that is a quotation stands, or "" for one said
+// again: its sentence is quoted below with its page.
+func (r *Runner) placeOf(l restated) string {
+	if !r.needsReview() {
+		return ""
+	}
+	return " — " + r.credit(l.rec)
+}
+
+// sourceNames are the sources of a digest, in the order its sections quote
+// them, then those only its lead does.
+func sourceNames(lead []restated, found []finding) []string {
 	var out []string
-	seen := map[string]bool{}
-	for _, f := range found {
-		if name := sourceOf(f.rec.Section); !seen[name] {
-			seen[name] = true
+	add := func(rec claims.Record) {
+		if name := sourceOf(rec.Section); !slices.Contains(out, name) {
 			out = append(out, name)
 		}
 	}
+	for _, f := range found {
+		add(f.rec)
+	}
+	for _, l := range lead {
+		add(l.rec)
+	}
 	return out
 }
+
+// noStandfirst stands where a digest has no sentence that can be read alone.
+const noStandfirst = "**Sentences quoted from the source, each with the one before it where it needs that.**"
 
 // renderDigest is the digest's Markdown. title may be "", for one the model
 // could not name.
@@ -156,11 +241,18 @@ func (r *Runner) renderDigest(title string, lead []restated, found []finding, da
 	if title == "" {
 		title = "What the Source Reports"
 	}
-	points := "> **Key Points**\n>"
-	for _, l := range lead[1:] {
-		points += "\n> * " + keyPoint(l)
+	standfirst := noStandfirst
+	if len(lead) > 0 {
+		standfirst = "**" + lead[0].line + "**" + r.placeOf(lead[0])
 	}
-	parts := []string{points}
+	var parts []string
+	if len(lead) > 1 {
+		points := "> **Key Points**\n>"
+		for _, l := range lead[1:] {
+			points += "\n> * " + keyPoint(l) + r.placeOf(l)
+		}
+		parts = append(parts, points)
+	}
 	for _, f := range found {
 		parts = append(parts, "## "+f.heading+"\n\n> \""+quoteOf(f.rec)+"\"\n>\n> — "+r.credit(f.rec)+"\n\n"+
 			"* **Context:** "+contextLine(f)+"\n* **Evidence status:** "+statusOf(f.rec))
@@ -168,18 +260,24 @@ func (r *Runner) renderDigest(title string, lead []restated, found []finding, da
 	if len(data) > 0 {
 		parts = append(parts, r.dataTable(data))
 	}
-	parts = append(parts, r.provenanceNote(sourceNames(found)))
+	names := sourceNames(lead, found)
+	parts = append(parts, r.provenanceNote(names))
 	body := strings.Join(parts, "\n\n---\n\n")
-	return r.masthead(title, lead[0].line, body, found) + "\n\n---\n\n" + body
+	return r.masthead(title, standfirst, body, names) + "\n\n---\n\n" + body
 }
 
-// contextLine quotes what the source says just before a finding, or says what
-// kind of statement the finding is when it has no sentence before it. It says
+// contextLine quotes what the source says just before a finding, or says that
+// it quotes nothing. It does not name the kind of statement: that is the
+// extractor's guess, and advice to organizations was "one of its methods"
+// (RFC 9958, 2026-12-31). It says
 // how far back in words: a page number here would read as a figure no claim
 // states.
 func contextLine(f finding) string {
 	if f.context.SourceQuote == "" {
-		return "The source gives this as one of its " + f.rec.Type + "s."
+		return "No earlier sentence is quoted with this one."
+	}
+	if f.before {
+		return "Just before this, the source says: \"" + quoteOf(f.context) + "\""
 	}
 	where := "Shortly before this"
 	if p := f.rec.Page; p > 0 {
@@ -194,10 +292,15 @@ func contextLine(f finding) string {
 	return where + ", the source says: \"" + quoteOf(f.context) + "\""
 }
 
-// dataTable is the restated figures a digest has no section for.
+// dataTable is the figures a digest has no section for: said again, or quoted
+// where a model on this machine would have to say them.
 func (r *Runner) dataTable(data []restated) string {
+	said := "Paraphrases"
+	if r.needsReview() {
+		said = "Quotations"
+	}
 	var b strings.Builder
-	b.WriteString("### Selected Paraphrases & Data Points\n\n| Claim / Figure | Attributed Source | Location | Status |\n| :--- | :--- | :--- | :--- |")
+	b.WriteString("### Selected " + said + " & Data Points\n\n| Claim / Figure | Attributed Source | Location | Status |\n| :--- | :--- | :--- | :--- |")
 	for _, d := range data {
 		s := r.sourceNamed(sourceOf(d.rec.Section))
 		by, at := s.authors, located(d.rec)
@@ -245,7 +348,7 @@ const readingSpeed = 200
 
 // masthead is everything above the key points: topic, headline, standfirst,
 // byline, source and disclosure.
-func (r *Runner) masthead(title, standfirst, body string, found []finding) string {
+func (r *Runner) masthead(title, standfirst, body string, names []string) string {
 	topic := frontmatter.ExtractMetadata("# " + title + "\n\n" + body).Category
 	day := r.articleDate().Format(digestDate)
 	by := fmt.Sprintf("Published %s · Updated %s · %d min read", day, day, (validate.WordCount(body)+readingSpeed-1)/readingSpeed)
@@ -259,8 +362,8 @@ func (r *Runner) masthead(title, standfirst, body string, found []finding) strin
 		// Whether a publisher is independent is not draft's to state.
 		disclosure = "Not stated by the publisher"
 	}
-	return "**" + strings.ToUpper(topic) + "** · " + rules.ContentType + "Secondary Digest*\n\n# " + title + "\n\n**" + standfirst + "**\n\n" +
-		by + "  \n*Source:* " + r.sourceLine(sourceNames(found)) + "  \n*Disclosure:* " + disclosure
+	return "**" + strings.ToUpper(topic) + "** · " + rules.ContentType + "Secondary Digest*\n\n# " + title + "\n\n" + standfirst + "\n\n" +
+		by + "  \n*Source:* " + r.sourceLine(names) + "  \n*Disclosure:* " + disclosure
 }
 
 func (r *Runner) sourceLine(names []string) string {
@@ -278,29 +381,20 @@ func (r *Runner) sourceLine(names []string) string {
 	return strings.Join(out, "; ")
 }
 
-// titlePart opens a part a title can do without: "for edge computing".
-var titlePart = regexp.MustCompile(` (?:for|in|on|with|from|via|using|by|to) `)
+// articleFirst is a title in the case of a sentence that opens with an article,
+// which is small after "A digest of". "The Calls are Coming" keeps its capital.
+var articleFirst = regexp.MustCompile(`^(A|An|The)( \p{Ll}.*)`)
 
-// shorterTitles is title, then what is left of it as its subtitle and its last
-// parts are taken off, while it still has two words after an article.
+// shorterTitles is title, and title without its subtitle. Nothing else can go:
+// cut at a preposition, a title that is a statement loses what it states.
 func shorterTitles(title string) []string {
-	if first, rest, _ := strings.Cut(title, " "); slices.Contains([]string{"A", "An", "The"}, first) {
-		title = strings.ToLower(first) + " " + rest
+	if m := articleFirst.FindStringSubmatch(title); m != nil {
+		title = strings.ToLower(m[1]) + m[2]
 	}
-	out := []string{title}
-	head, _, _ := strings.Cut(title, ": ")
-	out = append(out, head)
-	for {
-		at := titlePart.FindAllStringIndex(head, -1)
-		if len(at) == 0 {
-			return out
-		}
-		head = head[:at[len(at)-1][0]]
-		if len(strings.Fields(head)) < 2 {
-			return out
-		}
-		out = append(out, head)
+	if head, _, cut := strings.Cut(title, ": "); cut {
+		return []string{title, head}
 	}
+	return []string{title}
 }
 
 // sourceTitle is the title of a digest of the one source it was made from, or
@@ -312,6 +406,14 @@ func (r *Runner) sourceTitle(rec claims.Record) string {
 	}
 	for _, t := range shorterTitles(unmarked(s.Title)) {
 		if t = "A digest of " + t; r.fitsTitle(t) {
+			return t
+		}
+	}
+	// A question or a long title has no shorter form. The model's own was "Transformer
+	// with single head attention" for one of four heads (2611.10936, 2026-12-31).
+	by := "A digest of " + s.by()
+	for _, t := range []string{by + " (" + s.Year + ")", by} {
+		if (s.Year != "" || t == by) && r.fitsTitle(t) {
 			return t
 		}
 	}

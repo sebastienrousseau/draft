@@ -43,7 +43,7 @@ var (
 	// sentence: "references to detailed inputs..." or "Appendix D presents
 	// a case study" opening a line of prose once cut away most of a paper.
 	// A form feed may open the line: pdftotext puts one at each page break.
-	stopSection     = regexp.MustCompile(`(?m)^[ \t\f]*(?:#{1,6}[ \t]+)?(?:(?:\d+|[IVXLC]+)\.?[ \t]+)?(?i:references|bibliography|acknowledge?ments?|appendix|appendices)(?:[ \t]+[A-Z0-9]{1,2})?(?:[ \t]*[:.\-–]?[ \t]*[A-Z][A-Za-z][^\n]*)?[ \t]*$`)
+	stopSection     = regexp.MustCompile(`(?m)^[ \t\f]*(?:#{1,6}[ \t]+)?(?:(?:\d+|[IVXLC]+)\.?[ \t]+)?(?i:references|bibliography|acknowledge?ments?|appendix|appendices|(?:neurips[ \t]+)?paper[ \t]+checklist)(?:[ \t]+[A-Z0-9]{1,2})?(?:[ \t]*[:.\-–]?[ \t]*[A-Z][A-Za-z][^\n]*)?[ \t]*$`)
 	sectionHead     = regexp.MustCompile(`\n(?:(?:Abstract|Introduction|Related Work|Method|Methods|Experiments|Results|Discussion|Limitations|Conclusion|References)\b)`)
 	operatingSystem = runtime.GOOS
 )
@@ -322,8 +322,10 @@ func lastStop(text string) (int, bool) {
 // a text, where a stop heading is not taken as the start of the end matter.
 const frontMatterShare = 10
 
-// lineEndings folds CRLF and lone CR to LF in a single pass.
-var lineEndings = strings.NewReplacer("\r\n", "\n", "\r", "\n")
+// lineEndings folds CRLF and lone CR to LF in a single pass, and takes the soft
+// hyphen from behind a real one: a page that marks "Moye-Rowley" as a place to
+// break has both, and the name then matches nothing.
+var lineEndings = strings.NewReplacer("\r\n", "\n", "\r", "\n", "-\u00ad", "-")
 
 // NormaliseSpace canonicalises line endings, collapses runs of blank lines,
 // and strips invisible characters (see runes.StripInvisible).
@@ -336,7 +338,7 @@ var lineEndings = strings.NewReplacer("\r\n", "\n", "\r", "\n")
 func NormaliseSpace(text string) string {
 	// One Replacer pass rather than two ReplaceAll passes: each pass copies the
 	// whole document, and these run on every source file.
-	text = runes.StripInvisible(lineEndings.Replace(text))
+	text = wholeWords(runes.StripInvisible(lineEndings.Replace(text)))
 	if multiBlank.MatchString(text) {
 		text = multiBlank.ReplaceAllString(text, "\n\n\n")
 	}

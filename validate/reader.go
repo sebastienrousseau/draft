@@ -64,6 +64,10 @@ const (
 	layoutAfter  = 24
 )
 
+// RefersToLayout reports text that points at a place on a page, as in "the
+// right-hand side", which an article's checks refuse.
+func RefersToLayout(text string) bool { return layoutRef(text) != "" }
+
 // layoutRef is the first reference to page layout in md, or "". Matching
 // spatialPat over a whole article cost five times the rest of validation
 // (2026-12-23), so it runs only around each anchor word, on a window

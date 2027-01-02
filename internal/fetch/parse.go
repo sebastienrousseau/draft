@@ -42,7 +42,7 @@ var (
 const arxivDOIPrefix = "10.48550/arxiv."
 
 // Parse reports whether arg names a remote source, and which. A bare
-// arXiv identifier counts; the caller decides whether a local file of the
+// arXiv identifier or DOI counts; the caller decides whether a local file of the
 // same name wins (draft's does: a path that exists always means the file).
 func Parse(arg string) (Remote, bool) {
 	lower := strings.ToLower(arg)
@@ -57,6 +57,9 @@ func Parse(arg string) (Remote, bool) {
 		// http is parsed so the refusal can say why, rather than the
 		// argument being reported as a missing file.
 		return Remote{Kind: KindURL, ID: arg}, true
+	}
+	if r, ok := doi(arg); ok {
+		return r, true
 	}
 	return arxiv(arg)
 }

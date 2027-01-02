@@ -33,7 +33,7 @@ func TestSplitSectionsDropsReferences(t *testing.T) {
 	}
 }
 
-func TestNormaliseSpace(t *testing.T) {
+func TestLineEndingsAreNormalised(t *testing.T) {
 	if got := NormaliseSpace("a\r\nb\r\n\n\n\n\nc"); !strings.Contains(got, "a\nb") {
 		t.Errorf("CRLF not normalised: %q", got)
 	}

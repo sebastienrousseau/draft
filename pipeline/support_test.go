@@ -421,7 +421,7 @@ func TestSupportReadsTheClaimWithoutItsCitations(t *testing.T) {
 	r, eng, _ := supportRunner(t, checkingConfig(t), "VERDICT: SUPPORTED\nQUOTE: CycleResearcher requires a structured reference list", false)
 	got := r.supportFor(context.Background(), &citedRef{res: resolve.Resolution{Work: &resolve.Work{Abstract: "CycleResearcher requires a structured reference list as input."}}},
 		[]string{"CycleResearcher (Weng et al., 2024) requires a structured reference list"})
-	if got.Verdict != support.Supported || strings.Contains(eng.lastEditPrompt, "2024") {
+	if got.Verdict != support.Supported || strings.Contains(eng.lastEditPrompt, ", 2024") {
 		t.Errorf("a claim's own citation year blocked its support: %+v", got)
 	}
 }

@@ -76,7 +76,7 @@ func (r *Runner) extractIdentity() string {
 	if e == nil {
 		return ""
 	}
-	return e.Name() + "\x00" + engine.ResolveModel(r.cfg, e)
+	return e.Name() + "\x00" + engine.ModelFor(r.cfg, e, engine.KindExtract)
 }
 
 // applyFields completes each entry of batch from the blocks of answer that

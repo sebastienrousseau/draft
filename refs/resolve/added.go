@@ -18,7 +18,7 @@ const maxAdded = 2
 var (
 	authorBreak = regexp.MustCompile(`\s*[,;]\s*(?:and\s+|&\s*)?|\s+(?:and|&)\s+`)
 	// listNoise is what an author list holds beside names.
-	listNoise = regexp.MustCompile(`\([^()]*\)|\bet\.? al\b\.?|\band others\b|\d+`)
+	listNoise = regexp.MustCompile(`\([^()]*\)|\bet\.? al\b\.?|\band others\b|\d+|\b(?:Dr|Prof)\.\s`)
 	initials  = regexp.MustCompile(`^(?:\p{Lu}\.?[-\s]?){1,4}$`)
 )
 

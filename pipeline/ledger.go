@@ -62,12 +62,18 @@ func (r *Runner) ledgerReferences() []claims.LedgerReference {
 	return out
 }
 
-// ledgerSources names the job's sources by file name and digest. The ledger
-// is scratch in the output folder, so it carries no directory paths.
+// ledgerSources names the job's sources by file name, digest and publication
+// year when known. The ledger is scratch in the output folder, so it carries
+// no directory paths.
 func (r *Runner) ledgerSources() []claims.LedgerSource {
 	out := make([]claims.LedgerSource, 0, len(r.sourceDigests))
 	for _, s := range r.sourceDigests {
-		out = append(out, claims.LedgerSource{Path: filepath.Base(s.Path), SHA256: s.SHA256})
+		base := filepath.Base(s.Path)
+		year := s.Year
+		if year == 0 {
+			year = parseSourceYear(r.sources[base].Year)
+		}
+		out = append(out, claims.LedgerSource{Path: base, SHA256: s.SHA256, Year: year})
 	}
 	return out
 }

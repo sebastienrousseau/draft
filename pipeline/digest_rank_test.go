@@ -79,3 +79,19 @@ func TestOneFigureIsNotTwoFindings(t *testing.T) {
 		t.Errorf("%v, %v", got, err)
 	}
 }
+
+func TestCentralBoostsHeadlineFiguresAndLimitations(t *testing.T) {
+	recs := []claims.Record{
+		{SourceQuote: "Background context in 2026 without findings.", Section: "p.pdf section 1", Type: "method"},
+		{SourceQuote: "A plain note on 15 samples in one section.", Section: "p.pdf section 2", Type: "result"},
+		{SourceQuote: "One key limitation is that evaluation stays restricted to English.", Section: "p.pdf section 2", Type: "method"},
+		{SourceQuote: "Stale commits dropped to 1.58% across shards.", Section: "p.pdf section 2", Type: "result"},
+		{SourceQuote: "Table cell 1.58%", Section: "p.pdf section 2", Kind: claims.KindTable},
+		{SourceQuote: "Evaluation in 2026 confirmed 1.58% stale commits.", Section: "p.pdf section 3", Type: "metric"},
+		{SourceQuote: "Summary in 2026 reiterated 1.58% stale commits.", Section: "p.pdf section 4", Type: "metric"},
+	}
+	ordered := central(recs)
+	if ordered[0].SourceQuote != "Stale commits dropped to 1.58% across shards." {
+		t.Errorf("expected 3-section headline figure first, got %q", ordered[0].SourceQuote)
+	}
+}

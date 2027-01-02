@@ -14,6 +14,7 @@ type Site struct {
 	BaseURL       string // canonical site root, e.g. https://example.com
 	CDN           string // asset host, e.g. https://cdn.example.com
 	Name          string // display name
+	AuthorTitle   string // what the publisher is, e.g. Editor
 	ShortName     string // slug-like identity used in asset paths
 	Email         string
 	TwitterHandle string
@@ -21,6 +22,7 @@ type Site struct {
 	MeasurementID string
 	Disclosure    string // the publisher's interest in what it covers, e.g. Independent
 	CopyrightFrom int    // first year of the copyright range
+	CopyrightURL  string // where the terms are; BaseURL when unset
 }
 
 // DefaultSite is the publisher identity used when Options.Site is nil. It is
@@ -45,6 +47,8 @@ var siteKeys = []struct {
 	{"location", func(s *Site) *string { return &s.Location }},
 	{"measurement-id", func(s *Site) *string { return &s.MeasurementID }},
 	{"disclosure", func(s *Site) *string { return &s.Disclosure }},
+	{"author-title", func(s *Site) *string { return &s.AuthorTitle }},
+	{"copyright-url", func(s *Site) *string { return &s.CopyrightURL }},
 }
 
 // copyrightFromKey is the one integer field, kept out of siteKeys.
@@ -52,7 +56,8 @@ const copyrightFromKey = "copyright-from"
 
 // Override returns s with every field that lookup reports set replaced.
 // lookup is asked for each key by its draft.toml name (base-url, cdn, name,
-// short-name, email, twitter, location, measurement-id, disclosure, copyright-from) and
+// short-name, email, twitter, location, measurement-id, disclosure, author-title,
+// copyright-url, copyright-from) and
 // returns "" for unset. A blank or malformed value keeps the field as it
 // was, so a partial override is always safe.
 func (s Site) Override(lookup func(key string) string) Site {
@@ -106,11 +111,17 @@ func (s Site) fields(dateSlug, slug string, year int) siteFields {
 	f.logoAlt = ifSet("Logo for "+s.Name, f.logo, s.Name)
 	f.twitterImageAlt = ifSet("Logo of "+s.Name, f.logo, s.Name)
 	f.imageAlt = ifSet("Black and White Portrait of "+s.Name, f.image, s.Name)
-	f.copyright = ifSet("© Copyright "+strconv.Itoa(year)+" - "+s.Name+". All rights reserved.", s.Name)
-	if s.CopyrightFrom > 0 && s.CopyrightFrom < year {
-		f.copyright = ifSet("© Copyright "+strconv.Itoa(s.CopyrightFrom)+" - "+strconv.Itoa(year)+" - "+s.Name+". All rights reserved.", s.Name)
-	}
+	f.copyright = s.Copyright(year)
 	return f
+}
+
+// Copyright is the notice for an article of year, or "" without a name.
+func (s Site) Copyright(year int) string {
+	years := strconv.Itoa(year)
+	if s.CopyrightFrom > 0 && s.CopyrightFrom < year {
+		years = strconv.Itoa(s.CopyrightFrom) + " - " + years
+	}
+	return ifSet("© Copyright "+years+" - "+s.Name+". All rights reserved.", s.Name)
 }
 
 // author is the RSS-style "email (name)", or whichever half is set.

@@ -107,9 +107,34 @@ func TestAShareKeepsItsWhole(t *testing.T) {
 			t.Errorf("%q: %q, want %q", said, got, want)
 		}
 	}
+
+	// F98: manner/scaling adverbs must stay attached to their clause and never be added.
+	const expQuote = "Attack cost grows exponentially while signature size remains constant across rounds."
+	for said, want := range map[string]string{
+		"Signature size remains exponentially constant across the attack cost rounds.":        `moves "exponentially" onto another clause`,
+		"Signature size remains constant across the attack cost rounds exponentially.":        `moves "exponentially" onto another clause`,
+		"Signature size grows linearly across the attack cost rounds.":                        `adds "linearly"`,
+		"Across rounds, attack cost grows exponentially while signature size stays constant.": "",
+	} {
+		if got := RestatementFault(said, expQuote); got != want {
+			t.Errorf("adverb %q: got %q, want %q", said, got, want)
+		}
+	}
+
+	// F110: "expose tools without authentication" must not become "lack authentication tools".
+	const authQuote = "Across the registry, 81 remote servers expose tools without authentication."
+	for said, want := range map[string]string{
+		"Across the registry, 81 remote servers lack authentication tools.":                   "changes what is lacking",
+		"81 remote servers in the registry expose tools without authentication.":              "",
+		"In the registry, 81 remote servers operate without authentication on exposed tools.": "",
+	} {
+		if got := RestatementFault(said, authQuote); got != want {
+			t.Errorf("without-object %q: got %q, want %q", said, got, want)
+		}
+	}
 }
 
-func TestTurnsComparison(t *testing.T) {
+func TestATurnedComparisonIsNoticed(t *testing.T) {
 	const quote = "greedy is at least as good as the proposed agent on all three metrics"
 	for said, want := range map[string]bool{
 		"the proposed agent is at least as good as greedy on all three metrics": true,
@@ -134,7 +159,7 @@ func TestTurnsComparison(t *testing.T) {
 	}
 }
 
-func TestRestatementFault(t *testing.T) {
+func TestARestatementsFaultIsNamed(t *testing.T) {
 	const quote = "At least 97 of the 119 servers, essentially remote ones, accept keys that are not checked in the first exchange"
 	for said, want := range map[string]string{
 		"In the first exchange, at least 97 of 119 servers essentially accept unchecked keys not checked.": "",
@@ -189,7 +214,7 @@ func TestARestatementKeepsItsBounds(t *testing.T) {
 	}
 }
 
-func TestTurnedRound(t *testing.T) {
+func TestAContraryWordTurnsAQuotationRound(t *testing.T) {
 	for _, c := range []struct {
 		said, quote string
 		want        bool
@@ -215,7 +240,7 @@ func TestTurnedRound(t *testing.T) {
 	}
 }
 
-func TestLongestRun(t *testing.T) {
+func TestTwelveCopiedWordsAreTooMany(t *testing.T) {
 	for said, want := range map[string]int{
 		"one two three": 3, "zero one two four": 2, "three two one": 1, "none": 0, "one two two three": 2, "two three one two three four": 4,
 	} {
@@ -233,7 +258,7 @@ func TestLongestRun(t *testing.T) {
 }
 
 // A third of the words, link words aside, may be new.
-func TestNewWords(t *testing.T) {
+func TestAThirdOfTheWordsMayBeNew(t *testing.T) {
 	for said, want := range map[string]float64{"the pump cools rooms": 1.0 / 3, "the pump cools": 0, "the of and": 0, "a fan": 1} {
 		if got := newWords(said, "a pump cooled the hall cools"); got != want {
 			t.Errorf("%q: %v", said, got)
@@ -245,7 +270,7 @@ func TestNewWords(t *testing.T) {
 }
 
 // The topic line of a digest, and nothing else, may stand above the H1.
-func TestBelowKicker(t *testing.T) {
+func TestOnlyATopicLineStandsAboveTheTitle(t *testing.T) {
 	const kicker = "**AI** · " + rules.ContentType + "Briefing*"
 	for md, want := range map[string]string{
 		kicker + "\n\n# T\n\nBody": "# T\n\nBody", "Intro\n\n# T": "Intro\n\n# T", "Intro\n" + kicker + "\n# T": "Intro\n" + kicker + "\n# T", kicker: kicker,
@@ -261,5 +286,186 @@ func TestBelowKicker(t *testing.T) {
 	}
 	if errs := ErrorsWithSkeleton(kicker+"\n\n# T\n\nBody.", style, skeleton.Skeleton{}); !slices.Contains(errs, noH1) {
 		t.Errorf("an article may have one: %q", errs)
+	}
+}
+
+// "Models discover attacks that point towards genuine capabilities" was
+// restated as a fact in a digest on 2026-12-30.
+func TestARestatementKeepsASign(t *testing.T) {
+	const quote = "Models discover different sources of attack that point towards genuine cryptanalysis capabilities beyond memorization."
+	for said, want := range map[string]string{
+		"Beyond memorization, models discover genuine cryptanalysis capabilities.":                        `drops "point towards"`,
+		"Beyond memorization, attack sources models discover suggest genuine cryptanalysis capabilities.": "",
+		"Beyond memorization, attack sources models discover may be genuine cryptanalysis capabilities.":  "",
+	} {
+		if got := RestatementFault(said, quote); got != want {
+			t.Errorf("RestatementFault(%q) = %q, want %q", said, got, want)
+		}
+	}
+}
+
+// Two lines of a digest of 2605.22333 on 2026-12-30: one share taken of the
+// wrong whole, which opened the digest, and one with the tool as who did it.
+func TestARestatementKeepsTheWholeAndWhoDidIt(t *testing.T) {
+	for _, tc := range []struct{ said, quote, want string }{
+		{
+			"Of the 115 servers, 96.6% showed at least one such flaw.", "115 of 119 servers (96.6%) exhibited at least one such flaw.",
+			"takes a share of 115, which its quotation does not",
+		},
+		{
+			"Mainstream search engines identify 7,973 live remote servers.", "Using mainstream search engines, we identify 7,973 live remote servers.",
+			`drops "using"`,
+		},
+		{
+			"Nine vendors acknowledged reports, with 9 vulnerabilities receiving CVE IDs.",
+			"Several vendors have acknowledged or confirmed our reports, and 9 confirmed vulnerabilities have been assigned CVE IDs.", `drops "several"`,
+		},
+		{
+			"The nine flaws were found by scanning 9 servers in turn.", "By scanning 9 servers in turn, the flaws were found.", `adds "nine"`,
+		},
+		{
+			"The frontier may soon match or exceed the published state.", "The frontier may soon match, and in places exceed, the published state.", `drops "in places"`,
+		},
+		{
+			"The benchmark has 191 tasks from four NIST competitions.", "The benchmark has 191 tasks, drawn primarily from four NIST competitions.", `drops "primarily"`,
+		},
+		{
+			"The proposed agent reaches 1.027 s as its minimum latency among learning methods.",
+			"The proposed agent achieves the lowest latency among the learning methods, 1.027 s.", `adds "minimum"`,
+		},
+		{"The 7,973 live remote servers were identified with mainstream search engines.", "Using mainstream search engines, we identify 7,973 live remote servers.", ""},
+	} {
+		if got := RestatementFault(tc.said, tc.quote); got != tc.want {
+			t.Errorf("RestatementFault(%q) = %q, want %q", tc.said, got, tc.want)
+		}
+	}
+}
+
+// Each quotation is from a paper, and each false restatement is what the local
+// model made of it (2608.08809, 2611.13214 and 2605.22333, 2026-12-30).
+func TestARestatementKeepsUnitsBoundsAndDuties(t *testing.T) {
+	const (
+		timing = "We report document encoding (offline, batch 128, length 512, documents/second) and query encoding (request path, batch 1, latency/query)."
+		chirp  = "In particular, a chirp is affected only if an interfering signal falls within the ADC observation bandwidth during its reception interval."
+		duty   = "The MCP specification should elevate PKCE enforcement and DCR redirectURI restrictions from SHOULD to MUST-level requirements."
+		months = "Follow-up took 18, 13, and 9 months in the three patients."
+		year   = "In 2019, models of this kind needed four days of training."
+	)
+	for _, c := range []struct {
+		said, quote, fault string
+	}{
+		{"The authors report document encoding at 512 documents per second and query latency.", timing, "gives 512 a unit"},
+		{"The authors report document encoding, offline at length 512, and query encoding by latency.", timing, ""},
+		{"Only a chirp is affected if an interfering signal falls within the ADC bandwidth.", chirp, `moves "only if"`},
+		{"Interference reaches a chirp only if its signal falls within the ADC bandwidth.", chirp, ""},
+		{"The MCP specification must elevate the PKCE and DCR redirectURI rules from SHOULD.", duty, "turns should into must"},
+		{"PKCE and DCR redirectURI rules should rise from SHOULD to MUST in the MCP specification.", duty, ""},
+		{"The three patients had follow-up for 18 months, 13 months and 9 months.", months, ""},
+		{"Four days of training were needed by 2019 models of this kind.", year, ""},
+		{"The MCP specification should elevate PKCE enforcement and every DCR redirectURI restriction.", duty, `adds "every"`},
+		{"In the three patients, seven had follow-up of 18, 13, and 9 months.", months, `adds "seven"`},
+		// The fault is in the second figure, and the second place a figure stands.
+		{"In 2019 models of this kind encoded 512 documents each second.", "In 2019, models of this kind encoded text (length 512, documents/second).", "gives 512 a unit"},
+		{"The authors report document encoding at 512 documents per second.", "We report document encoding (offline, length 512, at 512 documents per second).", ""},
+	} {
+		got := RestatementFault(c.said, c.quote)
+		if c.fault == "" && got != "" || !strings.Contains(got, c.fault) {
+			t.Errorf("%q: %q, want %q", c.said, got, c.fault)
+		}
+	}
+}
+
+// Three headings of digests written on 2026-12-31 said another thing than
+// their sentence, or less.
+func TestAHeadingKeepsItsLimitAndItsClause(t *testing.T) {
+	const best = "Collision detection (purple curve) represents the best technique for low system bandwidth, as it is quiet."
+	const fails = "Even when models fail, they typically identify the correct vulnerability class or exhaust their budget."
+	const third = "Patient #3 reported overall stable symptoms during the 9-month follow-up."
+	for _, c := range []struct {
+		heading, passage string
+		want             bool
+	}{
+		{"Collision detection represents the best technique", best, false},
+		{"Collision detection represents the best technique for low bandwidth", best, true},
+		{"Best technique for low system bandwidth", best, true},
+		{"Models fail identify vulnerability class", fails, false},
+		{"Models fail", fails, true},
+		{"Acquisition parameters were", "Acquisition parameters were: exposure time 4 ms, binning 1 × 1.", false},
+		{"Analysis of 404 genomes identified", "Analysis of 404 genomes identified microsatellite patterns.", false},
+		{"Payload was mounted", "Payload was mounted compactly on the frame.", true},
+		{"Leeds has the best pump", "The largest site, Leeds, has the best pump for low loads.", false},
+		{"Genuine breaks correspond", "Genuine breaks correspond to roughly 78% of the breaks.", false},
+		{"Units exhibit attribution", "The map shows whether units also exhibit concentrated attribution.", false},
+		{"Whether units exhibit attribution", "The map shows whether units also exhibit concentrated attribution.", true},
+		{"Patient reported stable symptoms", third, false},
+		{"Patient #3 reported stable symptoms", third, true},
+		{"Stable symptoms", third, true},
+	} {
+		if got := KeepsToPassage(c.heading, c.passage); got != c.want {
+			t.Errorf("%q: %v", c.heading, got)
+		}
+	}
+}
+
+func TestATopicIsNotWhatItsPassageDenies(t *testing.T) {
+	for passage, want := range map[string]int{
+		"The analysis provides validation without requiring the EPM minimum.": 0,
+		"The analysis provides validation by requiring the EPM minimum.":      1,
+	} {
+		if got := TopicsIn("requiring the EPM minimum", passage); len(got) != want {
+			t.Errorf("%q: %q", passage, got)
+		}
+	}
+}
+
+func TestATopicDoesNotOpenOnAlso(t *testing.T) {
+	passage := "Existing analytical models have also characterized the relationship among energy and mass."
+	for _, topic := range TopicsIn("also characterized the relationship", passage) {
+		if strings.HasPrefix(strings.ToLower(topic), "also") {
+			t.Errorf("topic %q", topic)
+		}
+	}
+}
+
+// "Operates, at least partly, by awakening motivation" was headed "Social
+// support operates by awakening motivation" (PMC13912649, 2026-12-31).
+func TestAHeadingSaysWhenSomethingHoldsOnlyInPart(t *testing.T) {
+	const passage = "Online social support operates, at least partly, by awakening and strengthening motivation."
+	for heading, want := range map[string]bool{
+		"Social support operates by awakening motivation":        false,
+		"Social support operates partly by awakening motivation": true,
+	} {
+		if got := KeepsToPassage(heading, passage); got != want {
+			t.Errorf("KeepsToPassage(%q) = %v, want %v", heading, got, want)
+		}
+	}
+}
+
+// "A single 4–head attention layer" was titled "Transformer with single head
+// attention" (2611.10936, 2026-12-31).
+func TestAHeadingKeepsTheNumberOfWhatItNames(t *testing.T) {
+	const layer = "We trained a 256D transformer, with a single 4–head attention layer."
+	const schemes = "The models broke 14 schemes in 2 runs."
+	for _, c := range []struct {
+		heading, passage string
+		want             bool
+	}{
+		{"Transformer with single head attention layer", layer, false},
+		{"Transformer with single 4-head attention layer", layer, true},
+		{"Single 4–head attention layer", layer, true},
+		{"Models broke schemes", schemes, true},
+		{"Models broke 14 schemes", schemes, true},
+	} {
+		if got := KeepsToPassage(c.heading, c.passage); got != c.want {
+			t.Errorf("KeepsToPassage(%q) = %v, want %v", c.heading, got, c.want)
+		}
+	}
+}
+
+// "We see that an en is not represented" was headed "An is not represented".
+func TestAHeadingNamesWhatItsArticleStandsBefore(t *testing.T) {
+	const passage = "We see that an en is not represented by a unique word."
+	if KeepsToPassage("An is not represented by a unique word", passage) {
+		t.Error("a heading may leave out its subject")
 	}
 }

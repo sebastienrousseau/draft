@@ -8,11 +8,14 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/sebastienrousseau/draft/check"
 )
@@ -45,14 +48,35 @@ func checkEnv(t *testing.T, transport http.RoundTripper) string {
 	t.Setenv("DRAFT_CACHE_DIR", t.TempDir())
 	t.Setenv("SEMANTIC_SCHOLAR_API_KEY", "")
 	t.Setenv("OPENALEX_API_KEY", "")
-	old, oldAttempts := checkHTTP, checkAttempts
+	old, oldAttempts, oldGap, oldDownload := checkHTTP, checkAttempts, checkGap, checkDownloadHTTP
 	checkHTTP, checkAttempts = &http.Client{Transport: transport}, 1
-	t.Cleanup(func() { checkHTTP, checkAttempts = old, oldAttempts })
+	checkDownloadHTTP = checkHTTP // no test reaches a page or a paper on the web
+	checkGap = func(time.Duration) time.Duration { return time.Millisecond }
+	t.Cleanup(func() { checkHTTP, checkAttempts, checkGap, checkDownloadHTTP = old, oldAttempts, oldGap, oldDownload })
 	path := filepath.Join(t.TempDir(), "paper.md")
 	if err := os.WriteFile(path, []byte(checkManuscript), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	return path
+}
+
+// The registries block clients that ask too fast, so a real run keeps the gaps
+// they ask for, whatever the other tests shorten them to.
+func TestCheckKeepsTheGapEachRegistryAsksFor(t *testing.T) {
+	if got := checkGap(3 * time.Second); got != 3*time.Second {
+		t.Errorf("checkGap(3s) = %v", got)
+	}
+	path := checkEnv(t, services)
+	t.Setenv("SEMANTIC_SCHOLAR_API_KEY", "k")
+	asked := map[time.Duration]int{}
+	checkGap = func(d time.Duration) time.Duration { asked[d]++; return time.Millisecond }
+	var out, errOut bytes.Buffer
+	run([]string{"check", "--no-support", path}, &out, &errOut)
+	// One of those a second apart reads the venues' own lists of papers.
+	want := map[time.Duration]int{3 * time.Second: 1, 1100 * time.Millisecond: 1, time.Second: 5, 200 * time.Millisecond: 1, 400 * time.Millisecond: 1}
+	if !maps.Equal(asked, want) {
+		t.Errorf("gaps asked for = %v, want %v", asked, want)
+	}
 }
 
 func TestCheckExitsThreeWhenResolversAreDown(t *testing.T) {
@@ -182,7 +206,7 @@ func TestCheckSubcommandIsTheFirstArgumentOnly(t *testing.T) {
 	}
 }
 
-func TestWorstExit(t *testing.T) {
+func TestTheWorstReportSetsTheExitCode(t *testing.T) {
 	clean := check.Report{}
 	incomplete := check.Report{Unavailable: true}
 	found := check.Report{Findings: []check.Finding{{Code: check.RefFabricated, Severity: check.Error}}}
@@ -207,5 +231,57 @@ func TestAMisspeltSkeletonStopsTheRun(t *testing.T) {
 	var out, errOut bytes.Buffer
 	if code := run([]string{"--skeleton", "relatd-work", "paper.pdf"}, &out, &errOut); code != 2 || !strings.Contains(errOut.String(), "--skeleton") {
 		t.Errorf("exit %d: %s", code, errOut.String())
+	}
+}
+
+func TestCheckCLIHTMLAndRecord(t *testing.T) {
+	dir := t.TempDir()
+	ms := filepath.Join(dir, "paper.md")
+	_ = os.WriteFile(ms, []byte("Body citing [1].\n\nReferences\n[1] Smith (2024). Routing.\n"), 0o600)
+	recPath := filepath.Join(dir, "rec.json")
+
+	var out, errOut bytes.Buffer
+	if code := run([]string{"check", "--offline", "--no-support", "--html", "--record", recPath, ms}, &out, &errOut); code != 0 {
+		t.Fatalf("check --html --record failed (%d): %s", code, errOut.String())
+	}
+	if !strings.Contains(out.String(), "<!DOCTYPE html>") {
+		t.Errorf("expected HTML output, got %s", out.String())
+	}
+	if _, err := os.Stat(recPath); err != nil {
+		t.Errorf("expected record file at %s: %v", recPath, err)
+	}
+
+	// Conflicting formats or multi-file --record return exit 2; unwritable --record returns exit 2.
+	if code := run([]string{"check", "--json", "--html", ms}, &out, &errOut); code != check.ExitUsage {
+		t.Errorf("--json --html code = %d, want %d", code, check.ExitUsage)
+	}
+	if code := run([]string{"check", "--record", recPath, ms, ms}, &out, &errOut); code != check.ExitUsage {
+		t.Errorf("multi-file --record code = %d, want %d", code, check.ExitUsage)
+	}
+	if code := run([]string{"check", "--offline", "--no-support", "--record", dir, ms}, &out, &errOut); code != check.ExitUsage {
+		t.Errorf("directory --record code = %d, want %d", code, check.ExitUsage)
+	}
+	if err := writeCheckRecordFile(check.Report{}, filepath.Join(dir, "missing.md"), check.FailFabricated, recPath); err == nil {
+		t.Error("expected writeCheckRecordFile error on missing source")
+	}
+}
+
+// F132: the check read the raw file, where a page's content is compressed, and
+// called every one of these pages clean.
+func TestCheckFindsHiddenTextInACompressedPDF(t *testing.T) {
+	if _, err := exec.LookPath("pdftoppm"); err != nil {
+		t.Skip("poppler not installed")
+	}
+	t.Setenv("DRAFT_NO_CONFIG", "1")
+	var out, errOut bytes.Buffer
+	paper := filepath.Join("..", "..", "internal", "pdf", "testdata", "hidden-text.pdf")
+	if code := run([]string{"check", "--offline", "--no-support", "--json", "--fail-on", "unsupported", paper}, &out, &errOut); code != check.ExitFindings {
+		t.Errorf("exit = %d: %s", code, errOut.String())
+	}
+	if got := strings.Count(out.String(), `"code": "INJECTION"`); got != 5 {
+		t.Errorf("%d INJECTION findings, want one for each hiding page:\n%s", got, out.String())
+	}
+	if hiddenIn("paper.md") != nil {
+		t.Error("looked for hidden text in Markdown")
 	}
 }

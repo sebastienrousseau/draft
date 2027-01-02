@@ -241,10 +241,10 @@ func TestPromptBudgetLeavesHeadroomUnderTheLimit(t *testing.T) {
 
 func TestWriteNumPredictBoundedByBudgetAndCeiling(t *testing.T) {
 	// A small budget produces a small cap; the ceiling always wins when lower.
-	if got := writeNumPredict(1000, 6000); got <= 1000 || got >= 6000 {
+	if got := writeTokenLimit(1000, 6000); got <= 1000 || got >= 6000 {
 		t.Errorf("expected a token cap between the word count and the ceiling, got %d", got)
 	}
-	if got := writeNumPredict(3000, 1500); got != 1500 {
+	if got := writeTokenLimit(3000, 1500); got != 1500 {
 		t.Errorf("ceiling must clamp the cap, got %d", got)
 	}
 }
@@ -284,7 +284,7 @@ func TestSkipsUnreadableSource(t *testing.T) {
 	}
 }
 
-func TestWarningsLogged(t *testing.T) {
+func TestWarningsAreLoggedAndSaveTheArticle(t *testing.T) {
 	cfg := testConfig(t)
 	// A valid article containing a number absent from the claims produces a
 	// faithfulness warning, which is logged (not fatal).
@@ -371,6 +371,16 @@ func TestContinueGenerationEdgeCases(t *testing.T) {
 		res := r.continueGeneration(context.Background(), "# Title\n\nA sentence. Incomplete part", "")
 		if !strings.Contains(res, "A sentence.") {
 			t.Errorf("unexpected result: %q", res)
+		}
+	})
+
+	t.Run("an answer about the article is not added to it", func(t *testing.T) {
+		eng := &fakeEngine{name: "fake", writer: func(int) (string, bool) {
+			return "The article is already complete: it ends with its reference list, so I have no text to append.", false
+		}}
+		r := NewRunner(cfg, []engine.Engine{eng}, nil)
+		if res := r.continueGeneration(context.Background(), "# Title\n\nA sentence. Incomplete part", ""); res != "# Title\n\nA sentence." {
+			t.Errorf("%q", res)
 		}
 	})
 

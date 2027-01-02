@@ -16,7 +16,7 @@ import (
 	"net/http"
 	"os"
 	"slices"
-	"strings"
+	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -31,6 +31,7 @@ import (
 	"github.com/sebastienrousseau/draft/internal/render"
 	"github.com/sebastienrousseau/draft/internal/sandbox"
 	"github.com/sebastienrousseau/draft/prompt"
+	"github.com/sebastienrousseau/draft/provenance"
 	"github.com/sebastienrousseau/draft/refs/resolve"
 	"github.com/sebastienrousseau/draft/rules"
 	"github.com/sebastienrousseau/draft/skeleton"
@@ -68,8 +69,12 @@ type Job struct {
 	// came from, so the provenance can name it.
 	Origins map[string]string
 	// Formats are the renditions to write beside the Markdown: "html",
-	// "docx" and "pdf". Each is bound to the manifest by its digest.
+	// "docx", "pdf" and/or "latex". Each is bound to the manifest by its digest.
 	Formats []string
+	// Venue names a built-in LaTeX template when Formats includes "latex".
+	Venue string
+	// Anonymous omits author and affiliation from rendered LaTeX output.
+	Anonymous bool
 }
 
 // Runner executes jobs against an ordered chain of engines, advancing to the
@@ -169,9 +174,18 @@ type runState struct {
 	// started, phaseStart and timings record how long the run and each phase
 	// took, reported on DoneEvent so a run's cost is measurable rather than
 	// merely felt.
+	// settings is where each claim a digest can quote stands in its source,
+	// and settingsUsed the sentences before them that it printed.
+	settings     map[claims.Record]setting
+	settingsUsed []claims.Record
+	// joined is the words of each source that may have lost a hyphen.
+	joined []map[string]bool
+	// raised is the raised print of the sources, with the words around it.
+	raised []pdf.RaisedText
 	// sourceDigests and ledgerDigest record what went into the current job,
 	// reported on DoneEvent as a run manifest.
 	sourceDigests []SourceDigest
+	sourceWords   int
 	ledgerDigest  string
 	started       time.Time
 	phaseStart    time.Time
@@ -182,10 +196,14 @@ type runState struct {
 	// runLog records the job for the log saved beside its article; outputDir
 	// is the day folder once made, stem the saved set's name, and words its
 	// length (see runlog.go).
-	runLog    *runLog
-	outputDir string
-	stem      string
-	words     int
+	runLog       *runLog
+	outputDir    string
+	stem         string
+	words        int
+	refineRounds []provenance.RefineRound
+	latexOut     bool
+	latexVenue   string
+	latexAnon    bool
 }
 
 // withSkeleton defaults the style and the skeleton, and sets the word band
@@ -308,11 +326,11 @@ func (r *Runner) startRun(ctx context.Context, job Job) {
 }
 
 func (r *Runner) run(ctx context.Context, job Job) error {
-	formats, err := render.ParseFormats(strings.Join(job.Formats, ","))
+	formats, latexOut, err := parseJobFormats(job.Formats, job.Venue)
 	if err != nil {
 		return err
 	}
-	r.formats = formats
+	r.formats, r.latexOut, r.latexVenue, r.latexAnon = formats, latexOut, job.Venue, job.Anonymous
 	if job.ReviewPath != "" {
 		return r.review(ctx, job)
 	}
@@ -353,7 +371,9 @@ func (r *Runner) run(ctx context.Context, job Job) error {
 		return err
 	}
 
-	// Phase 4: validate, retry, save.
+	// Phase 4: validate, retry, save. The sentences a digest prints before its
+	// quotations were verified as claims are, so they join them here.
+	records = append(records, r.settingsUsed...)
 	return r.validateAndSave(ctx, outputDir, writePrompt, markdown, records, style)
 }
 
@@ -383,6 +403,7 @@ func (r *Runner) validateAndSave(ctx context.Context, outputDir, writePrompt, ma
 		r.phase(PhaseSave, "failed")
 		return r.saveFailure(outputDir, markdown, verr)
 	}
+	markdown = r.refineDraft(ctx, markdown, records, style)
 	outputPath, words, err := r.save(ctx, outputDir, markdown, records)
 	if err != nil {
 		r.phase(PhaseSave, "failed")
@@ -446,13 +467,27 @@ func (r *Runner) Close() error {
 	return first
 }
 
+// parseSourceYear returns the positive integer year in raw, or 0 when raw is
+// missing or not a positive integer.
+func parseSourceYear(raw string) int {
+	y, err := strconv.Atoi(raw)
+	if err != nil || y < 1 {
+		return 0
+	}
+	return y
+}
+
 // validateOptions is the validation policy for this run.
 func (r *Runner) validateOptions() validate.Options {
-	opts := validate.Options{StrictNumbers: r.cfg.StrictNumbers, Derived: derivedNumbers(r.derived)}
+	opts := validate.Options{StrictNumbers: r.cfg.StrictNumbers, Derived: derivedNumbers(r.derived), Contrary: r.cfg.Entailment == config.EntailmentLocal}
 	if len(r.sources) > 1 {
 		opts.SourceNames = map[string][]string{}
+		opts.SourceYears = map[string]int{}
 		for name, info := range r.sources {
 			opts.SourceNames[name] = info.names()
+			if y := parseSourceYear(info.Year); y != 0 {
+				opts.SourceYears[name] = y
+			}
 		}
 	}
 	return opts

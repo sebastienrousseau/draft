@@ -16,7 +16,7 @@ import (
 // An article a model on this machine wrote says it needs a review; one a
 // session engine wrote does not.
 func TestALocalModelsArticleNeedsReview(t *testing.T) {
-	for engineName, want := range map[string]bool{config.EngineOllama: true, config.EngineLocal: true, "claude": false} {
+	for engineName, want := range map[string]bool{config.EngineOllama: true, config.EngineLocal: true, config.EngineRules: true, "claude": false} {
 		cfg := testConfig(t)
 		events := make(chan Event, 256)
 		r := NewRunner(cfg, []engine.Engine{&fakeEngine{name: engineName}}, events)

@@ -1,0 +1,8 @@
+{
+  "venue": "iclr",
+  "name": "ICLR Author Guide on Large Language Models",
+  "policy_url": "https://iclr.cc/Conferences/2026/AuthorGuide",
+  "checked": "2026-12-29",
+  "heading": "AI Assistance Disclosure (ICLR)",
+  "guidance": "A paper in which LLMs had a significant role in research ideation or writing describes that role in a separate section on LLM usage; leaving it out can lead to desk rejection. Authors take full responsibility for the content."
+}

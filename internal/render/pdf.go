@@ -9,387 +9,334 @@ import (
 	"strings"
 )
 
-// The PDF is set in DejaVu (font.go), embedded as subsets. There is no
-// shaping: each character is one glyph at the font's advance width, which
-// is right for Latin, Greek and Cyrillic, and the font has no glyphs for
-// scripts that need more. A character it has no glyph for fails the PDF.
+// The PDF is written for everybody who reads it: tagged for screen readers
+// (structure.go), with bookmarks, a title and a language, in fonts that are
+// embedded, and archivable. It meets PDF/UA-2 and the accessibility profile
+// of Well-Tagged PDF, and PDF/A-4f, as far as a program can check them:
+// TestThePDFPassesVeraPDF asks the checker, where it is installed.
 //
 // Each sentence that rests on claims gets one named destination per claim
 // where it starts ("c0123456789_s4"), so a reader can jump to it and a tool
 // can find it; links are URI annotations.
+//
+// There is no shaping: each character is one glyph at the font's advance,
+// which is right for Latin, Greek and Cyrillic, and the fonts have no glyphs
+// for scripts that need more. A character without a glyph fails the PDF.
 
-const (
-	pageW, pageH = 595.28, 841.89 // A4 in points
-	margin       = 72.0
-	bodySize     = 10.0
-	indentStep   = 18.0
-)
-
-var headingSize = map[int]float64{1: 16, 2: 14, 3: 12}
-
-// atom is a word: what wraps as a unit. Each character is one glyph, with
-// its advance in points.
-type atom struct {
-	runes    []rune
-	glyphs   []uint16
-	adv      []float64
-	face     int
-	style    Style
-	sentence int
-	href     string
-	space    bool    // a space comes before it on the line
-	spaceW   float64 // that space's width in its face
+// page is a page's content and the elements its marked content belongs to,
+// by number.
+type page struct {
+	b     strings.Builder
+	marks []*elem
+	id    int
 }
 
-func (a atom) width() float64 {
-	w := 0.0
-	for _, x := range a.adv {
-		w += x
-	}
-	return w
-}
-
-// lead is the room the space before a might take.
-func (a atom) lead() float64 {
-	if a.space {
-		return a.spaceW
-	}
-	return 0
-}
-
-// slice is the part of a from glyph i to glyph j.
-func (a atom) slice(i, j int) atom {
-	a.runes, a.glyphs, a.adv = a.runes[i:j], a.glyphs[i:j], a.adv[i:j]
-	return a
-}
-
-// para is a paragraph as layout sees it.
-type para struct {
-	atoms  []atom
-	size   float64
-	bold   bool
-	indent float64
-	marker string // a list item's bullet or number, hung in the indent
-	before float64
-	rule   bool // a horizontal rule: a drawn line, not characters
-}
-
-func writePDF(a Article, meta Meta) ([]byte, error) {
-	var paras []para
-	if a.Title != "" {
-		paras = append(paras, para{atoms: atoms([]Span{{Text: a.Title, Sentence: -1}}), size: 18, bold: true})
-	}
-	paras = appendParas(paras, a.Blocks, 0)
-	l := &layout{a: a}
-	for i := range l.used {
-		l.used[i] = map[uint16]rune{}
-	}
-	for _, p := range paras {
-		if err := l.para(p); err != nil {
-			return nil, err
-		}
-	}
-	return l.document(meta)
-}
-
-// appendParas flattens blocks into paragraphs; a quote or the lead indents
-// its own.
-func appendParas(out []para, blocks []Block, indent float64) []para {
-	for _, bl := range blocks {
-		switch bl.Kind {
-		case Heading:
-			size := headingSize[bl.Level]
-			if size == 0 {
-				size = bodySize
-			}
-			out = append(out, para{atoms: atoms(bl.Spans), size: size, bold: true, indent: indent, before: size})
-		case List:
-			for i, it := range bl.Items {
-				marker := "\u2022"
-				if bl.Ordered {
-					marker = strconv.Itoa(bl.Start+i) + "."
-				}
-				out = append(out, para{atoms: atoms(it), size: bodySize, indent: indent, marker: marker})
-			}
-		case Quote, Lead:
-			out = appendParas(out, bl.Children, indent+indentStep)
-		case Rule:
-			out = append(out, para{rule: true, size: bodySize, indent: indent})
-		default:
-			out = append(out, para{atoms: atoms(bl.Spans), size: bodySize, indent: indent})
-		}
-	}
-	return out
-}
-
-// atoms splits spans into words; layout gives them glyphs.
-func atoms(spans []Span) []atom {
-	var out []atom
-	space := false
-	for _, s := range spans {
-		for i, w := range strings.Split(strings.ReplaceAll(s.Text, "\t", " "), " ") {
-			space = space || i > 0
-			if w == "" {
-				continue
-			}
-			out = append(out, atom{runes: []rune(w), style: s.Style, sentence: s.Sentence, href: s.Href, space: space && len(out) > 0})
-			space = false
-		}
-	}
-	return out
-}
-
-// dest is a named destination; annot a link.
+// dest is a named destination, annot a link, and bookmark a heading in the
+// outline.
 type dest struct {
 	name string
 	page int
 	x, y float64
+	elem *elem
 }
 
 type annot struct {
 	page       int
 	x0, y0, x1 float64
 	y1         float64
-	uri        string
+	uri, text  string
+	elem       *elem
+	id         int
 }
 
-// layout places paragraphs on pages, and records the glyphs each face
-// draws, with the character each stands for, to embed and to map back to
-// text.
+type bookmark struct {
+	level int
+	title string
+	at    dest
+}
+
+// layout places lines on pages, and records the characters each face draws,
+// in the order it first does: a character's place in that order is its code.
 type layout struct {
-	a      Article
-	pages  []strings.Builder
-	y      float64
-	dests  []dest
-	seen   map[int]bool
-	annots []annot
-	used   [faceCount]map[uint16]rune
+	a         Article
+	pages     []*page
+	y         float64 // the foot of the last line
+	fresh     bool    // nothing is on the page yet
+	dests     []dest
+	named     map[string]bool
+	annots    []*annot
+	bookmarks []bookmark
+	codes     [faceCount]map[rune]int
+	drawn     [faceCount][]rune
+}
+
+func writePDF(a Article, meta Meta) ([]byte, error) {
+	doc := &elem{tag: "Document"}
+	l := &layout{a: a, named: map[string]bool{}}
+	l.newPage()
+	rows, err := setRows(compose(a, doc))
+	if err != nil {
+		return nil, err
+	}
+	l.place(rows)
+	l.address(doc, meta)
+	l.footers()
+	return l.document(doc, meta), nil
 }
 
 func (l *layout) newPage() {
-	l.pages = append(l.pages, strings.Builder{})
-	l.y = pageH - margin
+	l.pages = append(l.pages, &page{})
+	l.y, l.fresh = pageH-marginTop, true
 }
 
-func (l *layout) para(p para) error {
-	if p.rule {
-		l.ruleLine(p)
-		return nil
-	}
-	for i := range p.atoms {
-		p.atoms[i].face = faceFor(p.atoms[i].style, p.bold)
-		if err := shape(&p.atoms[i], p.size); err != nil {
-			return err
-		}
-	}
-	marker := p.markerAtom()
-	x := margin + p.indent + marker.width() + marker.lead()
-	lead := p.size * 1.4
-	l.start(p, lead)
-	for i, line := range wrap(p.atoms, pageW-margin-x) {
-		if l.y-lead < margin {
-			l.newPage()
-		}
-		l.y -= lead
-		if i == 0 && p.marker != "" {
-			marker.space = false // the hang after it is the space, not one before
-			l.line([]atom{marker}, margin+p.indent, p.size)
-		}
-		l.line(line, x, p.size)
-	}
-	l.y -= p.size * 0.6
-	return nil
-}
+func (l *layout) page() *page { return l.pages[len(l.pages)-1] }
 
-// markerAtom is the list marker, shaped; for a paragraph without one, an
-// empty atom with no width.
-func (p para) markerAtom() atom {
-	if p.marker == "" {
-		return atom{}
+// row draws one line, or a rule.
+func (l *layout) row(r row) {
+	if !l.fresh {
+		l.y -= r.before
 	}
-	m := atom{runes: []rune(p.marker), face: faceFor(0, p.bold), sentence: -1, space: true}
-	_ = shape(&m, p.size) // a bullet or digits, which every face has
-	return m
-}
-
-// shape gives a its glyphs and their advances at size, or fails on a
-// character its face cannot draw.
-func shape(a *atom, size float64) error {
-	f := faces()[a.face]
-	scale := size / float64(f.unitsPerEm)
-	a.glyphs, a.adv = make([]uint16, len(a.runes)), make([]float64, len(a.runes))
-	for i, r := range a.runes {
-		g, ok := f.cmap[r]
-		if !ok || g == 0 {
-			return fmt.Errorf("render: the article holds %U (%q), which the PDF's font cannot draw; use HTML or DOCX for it", r, r)
-		}
-		a.glyphs[i], a.adv[i] = g, float64(f.advances[g])*scale
-	}
-	a.spaceW = float64(f.advances[f.cmap[' ']]) * scale
-	return nil
-}
-
-// start makes room for a paragraph: its space above, or a new page when
-// too little is left. A heading needs room for some of what follows it.
-func (l *layout) start(p para, lead float64) {
-	need := lead
-	if p.bold {
-		need = 4 * lead
-	}
-	if len(l.pages) == 0 || l.y-p.before-need < margin {
-		l.newPage()
+	l.y -= r.para.lead
+	l.fresh = false
+	x := marginX + r.para.indent
+	if r.para.rule {
+		l.artifact("/Type /Layout", strokeLine(x, l.y, pageW-marginX, hairline))
 		return
 	}
-	l.y -= p.before
-}
-
-func (l *layout) ruleLine(p para) {
-	if len(l.pages) == 0 || l.y-2*p.size < margin {
-		l.newPage()
+	if r.para.cells != nil {
+		l.tableRow(r.para)
+		return
 	}
-	l.y -= p.size
-	fmt.Fprintf(&l.pages[len(l.pages)-1], "%s %s m %s %s l S\n", num(margin+p.indent), num(l.y), num(pageW-margin), num(l.y))
-	l.y -= p.size
+	if r.para.drawing != nil {
+		l.flowchart(r.para)
+		return
+	}
+	if r.first && r.para.level > 0 {
+		at := dest{page: len(l.pages) - 1, x: x, y: l.y + r.para.lead, elem: r.para.elem}
+		l.bookmarks = append(l.bookmarks, bookmark{level: r.para.level, title: r.para.text(), at: at})
+	}
+	if r.first && r.para.marker != "" {
+		l.marked(r.para.label, r.para.color, l.words([]atom{r.marker}, x, l.y, r.para.size))
+	}
+	l.line(r.atoms, r.para, x+r.hang)
 }
 
-// wrap breaks atoms into lines at most width points wide; a word wider
-// than a line is cut.
-func wrap(atoms []atom, width float64) [][]atom {
-	w := wrapper{width: width}
+// text is what a paragraph says, for its bookmark.
+func (p para) text() string {
+	var b strings.Builder
+	for _, a := range p.atoms {
+		if a.space || a.broken {
+			b.WriteByte(' ')
+		}
+		b.WriteString(string(a.runes))
+	}
+	return strings.TrimSpace(b.String())
+}
+
+// line draws a line's words from x, those of one element at a time.
+func (l *layout) line(words []atom, p *para, x float64) {
+	for i := 0; i < len(words); {
+		start, j := x, i
+		for ; j < len(words) && words[j].elem == words[i].elem; j++ {
+			x += words[j].lead()
+			l.mark(words[j], p.elem, x, p.size)
+			x += words[j].width()
+		}
+		l.run(words[i:j], p, start, x)
+		i = j
+	}
+}
+
+// run draws words of one element, from x0 to x1.
+func (l *layout) run(words []atom, p *para, x0, x1 float64) {
+	color := p.color
+	if words[0].href != "" {
+		color = linkBlue
+	}
+	l.marked(words[0].elem, color, l.words(words, x0, l.y, p.size))
+	if words[0].href != "" {
+		l.link(words, x0+words[0].lead(), x1, p.size)
+	}
+}
+
+// words writes the text operators for atoms from x. A line that ends where
+// a space was keeps one, so that reading and copying hold its last word
+// apart from the next line's first.
+func (l *layout) words(atoms []atom, x, y, size float64) string {
+	var b strings.Builder
+	t := &textRun{l: l, b: &b, size: size, y: y, x: x}
 	for _, a := range atoms {
-		for len(a.glyphs) > 1 && a.width() > width {
-			w.flush()
-			k := fit(a.adv, width)
-			head := a.slice(0, k)
-			head.space = false
-			w.lines = append(w.lines, []atom{head})
-			a = a.slice(k, len(a.glyphs))
-			a.space = false
+		if a.space {
+			t.at(size, y)
+			t.glyph(a.face, ' ', a.spaceW, 0)
 		}
-		w.add(a)
-	}
-	w.flush()
-	return w.lines
-}
-
-// fit is how many of the advances fit in width, and at least one.
-func fit(adv []float64, width float64) int {
-	k, used := 1, adv[0]
-	for k < len(adv) && used+adv[k] <= width {
-		used += adv[k]
-		k++
-	}
-	return k
-}
-
-// wrapper is wrap's state: the lines so far, and the one being filled,
-// n points wide.
-type wrapper struct {
-	width float64
-	lines [][]atom
-	cur   []atom
-	n     float64
-}
-
-func (w *wrapper) flush() {
-	if len(w.cur) > 0 {
-		w.lines = append(w.lines, w.cur)
-	}
-	w.cur, w.n = nil, 0
-}
-
-func (w *wrapper) add(a atom) {
-	if len(w.cur) > 0 && w.n+a.lead()+a.width() > w.width {
-		w.flush()
-	}
-	if len(w.cur) == 0 {
-		a.space = false
-	}
-	w.n += a.lead() + a.width()
-	w.cur = append(w.cur, a)
-}
-
-// line draws one line from x, a run of same-face words at a time, and
-// records the destinations and links in it.
-func (l *layout) line(atoms []atom, x, size float64) {
-	for i := 0; i < len(atoms); {
-		face := atoms[i].face
-		start := x
-		var run []uint16
-		for ; i < len(atoms) && atoms[i].face == face; i++ {
-			a := atoms[i]
-			if a.space {
-				run = append(run, l.use(face, ' '))
-				x += a.spaceW
-			}
-			l.mark(a, x, size)
-			for k, g := range a.glyphs {
-				l.used[face][g] = a.runes[k]
-			}
-			run = append(run, a.glyphs...)
-			x += a.width()
+		own, rise := a.style.set(size)
+		t.at(own, y+rise)
+		for i, r := range a.runes {
+			t.glyph(a.faces[i], r, a.adv[i], a.kern[i])
 		}
-		l.text(start, l.y, size, face, run)
-	}
-}
-
-// use records that face draws r, and returns its glyph.
-func (l *layout) use(face int, r rune) uint16 {
-	g := faces()[face].cmap[r]
-	l.used[face][g] = r
-	return g
-}
-
-// mark records where a claimed sentence starts and where a link lies.
-func (l *layout) mark(a atom, x, size float64) {
-	if a.sentence >= 0 && !l.seen[a.sentence] {
-		l.markSentence(a.sentence, x, size)
-	}
-	if a.href != "" {
-		l.markLink(a, x, x+a.width(), size)
-	}
-}
-
-// markSentence names the place a claimed sentence starts, once per claim.
-func (l *layout) markSentence(sentence int, x, size float64) {
-	if l.seen == nil {
-		l.seen = map[int]bool{}
-	}
-	l.seen[sentence] = true
-	for _, c := range l.a.Claims(sentence) {
-		l.dests = append(l.dests, dest{name: fmt.Sprintf("%s_s%d", c, sentence), page: len(l.pages) - 1, x: x, y: l.y + size})
-	}
-}
-
-// markLink records a link from x0 to x1 on this line, extending the last
-// one when the same link carries on.
-func (l *layout) markLink(a atom, x0, x1, size float64) {
-	page := len(l.pages) - 1
-	if n := len(l.annots); n > 0 {
-		if last := &l.annots[n-1]; last.uri == a.href && last.page == page && last.y0 == l.y-2 {
-			last.x1 = x1
-			return
+		if a.gap {
+			t.glyph(a.face, ' ', 0, 0)
 		}
 	}
-	l.annots = append(l.annots, annot{page: page, x0: x0, y0: l.y - 2, x1: x1, y1: l.y + size, uri: a.href})
+	t.end()
+	return b.String()
 }
 
-// text shows glyphs by ID: the fonts use Identity-H, so each is two bytes.
-func (l *layout) text(x, y, size float64, face int, glyphs []uint16) {
-	var hex strings.Builder
-	for _, g := range glyphs {
-		fmt.Fprintf(&hex, "%04X", g)
+// textRun collects glyphs of one face into one show operator.
+type textRun struct {
+	l       *layout
+	b       *strings.Builder
+	size    float64
+	x, y    float64 // where the next glyph goes
+	from    float64 // where this run began
+	face    int
+	show    strings.Builder // the operand of TJ, without its brackets
+	hex     strings.Builder // the string being collected
+	started bool
+}
+
+// at sets the size and height of the glyphs that follow.
+func (t *textRun) at(size, y float64) {
+	if size != t.size || y != t.y {
+		t.end()
+		t.size, t.y = size, y
 	}
-	fmt.Fprintf(&l.pages[len(l.pages)-1], "BT /F%d %s Tf %s %s Td <%s> Tj ET\n", face+1, num(size), num(x), num(y), hex.String())
 }
 
-// num writes a coordinate with two decimals and no trailing zeros, so the
+func (t *textRun) glyph(face int, r rune, adv, kern float64) {
+	if t.started && face != t.face {
+		t.end()
+	}
+	if !t.started {
+		t.started, t.face, t.from = true, face, t.x
+	}
+	fmt.Fprintf(&t.hex, "%04X", t.l.code(face, r))
+	if kern != 0 {
+		fmt.Fprintf(&t.show, "<%s> %s ", t.hex.String(), number(-kern*1000/t.size))
+		t.hex.Reset()
+	}
+	t.x += adv
+}
+
+func (t *textRun) end() {
+	if t.hex.Len() > 0 {
+		fmt.Fprintf(&t.show, "<%s>", t.hex.String())
+	}
+	if t.show.Len() > 0 {
+		fmt.Fprintf(t.b, "/F%d %s Tf 1 0 0 1 %s %s Tm [%s] TJ\n", t.face+1, number(t.size), number(t.from), number(t.y), strings.TrimSpace(t.show.String()))
+	}
+	t.show.Reset()
+	t.hex.Reset()
+	t.started = false
+}
+
+// code is the number by which the PDF calls r in face: its place among the
+// characters that face draws, from 1.
+func (l *layout) code(face int, r rune) int {
+	if c, ok := l.codes[face][r]; ok {
+		return c
+	}
+	if l.codes[face] == nil {
+		l.codes[face] = map[rune]int{}
+	}
+	l.drawn[face] = append(l.drawn[face], r)
+	l.codes[face][r] = len(l.drawn[face])
+	return l.codes[face][r]
+}
+
+// marked draws text as content of e.
+func (l *layout) marked(e *elem, color, text string) {
+	l.draw(e, "BT /RGB cs "+color+" scn\n"+text+"ET\n")
+}
+
+// draw puts ops on the page as content of e.
+func (l *layout) draw(e *elem, ops string) {
+	p := l.page()
+	e.attach()
+	e.kids = append(e.kids, kid{page: len(l.pages) - 1, mcid: len(p.marks)})
+	fmt.Fprintf(&p.b, "/%s << /MCID %d >> BDC\n%sEMC\n", e.tag, len(p.marks), ops)
+	p.marks = append(p.marks, e)
+}
+
+// artifact draws what is not read out: a line, or the foot of a page.
+func (l *layout) artifact(kind, ops string) {
+	l.page().artifact(kind, ops)
+}
+
+func (p *page) artifact(kind, ops string) {
+	fmt.Fprintf(&p.b, "/Artifact << %s >> BDC\n%sEMC\n", kind, ops)
+}
+
+func strokeLine(x0, y, x1 float64, color string) string {
+	return fmt.Sprintf("/RGB CS %s SCN 0.5 w %s %s m %s %s l S\n", color, number(x0), number(y), number(x1), number(y))
+}
+
+// mark records where a claimed sentence starts, once per claim.
+func (l *layout) mark(a atom, e *elem, x, size float64) {
+	if a.sentence < 0 {
+		return
+	}
+	for _, c := range l.a.Claims(a.sentence) {
+		name := fmt.Sprintf("%s_s%d", c, a.sentence)
+		if !l.named[name] {
+			l.named[name] = true
+			l.dests = append(l.dests, dest{name: name, page: len(l.pages) - 1, x: x, y: l.y + size, elem: e})
+		}
+	}
+}
+
+// link makes a line's words a link: underlined, since colour alone does not
+// tell everybody, and with a place to click that names its address.
+func (l *layout) link(words []atom, x0, x1, size float64) {
+	l.artifact("/Type /Layout", strokeLine(x0, l.y-1.6, x1, linkBlue))
+	e := words[0].elem.link()
+	a := &annot{page: len(l.pages) - 1, x0: x0, y0: l.y - size*0.3, x1: x1, y1: l.y + size, uri: words[0].href, text: para{atoms: words}.text(), elem: e}
+	l.annots = append(l.annots, a)
+	e.kids = append(e.kids, kid{annot: a})
+}
+
+// footers writes the title and the page number at the foot of every page,
+// once the number of pages is known.
+func (l *layout) footers() {
+	const y, size = 44.0, 8.5
+	for i, p := range l.pages {
+		count := footer(fmt.Sprintf("Page %d of %d", i+1, len(l.pages)), pageW, size)
+		right := pageW - marginX - lineWidth(count)
+		title := footer(l.a.name(), right-marginX-indentStep, size)
+		ops := strokeLine(marginX, y+16, pageW-marginX, hairline) + "BT /RGB cs " + grey + " scn\n" +
+			l.words(title, marginX, y, size) + l.words(count, right, y, size) + "ET\n"
+		p.artifact("/Type /Pagination /Subtype /Footer", ops)
+	}
+}
+
+// footer is s as words, cut with an ellipsis where it is wider than width.
+func footer(s string, width, size float64) []atom {
+	words := atoms([]Span{{Text: s, Sentence: -1}}, &elem{})
+	for i := range words {
+		_ = shape(&words[i], size, false) // the article's own words, drawn above
+	}
+	if lineWidth(words) <= width {
+		return words
+	}
+	more := atom{runes: []rune("…"), elem: &elem{}}
+	_ = shape(&more, size, false)
+	for len(words) > 0 && lineWidth(words)+more.width() > width {
+		words = words[:len(words)-1]
+	}
+	return append(words, more)
+}
+
+func lineWidth(words []atom) float64 {
+	w := 0.0
+	for _, a := range words {
+		w += a.lead() + a.width()
+	}
+	return w
+}
+
+// number writes a coordinate with two decimals and no trailing zeros, so the
 // output does not depend on float formatting defaults.
-func num(f float64) string {
+func number(f float64) string {
 	return strings.TrimSuffix(strings.TrimRight(strconv.FormatFloat(f, 'f', 2, 64), "0"), ".")
-}
-
-func pdfEscape(s []byte) string {
-	r := strings.NewReplacer(`\`, `\\`, `(`, `\(`, `)`, `\)`)
-	return r.Replace(string(s))
 }

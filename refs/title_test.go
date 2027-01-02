@@ -67,3 +67,11 @@ func TestClauseRefusesWhatIsNotATitle(t *testing.T) {
 		t.Errorf("clause = %q", got)
 	}
 }
+
+// A list that gives initials first can have one name in full.
+func TestAFullNameAmongInitials(t *testing.T) {
+	got := Parse("[1] A. Raffin, Ashley Hill, A. Gleave, Elena Voss, A. Kanervisto. Reliable Learning Implementations. Journal of Learning, 2021.", "x")[0]
+	if got.Title != "Reliable Learning Implementations" {
+		t.Errorf("title %q", got.Title)
+	}
+}

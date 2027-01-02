@@ -64,7 +64,7 @@ make mutation   # mutation-test the grounding gate
 - **Tests.** Add or update tests in the same commit as the behaviour change.
   Coverage is enforced at **100%** (demo `examples/` are excluded). The pipeline
   is tested end to end against a deterministic fake `Engine`; provider CLIs are
-  faked via the `TestHelperProcess` pattern, so you never need a real agent.
+  faked via the `TestTheHelperActsAsAProvider` pattern, so you never need a real agent.
   Pull requests that change Go code compare benchmarks against their base, and
   the scheduled deep-quality workflow runs extended fuzzing and mutation tests.
 - **Docs.** Every exported symbol carries a doc comment (revive's `exported`

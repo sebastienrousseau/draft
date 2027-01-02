@@ -16,9 +16,9 @@ import (
 
 // A client left with no arXiv endpoint asks arXiv itself, not an empty host.
 func TestArXivDefaultsToThePublicEndpoint(t *testing.T) {
-	got, err := (&Client{}).pdfURL(context.Background(), Remote{Kind: KindArXiv, ID: "2604.05018"})
-	if err != nil || got != ArXivPDF+"2604.05018" {
-		t.Errorf("pdfURL = %q, %v; want %q", got, err, ArXivPDF+"2604.05018")
+	got, err := (&Client{}).pdfURLs(context.Background(), Remote{Kind: KindArXiv, ID: "2604.05018"})
+	if err != nil || len(got) != 1 || got[0] != ArXivPDF+"2604.05018" {
+		t.Errorf("pdfURLs = %q, %v; want %q", got, err, ArXivPDF+"2604.05018")
 	}
 }
 

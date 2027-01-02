@@ -24,7 +24,7 @@ func checkPlaced(t *testing.T, cases []placed) {
 	}
 }
 
-func TestAnotherConference(t *testing.T) {
+func TestAnotherConferenceIsReported(t *testing.T) {
 	const emnlp = "Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing"
 	const other = `the record's venue is "` + emnlp + `"`
 	checkPlaced(t, []placed{
@@ -72,7 +72,7 @@ func TestTheSameDOIComparesVolumes(t *testing.T) {
 	}
 }
 
-func TestAddedAuthors(t *testing.T) {
+func TestAnAddedAuthorIsReported(t *testing.T) {
 	const title = " Measuring Coastal Tides with Cheap Pressure Sensors. Ocean Letters, 2019."
 	for _, c := range []struct{ name, authors, want string }{
 		{"right", "Ana Alvarez, Maarten de Rijke, Bo Kane.", ""},
@@ -114,7 +114,7 @@ func TestAMisreadTitleEndsNoAuthorList(t *testing.T) {
 	}
 }
 
-func TestListedNames(t *testing.T) {
+func TestNamesAreReadFromAList(t *testing.T) {
 	for _, c := range []struct{ list, want string }{
 		{"Alvarez, A., de Rijke, M., & Voss, E.", "Alvarez|de Rijke|Voss"},
 		{"Ana Alvarez and Elena Voss et al.", "Ana Alvarez|Elena Voss"},
@@ -137,11 +137,19 @@ func TestAConferenceRecordWithAPreprintDOI(t *testing.T) {
 		{"right", "ICML. 2019. 5132-5143", "119", ""},
 		{"series volume", "ICML, vol. 97, 2019, 5132-5143", "1", ""},
 		{"the preprint", "arXiv preprint arXiv:1910.06378, 2019", "119", ""},
-		{"another conference", "NeurIPS. 2019. 8096-8111", "119", ""},
+		{"another conference", "NeurIPS. 2019. 8096-8111", "119", `the record's venue is "International Conference on Machine Learning"`},
 	} {
 		w.Volume = c.volume
 		if got := strings.Join(Differences(entry(tidesBy+c.text), w), "; "); got != c.want {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)
 		}
+	}
+}
+
+func TestAPreprintsRecordSaysNothingOfTheVenue(t *testing.T) {
+	w := tides
+	w.DOI, w.Venue, w.Page = "10.48550/arxiv.1910.06378", "arXiv", "5132"
+	if got := Differences(entry(tidesBy+"NeurIPS. 2019. 8096-8111"), w); got != nil {
+		t.Errorf("%q", got)
 	}
 }

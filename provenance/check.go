@@ -72,7 +72,8 @@ type CheckReport struct {
 	Sources       []SourceCheck
 	Problems      []string
 	// SourceType is the digitalSourceType the manifest's created action
-	// records: trainedAlgorithmicMedia for everything draft writes.
+	// records: algorithmicMedia for a digest made without a model, and
+	// trainedAlgorithmicMedia for everything else draft writes.
 	SourceType string
 	// Oversight is the AI disclosure's humanOversightLevel, empty in a
 	// manifest written before draft emitted one.

@@ -119,7 +119,7 @@ func (s *correctionSet) recordedRenditions() (map[render.Format]provenance.Rendi
 	for _, r := range s.grounding.Renditions {
 		f := render.Format(r.Format)
 		formats, err := render.ParseFormats(r.Format)
-		if err != nil || len(formats) != 1 || r.Path != s.stem+"-final."+r.Format {
+		if err != nil || len(formats) != 1 || !r.Names(s.stem+"-final."+r.Format) {
 			return nil, fmt.Errorf("invalid recorded rendition")
 		}
 		if _, duplicate := known[f]; duplicate {

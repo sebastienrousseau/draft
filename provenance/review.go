@@ -198,11 +198,14 @@ func (rv *Review) covers(sum string) bool {
 // disclosure to human_validated where it stands, so the other assertions keep
 // their bytes and their order.
 func withReview(assertions []json.RawMessage, rv Review, model string) ([]json.RawMessage, error) {
+	out := withoutLabel(assertions, ReviewLabel)
+	if noModel(assertions) {
+		return append(out, entry(ReviewLabel, rv)), nil
+	}
 	d, err := validated(assertions, model)
 	if err != nil {
 		return nil, err
 	}
-	out := withoutLabel(assertions, ReviewLabel)
 	disclosure := entry(AIDisclosureLabel, d)
 	i := slices.IndexFunc(out, func(a json.RawMessage) bool { return labelOf(a) == AIDisclosureLabel })
 	if i >= 0 {
@@ -211,6 +214,17 @@ func withReview(assertions []json.RawMessage, rv Review, model string) ([]json.R
 		out = append(out, disclosure)
 	}
 	return append(out, entry(ReviewLabel, rv)), nil
+}
+
+// noModel reports a manifest that says no model made the article, so that a
+// review has no AI disclosure to raise.
+func noModel(assertions []json.RawMessage) bool {
+	return slices.ContainsFunc(assertions, func(a json.RawMessage) bool {
+		var actions struct {
+			Data json.RawMessage `json:"data"`
+		}
+		return labelOf(a) == "c2pa.actions" && json.Unmarshal(a, &actions) == nil && RuleMade(createdSourceType(actions.Data))
+	})
 }
 
 // entry encodes one assertion. Its data is a struct of strings, ints and

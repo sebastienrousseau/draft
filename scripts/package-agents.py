@@ -141,7 +141,7 @@ def package_files(root, agent):
     if agent not in LAYOUTS:
         raise ValueError(f"unknown agent: {agent}")
     directory = root / "skills"
-    if directory.is_symlink() or not directory.is_dir() or {p.name for p in directory.iterdir()} != set(JOBS):
+    if directory.is_symlink() or not directory.is_dir() or {p.name for p in directory.iterdir() if p.name != ".DS_Store"} != set(JOBS):
         raise ValueError("the shared skill set must contain exactly the four documented jobs")
     files = {}
     for name in JOBS:

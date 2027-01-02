@@ -37,10 +37,18 @@ type Options struct {
 	// block the save instead of merely warning. See unsourcedQuotations.
 	StrictQuotes bool
 
+	// Contrary warns about a sentence that says the opposite of its claim, in
+	// whatever words. It is opt-in: see contraryToClaims.
+	Contrary bool
+
 	// SourceNames maps each source of a merged article to the words that
 	// name it in prose, for the comparison-sentence rule. Fewer than two
 	// sources means there is nothing to compare.
 	SourceNames map[string][]string
+
+	// SourceYears maps each source to its publication year when known, so a
+	// sentence cannot claim an earlier paper built on or beat a later work.
+	SourceYears map[string]int
 }
 
 // indexOutsideProtected returns the offset of the first occurrence of term in s
@@ -88,7 +96,7 @@ func FaithfulnessWithOptions(article string, records []claims.Record, opts Optio
 		}
 	}
 
-	if tail := strings.TrimRight(article, " \t\r\n"); tail != "" && !EndsSentence(tail) {
+	if strings.TrimSpace(article) != "" && !EndsWhole(article) {
 		errs = append(errs, "article appears truncated (does not end on sentence punctuation)")
 	}
 	errs = append(errs, duplicateParagraphs(article)...)
@@ -99,8 +107,15 @@ func FaithfulnessWithOptions(article string, records []claims.Record, opts Optio
 	att := newAttribution(article, records)
 	warnings = append(warnings, separatePopulations(att)...)
 	warnings = append(warnings, misplacedFigures(article, records, opts.Derived)...)
+	if opts.Contrary {
+		warnings = append(warnings, contraryToClaims(article, records)...)
+	}
 	errs = append(errs, comparisons(att, opts.SourceNames)...)
+	errs = append(errs, laterWorkBasis(article, opts.SourceNames, opts.SourceYears)...)
 	errs = append(errs, oppositeRates(article, records)...)
+	errs = append(errs, comparisonDirections(article, records)...)
+	errs = append(errs, retoldFigures(article)...)
+	errs = append(errs, actionPolarity(article, records)...)
 	errs, warnings = route(opts.StrictNumbers, ungroundedNumbers(article, records, opts.StrictNumbers, opts.Derived...), errs, warnings)
 	errs, warnings = route(opts.StrictNumbers, baselines(att), errs, warnings)
 	errs, warnings = route(opts.StrictQuotes, unsourcedQuotations(article, records), errs, warnings)

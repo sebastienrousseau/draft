@@ -58,6 +58,7 @@ cmd/draft ──────────► pipeline ──────► engin
 | `internal/extractcache` | Content-addressed reuse of extraction output                                | `internal/atomicfile` |
 | `internal/journal`      | A run's finished writing steps, answered again under `--resume`             | none                  |
 | `internal/picks`        | Numbers a section's sentences, and copies those a model picked              | none                  |
+| `internal/contrast`     | Tells whether one sentence reverses or overstates another                   | n/a                   |
 | `internal/mdspan`       | Locate code and quoted spans that must not be rewritten                     | n/a                   |
 | `internal/planted`      | Recognises text addressed to a model reading a document                     | n/a                   |
 | `internal/runes`        | UTF-8-safe cut points                                                       | n/a                   |
@@ -123,7 +124,7 @@ pinned by a test.
    the marks are removed before the quote is checked
    ([ADR 0022](adr/0022-datamark-the-extraction-source.md)).
    A quote found only in sentences addressed to a model is refused
-   (`claims.Verify`, `internal/planted`). `TestInjectionCorpus`,
+   (`claims.Verify`, `internal/planted`). `TestEveryInjectionCaseCanBeMeasured`,
    `TestVerifyRefusesAQuoteFromAnInstruction`. A claim that disagrees with
    its quote about "not" is refused. `TestAClaimMustAgreeWithItsQuoteAboutNot`.
 6. **A draft is written as a set or not at all.** Body, frontmatter and final

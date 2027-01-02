@@ -57,7 +57,7 @@ func TestExtractDataFiles(t *testing.T) {
 	}
 }
 
-func TestExtractUnsupported(t *testing.T) {
+func TestAnUnsupportedFileTypeIsAnError(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "f.xyz")
 	os.WriteFile(p, []byte("x"), 0o644)
 	if _, err := Extract(context.Background(), p); err == nil {

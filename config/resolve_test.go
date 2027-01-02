@@ -168,7 +168,7 @@ func TestResolveCallTimeout(t *testing.T) {
 	}
 }
 
-func TestIsLoopback(t *testing.T) {
+func TestOnlyThisMachineIsLoopback(t *testing.T) {
 	for _, tc := range []struct {
 		host string
 		want bool

@@ -17,7 +17,7 @@ func recs() []claims.Record {
 	}
 }
 
-func TestFaithfulnessClean(t *testing.T) {
+func TestAFaithfulArticleHasNoErrors(t *testing.T) {
 	article := "The model reached 0.82 on the test set. It may not generalise to larger models."
 	errs, _ := Faithfulness(article, recs())
 	// No metric-term violation, ends on punctuation, no duplicates.
@@ -58,7 +58,7 @@ func TestFaithfulnessMetricExpansionIsGrounded(t *testing.T) {
 	}
 }
 
-func TestFaithfulnessTruncation(t *testing.T) {
+func TestACutArticleIsRefused(t *testing.T) {
 	errs, _ := Faithfulness("A sentence that just stops and", recs())
 	if !hasSubstr(errs, "truncated") {
 		t.Errorf("expected truncation error, got %v", errs)
@@ -138,7 +138,7 @@ func TestWordCountAndArticleShape(t *testing.T) {
 	}
 }
 
-func TestBannedPhrases(t *testing.T) {
+func TestABannedPhraseIsRefused(t *testing.T) {
 	errs := Errors("# T\n\n<aside class=\"post-lead\"></aside>\n\nExecutive Summary\n\n## S\n\n" +
 		strings.Repeat("word ", 600) + "at its core this is fine.")
 	if !hasSubstr(errs, "banned phrases") {

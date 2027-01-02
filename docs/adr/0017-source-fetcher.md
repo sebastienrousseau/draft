@@ -34,9 +34,12 @@ local file. The fetcher:
 - never uses a proxy, which would make that check meaningless;
 - reads at most `pdf.MaxSourceBytes` (256 MiB) and keeps the body only if
   it is a PDF;
-- maps an arXiv DOI to arXiv, and any other DOI to the open-access PDF
-  OpenAlex lists for it; with none, it stops and says so. It never
-  fetches from behind a paywall.
+- maps an arXiv DOI to arXiv, and any other DOI to the open-access PDFs
+  OpenAlex lists for it, tried in order until one answers with a PDF; with
+  none, it stops and says so. A copy in PubMed Central is read from its
+  open-access collection on Amazon S3, since its pages answer a program with a
+  check for people (2026-12-31: PLOS, eLife and JMIR records name no other
+  PDF). It never fetches from behind a paywall.
 
 The address the bytes came from is recorded in the manifest: as `url` on
 the source in the `com.draftlib.grounding` assertion, and as the

@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestCopiedSentence(t *testing.T) {
+func TestACopiedPromptSentenceIsFound(t *testing.T) {
 	const told = "## RULES\n- Write only the finished text and nothing else at all, please. Add nothing.\n"
 	const copied = "Write only the finished text and nothing else at all, please."
 	for name, c := range map[string]struct{ md, told, want string }{

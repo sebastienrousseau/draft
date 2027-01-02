@@ -29,9 +29,10 @@ jobs:
 
   mutation:
     runs-on: ubuntu-latest
-    # The full scope now includes provenance and correction verification;
-    # retain time for the required longer rerun of cold-start timeouts.
-    timeout-minutes: 20
+    # The nights before 2026-12-31 took 10 to 16 minutes, and two reached the
+    # former limit of 20. Version 0.0.64 adds two packages and more code, and a
+    # mutant that times out is run again with a longer limit.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,3 +43,17 @@ jobs:
           cache: true
       - name: Mutate the grounding gate
         run: make mutation
+
+  live-fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "stable"
+          cache: true
+      - name: Fetch arXiv ID and open-access DOI live and verify provenance
+        run: go test -tags=live -v -run TestLiveFetchVerifies ./internal/fetch/...

@@ -15,7 +15,7 @@ import (
 
 // undocumentedFlags parse but stay out of the README's flag table: the
 // deprecated alias, which the README covers in its deprecation note instead.
-var undocumentedFlags = map[string]bool{"claude-model": true}
+var undocumentedFlags = map[string]bool{"claude-model": true, "v": true}
 
 // The README's flag table is written by hand, and it had drifted: five
 // flags the CLI accepts (--reader, --style, --second-gate, --trust-config,

@@ -161,7 +161,7 @@ func TestRenameRefusesWhatItCannotCarry(t *testing.T) {
 	}
 }
 
-func TestKeyEncoding(t *testing.T) {
+func TestABaselineKeyReadsBack(t *testing.T) {
 	if got := encodeKey("a/b.go T.M"); got != "a/b.go:T.M" {
 		t.Errorf("encodeKey = %q", got)
 	}

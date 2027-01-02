@@ -108,7 +108,7 @@ func TestContinueWritingCarriesTheClaims(t *testing.T) {
 	}
 }
 
-func TestReviewPrompt(t *testing.T) {
+func TestTheReviewPromptClipsALongDraft(t *testing.T) {
 	long := strings.Repeat("r", MaxDraftChars+100)
 	p := Review(long, "LEDGER-CONTENT")
 	if !strings.Contains(p, "LEDGER-CONTENT") || !strings.Contains(p, "JSON array") {
@@ -257,5 +257,23 @@ func TestDeriveRuleOnlyWhenTheClaimsCarryValues(t *testing.T) {
 	}
 	if !strings.Contains(Writing("", withValue, 10, 20), "[= OP A B = RESULT]") || !strings.Contains(ContinueWriting("x", withValue), "[= OP A B = RESULT]") {
 		t.Error("a ledger with values must get the derive rule, first draft and continuation alike")
+	}
+}
+
+// Every prompt that asks for article text says that the source's own result
+// is what the article is about, and that the claims are not all of the source.
+func TestTheWriterIsToldWhatTheClaimsAre(t *testing.T) {
+	sk := skeleton.Article()
+	for name, p := range map[string]string{
+		"article":      Writing("", "L", 100, 200),
+		"continuation": ContinueWriting("P", "L"),
+		"section":      SectionWriting("", "L", rules.DefaultStyle(), sk, 200, false),
+		"opening":      Opening("", "L", "S", rules.DefaultStyle(), sk, 200),
+	} {
+		for _, rule := range []string{"Report the main ones in the opening", "a selection from the source, not all of it"} {
+			if !strings.Contains(p, rule) {
+				t.Errorf("the %s prompt lacks %q", name, rule)
+			}
+		}
 	}
 }

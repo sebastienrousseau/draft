@@ -4,6 +4,7 @@
 package engine
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
@@ -70,11 +71,21 @@ func Classify(err error) Class {
 	if errors.As(err, &lost) {
 		return Transient
 	}
+	var rpc *acpError
+	if errors.As(err, &rpc) {
+		if cls := classifyACPError(rpc); cls != Unclassified {
+			return cls
+		}
+	}
 	var he *HTTPError
 	if !errors.As(err, &he) {
 		return Unclassified
 	}
-	switch he.StatusCode {
+	return classifyHTTPStatus(he.StatusCode)
+}
+
+func classifyHTTPStatus(code int) Class {
+	switch code {
 	case http.StatusTooManyRequests:
 		return RateLimited
 	case http.StatusUnauthorized, http.StatusForbidden:
@@ -83,6 +94,26 @@ func Classify(err error) Class {
 		return Transient
 	}
 	return Unclassified
+}
+
+func classifyACPError(rpc *acpError) Class {
+	if rpc.Code == -32029 {
+		return RateLimited
+	}
+	if rpc.Code == -32002 || rpc.Code == -32003 {
+		return Transient
+	}
+	var meta struct {
+		Status     int `json:"status"`
+		HTTPStatus int `json:"httpStatus"`
+	}
+	if json.Unmarshal(rpc.Data, &meta) != nil {
+		return Unclassified
+	}
+	if meta.Status > 0 {
+		return classifyHTTPStatus(meta.Status)
+	}
+	return classifyHTTPStatus(meta.HTTPStatus)
 }
 
 // isAuthenticationError recognises credentials absent locally and ACP's

@@ -87,7 +87,7 @@ func TestGrammarIsClosed(t *testing.T) {
 	}
 }
 
-func TestDeterministic(t *testing.T) {
+func TestCompilingTwiceGivesTheSameGrammar(t *testing.T) {
 	a, _ := FromJSONSchema(claims.Schema())
 	b, _ := FromJSONSchema(claims.Schema())
 	if a != b {
@@ -143,7 +143,7 @@ func TestNestedObjectAndSortedExtraProps(t *testing.T) {
 	}
 }
 
-func TestErrorPaths(t *testing.T) {
+func TestAnUnsupportedSchemaIsAnError(t *testing.T) {
 	cases := map[string]map[string]any{
 		"unsupported type":       {"type": "number"},
 		"empty type":             {},

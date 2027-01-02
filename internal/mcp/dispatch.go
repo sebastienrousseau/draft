@@ -69,9 +69,9 @@ func classify(m *message, sess *session) (era, *rpcError) {
 		Message: "_meta lacks " + metaVersion + "; send it (" + Version + ") or open with initialize (" + LegacyVersion + ")"}
 }
 
-// handle answers one request. It returns nil for a notification or a
+// replyTo answers one request. It returns nil for a notification or a
 // response, which get no reply.
-func (s *Server) handle(ctx context.Context, m *message, sess *session) *reply {
+func (s *Server) replyTo(ctx context.Context, m *message, sess *session) *reply {
 	if m.Method == "" {
 		return nil
 	}

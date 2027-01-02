@@ -142,7 +142,7 @@ func TestRunVerifyReportsAForeignManifest(t *testing.T) {
 	}
 }
 
-func TestLocateSet(t *testing.T) {
+func TestASetIsFoundFromItsFinalFile(t *testing.T) {
 	body, manifest, err := locateSet("/drafts/2026-09-06/final/2026-09-06-x-final.md")
 	if err != nil {
 		t.Fatal(err)
@@ -345,7 +345,7 @@ func sha256Bytes(b []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func TestVerifyHelpers(t *testing.T) {
+func TestVerifyShortensHashesAndSkipsEmptyNames(t *testing.T) {
 	if shortHash("abcdef0123456789") != "abcdef012345" {
 		t.Errorf("shortHash long = %q", shortHash("abcdef0123456789"))
 	}
@@ -430,7 +430,7 @@ func TestPrintSignatureReportStates(t *testing.T) {
 	}
 }
 
-func TestSignatureFor(t *testing.T) {
+func TestASignatureIsReportedOnlyWithACredential(t *testing.T) {
 	origA, origV := c2paAvail, c2paVerify
 	defer func() { c2paAvail, c2paVerify = origA, origV }()
 

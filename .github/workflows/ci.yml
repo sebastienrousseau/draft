@@ -24,10 +24,17 @@ permissions:
   contents: read
 
 jobs:
-  mutation:
-    name: mutation
+  # One job could not finish a large change in 45 minutes. mutation-pr.py shares
+  # the changed packages, and the files of cmd/draft, evenly between the parts.
+  mutation-part:
+    name: mutation part ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      # One part's survivors must not hide another's.
+      fail-fast: false
+      matrix:
+        part: ["1/5", "2/5", "3/5", "4/5", "5/5"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,7 +51,22 @@ jobs:
       - name: Mutate changed gate packages (100 percent, no unresolved timeouts)
         env:
           MUTATION_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
-        run: python3 scripts/mutation-pr.py --base "$MUTATION_BASE"
+          MUTATION_PART: ${{ matrix.part }}
+        run: python3 scripts/mutation-pr.py --base "$MUTATION_BASE" --part "$MUTATION_PART"
+
+  # The required check. It runs whatever the parts did, since a skipped job
+  # counts as passed, and passes only when every part did.
+  mutation:
+    name: mutation
+    needs: mutation-part
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part passed
+        env:
+          PARTS: ${{ needs.mutation-part.result }}
+        run: test "$PARTS" = success
 
   build:
     runs-on: ubuntu-latest
@@ -91,6 +113,12 @@ jobs:
           python3 scripts/cover-gate.py coverage.out
       - name: Build
         run: go build ./...
+      - name: Verify reproducible static binary build
+        run: |
+          set -euo pipefail
+          CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -buildid=" -o "$RUNNER_TEMP/draft-static-a" ./cmd/draft
+          CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -buildid=" -o "$RUNNER_TEMP/draft-static-b" ./cmd/draft
+          test "$(sha256sum "$RUNNER_TEMP/draft-static-a" | awk '{print $1}')" = "$(sha256sum "$RUNNER_TEMP/draft-static-b" | awk '{print $1}')"
 
   test-matrix:
     name: test
@@ -170,7 +198,7 @@ jobs:
           # build, test and vuln jobs above still run on `stable`.
           go-version: "1.26"
           cache: true
-      - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+      - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: v2.13.2
           # Skip the remote JSON-schema fetch (flaky CDN); config is verified locally.

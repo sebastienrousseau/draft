@@ -50,7 +50,7 @@ func TestExtractDOCXInvalid(t *testing.T) {
 	_, _ = Extract(context.Background(), p)
 }
 
-func TestCauseLine(t *testing.T) {
+func TestTheCauseIsPickedFromAToolsOutput(t *testing.T) {
 	cases := map[string]string{
 		"single line":           "docling: conversion failed",
 		"warning before error":  "Syntax Warning: odd\nSyntax Error: Couldn't open file 'x.pdf'",

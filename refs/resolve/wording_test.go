@@ -8,8 +8,8 @@ import (
 	"testing"
 )
 
-// Two letters of a surname the wrong way round. Any other difference can be
-// another way to write the name.
+// Two letters of a surname the wrong way round, or one added, lost or changed.
+// Any other difference can be another way to write the name.
 func TestAMisspeltAuthor(t *testing.T) {
 	w := Work{Title: "Tides and marshes of two coasts", Authors: []string{"Fougeron", "Santos Mendoza"}, Year: 2020}
 	for entry, want := range map[string]string{
@@ -19,8 +19,8 @@ func TestAMisspeltAuthor(t *testing.T) {
 		"Fougeron, M., & Mendoza, S. (2020). Tides and marshes of two coasts. Ocean Letters, 24(2), 294-296.":  "",
 		"Fougeron, M., et al. (2020). Tides and marshes of two coasts. Mednoza Press, 24(2), 294-296.":         "",
 		"Fuogeorn, M., & Mendoza, S. (2020). Tides and marshes of two coasts. Ocean Letters, 24(2), 294-296.":  "",
-		"Fougerom, M., & Mendoza, S. (2020). Tides and marshes of two coasts. Ocean Letters, 24(2), 294-296.":  "",
-		"Fougeronn, M., & Mendoza, S. (2020). Tides and marshes of two coasts. Ocean Letters, 24(2), 294-296.": "",
+		"Fougerom, M., & Mendoza, S. (2020). Tides and marshes of two coasts. Ocean Letters, 24(2), 294-296.":  `the entry writes "fougerom", the record "Fougeron"`,
+		"Fougeronn, M., & Mendoza, S. (2020). Tides and marshes of two coasts. Ocean Letters, 24(2), 294-296.": `the entry writes "fougeronn", the record "Fougeron"`,
 	} {
 		got := Differences(ref(entry), w)
 		if want == "" && len(got) > 0 || want != "" && !slices.Equal(got, []string{want}) {
@@ -34,7 +34,7 @@ func TestAMisspeltAuthor(t *testing.T) {
 	}
 }
 
-func TestSwappedLetters(t *testing.T) {
+func TestTwoSwappedLettersAreRecognised(t *testing.T) {
 	for _, c := range []struct {
 		a, b string
 		want bool

@@ -17,7 +17,7 @@ import (
 	"testing"
 )
 
-func TestParse(t *testing.T) {
+func TestAnArgumentIsReadAsARemoteReference(t *testing.T) {
 	cases := []struct {
 		arg      string
 		kind, id string
@@ -29,6 +29,9 @@ func TestParse(t *testing.T) {
 		{"arXiv:hep-th/9901001", KindArXiv, "hep-th/9901001", true},
 		{"math.GT/0309136", KindArXiv, "math.GT/0309136", true},
 		{"doi:10.1038/s41586-020-2649-2", KindDOI, "10.1038/s41586-020-2649-2", true},
+		{"10.1038/s41586-020-2649-2", KindDOI, "10.1038/s41586-020-2649-2", true},
+		{"10.48550/arXiv.2604.05018", KindArXiv, "2604.05018", true},
+		{"10.1038", "", "", false},
 		{"https://doi.org/10.1038/s41586-020-2649-2", KindDOI, "10.1038/s41586-020-2649-2", true},
 		{"doi:10.48550/arXiv.2604.05018", KindArXiv, "2604.05018", true},
 		{"doi:10.48550/arXiv.nonsense", KindDOI, "10.48550/arXiv.nonsense", true},
@@ -48,7 +51,7 @@ func TestParse(t *testing.T) {
 	}
 }
 
-func TestPublic(t *testing.T) {
+func TestOnlyAPublicAddressIsFetched(t *testing.T) {
 	cases := map[string]bool{
 		"93.184.216.34":        true,
 		"2606:4700::1111":      true,
@@ -219,6 +222,37 @@ func TestFetchDOIThroughOpenAlex(t *testing.T) {
 	}
 }
 
+// PLOS, eLife and JMIR papers are all open, but the record's best copy names
+// no PDF, and draft said that there was none (10.1371/journal.pone.0000308,
+// 2026-12-31). Another copy, or the one in PubMed Central, is read instead.
+func TestFetchDOITriesEachOpenCopy(t *testing.T) {
+	for name, c := range map[string]struct{ record, want string }{
+		"another copy":        {`{"best_oa_location":{"pdf_url":null},"locations":[{"is_oa":false,"pdf_url":"$/closed.pdf"},{"is_oa":true,"pdf_url":"$/second.pdf"}]}`, "/second.pdf"},
+		"a copy that fails":   {`{"best_oa_location":{"pdf_url":"$/page.html"},"locations":[{"is_oa":true,"pdf_url":"$/gone.pdf"},{"is_oa":true,"pdf_url":"$/second.pdf"}]}`, "/second.pdf"},
+		"PubMed Central":      {`{"best_oa_location":null,"locations":[{"is_oa":true,"landing_page_url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC12/"}]}`, "/PMC12.1/PMC12.1.pdf"},
+		"its page of the PDF": {`{"locations":[{"is_oa":true,"pdf_url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC12/pdf/"}]}`, "/PMC12.1/PMC12.1.pdf"},
+	} {
+		var srv *httptest.Server
+		srv, client := testServer(t, func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/works/doi:10.1/abc":
+				_, _ = w.Write([]byte(strings.ReplaceAll(c.record, "$", srv.URL)))
+			case "/page.html":
+				_, _ = w.Write([]byte("<html>"))
+			case "/closed.pdf", c.want:
+				_, _ = w.Write([]byte(fakePDF))
+			default:
+				http.NotFound(w, r)
+			}
+		})
+		client.OpenAlex, client.PMC = srv.URL, srv.URL
+		got, err := client.Fetch(context.Background(), Remote{Kind: KindDOI, ID: "10.1/abc"}, t.TempDir())
+		if err != nil || got.URL != srv.URL+c.want {
+			t.Errorf("%s: %v from %q", name, err, got.URL)
+		}
+	}
+}
+
 func TestFetchDOIWithoutAnOpenCopyStops(t *testing.T) {
 	for name, body := range map[string]string{"no location": `{}`, "no pdf": `{"best_oa_location":{"pdf_url":""}}`} {
 		srv, c := testServer(t, func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(body)) })
@@ -277,7 +311,7 @@ func TestFetchReportsAFailedStatus(t *testing.T) {
 	}
 }
 
-func TestRedirects(t *testing.T) {
+func TestRedirectLoopsAndPlainHTTPAreRefused(t *testing.T) {
 	var srv *httptest.Server
 	srv, c := testServer(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
@@ -304,6 +338,25 @@ func TestRedirects(t *testing.T) {
 	}
 }
 
+// nature.com sent its reader round by "?error=cookies_not_supported&code=...",
+// and the manifest published that code (2026-12-30).
+func TestTheRecordedAddressHoldsNothingPrivate(t *testing.T) {
+	for _, c := range [][3]string{
+		{"https://h/a.pdf", "https://h/a.pdf", "https://h/a.pdf"},
+		{"https://h/a.pdf", "https://cdn/b.pdf", "https://cdn/b.pdf"},
+		{"https://h/a.pdf", "https://cdn/b.pdf?X-Signature=secret", "https://h/a.pdf"},
+		{"https://h/get?id=5", "https://h/get?id=5", "https://h/get?id=5"},
+		{"https://h/get?id=5", "https://h/get?id=5&code=x", "https://h/get?id=5"},
+		{"https://ada:pw@h/a.pdf", "https://ada:pw@h/a.pdf", "https://h/a.pdf"},
+		{"https://ada:pw@h/a.pdf", "https://h/a.pdf?code=x", "https://h/a.pdf"},
+		{"https://h/a.pdf", "https://h/%zz", ""},
+	} {
+		if got := publicAddress(c[0], c[1]); got != c[2] {
+			t.Errorf("asked %s, answered from %s: recorded %q, want %q", c[0], c[1], got, c[2])
+		}
+	}
+}
+
 func TestFetchFailsWhenTheDirectoryCannotBeMade(t *testing.T) {
 	srv, c := testServer(t, func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(fakePDF)) })
 	file := filepath.Join(t.TempDir(), "a-file")
@@ -322,7 +375,7 @@ func TestGetRejectsAnUnparsableAddress(t *testing.T) {
 	}
 }
 
-func TestSlug(t *testing.T) {
+func TestAReferenceHasAFileName(t *testing.T) {
 	long := strings.Repeat("a", 80)
 	cases := map[Remote]string{
 		{Kind: KindArXiv, ID: "hep-th/9901001"}:            "arxiv-hep-th-9901001",

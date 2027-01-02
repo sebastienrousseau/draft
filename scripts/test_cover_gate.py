@@ -22,7 +22,7 @@ def profile(*blocks: str) -> str:
 
 
 class Uncovered(unittest.TestCase):
-    def test_all_run(self):
+    def test_code_that_all_ran_is_covered(self):
         self.assertEqual(cg.uncovered(profile(f"{M}/a/a.go:1.1,2.2 3 1", f"{M}/a/a.go:3.1,4.2 2 1")), ([], 5, 5))
 
     def test_one_unrun_statement_in_thousands_fails(self):
@@ -65,7 +65,7 @@ class Main(unittest.TestCase):
     def test_an_empty_profile_fails(self):
         self.assertEqual(self.run_main("mode: set\n")[0], 1)
 
-    def test_usage(self):
+    def test_a_missing_argument_is_a_usage_error(self):
         self.assertEqual(cg.main(["cover-gate.py"]), 2)
 
 

@@ -157,7 +157,9 @@ func batchStatus(record batchRecord) string {
 }
 
 func runArchivedBatchJob(ctx context.Context, process batchProcessor, date time.Time, snapshots []batchSnapshot, origins map[string]string) (pipeline.DoneEvent, []string, error) {
-	job := pipeline.Job{PublishDate: date, Origins: map[string]string{}}
+	jobs := []pipeline.Job{{PublishDate: date, Origins: map[string]string{}}}
+	applyFormats(jobs, defaultFormats())
+	job := jobs[0]
 	for _, s := range snapshots {
 		job.Sources = append(job.Sources, s.path)
 		if origin := origins[s.original]; origin != "" {

@@ -25,10 +25,6 @@ import (
 
 const reviewUsage = "usage: draft review --html FILE > review.html, or draft review --tui --reviewed-by NAME [--role ROLE] FILE"
 
-func isReview(argv []string) bool {
-	return len(argv) > 0 && strings.TrimSpace(argv[0]) == "review"
-}
-
 // runReview is `draft review`: with --html a page for reviewing an article
 // sentence by sentence, whose decisions draft --attest --decisions applies;
 // with --tui the same review in the terminal, signed off in place.

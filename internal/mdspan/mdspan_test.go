@@ -127,7 +127,7 @@ func TestProtectedSkipsDocumentsWithNoDelimiters(t *testing.T) {
 	}
 }
 
-func TestCovers(t *testing.T) {
+func TestASpanCoversTheOffsetsInsideIt(t *testing.T) {
 	s := `a "one" b "two" c`
 	spans := Protected(s)
 	if len(spans) != 2 {

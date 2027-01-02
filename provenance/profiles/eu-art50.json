@@ -1,0 +1,8 @@
+{
+  "venue": "eu-art50",
+  "name": "Regulation (EU) 2024/1689 Article 50 Transparency Summary",
+  "policy_url": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+  "checked": "2026-12-29",
+  "heading": "AI-Generated Text Provenance Notice (EU AI Act Art. 50)",
+  "guidance": "Providers mark generated output in a machine-readable form (paragraph 2). Text published to inform the public on matters of public interest is disclosed as generated, unless it had human review or editorial control and someone holds editorial responsibility for it (paragraph 4). A statement of facts, not a legal opinion."
+}

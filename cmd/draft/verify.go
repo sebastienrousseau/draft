@@ -30,7 +30,7 @@ var (
 
 // setSuffixes are the filename endings that identify one file of a draft set,
 // longest first so "-frontmatter.yaml" is matched before a bare stem guess.
-var setSuffixes = []string{"-body.md", "-final.md", "-final.html", "-final.docx", "-final.pdf", "-frontmatter.yaml", "-c2pa.json", "-attribution.json"}
+var setSuffixes = []string{"-body.md", "-final.md", "-final.html", "-final.docx", "-final.pdf", "-final.tex", "-frontmatter.yaml", "-c2pa.json", "-attribution.json"}
 
 // locateSet resolves any one file of a day-folder set to the body Markdown and
 // the C2PA manifest beside it. The layout is <day>/{source,yaml,final,provenance}/<stem>-<kind>,
@@ -354,6 +354,9 @@ func notVerifiedReason(r provenance.CheckReport) string {
 func printArticle(row func(status, label, detail string), r provenance.CheckReport) {
 	if provenance.AIGenerated(r.SourceType) {
 		row("--", "AI-generated", "marked as made by a trained model (IPTC trainedAlgorithmicMedia)")
+	}
+	if provenance.RuleMade(r.SourceType) {
+		row("--", "no model", "made by rules from text of the source (IPTC algorithmicMedia)")
 	}
 	if r.Oversight != "" {
 		row("--", "human oversight", r.Oversight+" (C2PA AI disclosure)")

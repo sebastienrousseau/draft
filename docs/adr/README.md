@@ -36,6 +36,11 @@ Format: [MADR](https://adr.github.io/madr/)-flavoured, deliberately short.
 | [0025](0025-mcp-server.md)                                    | Serve the checks to agents over MCP, read-only and confined                  | Accepted |
 | [0026](0026-quoting-digest.md)                                | Quote the source in a digest, and hold each restated line to one sentence    | Accepted |
 | [0027](0027-pick-sentences-by-number.md)                      | Have an offline model pick sentences by number                               | Accepted |
+| [0028](0028-gated-refinement.md)                              | Gate iterative refinement on deterministic checks, never model scores        | Accepted |
+| [0029](0029-local-entailment-warnings.md)                     | Keep local entailment checks warning-only                                    | Accepted |
+| [0030](0030-pdf-for-every-reader.md)                          | Write the PDF for every reader: tagged, archivable, in Beonux Sans           | Accepted |
+| [0031](0031-what-a-pdf-carries.md)                            | A PDF carries its provenance and leads to its original                       | Accepted |
+| [0032](0032-a-digest-without-a-model.md)                      | A digest can be made without a model                                         | Accepted |
 
 ## Writing a new one
 

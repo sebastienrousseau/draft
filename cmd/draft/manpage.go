@@ -105,7 +105,8 @@ func manReference(b *strings.Builder) {
 	section(b, "FILES",
 		".TP\n.I ~/Drop/Drafts/YYYY-MM-DD/\n"+
 			roff("Output for the day, as a set: source/<stem>-body.md, "+
-				"yaml/<stem>-frontmatter.yaml and final/<stem>-final.md. Override with --out.")+
+				"yaml/<stem>-frontmatter.yaml, final/<stem>-final.md and, unless --format says "+
+				"otherwise, final/<stem>-final.pdf. Override with --out.")+
 			"\n.TP\n.I ~/Drop/Drafts/Sources/\n"+
 			roff("Where bare filenames resolve from. Override with --sources-dir.")+
 			"\n.TP\n.I $XDG_CACHE_HOME/draft/extract/\n"+

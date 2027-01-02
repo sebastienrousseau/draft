@@ -12,7 +12,8 @@
 //
 // The model knows only what the writer is asked to produce: a title,
 // headings, paragraphs, lists, the Executive Summary quote, the lead aside
-// and rules, with bold, italic, code and links inside them. Anything else is
+// rules, tables, code and flowcharts (as steps), with bold, italic, code and
+// links inside them. Anything else is
 // kept as plain text rather than dropped, so a rendition never loses words.
 //
 // Every span of text carries the attribution sentence it belongs to, so a
@@ -42,15 +43,17 @@ const (
 	Quote
 	Lead
 	Rule
+	Table
+	CodeBlock
 )
 
-var kindNames = [...]string{"paragraph", "heading", "list", "quote", "lead", "rule"}
+var kindNames = [...]string{"paragraph", "heading", "list", "quote", "lead", "rule", "table", "code"}
 
 func (k Kind) String() string { return kindNames[k] }
 
 // Block is one block of the article. Which fields are set depends on Kind:
-// Spans for a paragraph or heading, Items for a list, Children for a quote
-// or the lead.
+// Spans for a paragraph or heading, Items for a list's items or
+// the lines of code, Rows for a table, Children for a quote or the lead.
 type Block struct {
 	Kind     Kind
 	Level    int // a heading's level, 1 to 6
@@ -58,8 +61,21 @@ type Block struct {
 	Start    int // an ordered list's first number; the rest follow it
 	Spans    []Span
 	Items    [][]Span
+	Rows     [][][]Span // a table's rows of cells; the first is its header
+	Sides    []Side     // the side each of a table's columns is set to
 	Children []Block
+	Flow     *Flow // the flowchart a list has the steps of
 }
+
+// Side is where a column's text is set.
+type Side uint8
+
+// The sides, as the colons in the row under a table's header say.
+const (
+	Left Side = iota
+	Center
+	Right
+)
 
 // Style is a set of inline styles.
 type Style uint8
@@ -69,6 +85,8 @@ const (
 	Bold Style = 1 << iota
 	Italic
 	Code
+	Sub // lowered, as the index in T<sub>safe</sub>
+	Sup // raised
 )
 
 // Span is a run of text with one style. Sentence is the index of the
@@ -105,6 +123,21 @@ func Parse(body string, sentences []provenance.Sentence) Article {
 	}
 	a.Blocks = attachAll(blocks, sentences)
 	return a
+}
+
+// name is what a viewer shows for the article: its title, or for one that
+// opens with something else, such as a digest's category line, the first
+// level-one heading.
+func (a Article) name() string {
+	if a.Title != "" {
+		return a.Title
+	}
+	for _, b := range a.Blocks {
+		if b.Kind == Heading && b.Level == 1 {
+			return plain(b.Spans)
+		}
+	}
+	return ""
 }
 
 // plain is the text of spans without their styles.

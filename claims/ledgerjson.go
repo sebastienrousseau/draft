@@ -27,9 +27,10 @@ const LedgerSchema = 2
 // file (CSV, TSV, JSON), whose table is the file itself rather than a
 // reader's reading of a page.
 const (
-	KindText  = "text"
-	KindTable = "table"
-	KindData  = "data"
+	KindText    = "text"
+	KindTable   = "table"
+	KindData    = "data"
+	KindCaption = "caption"
 )
 
 // Section is one source section a ledger is verified against: the label
@@ -45,6 +46,9 @@ type Section struct {
 type LedgerSource struct {
 	Path   string `json:"path"`
 	SHA256 string `json:"sha256"`
+	// Year is the source's publication year when known, so later discovered
+	// works are never mistaken for what an earlier source built on (P2.23).
+	Year int `json:"year,omitempty"`
 }
 
 // Ledger is a run's verified claims as one document: the ledger's
@@ -120,7 +124,7 @@ func RenderLedgerJSON(l Ledger) ([]byte, error) {
 }
 
 func kindOf(rec Record) string {
-	if rec.Kind == KindTable || rec.Kind == KindData {
+	if rec.Kind == KindTable || rec.Kind == KindData || rec.Kind == KindCaption {
 		return rec.Kind
 	}
 	return KindText
@@ -153,7 +157,7 @@ func ResumeLedger(data []byte, sections []Section) (records []Record, dropped in
 			dropped++
 			continue
 		}
-		if wr.Kind == KindTable || wr.Kind == KindData {
+		if wr.Kind == KindTable || wr.Kind == KindData || wr.Kind == KindCaption {
 			got.Kind = wr.Kind
 		}
 		records = append(records, got)

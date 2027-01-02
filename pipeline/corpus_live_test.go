@@ -18,7 +18,7 @@ import (
 
 // Live recall measurement against the grounding corpus.
 //
-// claims.TestGroundingCorpus pins the *gate* using recorded model output, so
+// claims.TestTheCorpusKeepsAndDropsWhatItSays pins the *gate* using recorded model output, so
 // it catches a change to verification. It cannot catch the other half of the
 // risk: a reworded extraction prompt that quietly makes the model return
 // fewer usable claims. Nothing about that is visible in a diff, and the cost

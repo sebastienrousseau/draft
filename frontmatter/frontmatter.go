@@ -8,6 +8,7 @@ package frontmatter
 import (
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -17,8 +18,10 @@ import (
 const MaxArticleBytes = 32 << 20
 
 var (
-	titlePat            = regexp.MustCompile(`(?m)^#\s+(.+)$`)
-	boldLinePat         = regexp.MustCompile(`(?m)^\*\*(.+?)\*\*\s*$`)
+	titlePat    = regexp.MustCompile(`(?m)^#\s+(.+)$`)
+	boldLinePat = regexp.MustCompile(`(?m)^\*\*(.+?)\*\*\s*$`)
+	// quotedLeadPat is a digest's standfirst: a quotation with its source.
+	quotedLeadPat       = regexp.MustCompile(`(?m)^\*\*"(.+?)"\*\* — `)
 	deckPat             = regexp.MustCompile(`(?is)<p\s+class="deck">(.*?)</p>`)
 	tldrPat             = regexp.MustCompile(`(?i)<p\s+class="post-lead-tldr"><strong>TL;DR\.?</strong>\s*(.*?)</p>`)
 	execSummaryPat      = regexp.MustCompile(`(?s)>\s*\*\*Executive Summary\*\*\s*\n(.*?)(?:\n\n|\n#|$)`)
@@ -28,7 +31,11 @@ var (
 	slugRepeatPat       = regexp.MustCompile(`-{2,}`)
 	frontmatterBlockPat = regexp.MustCompile(`(?s)^---\r?\n(.*?)\r?\n---\r?\n?`)
 	datePrefixPat       = regexp.MustCompile(`^(\d{4}-\d{2}-\d{2})-`)
-	fieldLinePat        = regexp.MustCompile(`(?m)^([A-Za-z][A-Za-z0-9_-]*):[ \t]+(\S.*)$`)
+	// topFieldLinePat is a top-level "key: value" line. A key can be quoted, or
+	// hold dots, spaces and colons ("og:title"); its colon ends the line or has
+	// a space after it.
+	topFieldLinePat = regexp.MustCompile(`^("(?:[^"\\]|\\.)+"|'(?:[^']|\'\')+'|[^\s#"'&*!|>%@` + "`" + `\[\]{},?:-][^#]*?)[ \t]*:(?:[ \t]+(.*))?$`)
+	plainKeyPat     = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]*$`)
 
 	financePat  = regexp.MustCompile(`(?i)\b(bank\w*|finan\w*|fiduciary|ledger\w*)\b`)
 	securityPat = regexp.MustCompile(`(?i)\b(security|dora|crypto\w*|audit\w*)\b`)
@@ -140,14 +147,18 @@ func standfirst(body string) string {
 }
 
 // description is the first of the TL;DR, the executive summary, the
-// subtitle and the title that has any text.
+// subtitle, the quotation a digest opens on and the title that has any text.
 func description(body, title, subtitle string) string {
 	if m := tldrPat.FindStringSubmatch(body); len(m) >= 2 {
 		if d := cleanText(m[1]); d != "" {
 			return d
 		}
 	}
-	for _, d := range []string{executiveSummary(body), subtitle} {
+	quoted := ""
+	if m := quotedLeadPat.FindStringSubmatch(body); m != nil {
+		quoted = cleanText(m[1])
+	}
+	for _, d := range []string{executiveSummary(body), subtitle, quoted} {
 		if d != "" {
 			return d
 		}
@@ -187,12 +198,77 @@ func keyTerms(title, body string) []string {
 	return kw
 }
 
-// parseFields extracts single-line "key: value" pairs from a frontmatter
-// block, keeping values raw (quoting included) so they round-trip verbatim.
+// parseFields is the values parseBlock reads.
 func parseFields(fm string) map[string]string {
-	fields := make(map[string]string)
-	for _, m := range fieldLinePat.FindAllStringSubmatch(fm, -1) {
-		fields[m[1]] = strings.TrimRight(m[2], " \t")
-	}
+	fields, _ := parseBlock(fm)
 	return fields
+}
+
+// parseBlock reads every top-level field of a frontmatter block, its value
+// raw so a curated one is written back as it was: an empty one, a block
+// scalar and a list, indented or not. comments is the comment lines above
+// each field, by its key, and under "" those after the last one; draft's own
+// headings are not among them, as it writes them again.
+func parseBlock(fm string) (fields, comments map[string]string) {
+	fields, comments = make(map[string]string), make(map[string]string)
+	above := ""
+	lines := strings.Split(strings.ReplaceAll(fm, "\r\n", "\n"), "\n")
+	for i := 0; i < len(lines); i++ {
+		above += ownComment(lines[i])
+		m := topFieldLinePat.FindStringSubmatch(lines[i])
+		if m == nil {
+			continue
+		}
+		key := plainKey(m[1])
+		block, last := readBlockContinuation(lines, i+1)
+		fields[key] = strings.Join(append([]string{strings.TrimSpace(m[2])}, block...), "\n")
+		comments[key], above, i = above, "", last
+	}
+	comments[""] = above
+	return fields, comments
+}
+
+// ownComment is line and its line end when it is a comment of the user's.
+func ownComment(line string) string {
+	if !strings.HasPrefix(line, "#") || slices.Contains(ownHeadings, line) {
+		return ""
+	}
+	return strings.TrimRight(line, " \t") + "\n"
+}
+
+// plainKey is a key without quotes it does not need, so "title" and title are
+// one field; any other stays as it was written.
+func plainKey(key string) string {
+	if bare := strings.Trim(key, `"'`); plainKeyPat.MatchString(bare) {
+		return bare
+	}
+	return key
+}
+
+func readBlockContinuation(lines []string, start int) ([]string, int) {
+	var block []string
+	j := start
+	for j < len(lines) && isBlockContinuation(lines, j) {
+		block = append(block, strings.TrimRight(lines[j], " \t"))
+		j++
+	}
+	return block, j - 1
+}
+
+// isBlockContinuation reports a line of the value above it. A blank line or a
+// comment is one only when the value goes on after it.
+func isBlockContinuation(lines []string, at int) bool {
+	for _, line := range lines[at:] {
+		if strings.TrimSpace(line) != "" && !strings.HasPrefix(line, "#") {
+			return continuesValue(line)
+		}
+	}
+	return false
+}
+
+// continuesValue reports an indented line, an item of a list written at its
+// key's own indent, or the bracket that closes a list.
+func continuesValue(line string) bool {
+	return strings.HasPrefix(line, " ") || strings.HasPrefix(line, "\t") ||
+		line == "-" || strings.HasPrefix(line, "- ") || line[0] == ']' || line[0] == '}'
 }

@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"encoding/xml"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -52,6 +53,8 @@ var docxStyles = func() string {
 	}
 	b.WriteString(`<w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:basedOn w:val="Normal"/><w:pPr><w:pBdr><w:left w:val="single" w:sz="12" w:space="8" w:color="888888"/></w:pBdr><w:ind w:left="360"/></w:pPr></w:style>`)
 	b.WriteString(`<w:style w:type="paragraph" w:customStyle="1" w:styleId="Lead"><w:name w:val="Lead"/><w:basedOn w:val="Quote"/></w:style>`)
+	b.WriteString(`<w:style w:type="paragraph" w:customStyle="1" w:styleId="CellCenter"><w:name w:val="Cell Center"/><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="center"/></w:pPr></w:style>`)
+	b.WriteString(`<w:style w:type="paragraph" w:customStyle="1" w:styleId="CellRight"><w:name w:val="Cell Right"/><w:basedOn w:val="Normal"/><w:pPr><w:jc w:val="right"/></w:pPr></w:style>`)
 	b.WriteString(`<w:style w:type="character" w:customStyle="1" w:styleId="Code"><w:name w:val="Code"/><w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New"/></w:rPr></w:style>`)
 	b.WriteString(`<w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:rPr><w:color w:val="0563C1"/><w:u w:val="single"/></w:rPr></w:style>`)
 	b.WriteString("</w:styles>")
@@ -68,7 +71,7 @@ func writeDOCX(a Article, meta Meta) ([]byte, error) {
 	for _, part := range []struct{ name, body string }{
 		{"[Content_Types].xml", contentTypes},
 		{"_rels/.rels", packageRels},
-		{"docProps/core.xml", coreProps(a.Title, meta.Lang)},
+		{"docProps/core.xml", coreProps(a.name(), meta)},
 		{"word/_rels/document.xml.rels", d.rels()},
 		{"word/styles.xml", docxStyles},
 		{"word/document.xml", d.body.String()},
@@ -83,10 +86,28 @@ func writeDOCX(a Article, meta Meta) ([]byte, error) {
 	return out.Bytes(), nil
 }
 
-func coreProps(title, lang string) string {
-	return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` + "\n" +
-		`<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/">` +
-		"<dc:title>" + xmlText(title) + "</dc:title><dc:language>" + xmlText(lang) + "</dc:language><dc:creator>draft</dc:creator></cp:coreProperties>"
+// coreProps are the properties Word lists for a file.
+func coreProps(title string, m Meta) string {
+	var b strings.Builder
+	b.WriteString(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` + "\n" +
+		`<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">`)
+	author := m.Author
+	if author == "" {
+		author = "draft"
+	}
+	for _, p := range [][2]string{
+		{"dc:title", title}, {"dc:creator", author}, {"dc:description", m.Description},
+		{"cp:keywords", strings.Join(m.Keywords, ", ")}, {"dc:language", m.Lang},
+	} {
+		if p[1] != "" {
+			fmt.Fprintf(&b, "<%s>%s</%s>", p[0], xmlText(p[1]), p[0])
+		}
+	}
+	if !m.Created.IsZero() {
+		fmt.Fprintf(&b, `<dcterms:created xsi:type="dcterms:W3CDTF">%s</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">%s</dcterms:modified>`,
+			m.Created.UTC().Format(time.RFC3339), m.Modified.UTC().Format(time.RFC3339))
+	}
+	return b.String() + "</cp:coreProperties>"
 }
 
 // docxWriter writes the document part and collects the links it needs
@@ -123,12 +144,53 @@ func (d *docxWriter) blocks(blocks []Block, style string) {
 			d.blocks(bl.Children, "Quote")
 		case Lead:
 			d.blocks(bl.Children, "Lead")
+		case Table:
+			d.table(bl)
+		case CodeBlock:
+			for _, l := range bl.Items {
+				d.para("", "", l)
+			}
 		case Rule:
 			d.body.WriteString(`<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="888888"/></w:pBdr></w:pPr></w:p>`)
 		default:
 			d.para(style, "", bl.Spans)
 		}
 	}
+}
+
+// cellStyle is the paragraph style for the side a column is set to.
+var cellStyle = [...]string{Left: "", Center: "CellCenter", Right: "CellRight"}
+
+// table writes a table whose header is marked as one, so that a screen
+// reader names a cell's column and Word repeats it on every page.
+func (d *docxWriter) table(bl Block) {
+	d.body.WriteString(`<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders><w:bottom w:val="single" w:sz="4" w:space="0" w:color="888888"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="888888"/></w:tblBorders><w:tblLook w:val="0020" w:firstRow="1"/></w:tblPr><w:tblGrid>`)
+	d.body.WriteString(strings.Repeat("<w:gridCol/>", len(bl.Rows[0])) + "</w:tblGrid>")
+	for i, row := range bl.Rows {
+		d.body.WriteString("<w:tr><w:trPr><w:cantSplit/>")
+		if i == 0 {
+			d.body.WriteString("<w:tblHeader/>")
+		}
+		d.body.WriteString("</w:trPr>")
+		for k, c := range row {
+			if i == 0 {
+				c = inBold(c)
+			}
+			d.body.WriteString("<w:tc>")
+			d.para(cellStyle[bl.Sides[k]], "", c)
+			d.body.WriteString("</w:tc>")
+		}
+		d.body.WriteString("</w:tr>")
+	}
+	d.body.WriteString("</w:tbl><w:p/>") // Word joins two tables with nothing between them
+}
+
+func inBold(spans []Span) []Span {
+	out := slices.Clone(spans)
+	for i := range out {
+		out[i].Style |= Bold
+	}
+	return out
 }
 
 func (d *docxWriter) list(bl Block, style string) {
@@ -200,6 +262,10 @@ func (d *docxWriter) closeMarks(ids []int) {
 }
 
 func (d *docxWriter) run(s Span) {
+	if s.Text == lineBreak {
+		d.body.WriteString("<w:r><w:br/></w:r>")
+		return
+	}
 	var props strings.Builder
 	if s.Style&Code != 0 {
 		props.WriteString(`<w:rStyle w:val="Code"/>`)
@@ -212,6 +278,7 @@ func (d *docxWriter) run(s Span) {
 	if s.Style&Italic != 0 {
 		props.WriteString("<w:i/>")
 	}
+	props.WriteString(vertAlign(s.Style))
 	r := "<w:r>"
 	if props.Len() > 0 {
 		r += "<w:rPr>" + props.String() + "</w:rPr>"
@@ -221,6 +288,17 @@ func (d *docxWriter) run(s Span) {
 		r = `<w:hyperlink r:id="` + d.link(s.Href) + `">` + r + "</w:hyperlink>"
 	}
 	d.body.WriteString(r)
+}
+
+// vertAlign is the property of lowered or raised text.
+func vertAlign(s Style) string {
+	switch {
+	case s&Sub != 0:
+		return `<w:vertAlign w:val="subscript"/>`
+	case s&Sup != 0:
+		return `<w:vertAlign w:val="superscript"/>`
+	}
+	return ""
 }
 
 // text writes s as runs' content, with a tab as Word's tab element.

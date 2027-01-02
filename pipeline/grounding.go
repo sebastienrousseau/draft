@@ -18,6 +18,7 @@ import (
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/internal/extractcache"
 	"github.com/sebastienrousseau/draft/internal/pdf"
+	"github.com/sebastienrousseau/draft/refs"
 )
 
 // Prompt budgets for the compact writing ledger.
@@ -51,7 +52,7 @@ const (
 // grounding phase never reaches into the Runner's per-kind chain map: the gate
 // is a function of the sections, the chain it is handed, and the config.
 func (r *Runner) resumeOrExtract(ctx context.Context, job Job, sections []pdf.Section, outputDir string, xchain *chainState) ([]claims.Record, int, error) {
-	if !r.cfg.Resume {
+	if !r.cfg.Resume || r.quotesAbstract() {
 		return r.extractClaims(ctx, job, sections, outputDir, xchain)
 	}
 
@@ -101,6 +102,7 @@ func (r *Runner) finishLedger(ctx context.Context, path string, records []claims
 	// actually supports its claim. Off by default and fail-open, so it can only
 	// tighten the ledger, never weaken it.
 	records = r.secondGate(ctx, records)
+	r.checkLocalEntailment(records)
 	if err := ctx.Err(); err != nil {
 		return nil, 0, err
 	}
@@ -110,41 +112,30 @@ func (r *Runner) finishLedger(ctx context.Context, path string, records []claims
 
 // sections reads and splits every source file. A source that cannot be read is
 // skipped with a note rather than failing the run, but if nothing at all could
-// be read the reason is returned — and when every failure was a missing text
-// layer, the returned error preserves pdf.ErrNoTextLayer so the caller can
-// surface its OCR advice instead of a generic "no text" message.
+// be read the first reason is returned. For a scan that is pdf.ErrNoTextLayer,
+// so the caller can surface its OCR advice instead of a generic "no text"
+// message.
 func (r *Runner) sections(ctx context.Context, sources []string) ([]pdf.Section, error) {
 	var all []pdf.Section
 	var firstErr error
-	scanned := 0
-	failed := 0
 
 	for _, src := range sources {
 		secs, err := r.readSource(ctx, src)
-		if err != nil {
-			// Cancellation is not a skippable per-file problem.
-			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-				return nil, err
-			}
-			failed++
-			if errors.Is(err, pdf.ErrNoTextLayer) {
-				scanned++
-			}
-			if firstErr == nil {
-				firstErr = err
-			}
-			r.warn(fmt.Sprintf("skipped %s: %v", filepath.Base(src), err))
+		if err == nil {
+			all = append(all, secs...)
 			continue
 		}
-		all = append(all, secs...)
+		// Cancellation is not a skippable per-file problem.
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			return nil, err
+		}
+		if firstErr == nil {
+			firstErr = err
+		}
+		r.warn(fmt.Sprintf("skipped %s: %v", filepath.Base(src), err))
 	}
 
-	if len(all) == 0 && failed > 0 {
-		if scanned == failed {
-			// Every source was a scan: %w keeps errors.Is working for callers
-			// and keeps the remediation text in the message.
-			return nil, fmt.Errorf("no readable text extracted from the source(s): %w", pdf.ErrNoTextLayer)
-		}
+	if len(all) == 0 && firstErr != nil {
 		return nil, fmt.Errorf("no readable text extracted from the source(s): %w", firstErr)
 	}
 	return all, nil
@@ -163,7 +154,12 @@ func (r *Runner) readSource(ctx context.Context, src string) ([]pdf.Section, err
 		return nil, err
 	}
 	r.recordReaders(readers)
+	if r.digests() {
+		text = pdf.WithHyphens(ctx, src, text)
+	}
+	r.sourceWords += len(strings.Fields(text))
 	doc := pdf.SplitDocument(filepath.Base(src), text)
+	doc.References = refs.Fuller(doc.References, pdf.DrawnList(ctx, src, text))
 	if data.IsDataExt(strings.ToLower(filepath.Ext(src))) {
 		for i := range doc.Sections {
 			doc.Sections[i].Data = true
@@ -174,6 +170,10 @@ func (r *Runner) readSource(ctx context.Context, src string) ([]pdf.Section, err
 	}
 	r.sources[filepath.Base(src)] = readSourceInfo(text).recorded(pdf.Info(ctx, src))
 	r.citations.keepList(src, doc)
+	if r.digests() {
+		r.joined = append(r.joined, pdf.JoinedWords(ctx, src, text))
+		r.raised = append(r.raised, pdf.Raised(ctx, src)...)
+	}
 	return doc.Sections, nil
 }
 
@@ -185,6 +185,13 @@ func (r *Runner) readSource(ctx context.Context, src string) ([]pdf.Section, err
 // fails a parallel call is retried through the chain, so a mid-run provider drop
 // still degrades to Ollama.
 func (r *Runner) extractClaims(ctx context.Context, job Job, sections []pdf.Section, outputDir string, xchain *chainState) ([]claims.Record, int, error) {
+	if r.quotesAbstract() {
+		records, err := r.abstracts(sections)
+		if err != nil {
+			return nil, 0, err
+		}
+		return r.finishLedger(ctx, r.ownLedgerPath(outputDir, job), records, 0)
+	}
 	records, dropped, err := r.extractRecords(ctx, sections, xchain)
 	if err != nil {
 		return nil, 0, err
@@ -329,25 +336,13 @@ func (r *Runner) extractConcurrency(xchain *chainState) int {
 // claims.Parse over it against the freshly read section, so a stale entry can
 // only ever yield fewer verified claims, never an ungrounded one.
 func (r *Runner) extractOne(ctx context.Context, body string, direct engine.Engine, xchain *chainState) (string, error) {
-	serving := direct
-	if serving == nil {
-		serving = xchain.active()
-	}
+	serving := activeExtractor(direct, xchain)
 	req := newExtraction(body, serving, r.cfg)
-	if key := r.extractKey(body, serving, req); key != "" {
-		if text, ok := r.cache.Get(key); ok {
-			r.cacheHits.Add(1)
-			r.remember(body, serving, text)
-			return text, nil
-		}
+	if text, ok := r.cachedExtraction(body, serving, req); ok {
+		return text, nil
 	}
 
-	text, err := r.extractCall(ctx, req.Request, direct, xchain)
-	if errors.Is(err, engine.ErrRepeatAbort) {
-		// Sampling is not greedy, so a second try often gets past the loop.
-		r.warn(fmt.Sprintf("%s looped on a section (%v); trying it once more", serving.Name(), err))
-		text, err = r.extractCall(ctx, req.Request, direct, xchain)
-	}
+	text, err := r.extractWithRetry(ctx, req.Request, serving, direct, xchain)
 	if err != nil {
 		return "", err
 	}
@@ -361,21 +356,51 @@ func (r *Runner) extractOne(ctx context.Context, body string, direct engine.Engi
 	}
 
 	text = req.claims(text)
-
 	// Address the entry to the backend that actually served it: the chain may
 	// have failed over between the lookup above and this point, and storing
 	// it under the wrong name would serve one model's output for another.
-	actual := direct
-	if actual == nil {
-		actual = xchain.active()
+	r.storeExtraction(body, activeExtractor(direct, xchain), req, text)
+	return text, nil
+}
+
+func activeExtractor(direct engine.Engine, xchain *chainState) engine.Engine {
+	if direct != nil {
+		return direct
 	}
+	return xchain.active()
+}
+
+func (r *Runner) cachedExtraction(body string, serving engine.Engine, req extraction) (string, bool) {
+	key := r.extractKey(body, serving, req)
+	if key == "" {
+		return "", false
+	}
+	text, ok := r.cache.Get(key)
+	if !ok {
+		return "", false
+	}
+	r.cacheHits.Add(1)
+	r.remember(body, serving, text)
+	return text, true
+}
+
+func (r *Runner) extractWithRetry(ctx context.Context, req engine.Request, serving, direct engine.Engine, xchain *chainState) (string, error) {
+	text, err := r.extractCall(ctx, req, direct, xchain)
+	if errors.Is(err, engine.ErrRepeatAbort) {
+		// Sampling is not greedy, so a second try often gets past the loop.
+		r.warn(fmt.Sprintf("%s looped on a section (%v); trying it once more", serving.Name(), err))
+		text, err = r.extractCall(ctx, req, direct, xchain)
+	}
+	return text, err
+}
+
+func (r *Runner) storeExtraction(body string, actual engine.Engine, req extraction, text string) {
 	if key := r.extractKey(body, actual, req); key != "" {
 		if putErr := r.cache.Put(key, text); putErr != nil {
 			r.warn("could not cache the extraction: " + putErr.Error())
 		}
 	}
 	r.remember(body, actual, text)
-	return text, nil
 }
 
 // contentRefusal reports whether a successful engine result is really the
@@ -459,7 +484,7 @@ func (r *Runner) extractKey(body string, e engine.Engine, x extraction) string {
 	if e == nil || r.cache == nil {
 		return ""
 	}
-	return extractcache.Key(body, r.cfg.Reader, x.version(), e.Name(), engine.ResolveModel(r.cfg, e))
+	return extractcache.Key(body, r.cfg.Reader, x.version(), e.Name(), engine.ModelFor(r.cfg, e, engine.KindExtract))
 }
 
 // claimSections is the sections as package claims verifies against them.

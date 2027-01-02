@@ -205,7 +205,7 @@ func autoChain(cfg config.Config) []Engine {
 		if p.Experimental && !cfg.Experimental {
 			continue
 		}
-		if !available(p.Bin) {
+		if _, ok := resolveProviderBin(p); !ok {
 			continue
 		}
 		if e, ok := NewEngine(p.Name, cfg); ok {
@@ -220,6 +220,8 @@ func chainForName(cfg config.Config, name string) []Engine {
 	switch name {
 	case config.EngineOllama:
 		return []Engine{ollama}
+	case config.EngineRules:
+		return []Engine{Rules{}}
 	case config.EngineAuto, "":
 		return append(autoChain(cfg), ollama)
 	default:
@@ -285,7 +287,7 @@ func engineSettings(cfg config.Config) []engineSetting {
 func CheckInstalled(cfg config.Config) error {
 	for _, s := range engineSettings(cfg) {
 		p, ok := LookupProvider(s.name)
-		if ok && !available(p.Bin) {
+		if _, installed := resolveProviderBin(p); ok && !installed {
 			return fmt.Errorf("%s: %s is not installed (%s is not on PATH); install it or choose another engine (draft --doctor lists those installed)",
 				s.setting, p.Name, p.Bin)
 		}
@@ -298,7 +300,7 @@ func CheckInstalled(cfg config.Config) error {
 // four places for the typo.
 func validateName(setting, name string) error {
 	switch name {
-	case config.EngineAuto, config.EngineOllama, "":
+	case config.EngineAuto, config.EngineOllama, config.EngineRules, "":
 		return nil
 	}
 	if provider, ok := isAPIName(name); ok {
@@ -311,9 +313,22 @@ func validateName(setting, name string) error {
 	if _, ok := LookupProvider(name); ok {
 		return nil
 	}
-	return fmt.Errorf("%s: unknown engine %q (want %s, %s, one of: %s, or %s)",
-		setting, name, config.EngineAuto, config.EngineOllama,
+	return fmt.Errorf("%s: unknown engine %q (want %s, %s, %s, one of: %s, or %s)",
+		setting, name, config.EngineAuto, config.EngineOllama, config.EngineRules,
 		strings.Join(ProviderNames(), ", "), strings.Join(prefixed(APIPrefix, APIProviderNames()), ", "))
+}
+
+// ModelFor is the model e answers requests of kind with. Ollama can serve each
+// kind with its own, and a memory profile can fall back to another that is
+// installed; what is recorded must be the one that answered.
+func ModelFor(cfg config.Config, e Engine, kind Kind) string {
+	if o, ok := e.(*Ollama); ok {
+		return o.settledModel(kind)
+	}
+	if e != nil && e.Name() == config.EngineOllama { // one that wraps it
+		return NewOllama(cfg).modelFor(kind)
+	}
+	return ResolveModel(cfg, e)
 }
 
 // ResolveModel returns the model label the given engine will use, for display.

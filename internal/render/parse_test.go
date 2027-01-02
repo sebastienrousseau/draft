@@ -77,6 +77,16 @@ func dumpBlocks(b *strings.Builder, blocks []Block, indent string) {
 			}
 			b.WriteString("\n")
 		}
+		for _, row := range bl.Rows {
+			b.WriteString(indent + "  ")
+			for _, c := range row {
+				b.WriteString("|")
+				for _, s := range c {
+					b.WriteString(dumpSpan(s))
+				}
+			}
+			b.WriteString("\n")
+		}
 		dumpBlocks(b, bl.Children, indent+"  ")
 	}
 }
@@ -190,7 +200,7 @@ func TestParseInlineEdges(t *testing.T) {
 func TestParseKeepsTextOfConstructsItDoesNotModel(t *testing.T) {
 	body := "# T\n\n```\ncode\n```\n\n| a | b |\n\n---\n\n<div>raw</div>\n"
 	got := dump(Parse(body, nil))
-	want := "title=\"T\"\nparagraph: \"```\" \" \" \"code\" \" \" \"```\"\nparagraph: \"| a | b |\"\nrule:\nparagraph: \"<div>raw</div>\"\n"
+	want := "title=\"T\"\ncode:\n  - \"code\"C\nparagraph: \"| a | b |\"\nrule:\nparagraph: \"<div>raw</div>\"\n"
 	if got != want {
 		t.Errorf("got\n%s\nwant\n%s", got, want)
 	}
@@ -242,5 +252,22 @@ func TestParseWithoutATitle(t *testing.T) {
 	a := Parse("Just text.\n", nil)
 	if a.Title != "" || len(a.Blocks) != 1 {
 		t.Errorf("got %s", dump(a))
+	}
+}
+
+// Many publishers' DOIs hold brackets: 10.1016/S0140-6736(24)00001-1.
+func TestALinksAddressMayHoldBrackets(t *testing.T) {
+	for text, want := range map[string]string{
+		"[a](https://doi.org/10.1/S0(24)1) b": "https://doi.org/10.1/S0(24)1",
+		"[a](https://e.org/x) (b)":            "https://e.org/x",
+		"[a](https://e.org/x(y":               "",
+	} {
+		href := ""
+		for _, s := range Parse("# T\n\n"+text+"\n", nil).Blocks[0].Spans {
+			href += s.Href
+		}
+		if href != want {
+			t.Errorf("%s leads to %q, want %q", text, href, want)
+		}
 	}
 }

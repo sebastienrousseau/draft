@@ -70,7 +70,7 @@ func TestAttestAddsADisclosureToAnOlderManifest(t *testing.T) {
 
 // A statement that cannot be read, or one that claims more than the
 // manifest records, is a problem, never a silent pass.
-func TestDisclosureProblems(t *testing.T) {
+func TestADamagedDisclosureIsAProblem(t *testing.T) {
 	m := string(testManifest(t, "x\n"))
 	damaged := strings.Replace(m, `"contentProfile": {`, `"contentProfile": "no", "x": {`, 1)
 	if _, _, err := Attest([]byte(damaged), "x\n", "Ada", reviewTime); err == nil || !strings.Contains(err.Error(), "malformed c2pa.ai-disclosure") {

@@ -22,7 +22,7 @@ func TestAChangeSaysWhen(t *testing.T) {
 		"The failure rate rises to about 23% for at least one of the seeds, and energy as well as latency suffers.":                      false,
 		"Under an eight-fold increase in failure intensity, its task failure rate rises to 18.8%.":                                       true,
 		"When the failure intensity is multiplied by 8, the failure rate of the proposed agent rises from 5.3% to 18.8%.":                true,
-		"The failure rate rises to 8.70% only at R7, where latency is ignored entirely.":                                                 true,
+		"The failure rate rises to 8.70% only at the last setting, where latency is ignored entirely.":                                   true,
 		"With ten edge servers, the mean latency of the agent falls to 0.9 s.":                                                           true,
 		"Varying the reward weights reduces device energy by 32% at the cost of a 42% increase in latency.":                              true,
 		"The destination of each task falls to the scheduler, which knows 5 servers.":                                                    true,
@@ -88,5 +88,39 @@ func TestAFigureSharesTheSettingBeforeIt(t *testing.T) {
 	}
 	if kept, err := digestRunner(t, &quoter{}).digestible(records, []pdf.Section{section}); err == nil || !strings.Contains(err.Error(), "0") {
 		t.Errorf("kept %v, %v", kept, err)
+	}
+	scoped := "In the 2-server configuration, tasks queue locally. Standard DDPG records a 23.4% drop."
+	if !sharesUnsetChange("Standard DDPG records a 23.4% drop.", scoped) {
+		t.Error("expected narrow topology lead-in to scope following figure sentence")
+	}
+}
+
+// The first is PMC13869760's: its sentence begins "CAR-T cells directed against
+// the B cell antigen", so what was quoted makes the target the treatment. The
+// second is 2611.13214's, and describes the work of two papers it cites.
+func TestAQuotationStandsForItsWholeSentence(t *testing.T) {
+	for _, c := range []struct {
+		name, before, quote string
+		want                bool
+	}{
+		{"cut in the middle of a line", "Cells directed against the antigen ", "CD19 represent a promising treatment.", false},
+		{"cut where a line ends", "Cells directed against the B cell antigen\n", "CD19 represent a promising treatment.", false},
+		{"after a sentence", "All were treated.\n", "CD19 is a promising target.", true},
+		{"after a closing quotation mark", "They called it “safe.” ", "CD19 is a promising target.", true},
+		{"after a note's number", "All were treated.12 ", "CD19 is a promising target.", true},
+		{"after a bracketed one", "All were treated.[12] ", "CD19 is a promising target.", true},
+		{"after a heading", "Results\n\n", "CD19 is a promising target.", true},
+		{"at the start", "", "CD19 is a promising target.", true},
+		{"another paper's proposal", "In [12], [13], the authors add a sensing step. ", "The proposal is studied without any delay.", false},
+		{"its own, two sentences after a citation", "The cloud is far away. Fox et al. add a sensing step. It saves energy. ", "The approach is studied without any delay.", true},
+		{"another paper's, by name", "Fox et al. add a sensing step. ", "The approach is studied without any delay.", false},
+		{"its own, beside a citation", "We extend the scheme of [12]. ", "The approach is studied without any delay.", true},
+		{"its own", "We add a sensing step. ", "The proposal is studied without any delay.", true},
+		{"a citation two sentences back", "Others did so [12]. We add a step. ", "The proposal is studied without any delay.", true},
+		{"a thing no paper proposes", "Pumps are old [12]. ", "The river is studied without any delay.", true},
+	} {
+		if got := closesSentence(c.quote, c.before+c.quote+" More follows."); got != c.want {
+			t.Errorf("%s: %v", c.name, got)
+		}
 	}
 }

@@ -33,7 +33,7 @@ SOURCE_LINK = re.compile(r"\]\((examples|internal|cmd|pipeline|engine|claims|val
 # A root file that is not documentation: it exists in the repository but has no
 # page on the site.
 ROOT_FILE_LINK = re.compile(
-    r"\]\((LICENSE-MIT|LICENSE-APACHE|go\.mod|go\.sum|Makefile|GNUmakefile|REUSE\.toml|mkdocs\.yml|\.goreleaser\.yaml)\)"
+    r"\]\((LICENSE-MIT|LICENSE-APACHE|LICENSES/[^)#]+|go\.mod|go\.sum|Makefile|GNUmakefile|REUSE\.toml|mkdocs\.yml|\.goreleaser\.yaml)\)"
 )
 
 # A link to a directory. GitHub renders a listing; a documentation site has no
@@ -80,6 +80,23 @@ def unlisted_root_pages() -> list[str]:
     return sorted(set(glob.glob("*.md")) - set(ROOT_PAGES))
 
 
+# A link to a file of the repository, by its extension.
+FILE_LINK = re.compile(r"\]\((?![a-z]+:|#|/)([^)#\s]+\.[A-Za-z0-9]+)(?:#[^)]*)?\)")
+
+
+def dangling_links() -> list[str]:
+    """Links the assembled manual has no file for. The strict MkDocs build
+    refuses them too, but only in CI: two links to font licences failed it on
+    2026-12-31 after every local check had passed."""
+    out = []
+    for path in sorted(glob.glob(f"{OUT}/**/*.md", recursive=True)):
+        text = re.sub(r"```.*?```|`[^`\n]*`", "", open(path, encoding="utf-8").read(), flags=re.S)
+        for target in FILE_LINK.findall(text):
+            if not os.path.exists(os.path.join(os.path.dirname(path), target)):
+                out.append(f"{os.path.relpath(path, OUT)}: {target}")
+    return out
+
+
 def main() -> int:
     missing = unlisted_root_pages()
     if missing:
@@ -103,6 +120,8 @@ def main() -> int:
         copied += 1
 
     for src in glob.glob("docs/**/*.md", recursive=True):
+        if src.replace(os.sep, "/").startswith("docs/launch/"):
+            continue
         dst = os.path.join(OUT, src)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copy2(src, dst)
@@ -124,6 +143,11 @@ def main() -> int:
             open(path, "w", encoding="utf-8").write(fixed)
             retargeted += 1
 
+    broken = dangling_links()
+    if broken:
+        print("error: the manual has no file for these links; point them at the repository above:\n  "
+              + "\n  ".join(broken), file=sys.stderr)
+        return 1
     print(f"assembled {copied} page(s) into {OUT}; retargeted README links in {retargeted}")
     return 0
 

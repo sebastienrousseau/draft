@@ -34,7 +34,7 @@ type quoter struct {
 	list   string // the claims it was shown to pick from
 }
 
-func (q *quoter) Name() string { return "ollama" }
+func (q *quoter) Name() string { return "claude" }
 
 func (q *quoter) Generate(_ context.Context, req engine.Request) (engine.Result, error) {
 	q.calls++
@@ -112,7 +112,7 @@ func TestADigestQuotesItsSource(t *testing.T) {
 			t.Errorf("key point %d is not %s:\n%s", i+1, site, top)
 		}
 	}
-	if !strings.Contains(top, "> * **Limitation:** During winter, pump trial 210") || strings.Contains(md, "on earth") {
+	if !strings.Contains(top, "> * **Scope:** During winter, pump trial 210") || strings.Contains(md, "on earth") {
 		t.Errorf("top:\n%s", top)
 	}
 	// The sections follow the source, each quoting it.
@@ -129,7 +129,7 @@ func TestADigestQuotesItsSource(t *testing.T) {
 	}
 	// Aberdeen drifted when it was said again, and is Bristol's context: that
 	// is quoted, so it cannot drift. Dundee's two before are findings.
-	for _, want := range []string{"Earlier on the same page, the source says: \"The Aberdeen site", "The source gives this as one of its results.", "On the page before, the source says: \"The Falmouth site"} {
+	for _, want := range []string{"Earlier on the same page, the source says: \"The Aberdeen site", "**Context:** No earlier sentence is quoted with this one.", "On the page before, the source says: \"The Falmouth site"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("no context %q in:\n%s", want, body)
 		}
@@ -194,26 +194,32 @@ func TestADigestNeedsFindings(t *testing.T) {
 	}
 }
 
-func TestQuotable(t *testing.T) {
+func TestOnlyAWholeStatementIsQuotable(t *testing.T) {
 	word := func(n int) string { return "Pump" + strings.Repeat(" pump", n-1) }
 	for quote, want := range map[string]bool{
 		word(8):  true,
 		word(7):  false,
 		word(45): true,
 		word(46): false,
-		"the pump cools the air in summer and winter":                               false,
-		"40 pumps cool the air in summer and winter":                                true,
-		"It cools the air in summer and in the winter":                              false,
-		"The pump cools the air as Table 3 shows it to":                             false,
-		"The pump cools the room as the table is set out":                           true,
-		"The pump cools the *air* in summer and winter":                             false,
-		"The pump cools the \"air\" in summer and winter":                           false,
-		"The pump cools the air by 𝑥 degrees in summer":                             false,
-		"The pump is the strongest in this respect by far":                          false,
-		"GPT-5.5 does this most aggressively, firing hundreds of scripted sessions": false,
-		"The informed heuristics do not reach this region by far":                   false,
-		"As a result the pump cools the air in winter too":                          false,
-		"Mythos 5 does so on roughly eight of the ciphers":                          false,
+		"the pump cools the air in summer and winter":                                                   false,
+		"40 pumps cool the air in summer and winter":                                                    true,
+		"Some were broken early in their respective competitions using straightforward methods.":        false,
+		"Some pumps were broken early in their competitions using straightforward methods.":             true,
+		"No late ICANS was observed during outpatient follow-up of 18, 13, and 9 months, respectively.": false,
+		"The mean latency of the pump and the fan was 0.7 s and 0.9 s, respectively.":                   true,
+		"At 1.25× the nominal task size, the proposed agent and DQN are equal (13.7% and 13.8%).":       false,
+		"At 1.25× the nominal task size, the failure rates of both agents are equal (13.7% and 13.8%).": true,
+		"It cools the air in summer and in the winter":                                                  false,
+		"The pump cools the air as Table 3 shows it to":                                                 false,
+		"The pump cools the room as the table is set out":                                               true,
+		"The pump cools the *air* in summer and winter":                                                 false,
+		"The pump cools the \"air\" in summer and winter":                                               false,
+		"The pump cools the air by 𝑥 degrees in summer":                                                 false,
+		"The pump is the strongest in this respect by far":                                              false,
+		"GPT-5.5 does this most aggressively, firing hundreds of scripted sessions":                     false,
+		"The informed heuristics do not reach this region by far":                                       false,
+		"As a result the pump cools the air in winter too":                                              false,
+		"Mythos 5 does so on roughly eight of the ciphers":                                              false,
 		// Seen in four digests on 2026-12-26: 2 to the 64th, a note's number,
 		// and a sentence about a table the reader does not have.
 		"The scheme can sign up to 264 messages with one key pair":           false,
@@ -222,7 +228,21 @@ func TestQuotable(t *testing.T) {
 		"The corresponding rates for the other learners are 20.3% and 33.1%": false,
 		"Standard DDPG shows a similar failure rate of about 23% here":       false,
 		"The scheme can sign up to 200 messages with one SHA3 key pair":      true,
-		"The pump\ncools the   air in summer and winter too":                 true,
+		// And on 2026-12-30: 2 to the 90th, and two that lean on a list.
+		"The best attack has a runtime of 290 operations against the scheme":   false,
+		"Fourth, Tier 2 and the challenge set remain far from saturated":       false,
+		"Others are considered broken only in a theoretical sense by now":      false,
+		"115 of 119 servers (96.6%) exhibited at least one C1 flaw":            false,
+		"Finding 3.3: Delegated authorization is common in the dataset":        false,
+		"Similarly24, reported a cooperative approach for resource allocation": false,
+		"The proposed agent uses about 13% less device energy in the trial":    false,
+		"The proposed agent uses about 13% less device energy than DQN does":   true,
+		// And on 2026-12-31: a square on the line, and the start of a proof.
+		"The attention has O(n2 ) memory complexity in the sequence length": false,
+		"The search has O(n log n) time complexity in the sequence length":  true,
+		"Suppose the mass of the heat pump is multiplied by a factor k":     false,
+		"First light on the pump came in summer and not in winter":          true,
+		"The pump\ncools the   air in summer and winter too":                true,
 	} {
 		if got := quotable(claims.Record{SourceQuote: quote}); got != want {
 			t.Errorf("%q: %v", quote, got)
@@ -233,7 +253,7 @@ func TestQuotable(t *testing.T) {
 	}
 }
 
-func TestClosesSentence(t *testing.T) {
+func TestAQuotationClosesItsSentence(t *testing.T) {
 	const body = "Among the servers, 81 integrate with external\nproviders. The pump cools the air. The fan costs 3.5 pounds. It is quiet"
 	for quote, want := range map[string]bool{
 		"81 integrate with external":           false,
@@ -257,7 +277,7 @@ func TestClosesSentence(t *testing.T) {
 	}
 }
 
-func TestDigestible(t *testing.T) {
+func TestTooFewFindingsMakeNoDigest(t *testing.T) {
 	r := digestRunner(t, &quoter{})
 	records := siteRecords(7)
 	var body strings.Builder
@@ -289,7 +309,7 @@ func TestDigestible(t *testing.T) {
 	}
 }
 
-func TestLostHyphen(t *testing.T) {
+func TestALostHyphenIsNoticed(t *testing.T) {
 	hyphened := joinedHyphens([]pdf.Section{{Body: "It uses SLH-DSA and state-of-the-art keys - now"}})
 	for quote, want := range map[string]bool{
 		"SLHDSA is small": true, "SLH-DSA is small": false, "Slhdsa": true, "stateoftheart": true, "keys now": false,
@@ -310,7 +330,7 @@ func TestLostHyphen(t *testing.T) {
 	}
 }
 
-func TestSaysAgain(t *testing.T) {
+func TestAFindingToldAgainIsNoticed(t *testing.T) {
 	claim := func(s string) claims.Record { return claims.Record{Claim: s} }
 	first := claim("The pump cools the air in summer nights")
 	if !saysAgain(claim("One pump cools all of the air in summer"), first) || saysAgain(claim("One pump cools 3 of the air in summer"), first) {
@@ -380,7 +400,7 @@ func TestAHeadlineKeepsWhatItIsFirstAmong(t *testing.T) {
 	}
 }
 
-func TestRestatable(t *testing.T) {
+func TestOnlyAPlainQuotationIsRestated(t *testing.T) {
 	words := func(n int) string { return strings.TrimSpace(strings.Repeat("pump ", n)) }
 	for quote, want := range map[string]bool{
 		words(30): true, words(31): false, "The pump cools; the fan dries": false,
@@ -399,7 +419,7 @@ func TestRestatable(t *testing.T) {
 // onlyAnswer gives one answer to everything.
 type onlyAnswer string
 
-func (onlyAnswer) Name() string { return "ollama" }
+func (onlyAnswer) Name() string { return "claude" }
 
 func (a onlyAnswer) Generate(context.Context, engine.Request) (engine.Result, error) {
 	return engine.Result{Text: string(a)}, nil
@@ -418,7 +438,7 @@ func TestRestateRefusesWhatCannotBePrinted(t *testing.T) {
 }
 
 // The context is the nearest claim before, of the same source, not used yet.
-func TestContextOf(t *testing.T) {
+func TestTheContextIsTheNearestClaimBefore(t *testing.T) {
 	records := siteRecords(6)
 	records[2].Section = "other.pdf section 1"
 	for _, c := range []struct {
@@ -428,9 +448,9 @@ func TestContextOf(t *testing.T) {
 	}{
 		{5, nil, "trial 204 "}, {5, records[4:5], "trial 203 "}, {5, records[3:5], ""}, {4, records[3:4], ""}, {1, nil, "trial 200 "}, {0, nil, ""},
 	} {
-		got, ok := contextOf(records[c.of], records, c.taken)
-		if ok != (c.want != "") || !strings.Contains(got.SourceQuote, c.want) {
-			t.Errorf("before %d without %d: %q, %v", c.of, len(c.taken), got.SourceQuote, ok)
+		got := contextOf(records[c.of], records, c.taken)
+		if (got.SourceQuote != "") != (c.want != "") || !strings.Contains(got.SourceQuote, c.want) {
+			t.Errorf("before %d without %d: %q", c.of, len(c.taken), got.SourceQuote)
 		}
 	}
 }
@@ -480,11 +500,11 @@ func TestAHeadingIsNotInTheAuthorsVoice(t *testing.T) {
 	}
 }
 
-func TestCrossHeads(t *testing.T) {
+func TestAnUnfitCrossHeadIsLeftOut(t *testing.T) {
 	r := digestRunner(t, &quoter{head: []string{"Pump trial: the faults", "faults in the pump trial", "Faults In The Pump Trial", "site faults", "3.5% of site faults", "faults, by site", "winter faults"}})
 	records := siteRecords(3)
 	lead := []restated{{records[0], "x"}, {records[1], "x"}, {records[2], "x"}}
-	found, err := r.placeFindings(context.Background(), lead, nil)
+	found, err := r.placeFindings(context.Background(), lead, nil, nil)
 	if err != nil || found[0].heading != "Faults in the pump trial" || found[1].heading != "Site faults" || found[2].heading != "Finding 3" {
 		t.Errorf("%v: %q %q %q", err, found[0].heading, found[1].heading, found[2].heading)
 	}
@@ -500,17 +520,17 @@ func TestAFindingIsHeadedByItsTopic(t *testing.T) {
 	records := siteRecords(2)
 	lead := []restated{{records[0], "x"}, {records[1], "x"}}
 	r := digestRunner(t, &quoter{head: []string{"A crisis"}, topic: "pump trial"})
-	found, err := r.placeFindings(context.Background(), lead, nil)
+	found, err := r.placeFindings(context.Background(), lead, nil, nil)
 	if err != nil || found[0].heading != "Pump trial" || found[1].heading != "Finding 2" {
 		t.Errorf("%v: %q %q", err, found[0].heading, found[1].heading)
 	}
 	r = digestRunner(t, &quoter{head: []string{"A crisis"}, topic: "pump trial", failAt: 3})
-	if _, err := r.placeFindings(context.Background(), lead, nil); err == nil {
+	if _, err := r.placeFindings(context.Background(), lead, nil, nil); err == nil {
 		t.Error("a model that stopped went unnoticed")
 	}
 }
 
-func TestCapitalised(t *testing.T) {
+func TestAHeadingBeginsWithACapital(t *testing.T) {
 	for in, want := range map[string]string{"pump": "Pump", "été chaud": "Été chaud"} {
 		if got := capitalised(in); got != want {
 			t.Errorf("%q: %q", in, got)
@@ -526,7 +546,7 @@ func TestASectionWithNoHeadingIsNumbered(t *testing.T) {
 	}
 }
 
-func TestWithFigures(t *testing.T) {
+func TestOnlyAMeasuredFigureCounts(t *testing.T) {
 	for quote, want := range map[string]int{
 		"The set holds 191 tasks": 1, "A share of 40.55% fails": 1, "A share of 40 % fails": 1, "It took 1.027 s": 1,
 		"Mythos 5 is the strongest": 0, "GLM-5.2 comes closest": 0, "191 tasks are held": 1, "The set (12 tasks) is small": 1, "It is Mythos 5, by far": 0, "The pump cools": 0,
@@ -583,7 +603,7 @@ func TestResultsAreTriedNext(t *testing.T) {
 	}
 }
 
-func TestNumbered(t *testing.T) {
+func TestFindingsAreFoundByTheirNumbers(t *testing.T) {
 	if got := numbered("0, 5, 1 and 6", 5); !slices.Equal(got, []int{4, 0}) {
 		t.Errorf("places %v", got)
 	}
@@ -592,7 +612,7 @@ func TestNumbered(t *testing.T) {
 // Two findings near each other do not get the same context.
 func TestAContextIsUsedOnce(t *testing.T) {
 	records := siteRecords(4)
-	found, err := digestRunner(t, &quoter{}).placeFindings(context.Background(), []restated{{records[3], "x"}, {records[2], "x"}}, records)
+	found, err := digestRunner(t, &quoter{}).placeFindings(context.Background(), []restated{{records[3], "x"}, {records[2], "x"}}, nil, records)
 	if err != nil || !strings.Contains(found[0].context.SourceQuote, "trial 201 ") || found[1].context.SourceQuote != "" {
 		t.Errorf("%v: %v", err, found)
 	}
@@ -638,5 +658,34 @@ func TestADigestsOwnFiguresAreNotChecked(t *testing.T) {
 	}
 	if errs := validate.ErrorsWithSkeleton(md, style, skeleton.Article()); !slices.Contains(errs, "body-only mode must start with a Markdown H1") {
 		t.Errorf("only a digest has a line above its H1: %q", errs)
+	}
+}
+
+// The first quotation is of self-esteem, and stood in a digest under a line on
+// online support; the second reports another paper (PMC13912649, 2026-12-30).
+func TestADigestLineNamesItsSubjectAndItsSource(t *testing.T) {
+	for _, q := range []string{
+		"Functionally, it serves as an interpersonal gauge, monitoring the quality of acceptance in one’s relationships and guiding adaptive behavioral strategies (Kernis, 1995).",
+		"In turn, they report a stronger sense of belonging to the group that helped them.",
+	} {
+		if quotable(claims.Record{SourceQuote: q}) {
+			t.Errorf("a quotation without its subject passed: %q", q)
+		}
+	}
+	if q := "Overall, items on support loaded on one factor in the sample of students."; !quotable(claims.Record{SourceQuote: q}) {
+		t.Errorf("a quotation with its subject was refused: %q", q)
+	}
+	if got := keyPoint(restated{claims.Record{Type: "method", Strength: "demonstrated", SourceQuote: "Support was measured as before (Du et al., 2026)."}, "L."}); got != "**Scope:** L." {
+		t.Errorf("a method that credits others is %q", got)
+	}
+	for q, want := range map[string]string{
+		"Relative to offline contexts, online support is more accessible and derives from a greater variety of sources (Hosen et al., 2021).": "Background",
+		"Attackers reuse a stolen token within minutes of its theft [12, 14].":                                                                "Background",
+		"We confirm that online support is more accessible, as others found (Hosen et al., 2021).":                                            "Finding",
+		"Unlike Hosen et al. (2021), the survey finds online support no more accessible.":                                                     "Finding",
+	} {
+		if got := keyPoint(restated{claims.Record{Type: "result", Strength: "demonstrated", SourceQuote: q}, "L."}); got != "**"+want+":** L." {
+			t.Errorf("keyPoint(%q) = %q, want %s", q, got, want)
+		}
 	}
 }

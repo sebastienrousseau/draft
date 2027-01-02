@@ -6,6 +6,370 @@ series until `0.0.999`.
 
 ## [Unreleased]
 
+### Added
+
+- **Later-work basis guard (`P2.23`).** `claims.LedgerSource` records each
+  source's publication year when known, and `validate` refuses any sentence
+  (active or passive) claiming an earlier paper built on, extended, followed or
+  beat a later work discovered through `--discover`.
+- **LaTeX renderer, venue templates, BibTeX and CLI (`render/latex`, `P2.16`).**
+  Seven built-in venue templates (`generic`, `arxiv`, `iclr2026`,
+  `neurips2026`, `cvpr2026`, `acl2026`, `ieee-conf`), a fuzzed LaTeX escaper
+  that passes inline maths through only when it occurs verbatim in a verified
+  quote and contains safe math-symbol commands only, escaped code blocks
+  (never raw `verbatim`), a reference list of its own for each article
+  (`<stem>-references.bib`), `--anonymous`
+  authoring, and optional PDF compilation with `-norc` and `-no-shell-escape`
+  enforced. Wired into `draft --format latex [--venue <name>] [--anonymous]`
+  (bound to the C2PA manifest and verified by `draft --verify <stem>-final.tex`)
+  and `draft latex [--venue] [--anonymous] [--pdf] [--compiler latexmk|tectonic]`.
+  `draft latex` leaves the bound `<stem>-final.tex` alone and writes
+  `<stem>-final-<venue>.tex`. The official styles of ICLR, NeurIPS, CVPR and ACL
+  are not included: draft names the file to add, and the page is a plain one
+  without it. All seven templates compiled locally with TeX Live `latexmk`, those
+  four without their official styles.
+- **Grounded chart specs, licensed source figures and CLI (`figure`, `P2.17`, `P2.18`).**
+  JSON bar and line chart specs validated strictly against verified numeric
+  claims or checked derivations (with zero-based bar axes and deterministic
+  pure-Go SVG output carrying `<title>`, `<desc>` and claim IDs in
+  `<metadata>`), plus `claims.KindCaption` verbatim caption claims and
+  licence-checked figure copying that links rather than copies all-rights-reserved
+  or unlabelled figures, and those under arXiv's own licence. Wired into
+  `draft figure chart` (re-verifying the
+  ledger verbatim against its source document before rendering SVG) and
+  `draft figure keep`.
+- **Required-works benchmark scorer (`bench/required`, `P2.24`).** Scores
+  articles against curated baseline, dataset, metric and prior-method lists and
+  formats the results as a Markdown table.
+- **Bounded small-machine article calls (`--profile tight`, `P2.25`).** Under
+  the `tight` profile, full articles write in bounded slices capped at four
+  claims per model call, including the opening call.
+- **Whole-paper citation matching and header filtering (`F198`).** Author-year
+  matching folds Unicode hyphens and curly apostrophes, and paginated running
+  headers (`Author et al. (2026) 2`) are recognised as headers rather than
+  dangling citations. `scripts/package-agents.py` ignores macOS `.DS_Store`
+  metadata inside `skills/`.
+- **Offline rules digest hardening across Sets 11 to 15 (`P1.71`, ADR 0032).**
+  Refuses two-column introduction bleed (unbalanced parentheses, body figure or
+  multi-work literature citations, and unlabelled multi-paragraph bleeds) and
+  small-caps word splits (`BATCH B ENCH`), detects full-box raised superscripts
+  (`χ²`) and digit-to-word lost hyphens (`394,336-parameter`), keeps `%–`
+  ranges joined across line breaks, restricts re-hyphenation to whole
+  hyphenated words, and reads single-affiliation marked author lists (including
+  multi-line lists where earlier authors carry signs), wrapped eLife author
+  lines, Springer banners before `Open Access`, and sole-author Scientific
+  Reports papers without scanning past `Abstract`.
+- **Every new draft has a PDF beside its Markdown.** It is written to `final/`
+  and recorded in the manifest, by `draft`, `draft run` and `draft queue`.
+  `--format html,docx` chooses other formats and `--format none` writes the
+  Markdown alone. An article it cannot draw is saved without one, and the run
+  says why.
+- **`--engine rules` makes a digest without a model.** It quotes the paper's own
+  abstract, whole and word for word, in seconds and about 45 MB, for a machine
+  too small for `qwen3.5:4b`. Where draft cannot read all of an abstract, or
+  the text lost a power such as 10 to the 6th, it says why and writes nothing.
+  The manifest says that no model was used
+  ([ADR 0032](docs/adr/0032-a-digest-without-a-model.md)).
+- **The PDF is accessible and ready to print.** It is tagged, with a language,
+  bookmarks, described links and tables whose cells name their column, and
+  meets PDF/UA-2, Well-Tagged PDF 1.0 (accessibility) and PDF/A-4f by veraPDF.
+  It is A4, set in Beonux Sans with 7:1 contrast or more, and a page never ends
+  between a heading and its text
+  ([ADR 0030](docs/adr/0030-pdf-for-every-reader.md)).
+- **A PDF leads back to its original and carries its provenance.** A QR code at
+  the end opens the source's address when draft knows it, and else your site.
+  Inside, as PDF/A-4f allows, are the article in Markdown and a record of which
+  sentences rest on a verified claim, without the source's words
+  ([ADR 0031](docs/adr/0031-what-a-pdf-carries.md)).
+- The manifest records the arXiv address a source gives of itself, as it did
+  that of a fetched one.
+- **Every document property is filled in** where draft knows it: title,
+  author, description, keywords, copyright, dates, identifiers, the engine and
+  the model. `author-title` and `copyright-url` under `[site]`
+  (`DRAFT_SITE_AUTHOR_TITLE`, `DRAFT_SITE_COPYRIGHT_URL`) are new. DOCX and HTML
+  name the author, description and keywords too.
+- **Tables, code and flowcharts in PDF, DOCX and HTML.** They were printed as
+  the characters of their Markdown. A Mermaid flowchart is written as its steps,
+  and a PDF draws it too.
+  Text in `<sub>` and `<sup>` is lowered and raised.
+- **`draft --frontmatter` names an old PDF, DOCX or HTML** left beside an
+  article that was edited since.
+- **`draft check` finds more wrong references.** It also searches arXiv by
+  title and OpenAlex by authors for the work an entry gets wrong, asks PubMed
+  about its own numbers, and opens the page an entry links (`--no-links` stops
+  that). It now reports other people's names on a real title, one author too
+  many or too few among namesakes, a title with a word dropped or added, a year
+  outside those a work was published in, authors in another order, another
+  publisher or conference city, a title rewritten over the same authors, year
+  and pages, an identifier that names another paper although the title exists,
+  a journal that was at another volume, a conference that has no such paper
+  that year, a paper that NeurIPS, ICML, ICLR or the Journal of Machine
+  Learning Research does not list for its year or lists in another volume, one
+  said to be on arXiv that is not, an unknown title whose authors have another paper there,
+  an arXiv or Nature address at another site, and a link that leads nowhere.
+  What one source shows is reported when another could not be asked; the check
+  still ends as incomplete. On 300 wrong references it had not seen it reports
+  287 (95.7%) against 146 for 0.0.61, and 7 of 150 right ones against 9
+  ([method](docs/draftbench.md#references-not-seen-before)).
+- **Memory profiles and free-RAM diagnostics (`--profile`, `DRAFT_PROFILE`).**
+  Named local profiles (`tight`, `8gb`, `16gb`, `32gb`, `legacy`) set model
+  pins, context floors and automatic `qwen3.5:4b` fallback when another tag is
+  not pulled. `16gb` asks for `qwen3.5:9b` and `32gb` for `qwen3.5:27b`; neither
+  has been measured. The article records the model that answered, not the one
+  asked for. `draft --doctor` reports the active profile, warns when free
+  memory is below 1.5 GiB before a local run, and warns before running local
+  `olmocr` below 16 GiB.
+- **Power-aware offline queue (`draft queue`, `--min-battery`).**
+  `draft queue add|list|run` persists queued jobs atomically, pauses between
+  model calls when DC battery charge drops below `--min-battery`, when macOS
+  reports serious or critical thermal pressure, or when `--budget` expires,
+  unloads the Ollama model at slice boundaries, and upgrades `needs review`
+  offline sets when rerun online. Items added while a run is going are kept,
+  a second run on the same queue is refused, a stopped item waits for the next
+  run, and `--retry-failed` tries failed ones again.
+- **Frontmatter profiles, folder verification and `draft reschedule`.**
+  `--frontmatter-profile` (`DRAFT_FRONTMATTER_PROFILE`) adds `hugo`, `astro`,
+  `ghost` and `none` alongside the byte-identical `jekyll-report` default, and
+  `--refresh-curated` regenerates curated fields with a printed field diff.
+  `draft --verify <dir>` and `draft --attest <dir>` walk publication trees, and
+  `draft reschedule <set> --to YYYY-MM-DD` moves an article set across day
+  folders while rewriting generated dates and re-verifying provenance. It moves
+  only that article's files and its translations, and removes the originals
+  only once the new day is in place.
+- **Gated refinement (`--refine`, `DRAFT_REFINE`) and local entailment warnings
+  (`--entailment local`, `DRAFT_ENTAILMENT`).** Up to four critique-and-edit
+  rounds apply only surgical edits whose quotes verify. The edited article goes
+  through every check a new one does: a round that breaks a rule, drops a
+  citation or adds a sentence no claim supports keeps only the edits that do
+  not. An edit may not drop a hedge or say more than the text it replaces. On six
+  articles it cut or sharpened a few sentences each. Each round, and the
+  model that proposed it, is recorded under `com.draftlib.refine`
+  ([ADR 0028](docs/adr/0028-gated-refinement.md)). `--entailment local` adds a
+  warning-only check for claims that reverse or overstate their quote. On 748
+  claims written to test it, it found 174 of 374 wrong ones and flagged 13 of 374
+  right ones ([ADR 0029](docs/adr/0029-local-entailment-warnings.md)). It also
+  compares each sentence of the article with its closest claim; on articles by
+  claude those warnings were all wrong, so use it for local models.
+- **Golden reference corpus, `draft check --record` / `--html`, and
+  `draftbench grounding`.** Checksum-verified ISBN-10 and ISBN-13 extraction,
+  superscript footnote splitting and line-wrap URL folding reach >= 0.95 field
+  accuracy across 30 generated reference lists in five styles, and a year after an
+  ISBN is still read. `draft check` adds
+  `--record <file>` (`draft.verification-record/v1`), CSP-pinned `--html`
+  reports, and hidden-text `INJECTION` checks for PDFs: each page is drawn with
+  `pdftoppm`, and words the file holds but the page does not show (white on
+  white, invisible, or too small to see) are reported, as an error when they
+  address a model. Text a picture covers is not found. `draftbench grounding`
+  replays recorded extractions with the quote gate on and off; it is a
+  regression test of the gate, not a measure of accuracy.
+- **Venue AI disclosures and Article 50 provenance inventory.**
+  `draft disclose --venue <iclr|acl|neurips|journal|eu-art50> <set>` renders
+  venue-specific disclosure prose naming every recorded engine, model, reader,
+  refinement pass, the engine that found the claims (`extracted_by`, new in the
+  manifest) as well as the one that wrote the article, citation status and human review.
+  `draft --verify --report art50` emits CSV or CSP-pinned HTML inventories
+  citing Regulation (EU) 2024/1689 in the Official Journal without legal
+  conclusions.
+
+### Fixed
+
+- **A source's title, author and year are read right more often.** A PDF's own
+  record counts when the page sets the same title with other dashes or capitals,
+  a journal's "Open Access" or a template's line is no title, and a year cited in
+  the text is not the source's. Of 161 papers, 157 are named right where it was
+  144, and none wrong where it was 11.
+- **A link whose address holds brackets, or has a title, leads where it says**
+  in PDF, DOCX and HTML: `10.1016/S0140-6736(24)00001-1` was cut at its first
+  bracket, and a title was added to the address.
+- **An offline digest does not quote a step of a proof**: a sentence that rests on
+  a numbered assumption, theorem or formula says nothing without it.
+- **An offline digest quotes fewer sentences that are not a finding**: how the
+  work was done comes last and is not called a finding, a gap in the field is
+  not a limitation of the paper, and what a person said in an interview, a
+  sentence cut after "Sect." and a numbered example are left out. So are the
+  text under a figure, a setting, an example, and what a paragraph goes on to
+  say of a study it cites, unless the authors speak of their own work. Formulas
+  and sentences cut after "Def." or "Thm." are left out too. Without a model, so
+  is what stands under a heading for methods or background.
+- **An offline digest no longer quotes a page number as part of a sentence**
+  ("15 receiver reaches back"), or "228 × 103 cells" for 228 × 10³, or two
+  sentences that differ in their figures alone.
+- **An offline digest no longer opens on a limitation** when its one finding is
+  too long to lead, quotes what a cited study found as the paper's own, or
+  takes a section's heading into a sentence. A paper's year is the one its
+  journal prints, and not the first on the page.
+- **The titles of Scientific Reports, BMC, JMIR and Frontiers papers are read**,
+  and "Results:" in an abstract is no longer part of its sentence.
+- An invisible control character in an article no longer costs it its PDF.
+- **`draft check` no longer blames an entry for the page's footer.** MDPI prints
+  a paper's own DOI at the foot of each page. It was read as part of the entry
+  above it, which was then called a wrong reference. DOIs that a PDF breaks with
+  spaces after their hyphens are read whole.
+- **`draft check` reads the reference lists of journals it misread.** DOIs broken
+  at the end of a line, joined entries, MDPI's authors and years, the year Royal
+  Society journals set before a title, and old DOIs with `<...>` or `%5B`. On 13
+  lists, 99.3% of the DOIs are now read right, from 86.8%. No verdict on the
+  1,050 saved references changed.
+- **A DOI of PLOS, eLife or JMIR is fetched.** Their records name no PDF, and
+  draft said there was none. Each open copy is now tried, the one in PubMed
+  Central's open-access collection included.
+- A table's columns keep their alignment in PDF, DOCX and HTML.
+- **An offline digest is named after its paper, or else its authors.** A title
+  too long to shorten, or a question, used to get one of the model's own. A
+  heading may no longer drop the number from "4-head", "as far as we know, no
+  prior work" is no limitation, and "1-step" is no figure.
+- **A digest no longer says a quotation is "one of the source's methods"** when
+  only the model called it that.
+- A heading or title keeps a "partly" or "in part" of the sentence it names.
+- **An offline digest says when a result is another paper's** also where the
+  sentence opens with its authors ("Yu et al. (2024) show"), opens on a finding
+  or on none, keeps aims out of its key points, and is described by the
+  quotation it opens on, not by its title again.
+- **Release archives and packages carry the licences of the embedded fonts.**
+- **A numbered list right after a bulleted one keeps its numbers** in PDF, DOCX
+  and HTML.
+- **A PDF, DOCX or HTML of a moved article verifies.** After `draft
+  reschedule`, `draft --verify` said the file was not one draft wrote, and
+  `draft factcheck` refused the whole set: the manifest keeps the name with the
+  first date. The date in the name no longer counts; the digest still does.
+- **The writer is shown what the source found.** A long paper's claims do not
+  all fit the writing prompt, and its main results were picked by the figures
+  that several sections repeat. A paper that states its result in words had none
+  picked: two articles on one paper explained how the methods work and never said
+  which won. Claims whose quote says "results show" or "we find that" now come
+  first, those of the abstract and the conclusion before the others.
+- **An article does not describe what it was not shown.** The writer is told that
+  the claims are a selection, after articles said that a paper "gives two sets" of
+  scores where it gives three, or does not report something that it does.
+- **Options may follow the file.** `draft paper.pdf --out dir` looked for a paper
+  named `--out`. Every command now takes options and files in any order; a file
+  whose name starts with `-` goes after `--`.
+- **A full disk leaves no empty file.** The sentence attribution, the run log and
+  the record of trusted settings are written whole or not at all, as the article
+  already was.
+- **`draft check` calls a paper clean only when it was checked.** With
+  `--offline` and nothing to check against, it said "clean" about 35 references
+  of which it had looked up none. It now says how many were not checked.
+- **`draft --doctor` sees an Ollama that answers though its command is not on
+  `PATH`,** as with the app, a container or `OLLAMA_HOST`. It said the machine was
+  not ready while a run would have worked. It also reads the memory in a cron job,
+  and a run that finds no engine says how to get one.
+- **A bare DOI is a source.** `draft 10.1038/...` was taken for the name of a
+  missing file; only `doi:10.1038/...` worked.
+- **A manifest never publishes a private address.** For a paper fetched by DOI
+  or address, it recorded where the last redirect led, which can hold a session's
+  code, a signed link or a password. It now records the address without them.
+- **Every command's `-h` opens with how to call it.** The list of sentences that
+  rest on no claim leaves out scraps such as a file name.
+- **`--force-new` says what it does: nothing.** It never had an effect. A second
+  article of the day is saved beside the first, as `-2`.
+- **The model's own note no longer ends an article.** When an article's reference
+  list ended on a file name, draft took it for cut off, asked the model to go on,
+  and added the answer: "The article is already complete: it ends with the
+  reference list". 4 of 15 articles written with claude held such a line. A list
+  may now end that way, and an article with such a line is refused. **Look at the
+  last line of articles you wrote with an earlier version.**
+- **An online article is seldom written twice for its length.** claude ends a
+  little under the length it is asked for. draft asked for the least it accepts,
+  so 7 of 9 articles were written again, and 2 failed, one 20 words short. It now
+  asks for the middle of the range: of 12 articles, 3 needed one rewrite and none
+  failed.
+- The house style no longer forbids the bold labels its own template puts on the
+  key takeaways; a review removed them.
+- **Reference lists in published PDFs are read in full.** On 30 published papers
+  in five styles, draft read about 70% of the fields: entry numbers set in a
+  column of their own, the other column under the heading, a page's header or
+  footer inside an entry, a DOI cut by a line break and APA entries without a
+  full stop each lost entries, and an entry never read is never checked. The
+  list is now also read in the order the page was drawn (a second `pdftotext`
+  run), and these causes are fixed. On 20 papers not used before, scored once,
+  96% of titles, 99% of years and authors, 94% of DOIs and 92% of arXiv numbers
+  were right; what caused most of those misses was fixed afterwards.
+- **`draft check` no longer reports sound citations.** On the same 30 papers,
+  reports of citations that name nothing and entries nobody cites fell from 878
+  to 60, and on the other 20 from 741 to 33. It reads `[Koza, 1994, Mnih et al.,
+  2015]`, `Artin [2011]`, `Lee, Kim & Fox, 2020`, `2001, 2004` and `2026a, b`,
+  takes superscript numbers as a sign that an entry is cited and reports those
+  it misses in one note, and passes over numbered items, meeting names, months
+  and running headers. When it recognises no citation at all it says so once.
+- **`codex` is stopped when it uses a tool, and its tokens are recorded.** codex
+  0.175.0 keeps some tools under draft's restrictions, which draft's documents
+  denied and draft could not see. It now reads the events of `codex exec --json`, throws
+  away an answer for which a tool ran, gives the reason of a failed turn, and
+  shows the tokens in `--json` and `--stats`. codex still reads your own
+  `~/.codex/AGENTS.md` ([SECURITY.md](SECURITY.md#agent-trust-surface)).
+- **`claude-acp` starts without tools.** The claude behind the adapter loaded
+  its own tools, your settings and your account's connectors, and relied on
+  draft refusing each request. It now starts with none of them ([ADR
+  0004](docs/adr/0004-no-tools-granted-to-providers.md)).
+- **A digest no longer prints a flattened power** ("a runtime of 290
+  operations" for 2 to the 90th), restates "points towards" as a fact, or quotes
+  a sentence that opens with "Others" or "Fourth,". Nor does it give a bare
+  figure a unit, move an "only", turn "should" into "must", quote the end of a
+  sentence as a whole one, or give another paper's work as the source's own. It
+  does not turn what a method was used to establish into a result, leave out
+  what a percentage is a share of, or quote "Functionally, it serves", and a key
+  point that rests on another paper is labelled "Background".
+- A digest is titled after its paper when the PDF prints "fl" or "fi" as one
+  letter, where it took the journal's name, and names "et al." when the first
+  page lists more authors than the PDF's record.
+- **With a local model, a digest's summary and table quote the source.** Nearly
+  every misleading line was one the small model had worded; it now picks the
+  sentences and words the headings only. Each sentence is printed once, with its
+  page.
+- **Such a digest prints the sentence that stands before a quotation.** Six of
+  nine quoted a sentence that is true in its place and misleads alone, such as
+  the limits of other papers read as this one's. The summary and the table now
+  take only a sentence that opens a paragraph or names the source's own work
+  ("we", "this paper"), so they may be short; every other quotation has the
+  sentence before it as its context, or is left out.
+- A digest no longer quotes a word that may have lost its hyphen at a line's end
+  ("Treatmentinduced"), a heading run into its first sentence, a footnote, or a
+  sentence about one patient that does not say which. What it says of other
+  papers is noticed too where draft cut the text in the middle of a sentence.
+- A quotation that ends on another paper's citation is marked "Reported from
+  other work", and a heading no longer names what its sentence denies ("Requiring
+  the EPM" for "without requiring the EPM"), nor stops before its object.
+- `draft check` no longer reports an entry that cites a preprint for the year
+  of the version published later, a publisher's or OpenAlex's own way to write a
+  conference's name, or an author a record files under a given name. A preprint
+  on SSRN, bioRxiv and five other servers beside its published version is no
+  longer ambiguous.
+- `draft check` stopped with a crash when arXiv answered with an entry that has
+  no address. Such an entry is passed over.
+- A title with an apostrophe is found on arXiv, one with a quoted word inside it
+  is read whole, and a decade in a title ("the 1930s") is no longer read as the
+  year.
+- **Thin-source word bands and custom YAML block frontmatter.** Runs whose
+  verified claims carry too few facts for the full style floor scale their word
+  band and section count proportionally instead of padding unsupported prose.
+  `draft --frontmatter` now keeps your own fields however they are written:
+  lists, indented or not, block scalars, quoted and dotted keys, empty values
+  and comments. The `none` profile refuses to delete existing fields, and
+  `--refresh-curated` no longer drops a field the profile does not write.
+- **Planted instructions, comparison reversals, polarity flips and digest
+  scoping.** Planted-instruction filters catch subtle editorial imperatives;
+  validation flags reversed numeric comparison directions, stance and security
+  polarity inversions, relocated manner adverbs, object-head swaps after
+  `without`, and distinctive figures retold five or more times across three or
+  more sections; quoting-digest selection boosts multi-section headline figures
+  and retains narrow topology scopes.
+- **Zero complexity baseline and cached GBNF grammars.** Refactored
+  `pipeline/grounding.go` to clear the last two entries from
+  `complexity-baseline.txt`, and cached compiled GBNF grammars per Ollama engine
+  instance.
+
+### Changed
+
+- **One-shot `claude` is passed `--bare` when `ANTHROPIC_API_KEY` is set.** The
+  order `--engine auto` tries engines in is unchanged from 0.0.63.
+- **Breaking (`!`): stricter faithfulness and `draft check` inspection.** Drafts
+  or manuscripts carrying reversed numeric comparisons, polarity inversions,
+  relocated manner adverbs, or hidden-layer PDF prompt injections now fail
+  validation or raise `INJECTION`. A comparison or a stance is refused only
+  when it is the claim with the opposite word, or says the opposite of the same
+  thing: a sentence about something slightly different is left alone.
+
 ## [0.0.63] - 2026-12-27
 
 ### Added

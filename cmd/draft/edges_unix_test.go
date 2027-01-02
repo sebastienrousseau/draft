@@ -33,7 +33,7 @@ func inUnsearchableDir(t *testing.T) {
 }
 
 func TestRelativePathsAreRefusedWhenTheWorkingDirectoryIsLost(t *testing.T) {
-	cfg, full := tmpSource(t, "paper.txt")
+	cfg, full := sourceFile(t, "paper.txt")
 	inUnsearchableDir(t)
 	if jobs, err := buildJobs(cfg, []string{full}, "draft.md"); err == nil || jobs != nil || strings.Contains(err.Error(), "not found") {
 		t.Errorf("--review of a relative path: %v, %v", jobs, err)

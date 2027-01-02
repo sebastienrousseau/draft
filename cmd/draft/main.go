@@ -25,7 +25,7 @@ import (
 
 	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
-	"github.com/sebastienrousseau/draft/internal/brand"
+	"github.com/sebastienrousseau/draft/frontmatter"
 	"github.com/sebastienrousseau/draft/internal/extractcache"
 	"github.com/sebastienrousseau/draft/internal/pdf"
 	"github.com/sebastienrousseau/draft/internal/tui"
@@ -111,16 +111,44 @@ func run(argv []string, stdout, stderr io.Writer) int {
 	return runJobs(o, cfg, jobs, stdout, stderr)
 }
 
-// parseFlags distinguishes an explicit help request from invalid usage.
+// parseFlags reads args into fs, options and files in any order, and
+// distinguishes an explicit help request from invalid usage. Package flag
+// stops at the first file, so "draft paper.pdf --out dir" looked for a
+// research file named "--out". A file whose name starts with "-" goes after
+// "--".
 func parseFlags(fs *flag.FlagSet, args []string) (int, bool) {
-	err := fs.Parse(args)
-	if err == nil {
-		return 0, false
+	var files []string
+	for {
+		if err := fs.Parse(args); err != nil {
+			if errors.Is(err, flag.ErrHelp) {
+				return 0, true
+			}
+			return 2, true
+		}
+		rest := fs.Args()
+		read := len(args) - len(rest)
+		if len(rest) == 0 || (read > 0 && args[read-1] == "--") {
+			files = append(files, rest...)
+			break
+		}
+		files = append(files, rest[0])
+		args = rest[1:]
 	}
-	if errors.Is(err, flag.ErrHelp) {
-		return 0, true
+	// Leaves the files in fs.Args; no option is left to go wrong.
+	_ = fs.Parse(append([]string{"--"}, files...))
+	return 0, false
+}
+
+// commandFlags is a command's flag set. Its help opens with how the command is
+// called, which package flag leaves out, and then lists its options.
+func commandFlags(command, usage string, stderr io.Writer) *flag.FlagSet {
+	fs := flag.NewFlagSet(command, flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	fs.Usage = func() {
+		fmt.Fprintln(stderr, usage)
+		fs.PrintDefaults()
 	}
-	return 2, true
+	return fs
 }
 
 // checkRunnable refuses a run with no sources, or one whose forced engine
@@ -146,12 +174,15 @@ func checkRunnable(cfg config.Config, o options, stderr io.Writer) int {
 type options struct {
 	flags                                                    config.Flags
 	showVersion, headless, jsonOut, dryRun                   bool
-	requireSignature                                         bool
+	requireSignature, refreshCurated, verbose                bool
 	clearCache, doctor, manPage, trustConfig, stats          bool
 	reviewPath, frontmatterPath, completionShell, verifyPath string
 	attestPath, reviewedBy, seoPath, format, role, trustList string
-	requireReviews, decisionsPath                            string
+	venue                                                    string
+	anonymous                                                bool
+	requireReviews, decisionsPath, reportKind                string
 	budget                                                   time.Duration
+	minBattery                                               int
 	args                                                     []string
 	// decisions are the verdicts draft review --tui made, applied like a
 	// --decisions file.
@@ -177,13 +208,15 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.IntVar(&o.flags.PredictLength, "num-predict", 0, "Ollama max output tokens (default 6000)")
 	fs.StringVar(&o.flags.DraftsDir, "out", "", "directory to write drafts into (default ~/Drop/Drafts)")
 	fs.StringVar(&o.flags.SourcesDir, "sources-dir", "", "directory bare filenames resolve against (default ~/Drop/Drafts/Sources)")
-	fs.BoolVar(&o.flags.ForceNew, "force-new", false, "draft even if today's folder already has one")
+	fs.BoolVar(&o.flags.ForceNew, "force-new", false, "accepted for old scripts, no effect: a second article of the day is saved as \"-2\"")
 	fs.BoolVar(&o.flags.Merge, "merge", false, "combine all sources into one draft instead of queueing")
 	fs.BoolVar(&o.flags.Resume, "resume", false, "carry on from an earlier attempt: its verified ledger and finished writing steps")
 	fs.BoolVar(&o.flags.KeepArtifacts, "keep-artifacts", false, "keep prompt/ledger files beside a successful draft")
 	fs.BoolVar(&o.flags.Experimental, "experimental", false, "let auto mode use experimental (unverified) providers")
 	fs.BoolVar(&o.flags.StrictNumbers, "strict-numbers", false, "fail a draft that contains a number found in no verified claim")
 	fs.BoolVar(&o.flags.SecondGate, "second-gate", false, "run an opt-in semantic second pass; drop verified claims a local model finds unsupported by their quote")
+	fs.StringVar(&o.flags.Entailment, "entailment", "", "warn where a claim, or a sentence of the article, contradicts its evidence: local or none")
+	fs.IntVar(&o.flags.Refine, "refine", 0, "run up to N (max 4) gated critique-and-edit rounds, rejecting any regression")
 	fs.BoolVar(&o.flags.ResolveRefs, "resolve-refs", false, "check cited references with arXiv, Crossref and OpenAlex, sending their entries, so the article can cite them")
 	fs.BoolVar(&o.flags.AllowUncheckedRefs, "allow-unchecked-refs", false, "let the article cite references that could not be checked")
 	fs.StringVar(&o.flags.Skeleton, "skeleton", "", "article shape: article (default; digest with --offline), landscape, related-work, brief, explainer, digest, or a .json file")
@@ -191,33 +224,45 @@ func newFlagSet(o *options, stderr io.Writer) *flag.FlagSet {
 	fs.StringVar(&o.flags.Zotero, "zotero", "", "Zotero data folder whose library resolves references offline")
 	fs.IntVar(&o.flags.Discover, "discover", 0, "also read up to N of the works the verified claims cite, or that cite the source, through their own verified claims (needs --resolve-refs, --bib or --zotero)")
 	fs.BoolVar(&o.flags.CheckCitations, "check-citations", false, "check that each cited work's text supports the claim citing it; remove a citation its full text does not")
-	fs.StringVar(&o.format, "format", "", "also write the article as html, docx and/or pdf, comma-separated, each bound to the manifest")
+	fs.StringVar(&o.format, "format", "", "also write the article as pdf (default), html, docx and/or latex, comma-separated, each bound to the manifest, or none")
+	fs.StringVar(&o.venue, "venue", "", "LaTeX venue template with --format latex: generic, arxiv, iclr2026, neurips2026, cvpr2026, acl2026 or ieee-conf")
+	fs.BoolVar(&o.anonymous, "anonymous", false, "with --format latex: omit author and affiliation for double-blind submission")
 	fs.BoolVar(&o.flags.NoCache, "no-cache", false, "ignore cached claim extractions and re-extract everything")
 	fs.BoolVar(&o.flags.NoPool, "no-pool", false, "draft from this run's claims only, not those earlier runs of the same sections found")
 	fs.BoolVar(&o.clearCache, "clear-cache", false, "delete every cached claim extraction and exit")
 	fs.StringVar(&o.reviewPath, "review", "", "enhance an existing draft with surgical edits grounded in the sources")
 	fs.StringVar(&o.frontmatterPath, "frontmatter", "", "generate/regenerate frontmatter and combined final article from a Markdown draft")
 	fs.StringVar(&o.frontmatterPath, "combine", "", "alias for --frontmatter")
+	fs.StringVar(&o.flags.FrontmatterProfile, "frontmatter-profile", "", "frontmatter schema: jekyll-report (default), hugo, astro, ghost or none")
+	fs.BoolVar(&o.refreshCurated, "refresh-curated", false, "with --frontmatter: regenerate title, subtitle, description and excerpt, printing changed fields")
 	fs.BoolVar(&o.headless, "print", false, "run without the TUI; print draft paths to stdout")
 	fs.BoolVar(&o.jsonOut, "json", false, "run without the TUI; print one JSON object per job to stdout")
 	fs.BoolVar(&o.stats, "stats", false, "summarise the cost and time of runs from the records --json wrote, per engine, and exit")
-	fs.StringVar(&o.verifyPath, "verify", "", "check an article against the provenance written beside it, and exit")
-	fs.BoolVar(&o.requireSignature, "require-signature", false, "with --verify: fail a set that has no valid signed credential")
-	fs.StringVar(&o.requireReviews, "require-reviews", "", "with --verify: fail unless this text was reviewed in each of these comma-separated roles")
-	fs.StringVar(&o.trustList, "trust-list", "", "with --verify: a PEM file of trusted roots the credential must chain to")
+	addVerifyAndAttestFlags(fs, o)
 	fs.StringVar(&o.seoPath, "seo", "", "check final articles against Google Search guidance, and exit")
-	fs.StringVar(&o.attestPath, "attest", "", "record that --reviewed-by reviewed an article as it now stands, and exit")
-	fs.StringVar(&o.reviewedBy, "reviewed-by", "", "with --attest: the person taking editorial responsibility")
-	fs.StringVar(&o.role, "role", "", "with --attest: the role the reviewer answers for, such as editor or legal")
-	fs.StringVar(&o.decisionsPath, "decisions", "", "with --attest: apply a decisions file saved from draft review --html; refused while a sentence is flagged")
 	fs.StringVar(&o.completionShell, "completion", "", "print a shell completion script: bash, zsh, or fish")
 	fs.DurationVar(&o.budget, "budget", 0, "with --print or --json: stop between two model calls once this long has passed, such as 20m; --resume carries on")
+	fs.IntVar(&o.minBattery, "min-battery", 0, "with --print or --json: pause between model calls when battery percentage on DC falls below this floor")
 	fs.BoolVar(&o.dryRun, "dry-run", false, "report what a run would do, without calling a model")
 	fs.BoolVar(&o.doctor, "doctor", false, "check that this machine can run draft, and exit")
 	fs.BoolVar(&o.trustConfig, "trust-config", false, "trust ./draft.toml as it now stands, and exit")
 	fs.BoolVar(&o.manPage, "man", false, "print a roff manual page on stdout and exit")
 	fs.BoolVar(&o.showVersion, "version", false, "print version and exit")
 	return fs
+}
+
+func addVerifyAndAttestFlags(fs *flag.FlagSet, o *options) {
+	fs.StringVar(&o.verifyPath, "verify", "", "check an article or directory of sets against provenance, and exit")
+	fs.StringVar(&o.reportKind, "report", "", "with --verify: emit a provenance inventory: art50 (CSV, or HTML with --format html)")
+	fs.BoolVar(&o.verbose, "verbose", false, "with --verify <dir>: print each set's full verification report")
+	fs.BoolVar(&o.verbose, "v", false, "shorthand for --verbose")
+	fs.BoolVar(&o.requireSignature, "require-signature", false, "with --verify: fail a set that has no valid signed credential")
+	fs.StringVar(&o.requireReviews, "require-reviews", "", "with --verify: fail unless this text was reviewed in each of these comma-separated roles")
+	fs.StringVar(&o.trustList, "trust-list", "", "with --verify: a PEM file of trusted roots the credential must chain to")
+	fs.StringVar(&o.attestPath, "attest", "", "record that --reviewed-by reviewed an article as it now stands, and exit")
+	fs.StringVar(&o.reviewedBy, "reviewed-by", "", "with --attest: the person taking editorial responsibility")
+	fs.StringVar(&o.role, "role", "", "with --attest: the role the reviewer answers for, such as editor or legal")
+	fs.StringVar(&o.decisionsPath, "decisions", "", "with --attest: apply a decisions file saved from draft review --html; refused while a sentence is flagged")
 }
 
 // runInfo handles the modes that print something about draft itself and
@@ -290,8 +335,24 @@ func checkConfig(cfg config.Config, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "draft:", err)
 		return 2
 	}
+	if err := cfg.RulesError(); err != nil {
+		fmt.Fprintln(stderr, "draft:", err)
+		return 2
+	}
 	if err := pdf.ValidateReader(cfg.Reader); err != nil {
 		fmt.Fprintln(stderr, "draft:", err)
+		return 2
+	}
+	if cfg.ProfileErr != nil {
+		fmt.Fprintln(stderr, "draft: --profile:", cfg.ProfileErr)
+		return 2
+	}
+	if cfg.EntailmentErr != nil {
+		fmt.Fprintln(stderr, "draft: --entailment:", cfg.EntailmentErr)
+		return 2
+	}
+	if err := frontmatter.ValidateProfile(cfg.FrontmatterProfile); err != nil {
+		fmt.Fprintln(stderr, "draft: --frontmatter-profile:", err)
 		return 2
 	}
 	if cfg.SkeletonErr != nil {
@@ -309,7 +370,7 @@ func checkConfig(cfg config.Config, stderr io.Writer) int {
 func runJobs(o options, cfg config.Config, jobs []pipeline.Job, stdout, stderr io.Writer) int {
 	ctx, stop := jobContext(cfg, stderr)
 	defer stop()
-	ctx, done := withBudget(ctx, cfg, o.budget, unloadOllama)
+	ctx, done := withSlicePolicy(ctx, cfg, o.budget, o.minBattery, sampleFor(o.budget, o.minBattery), unloadOllama)
 	defer done()
 	// One Runner for the whole queue. Constructing one per job reset the
 	// fallback cursor every time, so a dead provider was retried — and
@@ -399,94 +460,4 @@ func resolveSource(cfg config.Config, arg string) (string, error) {
 		}
 	}
 	return "", fmt.Errorf("research file not found: %s", arg)
-}
-
-// usageExamples is the example list the help text and the generated manpage
-// both render, so a new example cannot appear in one and not the other.
-var usageExamples = [][2]string{
-	{"draft run --dry-run batch.conf", "preview a batch without moving inputs"},
-	{"draft run --engine codex batch.conf", "draft and archive a batch"},
-	{"draft factcheck final/article-final.md", "apply source-backed corrections to an article set"},
-	{`draft "2603.23420.pdf"`, "one paper"},
-	{"draft a.pdf b.pdf c.pdf", "three drafts, queued"},
-	{"draft 2604.05018", "download an arXiv paper first"},
-	{"draft --merge paper.pdf results.csv", "ground numbers in a results file"},
-	{"draft --merge notes.md paper.pdf", "combine into a single draft"},
-	{"draft --engine ollama paper.pdf", "force the local model"},
-	{"draft --review draft.md paper.pdf", "enhance an existing draft"},
-	{"draft --frontmatter source/x-body.md", "regenerate the yaml + final set"},
-	{"draft check paper.pdf", "verify a manuscript's references and citations"},
-}
-
-// usage prints the branded help: the logo and wordmark, then coral section
-// headings over the reference text. Colour is dropped automatically when the
-// output is not a terminal, and DRAFT_SHOW_LOGO=0 suppresses the logo.
-// usageBanner prints the logo, or the wordmark when the logo is off, and the
-// one-line description that opens --help.
-func usageBanner(w io.Writer) {
-	if brand.ShowLogo() {
-		fmt.Fprint(w, brand.Logo(false))
-	} else {
-		fmt.Fprint(w, "  "+brand.Accent.Render(brand.Wordmark)+"  "+brand.Subtle.Render(brand.Tagline)+"\n\n")
-	}
-	fmt.Fprintf(w, "  %s\n\n", brand.Help.Render("draft "+version+" — research PDFs into grounded Markdown drafts"))
-}
-
-func usage(w io.Writer) {
-	w = brand.Writer(w)
-	head := func(s string) string { return brand.Title.Render(s) }
-	flag := func(s string) string { return brand.Accent.Render(s) }
-	dim := func(s string) string { return brand.Help.Render(s) }
-
-	usageBanner(w)
-
-	fmt.Fprintf(w, "%s\n  draft [flags] <source> [more-sources...]\n  draft check [flags] <manuscript> [more...]   (see draft check -h)\n  draft serve [--root DIR] [--http ADDR]      (tools for agents, over MCP)\n\n", head("USAGE"))
-	fmt.Fprintf(w, "  %s\n  %s\n\n",
-		dim("Bare filenames resolve against ~/Drop/Drafts/Sources."),
-		dim("Each source becomes its own draft, processed as a queue."))
-
-	fmt.Fprintf(w, "%s\n", head("EXAMPLES"))
-	for _, ex := range usageExamples {
-		fmt.Fprintf(w, "  %-40s %s\n", ex[0], dim("# "+ex[1]))
-	}
-	fmt.Fprintln(w)
-
-	fmt.Fprintf(w, "%s\n", head("ENGINE"))
-	fmt.Fprintf(w, `  In auto mode (default) draft writes with the first installed AI coding-agent
-  CLI, using that tool's own logged-in session — no API token. Supported
-  providers, in preference order:
-
-    %s
-
-  claude, copilot, codex, agy and claude-acp are verified and run without tools;
-  the rest are experimental (output unverified, or tools not taken away) and
-  used by auto only with --experimental. Force any by name.
-
-  If a session call fails because the machine is offline, draft fails over to a
-  local Ollama model and stays there for the rest of the run. A prompt the model
-  declines is not a provider failure: the section is recorded as having no
-  claims and the provider is kept.
-
-`, strings.Join(engine.ProviderNames(), ", "))
-
-	fmt.Fprintf(w, "%s\n", head("FLAGS"))
-	for _, f := range flagHelp {
-		fmt.Fprintf(w, "  %s%s%s\n", flag(f[0]), strings.Repeat(" ", max(1, 23-len(f[0]))), dim(f[1]))
-	}
-	fmt.Fprintln(w)
-
-	for _, s := range helpSections {
-		fmt.Fprintf(w, "%s\n", head(s.title))
-		for _, line := range s.lines {
-			fmt.Fprintf(w, "  %s\n", dim(line))
-		}
-		fmt.Fprintln(w)
-	}
-
-	fmt.Fprintf(w, "%s\n  %s\n\n", head("REQUIREMENTS"),
-		dim("pdftotext (Poppler) for PDFs, textutil for DOCX, plus either a session CLI (online) or a running Ollama server (offline).\n  "+
-			"Optional: docling (--reader docling) reads PDF and DOCX with tables and headings intact, on every platform, slower."))
-
-	fmt.Fprintf(w, "%s\n  %s\n", head("KEYS"),
-		dim("q / esc quit · enter queue another source · j/k · arrows · pgup/pgdn scroll"))
 }

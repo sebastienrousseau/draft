@@ -50,7 +50,7 @@ func TestETAIsSilentWhenItHasNothingUseful(t *testing.T) {
 	}
 }
 
-func TestHumanDuration(t *testing.T) {
+func TestADurationIsWrittenForPeople(t *testing.T) {
 	for _, tc := range []struct {
 		d    time.Duration
 		want string

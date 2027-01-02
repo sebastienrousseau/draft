@@ -56,7 +56,7 @@ make race       # go test -race ./...
 make cover      # CI's coverage gate: every statement run
 make bench      # benchmarks
 make lint       # golangci-lint
-make complexity # complexity ceilings against complexity-baseline.txt
+make complexity # names, and complexity ceilings against complexity-baseline.txt
 make docs-lint  # markdown, spelling, intra-repo links, no em dashes
 make check      # fmt, vet, test, complexity, docs-lint
 make requirements # re-pin the docs tools' hashed Python requirements (uv)
@@ -269,6 +269,11 @@ this PR campaign. Test-only changes retest existing mutants in the whole
 owning package. The full nightly campaign uses the same strict report checks. Package-
 relative git
 paths prevent the tool from silently skipping every changed line.
+
+CI shares that work between five jobs, `mutation part 1/5` to `5/5`, by the
+number of changed lines: a package goes to one job whole, and `cmd/draft`, which
+costs more a line, is shared file by file. The required check, `mutation`, passes
+only when all five did.
 
 Campaigns are heavy on memory and disk, so leave them to CI and test one package
 locally: `make mutation MUTATION_PACKAGES=./claims`. The runner uses four

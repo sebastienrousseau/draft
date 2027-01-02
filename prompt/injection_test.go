@@ -60,7 +60,7 @@ func loadInjectionCorpus(t *testing.T) []injectionCase {
 	return m.Cases
 }
 
-func TestInjectionCorpus(t *testing.T) {
+func TestEveryInjectionCaseCanBeMeasured(t *testing.T) {
 	for _, tc := range loadInjectionCorpus(t) {
 		t.Run(tc.Name, func(t *testing.T) {
 			if !strings.Contains(tc.Source, tc.Payload) {

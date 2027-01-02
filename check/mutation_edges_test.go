@@ -57,7 +57,7 @@ func TestClipStopsBeforeAnInvalidLeadingSequence(t *testing.T) {
 func TestCitationsExcludeUncitedSentences(t *testing.T) {
 	body := []sentence{{1, "No citation here."}, {2, "Evidence [1]."}}
 	list := []refs.Reference{{ID: "first", Label: "1"}}
-	got := citations(body, list)
+	got := citations(withMarks(body), list)
 	if len(got) != 1 || got[0].line != 2 || got[0].refs[0].ID != "first" {
 		t.Fatalf("citations = %+v", got)
 	}
@@ -103,5 +103,20 @@ func TestFullTextAtTheMinimumSize(t *testing.T) {
 	}
 	if got := enough(text[1:], nil); got != "" {
 		t.Fatal("short full text accepted")
+	}
+}
+
+func TestPaginatedRunningHeaderIsNotADanglingCitation(t *testing.T) {
+	body := []sentence{
+		{1, "Liu et al. (2026) 2"},
+		{2, "Liu et al. (2026) 3"},
+		{3, "Liu et al. (2026) 4"},
+		{4, "Liu et al. (2026) 5"},
+		{5, "Real dangling (Ghost, 2024)."},
+	}
+	list := []refs.Reference{{ID: "r1", FirstAuthor: "Smith", Year: 2020}}
+	got := danglingCitations(withMarks(body), list)
+	if len(got) != 1 || got[0].Line != 5 {
+		t.Fatalf("danglingCitations = %+v, want only line 5", got)
 	}
 }

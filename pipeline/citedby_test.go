@@ -139,7 +139,7 @@ func TestAPageDOIMustBringBackTheTitle(t *testing.T) {
 	}
 }
 
-func TestOwnDOI(t *testing.T) {
+func TestThePapersOwnDOIIsFoundInItsHead(t *testing.T) {
 	for head, want := range map[string]string{
 		"arXiv:2604.05018v2 [cs.CL] 6 Apr 2026 doi 10.1/a": "10.48550/arXiv.2604.05018",
 		"as in arXiv:1706.03762, we":                       "",

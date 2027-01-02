@@ -30,7 +30,8 @@ func shorten(ws []string, letters, name string) []string {
 			inName--
 			continue
 		}
-		if strings.HasPrefix(initialsOf(ws[i:]), letters) {
+		// "AI interaction" has the letters of "AI" and is not what it stands for.
+		if ws[i] != letters && strings.HasPrefix(initialsOf(ws[i:]), letters) {
 			out = append(out, name)
 			inName = len(letters) - 1
 			continue

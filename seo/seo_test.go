@@ -158,7 +158,7 @@ func TestCheckSetFlagsDuplicatesOnBoth(t *testing.T) {
 	}
 }
 
-func TestParseUnquotes(t *testing.T) {
+func TestQuotedFieldsAreReadWithoutQuotes(t *testing.T) {
 	doc := "---\ntitle: \"Say \\\"hi\\\"\"\nauthor: 'O''Brien'\nschema: Article\nbroken: \"a\\qb\"\n---\n\nBody text.\n"
 	a := Parse("p.md", doc)
 	want := map[string]string{"title": `Say "hi"`, "author": "O'Brien", "schema": "Article", "broken": `a\qb`}
@@ -175,7 +175,7 @@ func TestParseUnquotes(t *testing.T) {
 	}
 }
 
-func TestHasErrors(t *testing.T) {
+func TestOnlyAnErrorCountsAsOne(t *testing.T) {
 	if HasErrors(nil) || HasErrors([]Finding{{Severity: Warning}}) {
 		t.Error("warnings alone are not errors")
 	}

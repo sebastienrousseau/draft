@@ -147,3 +147,24 @@ func TestABudgetHoldsForParallelExtraction(t *testing.T) {
 		t.Errorf("err = %v after %d call(s) on a spent budget", err, eng.calls)
 	}
 }
+
+func TestPowerGateStopsAtStepBoundary(t *testing.T) {
+	calls := 0
+	ctx, cancel := WithSlicePolicy(context.Background(), 0, func() error {
+		calls++
+		if calls > 1 {
+			return errors.New("35% < 40% on battery")
+		}
+		return nil
+	})
+	defer cancel()
+	if _, err := call(ctx, &fakeEngine{name: "x"}, engine.Request{Kind: engine.KindExtract}); err != nil {
+		t.Fatalf("first call under floor should succeed: %v", err)
+	}
+	if _, err := call(ctx, &fakeEngine{name: "x"}, engine.Request{Kind: engine.KindExtract}); !errors.Is(err, context.Canceled) {
+		t.Fatalf("second call should cancel on power floor, got %v", err)
+	}
+	if !errors.Is(context.Cause(ctx), ErrPowerPaused) {
+		t.Errorf("cause = %v, want ErrPowerPaused", context.Cause(ctx))
+	}
+}

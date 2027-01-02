@@ -75,8 +75,8 @@ The rules that bound it:
 - An agent can check a manuscript, verify an article and read its claims
   without parsing CLI output.
 - `check` without `offline` sends each reference entry to arXiv, Crossref,
-  OpenAlex and `doi.org`, as the CLI does; the tool says so, and is marked
-  `openWorldHint`.
+  OpenAlex, PubMed and `doi.org`, and opens the pages entries link, as the CLI
+  does; the tool says so, and is marked `openWorldHint`.
 - A file outside `--root` cannot be read through the server; to check one,
   serve its folder.
 - The server has no authentication. On stdio only the agent that started

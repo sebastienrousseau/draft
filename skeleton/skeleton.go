@@ -8,7 +8,7 @@
 // writer is shown, the format rule and task it is given, the word band, and
 // the structural rules the draft is held to. The built-in "article" is the
 // shape every draft had before skeletons existed, word for word; "landscape",
-// "related-work", "brief", "explainer" and "digest" are the others. A file of the same
+// "related-work", "brief", "explainer", "digest" and "abstract" are the others. A file of the same
 // name under ~/.config/draft/skeletons/ replaces a built-in, and a path to a
 // .json file names one of the user's own.
 package skeleton
@@ -71,6 +71,8 @@ var builtin embed.FS
 const (
 	Default = "article"
 	Digest  = "digest"
+	// Abstract is the shape of a digest made without a model.
+	Abstract = "abstract"
 )
 
 // Article is the default skeleton. It is embedded in the binary, so it

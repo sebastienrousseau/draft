@@ -9,14 +9,14 @@ rest keep their defaults, and the structural rules — an H1, a lead aside, an
 executive summary, section headings — are fixed, because they are the shape of
 a grounded article rather than a matter of taste.
 
-| Field | Meaning |
-| --- | --- |
-| `min_words`, `max_words` | The word band a finished article must fall in. |
-| `english` | The language-variant instruction to the writer, e.g. `"British English"`. Empty means no instruction. |
-| `banned_words` | Replaces the built-in banned-word list outright. |
-| `banned_phrases` | Replaces the built-in banned-phrase list outright. |
-| `also_banned_words` | Adds to the list in force (the default, or your replacement). |
-| `also_banned_phrases` | Adds to the list in force. |
+| Field                    | Meaning                                                                                               |
+| ------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `min_words`, `max_words` | The word band a finished article must fall in.                                                        |
+| `english`                | The language-variant instruction to the writer, e.g. `"British English"`. Empty means no instruction. |
+| `banned_words`           | Replaces the built-in banned-word list outright.                                                      |
+| `banned_phrases`         | Replaces the built-in banned-phrase list outright.                                                    |
+| `also_banned_words`      | Adds to the list in force (the default, or your replacement).                                         |
+| `also_banned_phrases`    | Adds to the list in force.                                                                            |
 
 An unknown field or an impossible word band is a clean error that falls back to
 the default style, never a failed run. See [`house-style.json`](house-style.json).

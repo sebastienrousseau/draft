@@ -8,27 +8,30 @@ import (
 	"sync"
 )
 
-// The PDF embeds DejaVu (2.34, from TeX Live 2026), whose licence lets it
-// be embedded and redistributed (LICENSES/LicenseRef-DejaVu.txt). It draws
-// Latin, Greek, Cyrillic and most mathematical operators; the standard
-// fonts a PDF may leave out cover Windows-1252 only, which five of the six
-// articles draft wrote on 2026-12-09 went beyond (ADR 0024). Only the glyphs an article uses are
-// embedded.
+// The PDF embeds Beonux Sans, Beonux Sans Mono and Beonux Sans Math, under
+// the SIL Open Font License (LICENSES/OFL-1.1.txt), and DejaVu Serif for the
+// characters they lack (LICENSES/LicenseRef-DejaVu.txt). Each file is an
+// unchanged copy; a PDF holds only the glyphs its article uses (ADR 0024).
 
 //go:embed fonts/*.ttf
 var fontFiles embed.FS
 
-// The faces, in resource order: /F1 to /F5.
+// The faces, in resource order: /F1 to /F7.
 const (
-	serif = iota
-	serifBold
-	serifItalic
-	serifBoldItalic
+	sans = iota
+	sansBold
+	sansItalic
+	sansBoldItalic
 	mono
+	maths
+	spare
 	faceCount
 )
 
-var faceNames = [faceCount]string{"DejaVuSerif", "DejaVuSerif-Bold", "DejaVuSerif-Italic", "DejaVuSerif-BoldItalic", "DejaVuSansMono"}
+var faceNames = [faceCount]string{
+	"BeonuxSans-Regular", "BeonuxSans-SemiBold", "BeonuxSans-Italic", "BeonuxSans-BoldItalic",
+	"BeonuxSansMono-Regular", "BeonuxSansMath", "DejaVuSerif",
+}
 
 // faces parses the embedded fonts once, on the first PDF.
 var faces = sync.OnceValue(func() [faceCount]*ttfont {
@@ -47,7 +50,7 @@ func faceFor(s Style, bold bool) int {
 	if s&Code != 0 {
 		return mono
 	}
-	f := serif
+	f := sans
 	if bold || s&Bold != 0 {
 		f++
 	}
@@ -55,4 +58,15 @@ func faceFor(s Style, bold bool) int {
 		f += 2
 	}
 	return f
+}
+
+// faceWith is the face that draws r: the one asked for, or the first of the
+// two others that has it. ok is false when none does.
+func faceWith(want int, r rune) (face int, ok bool) {
+	for _, f := range [...]int{want, maths, spare} {
+		if faces()[f].cmap[r] != 0 {
+			return f, true
+		}
+	}
+	return want, false
 }

@@ -74,6 +74,12 @@ func parseOne(lines []line) (Block, int) {
 	if listPat.MatchString(l.text) {
 		return parseList(lines)
 	}
+	if fence.MatchString(l.text) {
+		return parseFence(lines)
+	}
+	if startsTable(lines) {
+		return parseTable(lines)
+	}
 	n := 1
 	for n < len(lines) && continues(lines[n].text) {
 		n++
@@ -86,16 +92,25 @@ func continues(s string) bool {
 	t := strings.TrimSpace(s)
 	return t != "" && !strings.HasPrefix(t, ">") && !strings.HasPrefix(t, "<!--") &&
 		!strings.HasPrefix(t, "<aside") && !headingPat.MatchString(s) &&
-		!listPat.MatchString(s) && !rulePat.MatchString(s)
+		!listPat.MatchString(s) && !rulePat.MatchString(s) && !fence.MatchString(s)
 }
 
+// lineBreak is the text of the span between two lines that Markdown keeps
+// apart; no other span holds a newline.
+const lineBreak = "\n"
+
 // joinLines reads the inline text of lines, with a space where each line
-// break was, as a browser would show it.
+// break was, as a browser would show it, or a line break where the line
+// above ends in two spaces.
 func joinLines(lines []line) []Span {
 	var out []Span
 	for i, l := range lines {
 		if i > 0 {
-			out = append(out, Span{Text: " ", start: l.off - 1})
+			between := " "
+			if strings.HasSuffix(lines[i-1].text, "  ") {
+				between = lineBreak
+			}
+			out = append(out, Span{Text: between, start: l.off - 1})
 		}
 		lead := len(l.text) - len(strings.TrimLeft(l.text, " \t"))
 		out = append(out, inline(strings.TrimRight(l.text[lead:], " \t"), l.off+lead)...)
@@ -123,26 +138,33 @@ func parseQuote(lines []line) (Block, int) {
 }
 
 // parseList reads list items: a marker line and the indented lines that
-// carry it on. A blank line ends the list unless another item follows.
+// carry it on. A blank line ends the list unless another item follows, and
+// so does a marker of the other kind, a number after bullets or the reverse.
 func parseList(lines []line) (Block, int) {
-	b := Block{Kind: List, Ordered: !strings.ContainsAny(strings.TrimSpace(lines[0].text)[:1], "-*+")}
+	b := Block{Kind: List, Ordered: numbers(lines[0].text)}
 	if b.Ordered {
 		b.Start, _ = strconv.Atoi(strings.TrimRight(strings.TrimSpace(listPat.FindString(lines[0].text)), ".)"))
 	}
+	more := func(s string) bool { return listPat.MatchString(s) && numbers(s) == b.Ordered }
 	n := 0
 	for n < len(lines) {
-		if listPat.MatchString(lines[n].text) {
+		if more(lines[n].text) {
 			var item []Span
 			item, n = listItem(lines, n)
 			b.Items = append(b.Items, item)
 			continue
 		}
-		if strings.TrimSpace(lines[n].text) != "" || n+1 == len(lines) || !listPat.MatchString(lines[n+1].text) {
+		if strings.TrimSpace(lines[n].text) != "" || n+1 == len(lines) || !more(lines[n+1].text) {
 			break
 		}
 		n++
 	}
 	return b, n
+}
+
+// numbers reports whether the marker of an item is a number.
+func numbers(item string) bool {
+	return !strings.ContainsAny(strings.TrimSpace(item)[:1], "-*+")
 }
 
 // listItem reads the item whose marker is on lines[n], with the indented

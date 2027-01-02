@@ -206,14 +206,15 @@ func TestRunHappyPathAndCleanup(t *testing.T) {
 
 // The write prompt asks for a range ending below the hard word limit, so a
 // model that overshoots its target still lands inside the limit the
-// validator enforces. One claim gives a 500-650 word budget.
+// validator enforces. One claim gives a 500-650 word budget. It begins at the
+// middle of that range, as a model mostly ends short of what it is asked for.
 func TestRunAsksForLessThanTheHardWordLimit(t *testing.T) {
 	cfg := testConfig(t)
 	eng := okEngine("fake")
 	if _, errText, _ := drain(t, cfg, []engine.Engine{eng}, Job{Sources: []string{writeSource(t)}}); errText != "" {
 		t.Fatalf("an article inside the hard limit must pass: %s", errText)
 	}
-	if !strings.Contains(eng.lastWritePrompt, "between 500 and 585 words") {
+	if !strings.Contains(eng.lastWritePrompt, "between 542 and 585 words") {
 		t.Errorf("write prompt should aim below the 650-word limit:\n%s", eng.lastWritePrompt)
 	}
 }

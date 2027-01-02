@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestTopicsIn(t *testing.T) {
+func TestTheTopicsOfATextAreFound(t *testing.T) {
 	const attack = "The original verifier is presented at the token endpoint, so that an intercepted authorization code cannot be redeemed without it."
 	for _, c := range []struct{ name, answer, passage, want string }{
 		{"a phrase of the passage", "Intercepted authorization code.", attack, "intercepted authorization code"},
@@ -41,6 +41,10 @@ func TestTopicsIn(t *testing.T) {
 		{"an aside", "Under both budgets", "On the tasks lost under both budgets, it gets further.", ""},
 		{"an opening link", "of the pump trial", "It is part of the pump trial.", "pump trial"},
 		{"two things", "key and signature sizes", "It gives key and signature sizes for each.", "key and signature sizes"},
+		{"a name cut short", "Clinical E. coli", "Phylogeny showed that clinical E. coli clustered with others.", "clinical E. coli"},
+		{"a name given cut short", "Clinical E", "Phylogeny showed that clinical E. coli clustered with others.", ""},
+		{"an open species name", "massive Porites cf. lobata", "It holds massive Porites cf. lobata colonies.", "massive Porites cf. lobata"},
+		{"a letter that ends its sentence", "group B pumps", "It was group B. Pumps followed.", "group B"},
 		{"found at the second place", "pump trial", "The pump room held the pump trial.", "pump trial"},
 	} {
 		if got := strings.Join(TopicsIn(c.answer, c.passage), "|"); got != c.want {
@@ -79,11 +83,22 @@ func TestAHeadingIsNotCutShort(t *testing.T) {
 	}
 }
 
-func TestJoinsList(t *testing.T) {
+func TestAHeadingThatJoinsAListIsNoticed(t *testing.T) {
 	const passage = "ML-DSA, FN-DSA, and SLH-DSA achieve security."
 	for heading, want := range map[string]bool{"ML-DSA FN-DSA achieve security": true, "SLH-DSA achieve security": false, "ML-DSA achieves security": false, "": false} {
 		if got := JoinsList(heading, passage); got != want {
 			t.Errorf("%q: %v", heading, got)
 		}
+	}
+}
+
+// A heading made without a model is a phrase of the source that names a thing.
+func TestThePhrasesOfAPassageNameThings(t *testing.T) {
+	got := Phrases("Clinical isolates showed higher thermal tolerance, and the coral host bleached.")
+	if want := "Clinical isolates|thermal tolerance|coral host"; strings.Join(got, "|") != want {
+		t.Errorf("phrases: %q, want %q", strings.Join(got, "|"), want)
+	}
+	if got := Phrases("Pumps."); got != nil {
+		t.Errorf("one word gave %q", got)
 	}
 }

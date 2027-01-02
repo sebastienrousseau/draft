@@ -1,0 +1,934 @@
+{
+  "lists": [
+    {
+      "id": "ieee-01",
+      "style": "IEEE",
+      "text": "[1] A. Rivera and M. Chen, \"Hardware fault isolation in distributed enclaves part 1,\" in Proc. IEEE Symp. Security and Privacy, 2019, pp. 41-56, doi: 10.1109/SP.2019.00011.\n[2] S. Patel, K. Novak, and L. Zhao, \"Speculative cache partitioning under contention round 1,\" arXiv preprint arXiv:2401.12011, 2020.\n[3] R. Anderson, \"Foundations of dependable systems engineering volume 1,\" Cambridge Univ. Press, 2021, ISBN 978-0-2620-4101-0.\n",
+      "entries": [
+        {
+          "doi": "10.1109/SP.2019.00011",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2019,
+          "title": "Hardware fault isolation in distributed enclaves part 1"
+        },
+        {
+          "doi": "",
+          "arxiv": "2401.12011",
+          "isbn": "",
+          "url": "",
+          "year": 2020,
+          "title": "Speculative cache partitioning under contention round 1"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "978-0-2620-4101-0",
+          "url": "",
+          "year": 2021,
+          "title": "Foundations of dependable systems engineering volume 1"
+        }
+      ]
+    },
+    {
+      "id": "ieee-02",
+      "style": "IEEE",
+      "text": "[1] A. Rivera and M. Chen, \"Hardware fault isolation in distributed enclaves part 2,\" in Proc. IEEE Symp. Security and Privacy, 2020, pp. 41-56, doi: 10.1109/SP.2020.00012.\n[2] S. Patel, K. Novak, and L. Zhao, \"Speculative cache partitioning under contention round 2,\" arXiv preprint arXiv:2402.12012, 2021.\n[3] R. Anderson, \"Foundations of dependable systems engineering volume 2,\" Cambridge Univ. Press, 2022, ISBN 978-0-2620-4102-7.\n",
+      "entries": [
+        {
+          "doi": "10.1109/SP.2020.00012",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2020,
+          "title": "Hardware fault isolation in distributed enclaves part 2"
+        },
+        {
+          "doi": "",
+          "arxiv": "2402.12012",
+          "isbn": "",
+          "url": "",
+          "year": 2021,
+          "title": "Speculative cache partitioning under contention round 2"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "978-0-2620-4102-7",
+          "url": "",
+          "year": 2022,
+          "title": "Foundations of dependable systems engineering volume 2"
+        }
+      ]
+    },
+    {
+      "id": "ieee-03",
+      "style": "IEEE",
+      "text": "[1] A. Rivera and M. Chen, \"Hardware fault isolation in distributed enclaves part 3,\" in Proc. IEEE Symp. Security and Privacy, 2021, pp. 41-56, doi: 10.1109/SP.2021.00013.\n[2] S. Patel, K. Novak, and L. Zhao, \"Speculative cache partitioning under contention round 3,\" arXiv preprint arXiv:2403.12013, 2022.\n[3] R. Anderson, \"Foundations of dependable systems engineering volume 3,\" Cambridge Univ. Press, 2023, ISBN 978-0-2620-4103-4.\n",
+      "entries": [
+        {
+          "doi": "10.1109/SP.2021.00013",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2021,
+          "title": "Hardware fault isolation in distributed enclaves part 3"
+        },
+        {
+          "doi": "",
+          "arxiv": "2403.12013",
+          "isbn": "",
+          "url": "",
+          "year": 2022,
+          "title": "Speculative cache partitioning under contention round 3"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "978-0-2620-4103-4",
+          "url": "",
+          "year": 2023,
+          "title": "Foundations of dependable systems engineering volume 3"
+        }
+      ]
+    },
+    {
+      "id": "ieee-04",
+      "style": "IEEE",
+      "text": "[1] A. Rivera and M. Chen, \"Hardware fault isolation in distributed enclaves part 4,\" in Proc. IEEE Symp. Security and Privacy, 2022, pp. 41-56, doi: 10.1109/SP.2022.00014.\n[2] S. Patel, K. Novak, and L. Zhao, \"Speculative cache partitioning under contention round 4,\" arXiv preprint arXiv:2404.12014, 2023.\n[3] R. Anderson, \"Foundations of dependable systems engineering volume 4,\" Cambridge Univ. Press, 2024, ISBN 978-0-2620-4104-1.\n",
+      "entries": [
+        {
+          "doi": "10.1109/SP.2022.00014",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2022,
+          "title": "Hardware fault isolation in distributed enclaves part 4"
+        },
+        {
+          "doi": "",
+          "arxiv": "2404.12014",
+          "isbn": "",
+          "url": "",
+          "year": 2023,
+          "title": "Speculative cache partitioning under contention round 4"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "978-0-2620-4104-1",
+          "url": "",
+          "year": 2024,
+          "title": "Foundations of dependable systems engineering volume 4"
+        }
+      ]
+    },
+    {
+      "id": "ieee-05",
+      "style": "IEEE",
+      "text": "[1] A. Rivera and M. Chen, \"Hardware fault isolation in distributed enclaves part 5,\" in Proc. IEEE Symp. Security and Privacy, 2023, pp. 41-56, doi: 10.1109/SP.2023.00015.\n[2] S. Patel, K. Novak, and L. Zhao, \"Speculative cache partitioning under contention round 5,\" arXiv preprint arXiv:2405.12015, 2024.\n[3] R. Anderson, \"Foundations of dependable systems engineering volume 5,\" Cambridge Univ. Press, 2025, ISBN 978-0-2620-4105-8.\n",
+      "entries": [
+        {
+          "doi": "10.1109/SP.2023.00015",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2023,
+          "title": "Hardware fault isolation in distributed enclaves part 5"
+        },
+        {
+          "doi": "",
+          "arxiv": "2405.12015",
+          "isbn": "",
+          "url": "",
+          "year": 2024,
+          "title": "Speculative cache partitioning under contention round 5"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "978-0-2620-4105-8",
+          "url": "",
+          "year": 2025,
+          "title": "Foundations of dependable systems engineering volume 5"
+        }
+      ]
+    },
+    {
+      "id": "ieee-06",
+      "style": "IEEE",
+      "text": "[1] A. Rivera and M. Chen, \"Hardware fault isolation in distributed enclaves part 6,\" in Proc. IEEE Symp. Security and Privacy, 2024, pp. 41-56, doi: 10.1109/SP.2024.00016.\n[2] S. Patel, K. Novak, and L. Zhao, \"Speculative cache partitioning under contention round 6,\" arXiv preprint arXiv:2406.12016, 2025.\n[3] R. Anderson, \"Foundations of dependable systems engineering volume 6,\" Cambridge Univ. Press, 2026, ISBN 978-0-2620-4106-5.\n",
+      "entries": [
+        {
+          "doi": "10.1109/SP.2024.00016",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2024,
+          "title": "Hardware fault isolation in distributed enclaves part 6"
+        },
+        {
+          "doi": "",
+          "arxiv": "2406.12016",
+          "isbn": "",
+          "url": "",
+          "year": 2025,
+          "title": "Speculative cache partitioning under contention round 6"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "978-0-2620-4106-5",
+          "url": "",
+          "year": 2026,
+          "title": "Foundations of dependable systems engineering volume 6"
+        }
+      ]
+    },
+    {
+      "id": "acm-01",
+      "style": "ACM",
+      "text": "[1] Elena Rostova and Liam O'Connor. 2020. Verified memory reclamation for concurrent lock-free queues study 1. In Proceedings of the ACM SIGOPS Symposium on Operating Systems Principles. https://doi.org/10.1145/3580305.3599201\n[2] Mei Lin and Carlos Mendez. 2021. Zero-copy serialization across heterogeneous kernels benchmark 1. CoRR abs/2301.04521. https://arxiv.org/abs/2301.04521\n[3] European Parliament. 2022. Harmonised artificial intelligence transparency rules framework 1. Official Journal Policy Note. Available at <https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:32021R1689>\n",
+      "entries": [
+        {
+          "doi": "10.1145/3580305.3599201",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2020,
+          "title": "Verified memory reclamation for concurrent lock-free queues study 1"
+        },
+        {
+          "doi": "",
+          "arxiv": "2301.04521",
+          "isbn": "",
+          "url": "",
+          "year": 2021,
+          "title": "Zero-copy serialization across heterogeneous kernels benchmark 1"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:32021R1689",
+          "year": 2022,
+          "title": "Harmonised artificial intelligence transparency rules framework 1"
+        }
+      ]
+    },
+    {
+      "id": "acm-02",
+      "style": "ACM",
+      "text": "[1] Elena Rostova and Liam O'Connor. 2021. Verified memory reclamation for concurrent lock-free queues study 2. In Proceedings of the ACM SIGOPS Symposium on Operating Systems Principles. https://doi.org/10.1145/3580305.3599202\n[2] Mei Lin and Carlos Mendez. 2022. Zero-copy serialization across heterogeneous kernels benchmark 2. CoRR abs/2302.04522. https://arxiv.org/abs/2302.04522\n[3] European Parliament. 2023. Harmonised artificial intelligence transparency rules framework 2. Official Journal Policy Note. Available at <https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:32022R1689>\n",
+      "entries": [
+        {
+          "doi": "10.1145/3580305.3599202",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2021,
+          "title": "Verified memory reclamation for concurrent lock-free queues study 2"
+        },
+        {
+          "doi": "",
+          "arxiv": "2302.04522",
+          "isbn": "",
+          "url": "",
+          "year": 2022,
+          "title": "Zero-copy serialization across heterogeneous kernels benchmark 2"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:32022R1689",
+          "year": 2023,
+          "title": "Harmonised artificial intelligence transparency rules framework 2"
+        }
+      ]
+    },
+    {
+      "id": "acm-03",
+      "style": "ACM",
+      "text": "[1] Elena Rostova and Liam O'Connor. 2022. Verified memory reclamation for concurrent lock-free queues study 3. In Proceedings of the ACM SIGOPS Symposium on Operating Systems Principles. https://doi.org/10.1145/3580305.3599203\n[2] Mei Lin and Carlos Mendez. 2023. Zero-copy serialization across heterogeneous kernels benchmark 3. CoRR abs/2303.04523. https://arxiv.org/abs/2303.04523\n[3] European Parliament. 2024. Harmonised artificial intelligence transparency rules framework 3. Official Journal Policy Note. Available at <https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:32023R1689>\n",
+      "entries": [
+        {
+          "doi": "10.1145/3580305.3599203",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2022,
+          "title": "Verified memory reclamation for concurrent lock-free queues study 3"
+        },
+        {
+          "doi": "",
+          "arxiv": "2303.04523",
+          "isbn": "",
+          "url": "",
+          "year": 2023,
+          "title": "Zero-copy serialization across heterogeneous kernels benchmark 3"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:32023R1689",
+          "year": 2024,
+          "title": "Harmonised artificial intelligence transparency rules framework 3"
+        }
+      ]
+    },
+    {
+      "id": "acm-04",
+      "style": "ACM",
+      "text": "[1] Elena Rostova and Liam O'Connor. 2023. Verified memory reclamation for concurrent lock-free queues study 4. In Proceedings of the ACM SIGOPS Symposium on Operating Systems Principles. https://doi.org/10.1145/3580305.3599204\n[2] Mei Lin and Carlos Mendez. 2024. Zero-copy serialization across heterogeneous kernels benchmark 4. CoRR abs/2304.04524. https://arxiv.org/abs/2304.04524\n[3] European Parliament. 2025. Harmonised artificial intelligence transparency rules framework 4. Official Journal Policy Note. Available at <https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:32024R1689>\n",
+      "entries": [
+        {
+          "doi": "10.1145/3580305.3599204",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2023,
+          "title": "Verified memory reclamation for concurrent lock-free queues study 4"
+        },
+        {
+          "doi": "",
+          "arxiv": "2304.04524",
+          "isbn": "",
+          "url": "",
+          "year": 2024,
+          "title": "Zero-copy serialization across heterogeneous kernels benchmark 4"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:32024R1689",
+          "year": 2025,
+          "title": "Harmonised artificial intelligence transparency rules framework 4"
+        }
+      ]
+    },
+    {
+      "id": "acm-05",
+      "style": "ACM",
+      "text": "[1] Elena Rostova and Liam O'Connor. 2024. Verified memory reclamation for concurrent lock-free queues study 5. In Proceedings of the ACM SIGOPS Symposium on Operating Systems Principles. https://doi.org/10.1145/3580305.3599205\n[2] Mei Lin and Carlos Mendez. 2025. Zero-copy serialization across heterogeneous kernels benchmark 5. CoRR abs/2305.04525. https://arxiv.org/abs/2305.04525\n[3] European Parliament. 2026. Harmonised artificial intelligence transparency rules framework 5. Official Journal Policy Note. Available at <https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:32025R1689>\n",
+      "entries": [
+        {
+          "doi": "10.1145/3580305.3599205",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2024,
+          "title": "Verified memory reclamation for concurrent lock-free queues study 5"
+        },
+        {
+          "doi": "",
+          "arxiv": "2305.04525",
+          "isbn": "",
+          "url": "",
+          "year": 2025,
+          "title": "Zero-copy serialization across heterogeneous kernels benchmark 5"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:32025R1689",
+          "year": 2026,
+          "title": "Harmonised artificial intelligence transparency rules framework 5"
+        }
+      ]
+    },
+    {
+      "id": "acm-06",
+      "style": "ACM",
+      "text": "[1] Elena Rostova and Liam O'Connor. 2025. Verified memory reclamation for concurrent lock-free queues study 6. In Proceedings of the ACM SIGOPS Symposium on Operating Systems Principles. https://doi.org/10.1145/3580305.3599206\n[2] Mei Lin and Carlos Mendez. 2026. Zero-copy serialization across heterogeneous kernels benchmark 6. CoRR abs/2306.04526. https://arxiv.org/abs/2306.04526\n[3] European Parliament. 2027. Harmonised artificial intelligence transparency rules framework 6. Official Journal Policy Note. Available at <https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:32026R1689>\n",
+      "entries": [
+        {
+          "doi": "10.1145/3580305.3599206",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2025,
+          "title": "Verified memory reclamation for concurrent lock-free queues study 6"
+        },
+        {
+          "doi": "",
+          "arxiv": "2306.04526",
+          "isbn": "",
+          "url": "",
+          "year": 2026,
+          "title": "Zero-copy serialization across heterogeneous kernels benchmark 6"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:32026R1689",
+          "year": 2027,
+          "title": "Harmonised artificial intelligence transparency rules framework 6"
+        }
+      ]
+    },
+    {
+      "id": "apa-01",
+      "style": "APA",
+      "text": "1. Hoffman, D. R., & Sato, H. (2018). Epistemic calibration in automated scientific synthesis trial 1. Journal of Experimental Psychology, 148(4), 612-629. https://doi.org/10.1037/xge0001401\n2. MacKay, D. J. (2019). Statistical inference under bounded observation budgets edition 1. Oxford University Press. ISBN-10: 0-198-52661-X.\n3. Basel Committee (2020). Supervisory principles for operational resilience assessment 1. Bank for International Settlements. https://www.bis.org/bcbs/publ/d541.pdf\n",
+      "entries": [
+        {
+          "doi": "10.1037/xge0001401",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2018,
+          "title": "Epistemic calibration in automated scientific synthesis trial 1"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "0-198-52661-X",
+          "url": "",
+          "year": 2019,
+          "title": "Statistical inference under bounded observation budgets edition 1"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "",
+          "url": "https://www.bis.org/bcbs/publ/d541.pdf",
+          "year": 2020,
+          "title": "Supervisory principles for operational resilience assessment 1"
+        }
+      ]
+    },
+    {
+      "id": "apa-02",
+      "style": "APA",
+      "text": "1. Hoffman, D. R., & Sato, H. (2019). Epistemic calibration in automated scientific synthesis trial 2. Journal of Experimental Psychology, 148(4), 612-629. https://doi.org/10.1037/xge0001402\n2. MacKay, D. J. (2020). Statistical inference under bounded observation budgets edition 2. Oxford University Press. ISBN-10: 0-198-52662-8.\n3. Basel Committee (2021). Supervisory principles for operational resilience assessment 2. Bank for International Settlements. https://www.bis.org/bcbs/publ/d542.pdf\n",
+      "entries": [
+        {
+          "doi": "10.1037/xge0001402",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2019,
+          "title": "Epistemic calibration in automated scientific synthesis trial 2"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "0-198-52662-8",
+          "url": "",
+          "year": 2020,
+          "title": "Statistical inference under bounded observation budgets edition 2"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "",
+          "url": "https://www.bis.org/bcbs/publ/d542.pdf",
+          "year": 2021,
+          "title": "Supervisory principles for operational resilience assessment 2"
+        }
+      ]
+    },
+    {
+      "id": "apa-03",
+      "style": "APA",
+      "text": "1. Hoffman, D. R., & Sato, H. (2020). Epistemic calibration in automated scientific synthesis trial 3. Journal of Experimental Psychology, 148(4), 612-629. https://doi.org/10.1037/xge0001403\n2. MacKay, D. J. (2021). Statistical inference under bounded observation budgets edition 3. Oxford University Press. ISBN-10: 0-198-52663-6.\n3. Basel Committee (2022). Supervisory principles for operational resilience assessment 3. Bank for International Settlements. https://www.bis.org/bcbs/publ/d543.pdf\n",
+      "entries": [
+        {
+          "doi": "10.1037/xge0001403",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2020,
+          "title": "Epistemic calibration in automated scientific synthesis trial 3"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "0-198-52663-6",
+          "url": "",
+          "year": 2021,
+          "title": "Statistical inference under bounded observation budgets edition 3"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "",
+          "url": "https://www.bis.org/bcbs/publ/d543.pdf",
+          "year": 2022,
+          "title": "Supervisory principles for operational resilience assessment 3"
+        }
+      ]
+    },
+    {
+      "id": "apa-04",
+      "style": "APA",
+      "text": "1. Hoffman, D. R., & Sato, H. (2021). Epistemic calibration in automated scientific synthesis trial 4. Journal of Experimental Psychology, 148(4), 612-629. https://doi.org/10.1037/xge0001404\n2. MacKay, D. J. (2022). Statistical inference under bounded observation budgets edition 4. Oxford University Press. ISBN-10: 0-198-52664-4.\n3. Basel Committee (2023). Supervisory principles for operational resilience assessment 4. Bank for International Settlements. https://www.bis.org/bcbs/publ/d544.pdf\n",
+      "entries": [
+        {
+          "doi": "10.1037/xge0001404",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2021,
+          "title": "Epistemic calibration in automated scientific synthesis trial 4"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "0-198-52664-4",
+          "url": "",
+          "year": 2022,
+          "title": "Statistical inference under bounded observation budgets edition 4"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "",
+          "url": "https://www.bis.org/bcbs/publ/d544.pdf",
+          "year": 2023,
+          "title": "Supervisory principles for operational resilience assessment 4"
+        }
+      ]
+    },
+    {
+      "id": "apa-05",
+      "style": "APA",
+      "text": "1. Hoffman, D. R., & Sato, H. (2022). Epistemic calibration in automated scientific synthesis trial 5. Journal of Experimental Psychology, 148(4), 612-629. https://doi.org/10.1037/xge0001405\n2. MacKay, D. J. (2023). Statistical inference under bounded observation budgets edition 5. Oxford University Press. ISBN-10: 0-198-52665-2.\n3. Basel Committee (2024). Supervisory principles for operational resilience assessment 5. Bank for International Settlements. https://www.bis.org/bcbs/publ/d545.pdf\n",
+      "entries": [
+        {
+          "doi": "10.1037/xge0001405",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2022,
+          "title": "Epistemic calibration in automated scientific synthesis trial 5"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "0-198-52665-2",
+          "url": "",
+          "year": 2023,
+          "title": "Statistical inference under bounded observation budgets edition 5"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "",
+          "url": "https://www.bis.org/bcbs/publ/d545.pdf",
+          "year": 2024,
+          "title": "Supervisory principles for operational resilience assessment 5"
+        }
+      ]
+    },
+    {
+      "id": "apa-06",
+      "style": "APA",
+      "text": "1. Hoffman, D. R., & Sato, H. (2023). Epistemic calibration in automated scientific synthesis trial 6. Journal of Experimental Psychology, 148(4), 612-629. https://doi.org/10.1037/xge0001406\n2. MacKay, D. J. (2024). Statistical inference under bounded observation budgets edition 6. Oxford University Press. ISBN-10: 0-198-52666-0.\n3. Basel Committee (2025). Supervisory principles for operational resilience assessment 6. Bank for International Settlements. https://www.bis.org/bcbs/publ/d546.pdf\n",
+      "entries": [
+        {
+          "doi": "10.1037/xge0001406",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2023,
+          "title": "Epistemic calibration in automated scientific synthesis trial 6"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "0-198-52666-0",
+          "url": "",
+          "year": 2024,
+          "title": "Statistical inference under bounded observation budgets edition 6"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "",
+          "url": "https://www.bis.org/bcbs/publ/d546.pdf",
+          "year": 2025,
+          "title": "Supervisory principles for operational resilience assessment 6"
+        }
+      ]
+    },
+    {
+      "id": "nature-01",
+      "style": "Nature",
+      "text": "1. Holzner, N., Maier, S. & Feuerriegel, S. Fault-tolerant logical qubits on superconducting lattices series 1. Nature 614, 245-252 (2021). https://doi.org/10.1038/s41586-021-07101-1\n2. Al-Mansoor, K. & Bergstrom, E. Decentralized task offloading across edge topologies report 1. Sci. Rep. 15, 1142 (2022). https://doi.org/10.1038/s41598-021-81501-x\n3. Authority, E. B. Regulatory technical standards on digital operational risk 1. Policy Guidelines (2023). https://www.eba.europa.eu/publications/guidelines-ict-risk-1\n",
+      "entries": [
+        {
+          "doi": "10.1038/s41586-021-07101-1",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2021,
+          "title": "Fault-tolerant logical qubits on superconducting lattices series 1"
+        },
+        {
+          "doi": "10.1038/s41598-021-81501-x",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2022,
+          "title": "Decentralized task offloading across edge topologies report 1"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "",
+          "url": "https://www.eba.europa.eu/publications/guidelines-ict-risk-1",
+          "year": 2023,
+          "title": "Regulatory technical standards on digital operational risk 1"
+        }
+      ]
+    },
+    {
+      "id": "nature-02",
+      "style": "Nature",
+      "text": "1. Holzner, N., Maier, S. & Feuerriegel, S. Fault-tolerant logical qubits on superconducting lattices series 2. Nature 614, 245-252 (2022). https://doi.org/10.1038/s41586-022-07102-2\n2. Al-Mansoor, K. & Bergstrom, E. Decentralized task offloading across edge topologies report 2. Sci. Rep. 15, 1142 (2023). https://doi.org/10.1038/s41598-022-81502-x\n3. Authority, E. B. Regulatory technical standards on digital operational risk 2. Policy Guidelines (2024). https://www.eba.europa.eu/publications/guidelines-ict-risk-2\n",
+      "entries": [
+        {
+          "doi": "10.1038/s41586-022-07102-2",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2022,
+          "title": "Fault-tolerant logical qubits on superconducting lattices series 2"
+        },
+        {
+          "doi": "10.1038/s41598-022-81502-x",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2023,
+          "title": "Decentralized task offloading across edge topologies report 2"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "",
+          "url": "https://www.eba.europa.eu/publications/guidelines-ict-risk-2",
+          "year": 2024,
+          "title": "Regulatory technical standards on digital operational risk 2"
+        }
+      ]
+    },
+    {
+      "id": "nature-03",
+      "style": "Nature",
+      "text": "1. Holzner, N., Maier, S. & Feuerriegel, S. Fault-tolerant logical qubits on superconducting lattices series 3. Nature 614, 245-252 (2023). https://doi.org/10.1038/s41586-023-07103-3\n2. Al-Mansoor, K. & Bergstrom, E. Decentralized task offloading across edge topologies report 3. Sci. Rep. 15, 1142 (2024). https://doi.org/10.1038/s41598-023-81503-x\n3. Authority, E. B. Regulatory technical standards on digital operational risk 3. Policy Guidelines (2025). https://www.eba.europa.eu/publications/guidelines-ict-risk-3\n",
+      "entries": [
+        {
+          "doi": "10.1038/s41586-023-07103-3",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2023,
+          "title": "Fault-tolerant logical qubits on superconducting lattices series 3"
+        },
+        {
+          "doi": "10.1038/s41598-023-81503-x",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2024,
+          "title": "Decentralized task offloading across edge topologies report 3"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "",
+          "url": "https://www.eba.europa.eu/publications/guidelines-ict-risk-3",
+          "year": 2025,
+          "title": "Regulatory technical standards on digital operational risk 3"
+        }
+      ]
+    },
+    {
+      "id": "nature-04",
+      "style": "Nature",
+      "text": "1. Holzner, N., Maier, S. & Feuerriegel, S. Fault-tolerant logical qubits on superconducting lattices series 4. Nature 614, 245-252 (2024). https://doi.org/10.1038/s41586-024-07104-4\n2. Al-Mansoor, K. & Bergstrom, E. Decentralized task offloading across edge topologies report 4. Sci. Rep. 15, 1142 (2025). https://doi.org/10.1038/s41598-024-81504-x\n3. Authority, E. B. Regulatory technical standards on digital operational risk 4. Policy Guidelines (2022). https://www.eba.europa.eu/publications/guidelines-ict-risk-4\n",
+      "entries": [
+        {
+          "doi": "10.1038/s41586-024-07104-4",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2024,
+          "title": "Fault-tolerant logical qubits on superconducting lattices series 4"
+        },
+        {
+          "doi": "10.1038/s41598-024-81504-x",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2025,
+          "title": "Decentralized task offloading across edge topologies report 4"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "",
+          "url": "https://www.eba.europa.eu/publications/guidelines-ict-risk-4",
+          "year": 2022,
+          "title": "Regulatory technical standards on digital operational risk 4"
+        }
+      ]
+    },
+    {
+      "id": "nature-05",
+      "style": "Nature",
+      "text": "1. Holzner, N., Maier, S. & Feuerriegel, S. Fault-tolerant logical qubits on superconducting lattices series 5. Nature 614, 245-252 (2020). https://doi.org/10.1038/s41586-020-07105-5\n2. Al-Mansoor, K. & Bergstrom, E. Decentralized task offloading across edge topologies report 5. Sci. Rep. 15, 1142 (2021). https://doi.org/10.1038/s41598-020-81505-x\n3. Authority, E. B. Regulatory technical standards on digital operational risk 5. Policy Guidelines (2023). https://www.eba.europa.eu/publications/guidelines-ict-risk-5\n",
+      "entries": [
+        {
+          "doi": "10.1038/s41586-020-07105-5",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2020,
+          "title": "Fault-tolerant logical qubits on superconducting lattices series 5"
+        },
+        {
+          "doi": "10.1038/s41598-020-81505-x",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2021,
+          "title": "Decentralized task offloading across edge topologies report 5"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "",
+          "url": "https://www.eba.europa.eu/publications/guidelines-ict-risk-5",
+          "year": 2023,
+          "title": "Regulatory technical standards on digital operational risk 5"
+        }
+      ]
+    },
+    {
+      "id": "nature-06",
+      "style": "Nature",
+      "text": "\u00b9 Holzner, N., Maier, S. & Feuerriegel, S. Fault-tolerant logical qubits on superconducting lattices series 6. Nature 614, 245-252 (2021). https://doi.org/10.1038/s41586-021-07106-6\n\u00b2 Al-Mansoor, K. & Bergstrom, E. Decentralized task offloading across edge topologies report 6. Sci. Rep. 15, 1142 (2022). https://doi.org/10.1038/s41598-021-81506-x\n\u00b3 Authority, E. B. Regulatory technical standards on digital operational risk 6. Policy Guidelines (2024). <https://www.eba.europa.eu/publications/guidelines-\nict-risk-6>\n",
+      "entries": [
+        {
+          "doi": "10.1038/s41586-021-07106-6",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2021,
+          "title": "Fault-tolerant logical qubits on superconducting lattices series 6"
+        },
+        {
+          "doi": "10.1038/s41598-021-81506-x",
+          "arxiv": "",
+          "isbn": "",
+          "url": "",
+          "year": 2022,
+          "title": "Decentralized task offloading across edge topologies report 6"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "",
+          "url": "https://www.eba.europa.eu/publications/guidelines-ict-risk-6",
+          "year": 2024,
+          "title": "Regulatory technical standards on digital operational risk 6"
+        }
+      ]
+    },
+    {
+      "id": "neurips-01",
+      "style": "NeurIPS",
+      "text": "[1] Tri Dao and Albert Gu. Scaling sparse mixture routing without token dropping variant 1. In Advances in Neural Information Processing Systems, 2022. arXiv:2501.09111.\n[2] Sebastien Rousseau and Ada Lovelace. Verbatim grounding bounds hallucination in synthesis cohort 1. In Advances in Neural Information Processing Systems, 2023. https://arxiv.org/pdf/2601.18531\n[3] Stephen Boyd and Lieven Vandenberghe. Convex optimization for machine learning systems monograph 1. MIT Press, 2024. 979-8-4007-0201-3.\n",
+      "entries": [
+        {
+          "doi": "",
+          "arxiv": "2501.09111",
+          "isbn": "",
+          "url": "",
+          "year": 2022,
+          "title": "Scaling sparse mixture routing without token dropping variant 1"
+        },
+        {
+          "doi": "",
+          "arxiv": "2601.18531",
+          "isbn": "",
+          "url": "",
+          "year": 2023,
+          "title": "Verbatim grounding bounds hallucination in synthesis cohort 1"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "979-8-4007-0201-3",
+          "url": "",
+          "year": 2024,
+          "title": "Convex optimization for machine learning systems monograph 1"
+        }
+      ]
+    },
+    {
+      "id": "neurips-02",
+      "style": "NeurIPS",
+      "text": "[1] Tri Dao and Albert Gu. Scaling sparse mixture routing without token dropping variant 2. In Advances in Neural Information Processing Systems, 2023. arXiv:2502.09112.\n[2] Sebastien Rousseau and Ada Lovelace. Verbatim grounding bounds hallucination in synthesis cohort 2. In Advances in Neural Information Processing Systems, 2024. https://arxiv.org/pdf/2602.18532\n[3] Stephen Boyd and Lieven Vandenberghe. Convex optimization for machine learning systems monograph 2. MIT Press, 2025. 979-8-4007-0202-0.\n",
+      "entries": [
+        {
+          "doi": "",
+          "arxiv": "2502.09112",
+          "isbn": "",
+          "url": "",
+          "year": 2023,
+          "title": "Scaling sparse mixture routing without token dropping variant 2"
+        },
+        {
+          "doi": "",
+          "arxiv": "2602.18532",
+          "isbn": "",
+          "url": "",
+          "year": 2024,
+          "title": "Verbatim grounding bounds hallucination in synthesis cohort 2"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "979-8-4007-0202-0",
+          "url": "",
+          "year": 2025,
+          "title": "Convex optimization for machine learning systems monograph 2"
+        }
+      ]
+    },
+    {
+      "id": "neurips-03",
+      "style": "NeurIPS",
+      "text": "[1] Tri Dao and Albert Gu. Scaling sparse mixture routing without token dropping variant 3. In Advances in Neural Information Processing Systems, 2024. arXiv:2503.09113.\n[2] Sebastien Rousseau and Ada Lovelace. Verbatim grounding bounds hallucination in synthesis cohort 3. In Advances in Neural Information Processing Systems, 2025. https://arxiv.org/pdf/2603.18533\n[3] Stephen Boyd and Lieven Vandenberghe. Convex optimization for machine learning systems monograph 3. MIT Press, 2023. 979-8-4007-0203-7.\n",
+      "entries": [
+        {
+          "doi": "",
+          "arxiv": "2503.09113",
+          "isbn": "",
+          "url": "",
+          "year": 2024,
+          "title": "Scaling sparse mixture routing without token dropping variant 3"
+        },
+        {
+          "doi": "",
+          "arxiv": "2603.18533",
+          "isbn": "",
+          "url": "",
+          "year": 2025,
+          "title": "Verbatim grounding bounds hallucination in synthesis cohort 3"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "979-8-4007-0203-7",
+          "url": "",
+          "year": 2023,
+          "title": "Convex optimization for machine learning systems monograph 3"
+        }
+      ]
+    },
+    {
+      "id": "neurips-04",
+      "style": "NeurIPS",
+      "text": "[1] Tri Dao and Albert Gu. Scaling sparse mixture routing without token dropping variant 4. In Advances in Neural Information Processing Systems, 2021. arXiv:2504.09114.\n[2] Sebastien Rousseau and Ada Lovelace. Verbatim grounding bounds hallucination in synthesis cohort 4. In Advances in Neural Information Processing Systems, 2022. https://arxiv.org/pdf/2604.18534\n[3] Stephen Boyd and Lieven Vandenberghe. Convex optimization for machine learning systems monograph 4. MIT Press, 2024. 979-8-4007-0204-4.\n",
+      "entries": [
+        {
+          "doi": "",
+          "arxiv": "2504.09114",
+          "isbn": "",
+          "url": "",
+          "year": 2021,
+          "title": "Scaling sparse mixture routing without token dropping variant 4"
+        },
+        {
+          "doi": "",
+          "arxiv": "2604.18534",
+          "isbn": "",
+          "url": "",
+          "year": 2022,
+          "title": "Verbatim grounding bounds hallucination in synthesis cohort 4"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "979-8-4007-0204-4",
+          "url": "",
+          "year": 2024,
+          "title": "Convex optimization for machine learning systems monograph 4"
+        }
+      ]
+    },
+    {
+      "id": "neurips-05",
+      "style": "NeurIPS",
+      "text": "[1] Tri Dao and Albert Gu. Scaling sparse mixture routing without token dropping variant 5. In Advances in Neural Information Processing Systems, 2022. arXiv:2505.09115.\n[2] Sebastien Rousseau and Ada Lovelace. Verbatim grounding bounds hallucination in synthesis cohort 5. In Advances in Neural Information Processing Systems, 2023. https://arxiv.org/pdf/2605.18535\n[3] Stephen Boyd and Lieven Vandenberghe. Convex optimization for machine learning systems monograph 5. MIT Press, 2025. 979-8-4007-0205-1.\n",
+      "entries": [
+        {
+          "doi": "",
+          "arxiv": "2505.09115",
+          "isbn": "",
+          "url": "",
+          "year": 2022,
+          "title": "Scaling sparse mixture routing without token dropping variant 5"
+        },
+        {
+          "doi": "",
+          "arxiv": "2605.18535",
+          "isbn": "",
+          "url": "",
+          "year": 2023,
+          "title": "Verbatim grounding bounds hallucination in synthesis cohort 5"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "979-8-4007-0205-1",
+          "url": "",
+          "year": 2025,
+          "title": "Convex optimization for machine learning systems monograph 5"
+        }
+      ]
+    },
+    {
+      "id": "neurips-06",
+      "style": "NeurIPS",
+      "text": "[1] Tri Dao and Albert Gu. Scaling sparse mixture routing without token dropping variant 6. In Advances in Neural Information Processing Systems, 2023. arXiv:2506.09116.\n[2] Sebastien Rousseau and Ada Lovelace. Verbatim grounding bounds hallucination in synthesis cohort 6. In Advances in Neural Information Processing Systems, 2024. https://arxiv.org/pdf/2606.18536\n[3] Stephen Boyd and Lieven Vandenberghe. Convex optimization for machine learning systems monograph 6. MIT Press, 2023. 979-8-4007-0206-8.\n",
+      "entries": [
+        {
+          "doi": "",
+          "arxiv": "2506.09116",
+          "isbn": "",
+          "url": "",
+          "year": 2023,
+          "title": "Scaling sparse mixture routing without token dropping variant 6"
+        },
+        {
+          "doi": "",
+          "arxiv": "2606.18536",
+          "isbn": "",
+          "url": "",
+          "year": 2024,
+          "title": "Verbatim grounding bounds hallucination in synthesis cohort 6"
+        },
+        {
+          "doi": "",
+          "arxiv": "",
+          "isbn": "979-8-4007-0206-8",
+          "url": "",
+          "year": 2023,
+          "title": "Convex optimization for machine learning systems monograph 6"
+        }
+      ]
+    }
+  ]
+}

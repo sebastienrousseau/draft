@@ -180,7 +180,7 @@ func TestQueueAnotherSource(t *testing.T) {
 	}
 }
 
-func TestScrollKeys(t *testing.T) {
+func TestTheKeysScrollTheLog(t *testing.T) {
 	m := newModel(t, 1)
 	m = upd(m, tea.WindowSizeMsg{Width: 100, Height: 10})
 	for _, k := range []string{"j", "down", "pgdown", "space", "end"} {
@@ -197,7 +197,7 @@ func TestScrollKeys(t *testing.T) {
 	m = upd(m, tea.MouseWheelMsg{Button: tea.MouseWheelUp})
 }
 
-func TestQuitKeys(t *testing.T) {
+func TestEachQuitKeyQuits(t *testing.T) {
 	m := newModel(t, 1)
 	for _, key := range []tea.KeyPressMsg{press("ctrl+c"), press("esc"), press("q")} {
 		if _, cmd := m.Update(key); cmd == nil {
@@ -252,7 +252,7 @@ func TestHeaderFitsNarrow(t *testing.T) {
 	}
 }
 
-func TestHelpers(t *testing.T) {
+func TestWordsAreCountedAndLinesCut(t *testing.T) {
 	if wordCount("a b c") != 3 {
 		t.Error("wordCount")
 	}
@@ -282,7 +282,7 @@ func TestHelpers(t *testing.T) {
 	_ = fm.focusView(26*time.Minute, 40) // over-time branch
 }
 
-func TestEffectiveModel(t *testing.T) {
+func TestTheModelShownIsTheOneUsed(t *testing.T) {
 	m := newModel(t, 1)
 	m.engineName = "claude"
 	if got := m.effectiveModel(); got != "sonnet" {

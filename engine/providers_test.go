@@ -4,6 +4,7 @@
 package engine
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -11,8 +12,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -29,7 +32,7 @@ func withAvailable(installed map[string]bool, fn func()) {
 	fn()
 }
 
-func TestLookupProvider(t *testing.T) {
+func TestOnlyAKnownProviderIsFound(t *testing.T) {
 	if p, ok := LookupProvider("claude"); !ok || p.Bin != "claude" {
 		t.Errorf("claude lookup failed: %+v %v", p, ok)
 	}
@@ -38,10 +41,72 @@ func TestLookupProvider(t *testing.T) {
 	}
 }
 
-func TestProviderNames(t *testing.T) {
+func TestProviderNamesKeepTheirOrder(t *testing.T) {
 	names := ProviderNames()
 	if len(names) != len(Providers()) || names[0] != "claude" {
 		t.Errorf("unexpected provider names: %v", names)
+	}
+}
+
+// One-shot claude is started with no tools. Its ACP adapter keeps its own
+// tools and the user's settings, and can run an allowed one before draft fails
+// the turn, so auto reaches it last of the engines it may pick (D24).
+func TestAutoTriesOneShotClaudeBeforeItsAdapter(t *testing.T) {
+	all := map[string]bool{"claude-agent-acp": true, "claude": true, "copilot": true, "codex": true, "agy": true}
+	withAvailable(all, func() {
+		got := names(Chain(config.Config{Engine: config.EngineAuto}))
+		want := []string{"claude", "copilot", "codex", "agy", "claude-acp"}
+		if len(got) < len(want) || !slices.Equal(got[:len(want)], want) {
+			t.Errorf("Chain(auto) = %v, want it to start %v", got, want)
+		}
+	})
+	// The adapter's older name still finds it when nothing else is installed.
+	withAvailable(map[string]bool{"claude-code-acp": true}, func() {
+		if p, ok := FirstAvailableProvider(false); !ok || p.Name != "claude-acp" {
+			t.Errorf("FirstAvailableProvider = %+v, %v; want claude-acp by its older name", p, ok)
+		}
+	})
+}
+
+func TestClaudeUsesBareWhenAPIKeyIsSet(t *testing.T) {
+	var capturedArgs []string
+	orig := execCommand
+	t.Cleanup(func() { execCommand = orig })
+	execCommand = func(ctx context.Context, name string, args ...string) *exec.Cmd {
+		capturedArgs = append([]string(nil), args...)
+		return fakeExec("default")(ctx, name, args...)
+	}
+
+	t.Setenv("ANTHROPIC_API_KEY", "")
+	s, _ := NewSession("claude", config.Config{})
+	_, _ = s.Generate(t.Context(), Request{Prompt: "hello"})
+	if containsRun(capturedArgs, []string{"--bare"}) {
+		t.Errorf("keyless claude must not pass --bare: %v", capturedArgs)
+	}
+
+	t.Setenv("ANTHROPIC_API_KEY", "sk-ant-test")
+	_, _ = s.Generate(t.Context(), Request{Prompt: "hello"})
+	if !containsRun(capturedArgs, []string{"--bare"}) {
+		t.Errorf("keyed claude must pass --bare: %v", capturedArgs)
+	}
+}
+
+func TestClassifyACPErrors(t *testing.T) {
+	cases := []struct {
+		err  *acpError
+		want Class
+	}{
+		{&acpError{Code: -32000, Message: "auth required"}, Auth},
+		{&acpError{Code: -32029, Message: "rate limit"}, RateLimited},
+		{&acpError{Code: -32002, Message: "gateway timeout"}, Transient},
+		{&acpError{Code: -32603, Message: "429", Data: []byte(`{"status":429}`)}, RateLimited},
+		{&acpError{Code: -32603, Message: "503", Data: []byte(`{"httpStatus":503}`)}, Transient},
+		{&acpError{Code: -32603, Message: "other", Data: []byte(`{}`)}, Unclassified},
+	}
+	for _, c := range cases {
+		if got := Classify(c.err); got != c.want {
+			t.Errorf("Classify(%v) = %v, want %v", c.err, got, c.want)
+		}
 	}
 }
 
@@ -113,14 +178,14 @@ func TestChainForcedUnknownProvider(t *testing.T) {
 	}
 }
 
-func TestChainOllama(t *testing.T) {
+func TestOllamaModeUsesOllamaOnly(t *testing.T) {
 	chain := Chain(config.Config{Engine: config.EngineOllama})
 	if len(chain) != 1 || chain[0].Name() != "ollama" {
 		t.Errorf("ollama mode should be ollama-only, got %v", names(chain))
 	}
 }
 
-func TestResolveModel(t *testing.T) {
+func TestTheModelOverrideBeatsTheDefault(t *testing.T) {
 	if got := ResolveModel(config.Config{}, nil); got != "" {
 		t.Errorf("nil engine should give empty model, got %q", got)
 	}
@@ -141,7 +206,7 @@ func TestResolveModel(t *testing.T) {
 	}
 }
 
-func TestIsAvailable(t *testing.T) {
+func TestAnInstalledEngineIsAvailable(t *testing.T) {
 	if !IsAvailable("auto") {
 		t.Error("auto should always be available")
 	}

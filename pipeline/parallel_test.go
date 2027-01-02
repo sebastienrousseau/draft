@@ -31,7 +31,7 @@ func writeMultiSectionSource(t *testing.T) string {
 	return path
 }
 
-func TestParallelExtraction(t *testing.T) {
+func TestParallelExtractionSavesADraft(t *testing.T) {
 	cfg := testConfig(t)
 	cfg.ExtractConcurrency = 4
 	done, errText, logs := drain(t, cfg, []engine.Engine{okEngine("fake")}, Job{Sources: []string{writeMultiSectionSource(t)}})
@@ -62,7 +62,7 @@ func TestParallelExtractionFallbackOnSectionError(t *testing.T) {
 	}
 }
 
-func TestExtractConcurrency(t *testing.T) {
+func TestOllamaExtractsOneSectionAtATime(t *testing.T) {
 	// The cap is read from the ENGINE THAT EXTRACTS, not from whichever engine
 	// last ran: under per-kind routing the writer may be a session provider
 	// while extraction runs locally, and it is the local one that must not be

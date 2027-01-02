@@ -261,16 +261,32 @@ func tokens(s string) map[string]bool {
 type Source struct {
 	Path   string `json:"path"`
 	SHA256 string `json:"sha256"`
-	URL    string `json:"url,omitempty"` // where a fetched source came from
+	// URL is where a fetched source came from, or the permanent address a
+	// source gives of itself, as an arXiv preprint does.
+	URL string `json:"url,omitempty"`
+}
+
+// Original is the address of the one document an article was made from, or
+// "" when it was made from several or the address is not known.
+func Original(sources []Source) string {
+	if len(sources) != 1 {
+		return ""
+	}
+	return sources[0].URL
 }
 
 // ManifestInput is everything the manifest binds together.
 type ManifestInput struct {
-	Title         string
-	Body          string
-	Version       string
-	Engine        string
-	Model         string
+	Title   string
+	Body    string
+	Version string
+	Engine  string
+	Model   string
+	// ExtractedBy names each engine and model the claims came from, as
+	// "engine/model", which need not be the one that wrote the article.
+	ExtractedBy []string
+	// NoModel says no trained model read, chose or wrote any of it.
+	NoModel       bool
 	Reader        string
 	ReaderModel   string // the vision model a reader sent pages to, if any
 	PromptVersion string
@@ -296,6 +312,26 @@ type ManifestInput struct {
 	// Offline records a run made under --offline, with the network cut
 	// off (ADR 0023).
 	Offline bool
+	// Refinement records gated critique-and-edit rounds when --refine > 0
+	// (plan item P2.7). Omitted when empty so ordinary manifests are unchanged.
+	Refinement []RefineRound
+}
+
+// RefineLabel is the C2PA assertion label recording gated refinement rounds.
+const RefineLabel = "com.draftlib.refine"
+
+// RefineRound records one gated refinement iteration in the manifest.
+type RefineRound struct {
+	Round    int      `json:"round"`
+	Issues   []string `json:"issues,omitempty"`
+	Proposed int      `json:"proposed"`
+	Applied  int      `json:"applied"`
+	Accepted bool     `json:"accepted"`
+	Reason   string   `json:"reason,omitempty"`
+	// Engine and Model proposed the round's edits, which need not be the
+	// ones that wrote the article.
+	Engine string `json:"engine,omitempty"`
+	Model  string `json:"model,omitempty"`
 }
 
 // Manifest is a C2PA manifest definition in the shape c2patool reads: the
@@ -344,10 +380,13 @@ type Grounding struct {
 	// Ledger is the file name of the ledger LedgerSHA256 is the digest of,
 	// so --verify compares only that file and never one another attempt
 	// on the same sources left behind. Omitted by runs before it existed.
-	Ledger                         string   `json:"ledger,omitempty"`
-	PromptVersion                  string   `json:"prompt_version,omitempty"`
-	Engine                         string   `json:"engine,omitempty"`
-	Model                          string   `json:"model,omitempty"`
+	Ledger        string `json:"ledger,omitempty"`
+	PromptVersion string `json:"prompt_version,omitempty"`
+	Engine        string `json:"engine,omitempty"`
+	Model         string `json:"model,omitempty"`
+	// ExtractedBy is the engine and model behind the claims, as
+	// "engine/model"; omitted when they came from a resumed ledger.
+	ExtractedBy                    []string `json:"extracted_by,omitempty"`
 	Reader                         string   `json:"reader,omitempty"`
 	ReaderModel                    string   `json:"reader_model,omitempty"`
 	Sources                        []Source `json:"sources,omitempty"`
@@ -388,6 +427,10 @@ type Grounding struct {
 // algorithm; it is what the C2PA actions assertion expects for model output.
 const digitalSourceType = "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia"
 
+// ruleSourceType is the IPTC term for content an algorithm made that was not
+// trained on anything: sentences of the source that draft's rules chose.
+const ruleSourceType = "http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia"
+
 // NewManifest builds the manifest definition for one article.
 func NewManifest(in ManifestInput) Manifest {
 	sum := sha256.Sum256([]byte(in.Body))
@@ -403,6 +446,7 @@ func NewManifest(in ManifestInput) Manifest {
 		PromptVersion:      in.PromptVersion,
 		Engine:             in.Engine,
 		Model:              in.Model,
+		ExtractedBy:        in.ExtractedBy,
 		Reader:             in.Reader,
 		ReaderModel:        in.ReaderModel,
 		Sources:            in.Sources,
@@ -427,20 +471,30 @@ func NewManifest(in ManifestInput) Manifest {
 		ClaimGeneratorInfo: []Generator{{Name: "draft", Version: in.Version}},
 		Title:              in.Title,
 		Format:             "text/markdown",
-		Assertions: []Assertion{
-			{Label: "c2pa.actions", Data: map[string]any{"actions": []map[string]any{{
-				"action":            "c2pa.created",
-				"digitalSourceType": digitalSourceType,
-				"softwareAgent":     map[string]string{"name": "draft", "version": in.Version},
-				"when":              when.UTC().Format(time.RFC3339),
-			}}}},
-			{Label: AIDisclosureLabel, Data: newAIDisclosure(in.Model)},
-			{Label: GroundingLabel, Data: g},
-		},
+		Assertions:         manifestAssertions(in, g, when),
 	}
 	for _, s := range in.Sources {
 		m.Ingredients = append(m.Ingredients, Ingredient{Title: baseName(s.Path), Relationship: "inputTo", Format: formatOf(s.Path), DocumentID: s.URL})
 	}
 	m.Ingredients = append(m.Ingredients, referenceIngredients(in.References)...)
 	return m
+}
+
+func manifestAssertions(in ManifestInput, g Grounding, when time.Time) []Assertion {
+	source, disclosure := digitalSourceType, []Assertion{{Label: AIDisclosureLabel, Data: newAIDisclosure(in.Model)}}
+	if in.NoModel {
+		source, disclosure = ruleSourceType, nil
+	}
+	out := append([]Assertion{
+		{Label: "c2pa.actions", Data: map[string]any{"actions": []map[string]any{{
+			"action":            "c2pa.created",
+			"digitalSourceType": source,
+			"softwareAgent":     map[string]string{"name": "draft", "version": in.Version},
+			"when":              when.UTC().Format(time.RFC3339),
+		}}}},
+	}, append(disclosure, Assertion{Label: GroundingLabel, Data: g})...)
+	if len(in.Refinement) > 0 {
+		out = append(out, Assertion{Label: RefineLabel, Data: map[string]any{"rounds": in.Refinement}})
+	}
+	return out
 }

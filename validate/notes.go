@@ -20,6 +20,16 @@ var noteOpenings = []string{
 // countedWords is a run of words each numbered in turn: "The (1) edge (2)".
 var countedWords = regexp.MustCompile(`(?:[^\s\d(]\S* \(\d+\)[ .,]*){4}`)
 
+// asWriter is the answer of a writer asked to go on with an article that needs
+// nothing more. It was added to the last line of articles claude wrote.
+var asWriter = regexp.MustCompile(`(?i)\bthe article is already complete\b|\bno unfinished sentence\b`)
+
+// isAboutTheArticle looks for asWriter's words first: every line of an article
+// is asked, and the pattern alone made the whole check half as slow again.
+func isAboutTheArticle(line string) bool {
+	return (strings.Contains(line, "already complete") || strings.Contains(line, "unfinished sentence")) && asWriter.MatchString(line)
+}
+
 // WorkingNote is the first line of md in which the model checks or counts
 // its own draft instead of writing it, or "" when there is none.
 func WorkingNote(md string) string {
@@ -31,7 +41,7 @@ func WorkingNote(md string) string {
 				return line
 			}
 		}
-		if strings.Count(line, " (") >= 4 && countedWords.MatchString(line) {
+		if isAboutTheArticle(line) || strings.Count(line, " (") >= 4 && countedWords.MatchString(line) {
 			return line
 		}
 	}

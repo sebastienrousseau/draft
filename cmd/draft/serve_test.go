@@ -244,7 +244,7 @@ func TestJSONResultShapes(t *testing.T) {
 	}
 }
 
-func TestServeFlags(t *testing.T) {
+func TestServeRefusesANonLoopbackAddress(t *testing.T) {
 	var out, errOut bytes.Buffer
 	for _, argv := range [][]string{{"serve", "--nope"}, {"serve", "extra"}, {"serve", "--root", filepath.Join(t.TempDir(), "missing")}} {
 		if code := run(argv, &out, &errOut); code != 2 {

@@ -96,7 +96,7 @@ func TestRenderIsDeterministic(t *testing.T) {
 	}
 }
 
-func TestParseFormats(t *testing.T) {
+func TestAnUnknownFormatNamesTheChoices(t *testing.T) {
 	for in, want := range map[string]string{"": "[]", "html": "[html]", " pdf , html,pdf": "[pdf html]", "docx,html,pdf": "[docx html pdf]"} {
 		got, err := ParseFormats(in)
 		if err != nil || fmt.Sprint(got) != want {

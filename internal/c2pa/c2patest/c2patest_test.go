@@ -58,7 +58,7 @@ func TestChainProducesAParsableLeafAndKey(t *testing.T) {
 	}
 }
 
-func TestMustChain(t *testing.T) {
+func TestMustChainReturnsBothPaths(t *testing.T) {
 	cert, key := MustChain(t.TempDir())
 	if cert == "" || key == "" {
 		t.Error("MustChain returned empty paths")

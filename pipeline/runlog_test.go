@@ -43,7 +43,7 @@ func readRunLog(t *testing.T, dir, pattern string) (string, []map[string]any) {
 	return paths[0], lines
 }
 
-func withMsg(lines []map[string]any, msg string) []map[string]any {
+func linesSaying(lines []map[string]any, msg string) []map[string]any {
 	var out []map[string]any
 	for _, l := range lines {
 		if l["msg"] == msg {
@@ -64,7 +64,7 @@ func TestRunLogRecordsEachPhase(t *testing.T) {
 	if filepath.Base(path) != stem+"-run.jsonl" {
 		t.Errorf("run log %s does not share the set's stem %s", path, stem)
 	}
-	phases := withMsg(lines, "phase")
+	phases := linesSaying(lines, "phase")
 	if len(phases) != NumPhases {
 		t.Fatalf("%d phase lines, want %d: %v", len(phases), NumPhases, phases)
 	}
@@ -76,7 +76,7 @@ func TestRunLogRecordsEachPhase(t *testing.T) {
 			t.Errorf("phase line %d has no duration: %v", i, p)
 		}
 	}
-	end := withMsg(lines, "run.end")
+	end := linesSaying(lines, "run.end")
 	if len(end) != 1 || end[0]["draft.outcome"] != "done" || end[0]["draft.words"] != float64(done.Words) {
 		t.Errorf("run.end = %v, want one done line with %d words", end, done.Words)
 	}
@@ -118,7 +118,7 @@ func TestRunLogOnFailure(t *testing.T) {
 			t.Errorf("failed run log mode = %v, %v; want 0600", fi.Mode().Perm(), err)
 		}
 	}
-	end := withMsg(lines, "run.end")
+	end := linesSaying(lines, "run.end")
 	if len(end) != 1 || end[0]["draft.outcome"] != "failed" {
 		t.Errorf("run.end = %v, want one failed line", end)
 	}
@@ -145,17 +145,17 @@ func TestRunLogRecordsAFailoverByClass(t *testing.T) {
 	signedOut := &fakeEngine{name: "primary", failAll: &engine.HTTPError{Engine: "primary", StatusCode: http.StatusUnauthorized}}
 	drain(t, cfg, []engine.Engine{signedOut, okEngine("fallback")}, Job{Sources: []string{writeSource(t)}})
 	_, lines := readRunLog(t, filepath.Join(cfg.DraftsDir, "*"), "*-run.jsonl")
-	fails := withMsg(lines, "engine.failure")
+	fails := linesSaying(lines, "engine.failure")
 	if len(fails) == 0 || fails[0]["draft.engine"] != "primary" || fails[0]["error.type"] != "auth" {
 		t.Errorf("engine.failure = %v, want primary with error.type auth", fails)
 	}
-	switches := withMsg(lines, "engine.switch")
+	switches := linesSaying(lines, "engine.switch")
 	if len(switches) == 0 || switches[len(switches)-1]["draft.engine"] != "fallback" {
 		t.Errorf("engine.switch = %v, want a switch to fallback", switches)
 	}
 }
 
-func TestErrorType(t *testing.T) {
+func TestARunLogNamesTheTypeOfError(t *testing.T) {
 	for c, want := range map[engine.Class]string{
 		engine.Unclassified: "unclassified", engine.Transient: "transient",
 		engine.RateLimited: "rate_limited", engine.Auth: "auth", engine.Refused: "refused",
@@ -199,7 +199,7 @@ func TestRunLogRecordsARetriedFailure(t *testing.T) {
 	cfg := testConfig(t)
 	drain(t, cfg, []engine.Engine{&blipOnce{fakeEngine: okEngine("fake")}}, Job{Sources: []string{writeSource(t)}})
 	_, lines := readRunLog(t, filepath.Join(cfg.DraftsDir, "*"), "*-run.jsonl")
-	fails := withMsg(lines, "engine.failure")
+	fails := linesSaying(lines, "engine.failure")
 	if len(fails) != 1 || fails[0]["error.type"] != "transient" {
 		t.Errorf("engine.failure = %v, want one transient", fails)
 	}
@@ -244,7 +244,7 @@ func TestRunLogRecordsWhyValidationFailed(t *testing.T) {
 		t.Fatalf("the run should have failed on length, got %q", errText)
 	}
 	_, lines := readRunLog(t, cfg.DraftsDir, "*-failed-run.jsonl")
-	checks := withMsg(lines, "validate")
+	checks := linesSaying(lines, "validate")
 	if len(checks) != 2 {
 		t.Fatalf("%d validate lines, want one per attempt (2): %v", len(checks), checks)
 	}

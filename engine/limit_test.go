@@ -32,7 +32,7 @@ func TestProviderOutputIsCappedInTotal(t *testing.T) {
 	orig := providerOutputLimit
 	providerOutputLimit = 1 << 20
 	t.Cleanup(func() { providerOutputLimit = orig })
-	for _, name := range []string{"codex", "claude"} { // text and stream-json
+	for _, name := range []string{"cursor-agent", "codex", "claude"} { // text and both event streams
 		t.Run(name, func(t *testing.T) {
 			withExec("flood", func() {
 				s, _ := NewSession(name, config.Config{CallTimeout: 20 * time.Second})

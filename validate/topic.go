@@ -13,13 +13,16 @@ import (
 // answer.
 const minTopicWords, maxTopicWords, maxPartWords = 2, 7, 3
 
+// maxPhraseWords is the longest phrase Phrases gives.
+const maxPhraseWords = 4
+
 // states is a word that makes a statement of a phrase, or takes sides in one.
 // A topic only names a thing, so it can be neither false nor lack its
 // condition.
 var states = regexp.MustCompile(`\b(?:is|are|was|were|be|been|has|have|had|can|will|would|do|does|did|if|when|that|which|rises?|falls?|drops?|grows?)\b`)
 
 // asides open a part that names nothing on its own: "under both budgets".
-var asides = map[string]bool{"under": true, "over": true, "after": true, "before": true, "during": true, "between": true, "within": true, "across": true, "among": true, "through": true, "against": true}
+var asides = map[string]bool{"under": true, "over": true, "after": true, "before": true, "during": true, "between": true, "within": true, "across": true, "among": true, "through": true, "against": true, "also": true, "being": true}
 
 func links(w string) bool { return linkWords[strings.ToLower(w)] || asides[strings.ToLower(w)] }
 
@@ -41,10 +44,21 @@ func TopicsIn(answer, passage string) []string {
 	said := slices.DeleteFunc(phraseWords(answer), func(w phraseWord) bool { return isArticle(w.text) })
 	from, to := runOf(said, words)
 	from, to = wholePhrase(words, from, to)
+	topics := topicParts(said, words)
 	if topic := topicOf(words[from:to]); topic != "" {
-		return []string{topic}
+		topics = []string{topic}
 	}
-	return topicParts(said, words)
+	return slices.DeleteFunc(topics, func(topic string) bool { return denied(topic, passage) })
+}
+
+// deniesNext is what makes a phrase after it the opposite of what it names.
+var deniesNext = regexp.MustCompile(`(?i)\b(?:without|not|no|nor|never|cannot|rather than|instead of|whether)(?: \p{L}+)?\s*$`)
+
+// denied reports a topic its passage says there is none of: "without requiring
+// the EPM minimum" was headed "Requiring the EPM" (2611.04748, 2026-12-31).
+func denied(topic, passage string) bool {
+	before, _, found := strings.Cut(passage, topic)
+	return found && deniesNext.MatchString(before)
 }
 
 // topicOf is words as a topic, without an article or a count in front, or "".
@@ -94,9 +108,47 @@ func topicParts(said, words []phraseWord) []string {
 	return out
 }
 
+// notNoun ends or opens a phrase that names nothing: "isolates showed",
+// "significantly higher".
+var notNoun = regexp.MustCompile(`(?i)^(?:\p{L}+ly|\p{L}{3,}(?:ed|ing)|show\w*|found|such|than|other|others|more|most|less|least|both|each|all|any|no|not|our|their|its|his|her|we|it|they|this|these|those|same|similar|different|several|many|few|some|only|very|based|due|respectively|[\d.,%]+|\p{L})$`)
+
+// Phrases are the phrases of passage that can name what it is about, two to
+// four words that no mark, link or verb parts. None is of the model's making.
+func Phrases(passage string) []string {
+	words := phraseWords(passage)
+	var out []string
+	for from := range words {
+		for to := from + minTopicWords; to <= min(len(words), from+maxPhraseWords); to++ {
+			if run := words[from:to]; namesThing(run) {
+				out = append(out, joinPhrase(run))
+			}
+		}
+	}
+	return out
+}
+
+func namesThing(run []phraseWord) bool {
+	for i, w := range run {
+		if links(w.text) || notNoun.MatchString(w.text) || w.parts && i+1 < len(run) {
+			return false
+		}
+	}
+	return !saysMore(joinPhrase(run))
+}
+
+// shortened is a name cut to a letter or a word, whose stop ends nothing:
+// "Clinical E" was the heading of a finding on clinical E. coli (PMC13710198,
+// 2027-01-01).
+var shortened = regexp.MustCompile(`^(?:\p{Lu}|cf|spp?|subsp|var)\. \p{Ll}`)
+
 func phraseWords(text string) []phraseWord {
 	var out []phraseWord
-	for _, f := range strings.Fields(text) {
+	fields := strings.Fields(text)
+	for i, f := range fields {
+		if i+1 < len(fields) && shortened.MatchString(f+" "+fields[i+1]) {
+			out = append(out, phraseWord{f, false})
+			continue
+		}
 		w := strings.TrimRight(strings.TrimLeft(f, "(\"'“‘"), ".,;:!?)\"'”’")
 		if w == "" {
 			continue

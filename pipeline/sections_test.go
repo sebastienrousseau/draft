@@ -260,3 +260,39 @@ func TestAShorterSectionIsOneSection(t *testing.T) {
 		t.Errorf("got %q, %v", got, err)
 	}
 }
+
+// F90 (P1.51): a short 500-word source that yields 39 overlapping claims must
+// not ask a sectioned local writer for 2,250 to 3,000 words (a 4.5x expansion
+// that forced qwen3.5:4b to invent filler sentences).
+func TestThinSourceScalesSectionedBudgetOnLocalWriter(t *testing.T) {
+	cfg := testConfig(t)
+	cfg.WriteMode = "sections"
+	eng := &overshooter{name: "ollama"}
+	r := NewRunner(cfg, []engine.Engine{eng}, nil)
+	r.sourceWords = 503
+	records := bandRecords(39)
+	markdown, _, style, err := r.compose(context.Background(), records, r.writerText(records))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if style.MaxWords > 1050 {
+		t.Errorf("thin-source MaxWords = %d, want <= 1050 for 503 source words", style.MaxWords)
+	}
+	n := validate.WordCount(markdown)
+	if n < style.MinWords || n > style.MaxWords {
+		t.Errorf("article is %d words, want within scaled band %d-%d", n, style.MinWords, style.MaxWords)
+	}
+	// Very tiny sourceWords (< 100) still clamps cleanly to the 650-word cap.
+	minW, maxW := thinSourceBudget(50, 2250, 3000)
+	if minW != 487 || maxW != 650 {
+		t.Errorf("tiny thinSourceBudget = (%d, %d), want (487, 650)", minW, maxW)
+	}
+	// When capWords >= maxWords, thinSourceBudget leaves the band unchanged.
+	if lo, hi := thinSourceBudget(450, 600, 800); lo != 600 || hi != 800 {
+		t.Errorf("already-compact thinSourceBudget = (%d, %d), want (600, 800)", lo, hi)
+	}
+	// Small maxWords reduces sectionGroupsFor to 2 sections.
+	if g := sectionGroupsFor(records, 600); len(g) != 2 {
+		t.Errorf("sectionGroupsFor(600) = %d groups, want 2", len(g))
+	}
+}

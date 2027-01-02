@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestPageOf(t *testing.T) {
+func TestAQuoteHasThePageItStartsOn(t *testing.T) {
 	body := "The router reached 0.82 on the first page.\fThe baseline reached 0.74 on the next page.\f" +
 		"The gap held across all three\frandom seeds we tried."
 	cases := map[string]int{

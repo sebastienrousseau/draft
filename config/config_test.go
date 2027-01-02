@@ -23,7 +23,7 @@ func withHome(t *testing.T, home string) {
 	t.Setenv("DRAFT_SOURCES_DIR", "")
 }
 
-func TestLoadDefaults(t *testing.T) {
+func TestLoadUsesTheDefaultsWithoutSettings(t *testing.T) {
 	t.Setenv("DRAFT_ENGINE", "")
 	t.Setenv("DRAFT_MODEL", "")
 	c := Load(Flags{})

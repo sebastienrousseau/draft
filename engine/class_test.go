@@ -16,7 +16,7 @@ import (
 	"github.com/sebastienrousseau/draft/config"
 )
 
-func TestClassify(t *testing.T) {
+func TestEachErrorHasItsClass(t *testing.T) {
 	cases := []struct {
 		name string
 		err  error
@@ -34,6 +34,14 @@ func TestClassify(t *testing.T) {
 		{"500", &HTTPError{StatusCode: http.StatusInternalServerError}, Unclassified},
 		{"400", &HTTPError{StatusCode: http.StatusBadRequest}, Unclassified},
 		{"wrapped 429", fmt.Errorf("outer: %w", &HTTPError{StatusCode: http.StatusTooManyRequests}), RateLimited},
+		{"ACP 429", &acpError{Code: -32029}, RateLimited},
+		{"ACP starting", &acpError{Code: -32002}, Transient},
+		{"ACP overloaded", &acpError{Code: -32003}, Transient},
+		{"ACP unknown", &acpError{Code: 32029}, Unclassified},
+		{"ACP status", &acpError{Code: -1, Data: []byte(`{"status":503,"httpStatus":429}`)}, Transient},
+		{"ACP httpStatus", &acpError{Code: -1, Data: []byte(`{"httpStatus":429}`)}, RateLimited},
+		{"ACP no status", &acpError{Code: -1, Data: []byte(`{}`)}, Unclassified},
+		{"ACP damaged data", &acpError{Code: -1, Data: []byte(`{`)}, Unclassified},
 		{"no key", &signInError{msg: "KEY is not set"}, Auth},
 	}
 	for _, c := range cases {
@@ -52,7 +60,7 @@ func TestHTTPErrorKeepsItsMessage(t *testing.T) {
 	}
 }
 
-func TestRetryAfter(t *testing.T) {
+func TestRetryAfterReadsSecondsAndDates(t *testing.T) {
 	now := time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
 	cases := []struct {
 		header string
@@ -106,7 +114,7 @@ func TestOllamaClassifiesItsFailures(t *testing.T) {
 }
 
 // The class is printed in the warning a retry logs.
-func TestClassString(t *testing.T) {
+func TestEveryErrorClassHasAName(t *testing.T) {
 	for c, want := range map[Class]string{
 		Unclassified: "unclassified", Transient: "transient", RateLimited: "rate limited",
 		Auth: "not signed in", Refused: "refused", ModelMissing: "model not pulled",

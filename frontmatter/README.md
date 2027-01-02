@@ -140,11 +140,12 @@ unconfigured run publishes as nobody instead of as someone else. A fully set
 
 `Site.Override` fills a `Site` from any lookup by key name (`base-url`, `cdn`,
 `name`, `short-name`, `email`, `twitter`, `location`, `measurement-id`,
-`disclosure`, `copyright-from`); `Site.WithEnv` applies the matching `DRAFT_SITE_*`
-variables, and `SiteFromEnv` is `DefaultSite.WithEnv()`. The CLI resolves the
-`[site]` section of its config file first, through `config.Config.Site`, and
-regenerates sets with `ProcessFileWithSite`. Curated frontmatter fields still
-win over anything generated from a `Site`.
+`disclosure`, `author-title`, `copyright-url`, `copyright-from`); `Site.WithEnv`
+applies the matching `DRAFT_SITE_*` variables, and `SiteFromEnv` is
+`DefaultSite.WithEnv()`. The CLI resolves the `[site]` section of its config file
+first, through `config.Config.Site`, and regenerates sets with
+`ProcessFileWithSite`. Curated frontmatter fields still win over anything
+generated from a `Site`.
 
 ## License
 

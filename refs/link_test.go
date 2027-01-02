@@ -67,3 +67,44 @@ func TestDOIInAPublishersLink(t *testing.T) {
 		}
 	}
 }
+
+func TestAnEntryThatIsATitleAlone(t *testing.T) {
+	for text, want := range map[string]string{
+		"Coastal tides measured with cheap pressure sensors - arXiv":               "Coastal tides measured with cheap pressure sensors",
+		"[2507.10676] Coastal Tides: A Scalable Sensor Framework for Pressure":     "Coastal Tides: A Scalable Sensor Framework for Pressure",
+		"[2507.10676v2] Coastal Tides Measured With Cheap Pressure Sensors":        "Coastal Tides Measured With Cheap Pressure Sensors",
+		"Coastal tides measured with sensors":                                      "",
+		"Coastal tides measured with cheap sensors":                                "Coastal tides measured with cheap sensors",
+		"Coastal tides measured with cheap sensors in 2019":                        "",
+		"Coastal tides measured with cheap pressure sensors. Ocean Letters":        "",
+		"Coastal tides measured with cheap pressure sensors, 12, from one harbour": "",
+	} {
+		if got := bareTitle(text); got != want {
+			t.Errorf("%q: %q, want %q", text, got, want)
+		}
+	}
+	got := Parse("[1] [2507.10676] Coastal Tides Measured With Cheap Pressure Sensors", "x")[0]
+	if got.ArXiv != "2507.10676" || got.Title != "Coastal Tides Measured With Cheap Pressure Sensors" {
+		t.Errorf("%+v", got)
+	}
+}
+
+func TestAPublishersPathAtAnotherSite(t *testing.T) {
+	for text, want := range map[string]string{
+		"See https://researchgate.net/pdf/2306.05685.pdf now":   "https://researchgate.net/pdf/2306.05685.pdf",
+		"[x](https://made-up.example/pdf/cond-mat/0309094.pdf)": "https://made-up.example/pdf/cond-mat/0309094.pdf",
+		"https://arxiv.org/abs/2306.05685":                      "",
+		"https://export.arxiv.org/pdf/cond-mat/0309094v2":       "",
+		"https://www.alphaxiv.org/abs/2306.05685":               "",
+		"[x](https://www.science.com/articles/srep35590)":       "https://www.science.com/articles/srep35590",
+		"https://www.science.com/articles/s41534-025-01118-5.":  "https://www.science.com/articles/s41534-025-01118-5",
+		"https://www.nature.com/articles/srep35590":             "",
+		"https://link.springer.com/articles/s41534-025-01118-5": "",
+		"https://made-up.example/articles/12":                   "",
+		"":                                                      "",
+	} {
+		if got := Misplaced(text); got != want {
+			t.Errorf("%q: %q, want %q", text, got, want)
+		}
+	}
+}

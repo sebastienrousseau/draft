@@ -47,7 +47,7 @@ func TestBuildJobsFetchesAnArXivID(t *testing.T) {
 		}
 		_, _ = w.Write([]byte("%PDF-1.4 a paper"))
 	})
-	cfg, local := tmpSource(t, "a.pdf")
+	cfg, local := sourceFile(t, "a.pdf")
 	jobs, err := buildJobs(cfg, []string{"a.pdf", "2604.05018"}, "")
 	if err != nil {
 		t.Fatal(err)
@@ -72,7 +72,7 @@ func TestBuildJobsFetchesAnArXivID(t *testing.T) {
 
 func TestBuildJobsCarriesOriginsWhenMergedOrReviewed(t *testing.T) {
 	serveRemote(t, func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("%PDF-1.4")) })
-	cfg, _ := tmpSource(t, "a.pdf")
+	cfg, _ := sourceFile(t, "a.pdf")
 	cfg.Merge = true
 	jobs, err := buildJobs(cfg, []string{"a.pdf", "arxiv:2604.05018"}, "")
 	if err != nil || len(jobs) != 1 || len(jobs[0].Origins) != 1 {
@@ -92,7 +92,7 @@ func TestALocalFileWinsOverAnArXivReading(t *testing.T) {
 	_, logged := serveRemote(t, func(w http.ResponseWriter, r *http.Request) {
 		t.Errorf("fetched %s although the file exists", r.URL)
 	})
-	cfg, full := tmpSource(t, "2604.05018")
+	cfg, full := sourceFile(t, "2604.05018")
 	jobs, err := buildJobs(cfg, []string{"2604.05018"}, "")
 	if err != nil || jobs[0].Sources[0] != full || len(*logged) != 0 {
 		t.Fatalf("jobs %+v, err %v, logged %v", jobs, err, *logged)
@@ -101,7 +101,7 @@ func TestALocalFileWinsOverAnArXivReading(t *testing.T) {
 
 func TestBuildJobsReportsAFailedFetch(t *testing.T) {
 	serveRemote(t, http.NotFound)
-	cfg, _ := tmpSource(t, "a.pdf")
+	cfg, _ := sourceFile(t, "a.pdf")
 	_, err := buildJobs(cfg, []string{"2604.05018"}, "")
 	if err == nil || !strings.Contains(err.Error(), "fetching 2604.05018") || !strings.Contains(err.Error(), "404") {
 		t.Fatalf("err = %v", err)
@@ -109,7 +109,7 @@ func TestBuildJobsReportsAFailedFetch(t *testing.T) {
 }
 
 func TestBuildJobsRefusesAPlainHTTPSource(t *testing.T) {
-	cfg, _ := tmpSource(t, "a.pdf")
+	cfg, _ := sourceFile(t, "a.pdf")
 	_, err := buildJobs(cfg, []string{"http://example.org/a.pdf"}, "")
 	if !errors.Is(err, fetch.ErrNotHTTPS) {
 		t.Fatalf("err = %v", err)
@@ -123,7 +123,7 @@ func TestFetchSourceNamesATimeout(t *testing.T) {
 	old := fetchTimeout
 	fetchTimeout = 50 * time.Millisecond
 	t.Cleanup(func() { fetchTimeout = old })
-	cfg, _ := tmpSource(t, "a.pdf")
+	cfg, _ := sourceFile(t, "a.pdf")
 	_, err := fetchSource(cfg, fetch.Remote{Kind: fetch.KindArXiv, ID: "2604.05018"})
 	if !errors.Is(err, context.DeadlineExceeded) || !strings.Contains(err.Error(), "gave up after") {
 		t.Fatalf("err = %v", err)

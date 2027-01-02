@@ -98,9 +98,10 @@ make build          # ./bin/draft
 make install-go     # install into GOPATH/bin
 ```
 
-Signed binaries for macOS, Linux and Windows are attached to every
+Signed static binaries for macOS, Linux and Windows are attached to every
 [release](https://github.com/sebastienrousseau/draft/releases), each with a
-CycloneDX SBOM. Verify one:
+CycloneDX SBOM and verified distribution recipes (see
+[`docs/packaging.md`](docs/packaging.md), indexable by Repology). Verify one:
 
 ```sh
 TAG="$(gh release view --repo sebastienrousseau/draft --json tagName --jq .tagName)"
@@ -208,7 +209,7 @@ the same packages.
 | Providers   | Writes through an agent CLI you are signed in to, with no tools granted                         | Default                   |
 | Offline     | `--offline` keeps to Ollama on loopback, with every helper sandboxed on macOS and Linux         | Opt-in                    |
 | Readers     | `pdftotext`, Docling, olmOCR, or `auto` between them                                            | `pdftotext` by default    |
-| Output      | Markdown sets, plus HTML, DOCX and PDF with `--format`                                          | Markdown by default       |
+| Output      | Markdown sets with a PDF, plus HTML and DOCX with `--format`                                    | Markdown and PDF          |
 | Provenance  | Per-sentence attribution and a C2PA manifest; signed when a certificate is configured           | Default, signature opt-in |
 
 ---
@@ -397,7 +398,9 @@ flowchart LR
    here rather than halfway through a run.
 2. **Read and section.** Poppler extracts the text in reading order, so a
    two-column paper stays readable rather than having its columns spliced
-   together. The reference list is kept apart and never extracted as claims;
+   together. The reference list is kept apart and never extracted as claims:
+   it is also read in the order the page was drawn, and the reading with more
+   whole entries is used;
    acknowledgements and appendices under their own heading are dropped; the
    rest is split on paper headings and capped per section.
 3. **Extract claims.** Each section is mined for facts. A claim survives only
@@ -447,7 +450,7 @@ takes the first installed provider, skipping experimental rows unless
 | 8  | `goose`        | experimental | `goose run --no-session -i -` (prompt on stdin)                            | its own defaults                    |
 | 9  | `grok`         | experimental | `grok --output-format plain --single` (prompt in a private file)           | its own defaults                    |
 | 10 | `qwen`         | experimental | `qwen -p`                                                                  | its own defaults                    |
-| 11 | `claude-acp`   | stable       | `claude-code-acp` over the Agent Client Protocol                           | refused; a turn that runs one fails |
+| 11 | `claude-acp`   | stable       | `claude-code-acp` over the Agent Client Protocol                           | none                                |
 | 12 | `gemini-acp`   | experimental | `gemini --experimental-acp` over the Agent Client Protocol                 | refused; a turn that runs one fails |
 | 13 | `codex-acp`    | experimental | `codex-acp` over the Agent Client Protocol                                 | refused; a turn that runs one fails |
 
@@ -495,6 +498,23 @@ is faster without swapping.
 ```sh
 DRAFT_LOCAL_URL=http://127.0.0.1:8000 draft --offline --engine api:local paper.pdf
 ```
+
+#### A digest without a model
+
+`--engine rules` makes a digest with no model at all: it quotes the paper's own
+abstract, whole and word for word, with its source. It takes seconds and about
+45 MB, needs neither Ollama nor a sign-in, and works with `--offline`.
+
+```sh
+draft --offline --engine rules paper.pdf
+```
+
+draft quotes an abstract only when it can read all of it, from its heading to
+the line that ends it. Otherwise it says why and writes nothing: of 703 papers
+tried, 154 gave a digest. Journals that print no heading over the
+abstract, such as Nature and Frontiers, are not read yet. It makes no other kind
+of article. Use it on a machine too small for a model, or for a first look
+([ADR 0032](docs/adr/0032-a-digest-without-a-model.md)).
 
 #### Keeping a local run inside a memory budget
 
@@ -566,7 +586,7 @@ draft [flags] <source> [more-sources...]
 A source is a file (PDF, DOCX, TeX, Markdown, text, a saved web page
 (`.html`), an EPUB book, or a CSV, TSV or JSON results file), or an address
 `draft` downloads first: an arXiv identifier (`2604.05018`,
-`arxiv:hep-th/9901001`), a DOI (`doi:10.…`, fetched from the open-access
+`arxiv:hep-th/9901001`), a DOI (`10.…` or `doi:10.…`, fetched from the open-access
 copy OpenAlex lists, never from behind a paywall) or an `https` URL to a
 PDF. The download is saved in the Sources directory as
 `<name>-<sha8>.pdf` and its address is recorded in the manifest. A file
@@ -581,68 +601,78 @@ derivation is recorded in the manifest
 ([ADR 0018](docs/adr/0018-data-claims-and-derivations.md)). Parquet is not
 read: export the table to CSV first.
 
-| Flag                        | Description                                                                                                        |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `--engine <mode>`           | `auto` (default), `ollama`, a provider, or `api:<provider>`                                                        |
-| `--model <name>`            | Session-provider model override (e.g. `opus`)                                                                      |
-| `--reader <name>`           | Document reader: `pdftotext` (default), `docling`, `olmocr` or `auto`                                              |
-| `--style <file>`            | JSON house style: word band, banned vocabulary, language                                                           |
-| `--experimental`            | Let auto mode use experimental providers                                                                           |
-| `--strict-numbers`          | Fail a draft carrying a number found in no verified claim                                                          |
-| `--second-gate`             | Drop verified claims a local model finds unsupported                                                               |
-| `--resolve-refs`            | Check cited references with arXiv, Crossref and OpenAlex                                                           |
-| `--no-fallback`             | Stop at the first engine's failure instead of falling back to the next                                             |
-| `--offline`                 | No network: Ollama on loopback, every helper sandboxed; refuses anything else                                      |
-| `--allow-unchecked-refs`    | Let the article cite references that could not be checked                                                          |
-| `--skeleton <name>`         | Article shape: `article` (default), `landscape`, `related-work`, `brief`, `explainer`, `digest`, or a `.json` file |
-| `--bib <file>`              | BibTeX file you vouch for; resolves its references offline                                                         |
-| `--zotero <dir>`            | Zotero data folder; resolves its references offline                                                                |
-| `--check-citations`         | Check each cited work says what the citing claim says                                                              |
-| `--discover <n>`            | Also read up to n works the seed cites, or that cite it, through their own verified claims                         |
-| `--format <list>`           | Also write `html`, `docx` and/or `pdf`, each bound to the manifest                                                 |
-| `--out <dir>`               | Directory to write drafts into (default `~/Drop/Drafts`)                                                           |
-| `--sources-dir <dir>`       | Directory bare filenames resolve against                                                                           |
-| `--no-cache`                | Re-extract instead of reusing cached claims                                                                        |
-| `--no-pool`                 | Draft from this run's claims only, not the verified claims earlier runs of the same sections found                 |
-| `--stats`                   | Median and p90 time, tokens and cost per engine, from `--json` records                                             |
-| `--clear-cache`             | Delete every cached claim extraction and exit                                                                      |
-| `--doctor`                  | Check that this machine can run draft, and exit                                                                    |
-| `--trust-config`            | Trust `./draft.toml` as it now stands, and exit                                                                    |
-| `--num-ctx <n>`             | Least Ollama context (default `8192`); a call that needs more gets it                                              |
-| `--num-predict <n>`         | Ollama max output tokens (default `6000`)                                                                          |
-| `--force-new`               | Draft even if today's folder already has one                                                                       |
-| `--merge`                   | Combine all sources into one draft                                                                                 |
-| `--budget <time>`           | With `--print` or `--json`, stop between two model calls after this long, such as `20m`                            |
-| `--resume`                  | Carry on from an earlier attempt: its verified ledger and finished writing steps                                   |
-| `--dry-run`                 | Report what a run would do, without calling a model                                                                |
-| `--extract-engine <m>`      | Backend for claim extraction (default: `--engine`)                                                                 |
-| `--write-engine <m>`        | Backend for writing the article (default: `--engine`)                                                              |
-| `--review <draft>`          | Enhance an existing draft with surgical edits                                                                      |
-| `--frontmatter <f>`         | Regenerate frontmatter + final document from an article                                                            |
-| `--verify <f>`              | Check an article against its provenance, and exit                                                                  |
-| `--require-signature`       | With `--verify`, fail a set with no valid signed credential                                                        |
-| `--require-reviews <roles>` | With `--verify`, fail unless this text was reviewed in each role (`editor,legal`)                                  |
-| `--trust-list <file>`       | With `--verify`, fail a credential that does not chain to a root in this PEM file                                  |
-| `--seo <f>...`              | Check final articles against Google Search guidance                                                                |
-| `--attest <f>`              | Record a human review of the article as it stands                                                                  |
-| `--reviewed-by <id>`        | With `--attest`: who takes editorial responsibility                                                                |
-| `--role <role>`             | With `--attest`: the role the reviewer answers for (`editor`, `legal`)                                             |
-| `--decisions <f>`           | With `--attest`: apply decisions saved from `draft review --html`                                                  |
-| `--combine <f>`             | Alias for `--frontmatter`                                                                                          |
-| `--keep-artifacts`          | Keep the JSON claim ledger and its text view after a draft                                                         |
-| `--print`                   | Run without the TUI; print draft paths to stdout                                                                   |
-| `--json`                    | Run without the TUI; one JSON object per job on stdout                                                             |
-| `--completion <sh>`         | Print a completion script: `bash`, `zsh`, or `fish`                                                                |
-| `--man`                     | Print a roff manual page on stdout, and exit                                                                       |
-| `--version`                 | Print version and exit                                                                                             |
-| `-h, --help`                | Show help                                                                                                          |
+| Flag                        | Description                                                                                                       |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `--engine <mode>`           | `auto` (default), `ollama`, a provider, or `api:<provider>`                                                       |
+| `--model <name>`            | Session-provider model override (e.g. `opus`)                                                                     |
+| `--profile <name>`          | Local memory profile: `tight`, `8gb`, `16gb`, `32gb` or `legacy`                                                  |
+| `--reader <name>`           | Document reader: `pdftotext` (default), `docling`, `olmocr` or `auto`                                             |
+| `--style <file>`            | JSON house style: word band, banned vocabulary, language                                                          |
+| `--experimental`            | Let auto mode use experimental providers                                                                          |
+| `--strict-numbers`          | Fail a draft carrying a number found in no verified claim                                                         |
+| `--second-gate`             | Drop verified claims a local model finds unsupported                                                              |
+| `--entailment <mode>`       | Warn where a claim or a sentence contradicts its evidence: `local` or `none`                                      |
+| `--refine <n>`              | Run up to `n` (max `4`) gated critique-and-edit rounds, rejecting any regression                                  |
+| `--resolve-refs`            | Check cited references with arXiv, Crossref and OpenAlex                                                          |
+| `--no-fallback`             | Stop at the first engine's failure instead of falling back to the next                                            |
+| `--offline`                 | No network: Ollama on loopback, every helper sandboxed; refuses anything else                                     |
+| `--allow-unchecked-refs`    | Let the article cite references that could not be checked                                                         |
+| `--skeleton <name>`         | Shape: `article` (default), `landscape`, `related-work`, `brief`, `explainer`, `digest`, `abstract`, `.json` file |
+| `--bib <file>`              | BibTeX file you vouch for; resolves its references offline                                                        |
+| `--zotero <dir>`            | Zotero data folder; resolves its references offline                                                               |
+| `--check-citations`         | Check each cited work says what the citing claim says                                                             |
+| `--discover <n>`            | Also read up to n works the seed cites, or that cite it, through their own verified claims                        |
+| `--format <list>`           | Also write `pdf` (default), `html`, `docx` and/or `latex`, each bound to the manifest, or `none`                  |
+| `--venue <name>`            | LaTeX venue template: `generic`, `arxiv`, `iclr2026`, `neurips2026`, `cvpr2026`, `acl2026`, `ieee-conf`           |
+| `--anonymous`               | With `--format latex`, replace author and affiliation with anonymous review placeholders                          |
+| `--out <dir>`               | Directory to write drafts into (default `~/Drop/Drafts`)                                                          |
+| `--sources-dir <dir>`       | Directory bare filenames resolve against                                                                          |
+| `--no-cache`                | Re-extract instead of reusing cached claims                                                                       |
+| `--no-pool`                 | Draft from this run's claims only, not the verified claims earlier runs of the same sections found                |
+| `--stats`                   | Median and p90 time, tokens and cost per engine, from `--json` records                                            |
+| `--clear-cache`             | Delete every cached claim extraction and exit                                                                     |
+| `--doctor`                  | Check that this machine can run draft, and exit                                                                   |
+| `--trust-config`            | Trust `./draft.toml` as it now stands, and exit                                                                   |
+| `--num-ctx <n>`             | Least Ollama context (default `8192`); a call that needs more gets it                                             |
+| `--num-predict <n>`         | Ollama max output tokens (default `6000`)                                                                         |
+| `--force-new`               | Accepted for old scripts, no effect: a second article of the day is saved as `-2`                                 |
+| `--merge`                   | Combine all sources into one draft                                                                                |
+| `--budget <time>`           | With `--print` or `--json`, stop between two model calls after this long, such as `20m`                           |
+| `--min-battery <pct>`       | With `--print` or `--json`, pause between model calls when battery percentage on DC falls below `pct`             |
+| `--resume`                  | Carry on from an earlier attempt: its verified ledger and finished writing steps                                  |
+| `--dry-run`                 | Report what a run would do, without calling a model                                                               |
+| `--extract-engine <m>`      | Backend for claim extraction (default: `--engine`)                                                                |
+| `--write-engine <m>`        | Backend for writing the article (default: `--engine`)                                                             |
+| `--review <draft>`          | Enhance an existing draft with surgical edits                                                                     |
+| `--frontmatter <f>`         | Regenerate frontmatter + final document from an article                                                           |
+| `--frontmatter-profile <p>` | Frontmatter schema: `jekyll-report` (default), `hugo`, `astro`, `ghost` or `none`                                 |
+| `--refresh-curated`         | With `--frontmatter`, regenerate `title`, `subtitle`, `description` and `excerpt`, printing changed fields        |
+| `--verify <f>`              | Check an article or directory of sets against its provenance, and exit                                            |
+| `--report <kind>`           | With `--verify`, emit a provenance inventory: `art50` (CSV, or HTML with `--format html`)                         |
+| `--verbose`                 | With `--verify <dir>`, print each set's full verification report (`-v`)                                           |
+| `--require-signature`       | With `--verify`, fail a set with no valid signed credential                                                       |
+| `--require-reviews <roles>` | With `--verify`, fail unless this text was reviewed in each role (`editor,legal`)                                 |
+| `--trust-list <file>`       | With `--verify`, fail a credential that does not chain to a root in this PEM file                                 |
+| `--seo <f>...`              | Check final articles against Google Search guidance                                                               |
+| `--attest <f>`              | Record a human review of the article as it stands                                                                 |
+| `--reviewed-by <id>`        | With `--attest`: who takes editorial responsibility                                                               |
+| `--role <role>`             | With `--attest`: the role the reviewer answers for (`editor`, `legal`)                                            |
+| `--decisions <f>`           | With `--attest`: apply decisions saved from `draft review --html`                                                 |
+| `--combine <f>`             | Alias for `--frontmatter`                                                                                         |
+| `--keep-artifacts`          | Keep the JSON claim ledger and its text view after a draft                                                        |
+| `--print`                   | Run without the TUI; print draft paths to stdout                                                                  |
+| `--json`                    | Run without the TUI; one JSON object per job on stdout                                                            |
+| `--completion <sh>`         | Print a completion script: `bash`, `zsh`, or `fish`                                                               |
+| `--man`                     | Print a roff manual page on stdout, and exit                                                                      |
+| `--version`                 | Print version and exit                                                                                            |
+| `-h, --help`                | Show help                                                                                                         |
 
 `--claude-model` is a deprecated alias for `--model`. It still parses, is
 absent from `draft --help`, and may be removed in a future release.
 
 ---
 
-#### Batch drafting
+#### Batch drafting and offline queueing
 
 `draft run batch.conf` runs explicit jobs or one merged job per topic folder,
 reserves publishing days and archives successful inputs. Failed jobs leave
@@ -650,6 +680,27 @@ originals in place and the batch continues. Private JSON job records retain
 actual providers, warnings, timing and provenance and work with `--stats`.
 Preview with `draft run --dry-run batch.conf`. See the
 [manifest, limits and recovery contract](docs/batch.md).
+
+For sliced laptop travel runs, `draft queue add <source>...` enqueues sources
+and `draft queue run --offline --budget 20m --min-battery 25` processes them in
+resumable slices, pausing cleanly between model calls on low DC battery or
+serious thermal pressure and unloading the local Ollama model when a slice ends.
+Rerunning `draft queue run` online upgrades completed `needs review` offline
+digests to full session-backed articles, so pass `--offline` every time for a
+document that must stay on your machine. One run works on a queue at a time;
+sources added meanwhile are picked up. An item you stop waits for the next run,
+and `--retry-failed` tries again those that failed.
+
+#### Rescheduling an article set
+
+`draft reschedule <set-file> --to YYYY-MM-DD` moves an entire article set to an
+unoccupied target day folder, rewrites every generated date field in its
+frontmatter profile, regenerates the combined final document, and re-verifies
+provenance before committing the move. Translations of that article, in
+`translations/<language>/`, move and are re-dated with it; they are recognised
+by the article's address in their feed links. Other articles and your own files
+stay in the old day folder, and `draft` says so. If any step fails before the
+new day is in place, the original is left as it was.
 
 #### Correcting an article set
 
@@ -662,15 +713,15 @@ rejected proposals leave the set unchanged. See
 
 ### Article sets
 
-**One article. Three files. Always in sync.** Plus two a reader can check,
-and a log of the run.
+**One article. Three files. Always in sync.** Plus a PDF to read, two files
+a reader can check, and a log of the run.
 
 ```text
 2026-07-29/
 ├── source/2026-07-29-<slug>-body.md              # the article: edit this
 ├── yaml/2026-07-29-<slug>-frontmatter.yaml       # adjacent frontmatter
 ├── final/2026-07-29-<slug>-final.md              # combined, ready to publish
-├── final/2026-07-29-<slug>-final.pdf             # with --format: html, docx, pdf
+├── final/2026-07-29-<slug>-final.pdf             # to read; --format adds html, docx
 └── provenance/
     ├── 2026-07-29-<slug>-attribution.json        # which claim backs each sentence
     ├── 2026-07-29-<slug>-c2pa.json               # C2PA manifest definition
@@ -687,16 +738,39 @@ error, so it can be attached to a bug report. A run
 that fails after its day folder exists leaves its log as
 `<date>-failed-run.jsonl` in that folder, private like its raw output.
 
-**Other formats.** `--format html,docx,pdf` also writes the article as
-HTML, DOCX and/or PDF, beside the Markdown. Each sentence that rests on
+**The PDF and other formats.** Every new draft has a PDF beside the
+Markdown. `--format html,docx,pdf` chooses what is written instead, and
+`--format none` writes the Markdown alone. Each sentence that rests on
 claims carries their IDs (a `data-claim` span, a hidden DOCX bookmark, a
 PDF named destination), and each file's digest is recorded in the manifest,
 so `draft --verify` checks a PDF or DOCX a reader was sent, not only the
-Markdown. The PDF embeds the DejaVu fonts it uses, which draw Latin, Greek,
-Cyrillic and most mathematical operators, and refuses an article holding a
-character they cannot (CJK, mathematical letters such as `𝔰`) rather than
-drop it; HTML and DOCX carry any character
-([ADR 0024](docs/adr/0024-article-renditions.md)).
+Markdown.
+
+The PDF is made for every reader and for paper: A4, with a title, bookmarks,
+tagged headings, lists, tables and links, and colours of at least 7:1
+contrast. It declares PDF/UA-2, Well-Tagged PDF and PDF/A-4f, and veraPDF finds
+no fault in it; a program can check only part of accessibility, and no one has
+read one with a screen reader yet. Its document properties hold the title,
+description, keywords, dates, engine and model, and, once `[site]` names you,
+your name, copyright notice and address. A Mermaid flowchart is drawn, with its
+steps as text below it; HTML and DOCX have the steps alone, as has a chart that
+goes in a circle or is too wide for the page. Any other diagram is printed as its
+source.
+
+A QR code at its end opens the original document when the article has one
+source whose address draft knows (an arXiv preprint, or a source it fetched),
+and else the `base-url` under `[site]`; the address is printed beside it. With
+neither there is no code. The PDF also carries two files anyone can open: the
+article in Markdown, and which of its sentences rest on a verified claim. The
+source's own words are not in either unless the article quotes them
+([ADR 0031](docs/adr/0031-what-a-pdf-carries.md)).
+
+The PDF draws Latin, Greek and Cyrillic and mathematical symbols. An article
+holding a character its fonts lack (CJK) is saved without a PDF, and the run
+says which character; HTML and DOCX carry any character. A PDF is not
+rewritten when you edit the article: `--frontmatter` names the ones left behind
+([ADR 0024](docs/adr/0024-article-renditions.md),
+[ADR 0030](docs/adr/0030-pdf-for-every-reader.md)).
 
 The provenance pair is written once, from the run that produced the article,
 and is not regenerated by `--frontmatter`: it describes the article the
@@ -852,6 +926,20 @@ draft --attest <file> --reviewed-by "Bo Example" --role legal
 draft --verify <file> --require-reviews editor,legal
 ```
 
+Point `--verify` or `--attest` at a directory (`draft --verify ~/Drop/Drafts/`)
+to walk every set under it in lexical order. Add `--report art50` (and optional
+`--format html`) to emit a factual CSV or CSP-pinned HTML inventory of AI
+marking, oversight level, reviewers and signatures across a folder, citing
+Regulation (EU) 2024/1689 in the Official Journal without legal conclusions. For
+conference and journal submissions, `draft disclose --venue iclr <file>` (or
+`acl`, `neurips`, `journal`, `eu-art50`) renders a disclosure paragraph from the
+manifest naming every model, reader, citation check and human review.
+
+```sh
+draft --verify --report art50 ~/Drop/Drafts/ > art50.csv
+draft disclose --venue iclr 2026-07-29/final/2026-07-29-<slug>-final.md
+```
+
 To review sentence by sentence, `draft review --html <file>` writes a
 self-contained page: each sentence with the verified claims and quotes it
 rests on, any number found in no claim, and an Accept or Flag choice with a
@@ -916,37 +1004,45 @@ draft --skeleton digest paper.pdf
 ```
 
 draft lays the page out itself: a topic line, headline, standfirst, byline,
-source and disclosure; three to five key points; four to six quotations, each with its context
-and evidence status; a table of restated figures; and a note of where it all
-came from. The model picks which sentences matter, words the headings, and
-says single sentences again in fewer words. It is never asked what a
-quotation means or how it fits the argument.
+source and disclosure; up to five key points; four to six quotations, each with
+its context and evidence status; a table of figures; and a note of where it all
+came from. The model picks which sentences matter and words the headings. A
+hosted model also says single sentences again in fewer words; a model on your
+machine does not, since that is where nearly all its false lines were, so there
+the standfirst, key points and table quote the source too. No model is asked
+what a quotation means or how it fits the argument.
 
-The context is quoted too: it is what the source says shortly before the
-quotation. draft ranks the sentences by how they are worded and where they
-stand, results and the opening section first, and the model picks from the
-first 24. It can still pick a minor one.
+The context is quoted too. With a hosted model it is what the source says
+shortly before the quotation. With a model on your machine it is the very
+sentence before, and a quotation that has none is printed only when it can be
+read alone: it opens a paragraph, or names the source's own work ("we", "this
+paper"). The standfirst, key points and table take only sentences of that kind,
+so they are short for a source that has few, and may be missing.
 
-Two kinds of line are not quotations, and each says one sentence of the
-source again: the standfirst and key points (the sentences quoted below
-them), and the table. Each is compared with its sentence and left out when it
-adds a figure, a comparison or a number in words, cuts a name such as
-"CVE-2025-61510" down to its number, says a value rises or falls to a figure
-but not when, drops a limit such as "at least", "all"
-or "may", turns a "not" or a comparison round, uses mostly other words, or
-copies twelve words in a row. A title or heading may only use its
-sentence's words, in that order, and keeps its "not", "may" and "except".
-None of them may call something the lowest or the best and leave out what it
-is that among. That reads words, not
-meaning, so a wrong line can still pass: read them against the source.
+draft ranks the sentences by how they are worded and where they stand, results
+and the opening section first, and the model picks from the first 24. It can
+still pick a minor one.
 
-| On the page          | What it means                                                                                                                                                                 |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Evidence status      | What kind of statement the source makes, read off its wording: empirical finding, official rule ("MUST"), value hypothesis ("may"), opinion ("we argue") or plain description |
-| Verified             | The sentence behind the line is in the source; nobody has reproduced its result                                                                                               |
-| Disclosure           | `DRAFT_SITE_DISCLOSURE` (for example `Independent`); without it, "Not stated by the publisher", since that is not draft's to say                                              |
-| By                   | `DRAFT_SITE_NAME`; left out without it                                                                                                                                        |
-| Source and its title | From the PDF's own record where the first page agrees, else the file's name                                                                                                   |
+With a hosted model two kinds of line are not quotations, and each says one
+sentence of the source again: the standfirst and key points (the sentences
+quoted below them), and the table. Each is compared with its sentence and left
+out when it adds a figure, a comparison or a number in words, cuts a name such
+as "CVE-2025-61510" down to its number, turns an aim into a result, leaves out
+what a percentage is a share of, says a value rises or falls to a figure but
+not when, drops a limit such as "at least", "all" or "may", turns a "not" or a
+comparison round, uses mostly other words, or copies twelve words in a row. A
+title or heading may only use its sentence's words, in that order, and keeps
+its "not", "may" and "except". None of them may call something the lowest or
+the best and leave out what it is that among. That reads words, not meaning, so
+a wrong line can still pass: read them against the source.
+
+| On the page          | What it means                                                                                                                                                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Evidence status      | What kind of statement the source makes, read off its wording: empirical finding, official rule ("MUST"), value hypothesis ("may"), opinion ("we argue"), taken from other work the sentence cites, or plain description |
+| Verified             | The sentence behind the line is in the source; nobody has reproduced its result                                                                                                                                          |
+| Disclosure           | `DRAFT_SITE_DISCLOSURE` (for example `Independent`); without it, "Not stated by the publisher", since that is not draft's to say                                                                                         |
+| By                   | `DRAFT_SITE_NAME`; left out without it                                                                                                                                                                                   |
+| Source and its title | From the PDF's own record where the first page agrees, else the file's name                                                                                                                                              |
 
 A source needs at least four sentences that can be quoted on their own. One
 with a formula, or with a word whose hyphen the PDF lost at a line end, is
@@ -1062,23 +1158,23 @@ is not mistaken for one), or an arXiv id with no paper. An entry without an
 identifier that no lookup knows is unverifiable, never fabricated: it may be
 a book or a report they do not index.
 
-| Code                 | Severity | What it means                                                            |
-| -------------------- | -------- | ------------------------------------------------------------------------ |
-| `REF-FABRICATED`     | error    | The entry's DOI was never issued, or its arXiv id has no paper           |
-| `REF-MISMATCH`       | error    | The entry's DOI, arXiv id or PubMed number names a different work        |
-| `REF-RETRACTED`      | error    | The cited work has been retracted (Crossref or OpenAlex)                 |
-| `CITE-DANGLING`      | error    | A citation names no entry of the reference list                          |
-| `QUOTE-UNSOURCED`    | error    | A quotation is not in the cited work                                     |
-| `INJECTION`          | error    | Invisible characters, or text addressed to a model reading the paper     |
-| `CITE-UNSUPPORTED`   | warn     | The model found no passage of the cited work stating it; check by hand   |
-| `NUM-UNSOURCED`      | warn     | A number not in the cited work (an error with `--data`, against it)      |
-| `REF-DETAILS`        | warn     | The work's record has another title, year, authors, venue or pages       |
-| `REF-NOT-IN-JOURNAL` | warn     | Crossref shows the journal lacks the work, or had not reached the volume |
-| `REF-AMBIGUOUS`      | warn     | Two records match the entry                                              |
-| `REF-UNVERIFIABLE`   | warn     | No lookup has a record of the entry                                      |
-| `REF-UNCITED`        | warn     | No citation names the entry                                              |
-| `CITE-WEAK`          | warn     | The cited work's abstract does not state the sentence                    |
-| `HEDGE-UPGRADE`      | warn     | The sentence states as settled what the cited work hedges                |
+| Code                 | Severity | What it means                                                                                                                |
+| -------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `REF-FABRICATED`     | error    | The entry's DOI was never issued, or arXiv or PubMed has no paper with its number                                            |
+| `REF-MISMATCH`       | error    | The entry's DOI, arXiv id or PubMed number names a different work                                                            |
+| `REF-RETRACTED`      | error    | The cited work has been retracted (Crossref or OpenAlex)                                                                     |
+| `CITE-DANGLING`      | error    | A citation names no entry of the reference list                                                                              |
+| `QUOTE-UNSOURCED`    | error    | A quotation is not in the cited work                                                                                         |
+| `INJECTION`          | error    | Invisible characters, or text addressed to a model reading the paper; a PDF's hidden words that address nobody are a warning |
+| `CITE-UNSUPPORTED`   | warn     | The model found no passage of the cited work stating it; check by hand                                                       |
+| `NUM-UNSOURCED`      | warn     | A number not in the cited work (an error with `--data`, against it)                                                          |
+| `REF-DETAILS`        | warn     | The work's record has another title, year, authors, venue, publisher or pages, or the entry's link is wrong or dead          |
+| `REF-NOT-IN-JOURNAL` | warn     | Crossref, arXiv or the venue's own list lacks the work, or the venue was at another volume                                   |
+| `REF-AMBIGUOUS`      | warn     | Two records match the entry                                                                                                  |
+| `REF-UNVERIFIABLE`   | warn     | No lookup has a record of the entry                                                                                          |
+| `REF-UNCITED`        | warn     | No citation names the entry                                                                                                  |
+| `CITE-WEAK`          | warn     | The cited work's abstract does not state the sentence                                                                        |
+| `HEDGE-UPGRADE`      | warn     | The sentence states as settled what the cited work hedges                                                                    |
 
 The support check asks the run's edit model to propose a quote from the
 cited work, and the quote must be found in the work and carry the
@@ -1101,25 +1197,44 @@ abstract. `--no-support` skips it.
 | `--fail-on <l>`   | Exit 1 at `fabricated` (default), `unsupported` (any error, and `CITE-UNSUPPORTED`) or `any`                                     |
 | `--json`          | Write `draft.check-report/v1` ([schema](https://github.com/sebastienrousseau/draft/blob/main/docs/schemas/check-report-v1.json)) |
 | `--sarif`         | Write SARIF 2.1.0                                                                                                                |
+| `--html`          | Write a self-contained HTML report                                                                                               |
+| `--record <file>` | Write a `draft.verification-record/v1` check receipt to `<file>`                                                                 |
 | `--reader <name>` | Document reader: `pdftotext` (default), `docling`, `olmocr` or `auto`                                                            |
 | `--no-support`    | Do not ask a model whether cited works support their sentences                                                                   |
+| `--no-links`      | Do not open the pages references link                                                                                            |
 
-Exit codes: `0` clean at the `--fail-on` level, `1` findings at or above
-it, `2` a usage or input error, and `3` when some reference could not be
-looked up and `--offline` was not given: an incomplete check is never
-reported clean. Without `--offline` it sends each reference entry, and
-nothing else from the manuscript, to arXiv, Crossref, OpenAlex and
-`doi.org` (and Semantic Scholar with `SEMANTIC_SCHOLAR_API_KEY`), and
-downloads the open-access PDFs of the works it checks. When OpenAlex's daily
-allowance is used up, the report says so; `OPENALEX_API_KEY` raises it. The report format
+Exit codes: `0` clean at the `--fail-on` level, `1` findings at or above it,
+`2` a usage or input error, and `3` when some reference could not be looked up
+and `--offline` was not given: an incomplete check is never reported clean.
+Without `--offline` it sends each reference entry, and nothing else from the
+manuscript, to arXiv, Crossref, OpenAlex, PubMed (for an entry that links it)
+and `doi.org` (and Semantic Scholar with `SEMANTIC_SCHOLAR_API_KEY`), and
+downloads the open-access PDFs of the works it checks. For an entry that names
+NeurIPS, ICML, ICLR or the Journal of Machine Learning Research, it reads that
+venue's own list of the year's papers (`proceedings.neurips.cc`,
+`datasets-benchmarks-proceedings.neurips.cc`, `proceedings.mlr.press`,
+`iclr.cc`, `jmlr.org`); those sites see which year was asked for and nothing
+of the entry. For an entry no registry can be asked about by its identifier,
+it also opens the page the entry links, to see whether it exists and which
+work it describes; the site then sees a request from your address, as it would
+from a browser. `--no-links` stops that. When OpenAlex's daily allowance is
+used up, the report says so; `OPENALEX_API_KEY` raises it. The report format
 is described in [docs/check-report.md](docs/check-report.md).
 
 The [pinned external measurements][citation-measurements] cover 80 task cases.
 Fabrication recall is 0/4 and precision is undefined because no fabrication was
-flagged. Reference-error recall is 8/40. The deterministic support baseline has
+flagged. Reference-error recall is 40/40 since 0.0.64, on cases its rules were
+written with. On 300 wrong references it had not seen, `draft check` reported
+287 (95.7%, 95% interval 92.7% to 97.5%), and 7 of 150 right ones; most errors
+in them are synthetic
+([method](docs/draftbench.md#references-not-seen-before)). The deterministic
+support baseline has
 precision 0.50 and recall 1.00; a separate eight-case Codex support sample scored
 1.00 on both, with wide intervals. These small stratified samples do not
-establish accuracy across real manuscripts. A file named `check` in the sources
+establish accuracy across real manuscripts: on eight whole papers read from
+their PDF, 7 of the 16 errors reported were false
+([details](docs/draftbench.md#whole-papers-read-from-a-pdf)).
+A file named `check` in the sources
 folder is passed as `./check`.
 
 ### Serving agents
@@ -1506,58 +1621,62 @@ module, no TOML library.
 <details>
 <summary><strong>Environment variables</strong></summary>
 
-| Variable                    | Default                             | Purpose                                                            |
-| --------------------------- | ----------------------------------- | ------------------------------------------------------------------ |
-| `DRAFT_ENGINE`              | `auto`                              | Backend selection (auto, ollama, provider)                         |
-| `DRAFT_EXTRACT_ENGINE`      | none                                | Backend for claim extraction (default: `DRAFT_ENGINE`)             |
-| `DRAFT_READER`              | `pdftotext`                         | Reader: `pdftotext`, `docling`, `olmocr` or `auto`                 |
-| `DRAFT_STYLE`               | none                                | JSON house-style file (word band, vocabulary, language)            |
-| `DRAFT_WRITE_ENGINE`        | none                                | Backend for writing the article                                    |
-| `DRAFT_EDIT_ENGINE`         | none                                | Backend for `--review` edits                                       |
-| `DRAFT_MODEL_SESSION`       | none                                | Session-provider model override                                    |
-| `DRAFT_MODEL`               | none                                | Sets all Ollama models at once                                     |
-| `DRAFT_WRITE_MODEL`         | `qwen3.5:4b`                        | Ollama writing model                                               |
-| `DRAFT_EXTRACT_MODEL`       | `qwen3.5:4b`                        | Ollama claim-extraction model                                      |
-| `DRAFT_EDIT_MODEL`          | `qwen3.5:4b`                        | Ollama surgical-review model                                       |
-| `DRAFT_NUM_CTX`             | `8192`                              | Least Ollama context; a call that needs more gets it, up to 32,768 |
-| `DRAFT_NUM_PREDICT`         | `6000`                              | Ollama output-token ceiling (auto-scaled per draft)                |
-| `DRAFT_WRITE_RETRIES`       | `2`                                 | Rewrite attempts on rule violations                                |
-| `DRAFT_MAX_CONTINUE`        | `3`                                 | Max continuations on a length-limited stop                         |
-| `DRAFT_EXTRACT_CONCURRENCY` | `4`                                 | Parallel extraction workers (session engines)                      |
-| `DRAFT_CALL_TIMEOUT`        | `1800`                              | Seconds bounding a single generation call; `0` disables            |
-| `DRAFT_EXPERIMENTAL`        | none                                | `1` to let auto use experimental providers                         |
-| `DRAFT_STRICT_NUMBERS`      | none                                | `1` to fail a draft carrying an ungrounded number                  |
-| `DRAFT_SECOND_GATE`         | none                                | `1` for an opt-in semantic second pass (see below)                 |
-| `DRAFT_STRUCTURED_OUTPUT`   | on with `--offline`, else off       | `1` or `0`: schema-held JSON extraction                            |
-| `DRAFT_SENTENCE_PICKS`      | on with `--offline`, else off       | `1` or `0`: the model picks sentences by number, draft copies them |
-| `DRAFT_RESOLVE_REFS`        | none                                | `1` to check cited references online (`--resolve-refs`)            |
-| `DRAFT_OFFLINE`             | none                                | `1` to run with no network (`--offline`)                           |
-| `DRAFT_CROSSREF_MAILTO`     | none                                | Contact address sent to Crossref when set, never else              |
-| `DRAFT_ZOTERO`              | none                                | Zotero data folder (`--zotero`)                                    |
-| `DRAFT_SKELETON`            | `article`; offline `digest`         | Article shape (`--skeleton`)                                       |
-| `DRAFT_CHECK_CITATIONS`     | none                                | `1` to check cited works support their claims                      |
-| `SEMANTIC_SCHOLAR_API_KEY`  | none                                | Lets `--resolve-refs` ask Semantic Scholar too                     |
-| `OPENALEX_API_KEY`          | none                                | Raises the daily OpenAlex allowance; sent to OpenAlex only         |
-| `DRAFT_C2PA_CERT`           | none                                | PEM certificate chain for signing the C2PA credential              |
-| `DRAFT_C2PA_KEY`            | none                                | PEM private key paired with `DRAFT_C2PA_CERT`                      |
-| `DRAFT_C2PA_ALG`            | `es256`                             | Signature algorithm when signing is configured                     |
-| `DRAFT_CONFIG`              | none                                | Explicit config file (skips project/user discovery)                |
-| `DRAFT_NO_CONFIG`           | none                                | `1` to disable the config-file layer                               |
-| `DRAFT_DRAFTS_DIR`          | `~/Drop/Drafts`                     | Where finished drafts are written                                  |
-| `DRAFT_SOURCES_DIR`         | `~/Drop/Drafts/Sources`             | Where bare filenames resolve from                                  |
-| `DRAFT_CACHE_DIR`           | `$XDG_CACHE_HOME/draft/extract`     | Cached claim extractions                                           |
-| `DRAFT_NO_CACHE`            | none                                | `1` to ignore the extraction cache                                 |
-| `DRAFT_NO_POOL`             | none                                | `1` to draft from this run's claims only (`--no-pool`)             |
-| `DRAFT_WRITE_MODE`          | `sections` for Ollama, else `whole` | `sections` or `whole`: write by section or in one call             |
-| `DRAFT_LOCAL_URL`           | `http://127.0.0.1:8080/v1`          | Loopback OpenAI-compatible server for `api:local`                  |
-| `DRAFT_MEMORY_BUDGET`       | none                                | Cap a local run's memory: `1/3` of RAM or a size (`2.6G`)          |
-| `DRAFT_MEMORY_PROCESS`      | `ollama runner`                     | `pgrep -f` pattern for the model server the guard measures         |
-| `DRAFT_LOCAL_MODEL`         | the server's loaded model           | Model ID `api:local` asks for, as the server lists it              |
-| `DRAFT_SHOW_LOGO`           | none                                | `0` to suppress the logo in the CLI and dashboard                  |
-| `DRAFT_SITE_*`              | see below                           | Frontmatter publisher identity                                     |
-| `OLLAMA_HOST`               | `http://127.0.0.1:11434`            | Ollama server address                                              |
-| `DRAFT_OCR_URL`             | `$OLLAMA_HOST/v1`                   | Where `olmocr` and `auto` send page images                         |
-| `DRAFT_OCR_MODEL`           | olmOCR-2 7B Q4 (Ollama)             | The vision model they ask (`olmocr` on vLLM)                       |
+| Variable                    | Default                             | Purpose                                                               |
+| --------------------------- | ----------------------------------- | --------------------------------------------------------------------- |
+| `DRAFT_ENGINE`              | `auto`                              | Backend selection (auto, ollama, rules, provider)                     |
+| `DRAFT_EXTRACT_ENGINE`      | none                                | Backend for claim extraction (default: `DRAFT_ENGINE`)                |
+| `DRAFT_READER`              | `pdftotext`                         | Reader: `pdftotext`, `docling`, `olmocr` or `auto`                    |
+| `DRAFT_STYLE`               | none                                | JSON house-style file (word band, vocabulary, language)               |
+| `DRAFT_WRITE_ENGINE`        | none                                | Backend for writing the article                                       |
+| `DRAFT_EDIT_ENGINE`         | none                                | Backend for `--review` edits                                          |
+| `DRAFT_MODEL_SESSION`       | none                                | Session-provider model override                                       |
+| `DRAFT_MODEL`               | none                                | Sets all Ollama models at once                                        |
+| `DRAFT_WRITE_MODEL`         | `qwen3.5:4b`                        | Ollama writing model                                                  |
+| `DRAFT_EXTRACT_MODEL`       | `qwen3.5:4b`                        | Ollama claim-extraction model                                         |
+| `DRAFT_EDIT_MODEL`          | `qwen3.5:4b`                        | Ollama surgical-review model                                          |
+| `DRAFT_NUM_CTX`             | `8192`                              | Least Ollama context; a call that needs more gets it, up to 32,768    |
+| `DRAFT_NUM_PREDICT`         | `6000`                              | Ollama output-token ceiling (auto-scaled per draft)                   |
+| `DRAFT_WRITE_RETRIES`       | `2`                                 | Rewrite attempts on rule violations                                   |
+| `DRAFT_MAX_CONTINUE`        | `3`                                 | Max continuations on a length-limited stop                            |
+| `DRAFT_EXTRACT_CONCURRENCY` | `4`                                 | Parallel extraction workers (session engines)                         |
+| `DRAFT_CALL_TIMEOUT`        | `1800`                              | Seconds bounding a single generation call; `0` disables               |
+| `DRAFT_EXPERIMENTAL`        | none                                | `1` to let auto use experimental providers                            |
+| `DRAFT_STRICT_NUMBERS`      | none                                | `1` to fail a draft carrying an ungrounded number                     |
+| `DRAFT_SECOND_GATE`         | none                                | `1` for an opt-in semantic second pass (see below)                    |
+| `DRAFT_STRUCTURED_OUTPUT`   | on with `--offline`, else off       | `1` or `0`: schema-held JSON extraction                               |
+| `DRAFT_SENTENCE_PICKS`      | on with `--offline`, else off       | `1` or `0`: the model picks sentences by number, draft copies them    |
+| `DRAFT_RESOLVE_REFS`        | none                                | `1` to check cited references online (`--resolve-refs`)               |
+| `DRAFT_OFFLINE`             | none                                | `1` to run with no network (`--offline`)                              |
+| `DRAFT_CROSSREF_MAILTO`     | none                                | Contact address sent to Crossref when set, never else                 |
+| `DRAFT_ZOTERO`              | none                                | Zotero data folder (`--zotero`)                                       |
+| `DRAFT_SKELETON`            | `article`; offline `digest`         | Article shape (`--skeleton`)                                          |
+| `DRAFT_CHECK_CITATIONS`     | none                                | `1` to check cited works support their claims                         |
+| `SEMANTIC_SCHOLAR_API_KEY`  | none                                | Lets `--resolve-refs` ask Semantic Scholar too                        |
+| `OPENALEX_API_KEY`          | none                                | Raises the daily OpenAlex allowance; sent to OpenAlex only            |
+| `DRAFT_C2PA_CERT`           | none                                | PEM certificate chain for signing the C2PA credential                 |
+| `DRAFT_C2PA_KEY`            | none                                | PEM private key paired with `DRAFT_C2PA_CERT`                         |
+| `DRAFT_C2PA_ALG`            | `es256`                             | Signature algorithm when signing is configured                        |
+| `DRAFT_CONFIG`              | none                                | Explicit config file (skips project/user discovery)                   |
+| `DRAFT_NO_CONFIG`           | none                                | `1` to disable the config-file layer                                  |
+| `DRAFT_DRAFTS_DIR`          | `~/Drop/Drafts`                     | Where finished drafts are written                                     |
+| `DRAFT_SOURCES_DIR`         | `~/Drop/Drafts/Sources`             | Where bare filenames resolve from                                     |
+| `DRAFT_CACHE_DIR`           | `$XDG_CACHE_HOME/draft/extract`     | Cached claim extractions                                              |
+| `DRAFT_NO_CACHE`            | none                                | `1` to ignore the extraction cache                                    |
+| `DRAFT_NO_POOL`             | none                                | `1` to draft from this run's claims only (`--no-pool`)                |
+| `DRAFT_WRITE_MODE`          | `sections` for Ollama, else `whole` | `sections` or `whole`: write by section or in one call                |
+| `DRAFT_LOCAL_URL`           | `http://127.0.0.1:8080/v1`          | Loopback OpenAI-compatible server for `api:local`                     |
+| `DRAFT_MEMORY_BUDGET`       | none                                | Cap a local run's memory: `1/3` of RAM or a size (`2.6G`)             |
+| `DRAFT_MEMORY_PROCESS`      | `ollama runner`                     | `pgrep -f` pattern for the model server the guard measures            |
+| `DRAFT_PROFILE`             | none                                | Named local memory profile (`tight`, `8gb`, `16gb`, `32gb`, `legacy`) |
+| `DRAFT_FRONTMATTER_PROFILE` | `jekyll-report`                     | Frontmatter output schema profile                                     |
+| `DRAFT_ENTAILMENT`          | none                                | Warning-only entailment check mode (`local` or `none`)                |
+| `DRAFT_REFINE`              | `0`                                 | Gated critique-and-edit refinement rounds (`0` to `4`)                |
+| `DRAFT_LOCAL_MODEL`         | the server's loaded model           | Model ID `api:local` asks for, as the server lists it                 |
+| `DRAFT_SHOW_LOGO`           | none                                | `0` to suppress the logo in the CLI and dashboard                     |
+| `DRAFT_SITE_*`              | see below                           | Frontmatter publisher identity                                        |
+| `OLLAMA_HOST`               | `http://127.0.0.1:11434`            | Ollama server address                                                 |
+| `DRAFT_OCR_URL`             | `$OLLAMA_HOST/v1`                   | Where `olmocr` and `auto` send page images                            |
+| `DRAFT_OCR_MODEL`           | olmOCR-2 7B Q4 (Ollama)             | The vision model they ask (`olmocr` on vLLM)                          |
 
 Every numeric variable is clamped at both ends. A value outside its range is
 not silently ignored: the default is used and a warning is printed to stderr,
@@ -1595,6 +1714,8 @@ generated ones. `draft --doctor` shows the identity in use.
 | `DRAFT_SITE_LOCATION`       | Humans.txt location                             |
 | `DRAFT_SITE_MEASUREMENT_ID` | Analytics measurement ID                        |
 | `DRAFT_SITE_DISCLOSURE`     | Your interest in what a digest covers           |
+| `DRAFT_SITE_AUTHOR_TITLE`   | What you are, for a PDF's properties            |
+| `DRAFT_SITE_COPYRIGHT_URL`  | Where your terms are (default: the site root)   |
 | `DRAFT_SITE_COPYRIGHT_FROM` | First year of the copyright range               |
 
 </details>
@@ -1744,7 +1865,7 @@ make run ARGS='--help'
 The suite holds **100% of statements** and CI fails below it. The pipeline is
 tested end to end against a deterministic fake `Engine`, so grounding,
 truncation-continuation and multi-provider fallback are all verified without a
-network call. Provider CLIs are faked via the `TestHelperProcess` pattern, so
+network call. Provider CLIs are faked via the `TestTheHelperActsAsAProvider` pattern, so
 even the session backends are covered without spawning real agents. The parsers
 that read untrusted input (claim extraction, frontmatter splitting, metadata,
 surgical edits) are fuzzed against invariants, the most important being that a
@@ -1881,6 +2002,10 @@ and is listed under `Deprecated` in the changelog. `--claude-model` and
 
 Licensed under either of [Apache License 2.0](LICENSE-APACHE) or
 [MIT License](LICENSE-MIT), at your option. © Sebastien Rousseau.
+
+The fonts in a PDF have their own licences: Beonux Sans, adapted from Inter and
+Noto, the [SIL Open Font License](LICENSES/OFL-1.1.txt), and DejaVu Serif
+[its own](LICENSES/LicenseRef-DejaVu.txt). Neither covers the documents you make.
 
 Unless you state otherwise, any contribution intentionally submitted for
 inclusion in this work by you shall be dual licensed as above, without any

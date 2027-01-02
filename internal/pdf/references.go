@@ -47,7 +47,7 @@ func SplitDocument(name, text string) Document {
 	doc := Document{BibFiles: bibFiles(text)}
 	parts := []string{text}
 	if l, ok := referenceList(text); ok {
-		doc.References = strings.TrimSpace(text[l.entries:l.end])
+		doc.References = strings.TrimSpace(withoutFurniture(text[l.entries:l.end], text))
 		parts = []string{text[:l.start], text[l.cutEnd:]}
 	}
 	doc.Sections = splitBody(name, cutEndMatter(parts))
@@ -96,6 +96,9 @@ var (
 	// year, an entry number ("[12]", "12."), an arXiv id, a DOI or a URL.
 	// Physics references often carry an arXiv id and no plain year.
 	entryLine = regexp.MustCompile(`\b(?:1[89]|20)\d{2}[a-z]?\b|^\s*(?:\[\d+\]|\d+\.\s)|(?i:arxiv[:.]|doi\.org|\bdoi:|https?://)`)
+	// authorsLine is a line of surnames and initials only, as a report with
+	// a hundred authors fills page after page with.
+	authorsLine = regexp.MustCompile(`^\s*(?:\p{L}[\p{L}'’-]*(?:\s\p{Lu}[\p{L}'’-]+)?,\s*|\p{Lu}\.(?:\s?-?\p{Lu}\.)*,?\s*|and\s+){4,}(?:\p{L}[\p{L}'’-]*)?\s*$`)
 	// texBibliography is the inline reference list of a LaTeX source.
 	texBibliography = regexp.MustCompile(`(?s)\\begin\{thebibliography\}(?:\{[^}]*\})?(.*?)\\end\{thebibliography\}`)
 	texBibFiles     = regexp.MustCompile(`\\bibliography\{([^}]*)\}`)
@@ -171,7 +174,7 @@ func listLength(rest string) int {
 		if appendixTitle.MatchString(l.text) && !anyEntry(lines[i+1:min(i+1+proseAhead, len(lines))]) {
 			return l.at
 		}
-		if entryLine.MatchString(l.text) {
+		if entryLine.MatchString(l.text) || authorsLine.MatchString(l.text) {
 			run = 0
 			continue
 		}
@@ -202,7 +205,7 @@ func nonBlankLines(s string) []line {
 
 func anyEntry(lines []line) bool {
 	for _, l := range lines {
-		if entryLine.MatchString(l.text) {
+		if entryLine.MatchString(l.text) || authorsLine.MatchString(l.text) {
 			return true
 		}
 	}

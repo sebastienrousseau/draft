@@ -8,11 +8,11 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"os"
 	"path/filepath"
 	"time"
 
 	"github.com/sebastienrousseau/draft/engine"
+	"github.com/sebastienrousseau/draft/internal/atomicfile"
 	"github.com/sebastienrousseau/draft/prompt"
 )
 
@@ -167,7 +167,7 @@ func (r *Runner) facts() endFacts {
 func (r *Runner) saveRunLog(outputDir string) {
 	r.runLog.end("done", time.Since(r.started), r.facts())
 	path := filepath.Join(outputDir, "provenance", r.stem+"-run.jsonl")
-	if err := os.WriteFile(path, r.runLog.bytes(), 0o644); err != nil {
+	if err := atomicfile.Write(path, r.runLog.bytes(), 0o644); err != nil {
 		r.warn(fmt.Sprintf("could not save %s: %v", filepath.Base(path), err))
 		return
 	}

@@ -16,14 +16,16 @@ func TestOnlySentencesWithNoClaimAreListedInOrder(t *testing.T) {
 	r.listUnsupported(provenance.Attribution{Sentences: []provenance.Sentence{
 		{Text: "PKCE stands for something else."},
 		{Text: "81 of 119 servers delegate.", Claims: []string{"c1"}},
-		{Text: "That matters."},
+		{Text: "That matters most."},
+		{Text: "PMC13869760.pdf"},
+		{Text: "and W.B."},
 	}})
 	close(events)
 	var got []string
 	for e := range events {
 		got = append(got, string(e.(UnsupportedEvent)))
 	}
-	if want := []string{"PKCE stands for something else.", "That matters."}; !slices.Equal(got, want) {
+	if want := []string{"PKCE stands for something else.", "That matters most."}; !slices.Equal(got, want) {
 		t.Errorf("listed %q, want %q", got, want)
 	}
 }

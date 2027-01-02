@@ -76,11 +76,20 @@ Markdown.
   no code path that writes it changed, and a manifest without renditions is
   byte-for-byte the same.
 - A PDF of an article holding a character DejaVu cannot draw (CJK,
-  mathematical letters such as 𝔰 and 𝑞) is refused; HTML and DOCX carry
+  mathematical letters such as 𝔰 and, until 2026-12-31, 𝑞) is refused; HTML and DOCX carry
   them. Of the six articles of 2026-12-09, one is refused.
 - Scripts that need shaping (Arabic, Indic) would draw wrongly; DejaVu
   Serif has no glyphs for them, so they are refused today, and a font that
   adds them needs shaping first.
+- *Changed on 2026-12-31:* a PDF is written for every new draft unless
+  `--format` names other formats or `none`. The bold, italic and bold italic
+  mathematical letters are drawn as the same letters in those faces, and
+  copy out as ordinary letters; three zero-width characters are left out.
+  Script, fraktur and the other alphabets are still refused. Of 35 digests of
+  2026-12-31, four were refused before this and none after.
+- *Changed again on 2026-12-31:* [ADR 0030](0030-pdf-for-every-reader.md)
+  replaces what this record says of the PDF's fonts and refusals. All
+  mathematical letters are drawn as they are, and copy out so.
 - `--format` does not apply to `--review`, which edits an article that
   already exists.
 - Output is deterministic: the same article gives the same bytes in every

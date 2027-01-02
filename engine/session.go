@@ -28,7 +28,8 @@ var execCommand = exec.CommandContext
 // stripped of draft's configuration and every credential but p's own, and its
 // lifetime bounded by ctx together with anything it starts.
 func providerCommand(ctx context.Context, p Provider, dir string, args ...string) *exec.Cmd {
-	cmd := execCommand(ctx, p.Bin, args...)
+	bin, _ := resolveProviderBin(p)
+	cmd := execCommand(ctx, bin, args...)
 	cmd.Dir = dir
 	// Filter whatever environment the command already carries, rather than
 	// replacing it: exec.CommandContext leaves Env nil to mean "inherit", but
@@ -118,6 +119,9 @@ func (s *Session) SupportsSchema() bool { return s.provider.SchemaFlag != "" }
 // path, or "" when the prompt goes another way.
 func (s *Session) stageArgs(dir string, req Request) (args []string, promptFile string, err error) {
 	args = append([]string{}, s.provider.Args...)
+	if s.provider.Name == "claude" && strings.TrimSpace(os.Getenv("ANTHROPIC_API_KEY")) != "" {
+		args = append(args, "--bare")
+	}
 	if s.provider.ModelFlag != "" && s.model != "" && s.model != "default" {
 		args = append(args, s.provider.ModelFlag, s.model)
 	}
@@ -252,6 +256,8 @@ func (s *Session) parse(r io.Reader, onChunk func(string)) (res Result, err erro
 		res.Text, res.Usage, err = parseAgyStreamJSON(r, onChunk)
 	case s.provider.StreamJSON:
 		res.Text, res.Truncated, res.Usage, err = parseStreamJSON(r, onChunk)
+	case s.provider.CodexEvents:
+		res.Text, res.Usage, err = parseCodexStream(r, onChunk)
 	default:
 		res.Text, err = streamAll(r, onChunk)
 	}

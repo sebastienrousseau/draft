@@ -18,6 +18,11 @@ func attachAll(blocks []Block, sentences []provenance.Sentence) []Block {
 		for j := range b.Items {
 			b.Items[j] = attach(b.Items[j], sentences)
 		}
+		for _, row := range b.Rows {
+			for j := range row {
+				row[j] = attach(row[j], sentences)
+			}
+		}
 		b.Children = attachAll(b.Children, sentences)
 	}
 	return blocks

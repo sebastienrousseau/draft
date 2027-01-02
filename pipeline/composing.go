@@ -35,8 +35,10 @@ func (r *Runner) compose(ctx context.Context, records []claims.Record, ledger st
 	minWords, maxWords := writeBudget(len(records), r.cfg.Style)
 	if r.digests() {
 		minWords, maxWords = r.cfg.Style.MinWords, r.cfg.Style.MaxWords
+	} else if r.sectioned() {
+		minWords, maxWords = thinSourceBudget(r.sourceWords, minWords, maxWords)
 	}
-	r.writeTokens = writeNumPredict(maxWords, r.cfg.PredictLength)
+	r.writeTokens = writeTokenLimit(maxWords, r.cfg.PredictLength)
 	if r.engineName == "ollama" {
 		r.log(fmt.Sprintf("target %d–%d words for %d claim(s) (cap %d tokens)", minWords, maxWords, len(records), r.writeTokens))
 	}
@@ -47,6 +49,12 @@ func (r *Runner) compose(ctx context.Context, records []claims.Record, ledger st
 	// The prompt aims below the limit; validation still enforces style.
 	aimed := style
 	aimed.MinWords, aimed.MaxWords = promptBudget(minWords, maxWords)
+	if !r.sectioned() {
+		// A model that writes the article in one go ends a little under what
+		// it is asked for: seven of nine articles by claude had to be
+		// written again for length alone, two of them in vain.
+		aimed.MinWords = middleOf(minWords, maxWords)
+	}
 	// The whole-article prompt is also what a retry revises against, so it
 	// is built either way.
 	writePrompt = prompt.WritingWithSkeleton(templates, ledger, aimed, r.cfg.Skeleton)
@@ -88,11 +96,27 @@ func writeBudget(claimCount int, style rules.Style) (minWords, maxWords int) {
 	return minWords, maxWords
 }
 
-// writeNumPredict converts a word budget into an output-token cap (roughly 1.8
+// thinSourceBudget prevents sectioned local runs from demanding a 2,250-word
+// article when the source texts themselves hold far fewer words (finding F90:
+// two short sources totalling 503 words extracted 39 claims and forced a 4B
+// model to pad 64 ungrounded sentences). Full-length papers (sourceWords >=
+// minWords) and standalone compose calls (sourceWords == 0) keep the band.
+func thinSourceBudget(sourceWords, minWords, maxWords int) (int, int) {
+	if sourceWords <= 0 || sourceWords >= minWords {
+		return minWords, maxWords
+	}
+	capWords := max(650, sourceWords*2)
+	if capWords >= maxWords {
+		return minWords, maxWords
+	}
+	return min(minWords, capWords*3/4), capWords
+}
+
+// writeTokenLimit converts a word budget into an output-token cap (roughly 1.8
 // tokens per word plus headroom for markdown and punctuation), never exceeding
 // the configured ceiling. Bounding output to the budget is what stops a local
 // model from running to its token limit on a thin ledger.
-func writeNumPredict(maxWords, ceiling int) int {
+func writeTokenLimit(maxWords, ceiling int) int {
 	n := maxWords*18/10 + 400
 	if ceiling > 0 && n > ceiling {
 		n = ceiling
@@ -134,8 +158,7 @@ func looksTruncated(res engine.Result, text string) bool {
 	if res.Truncated {
 		return true
 	}
-	trimmed := strings.TrimRight(text, " \t\r\n")
-	return trimmed != "" && !validate.EndsSentence(trimmed)
+	return strings.TrimSpace(text) != "" && !validate.EndsWhole(text)
 }
 
 // continuePredictTokens bounds each continuation call. A continuation only has
@@ -153,7 +176,7 @@ const continuePredictTokens = 512
 // while never adding ungrounded text of our own.
 func (r *Runner) continueGeneration(ctx context.Context, partial, ledger string) string {
 	for i := 0; i < r.cfg.MaxContinue; i++ {
-		if validate.EndsSentence(strings.TrimRight(partial, " \t\r\n")) {
+		if validate.EndsWhole(partial) {
 			return partial
 		}
 		r.log(fmt.Sprintf("output hit length limit; concluding (%d/%d)", i+1, r.cfg.MaxContinue))
@@ -169,7 +192,7 @@ func (r *Runner) continueGeneration(ctx context.Context, partial, ledger string)
 			break
 		}
 		cont := r.finalize(res.Text)
-		if strings.TrimSpace(cont) == "" {
+		if strings.TrimSpace(cont) == "" || validate.WorkingNote(cont) != "" {
 			break
 		}
 		partial = strings.TrimRight(partial, " \t\r\n") + " " + strings.TrimLeft(cont, " \t\r\n")
@@ -177,7 +200,7 @@ func (r *Runner) continueGeneration(ctx context.Context, partial, ledger string)
 			return partial
 		}
 	}
-	if !validate.EndsSentence(strings.TrimRight(partial, " \t\r\n")) {
+	if !validate.EndsWhole(partial) {
 		if trimmed := trimToLastSentence(partial); trimmed != "" {
 			r.log("trimmed a ragged tail to the last complete sentence")
 			return trimmed
@@ -268,9 +291,21 @@ func (f findings) errors() []string {
 // inspect resolves markdown's derivations and checks it by every rule that
 // can be read off one part of an article as well as a whole one.
 func (r *Runner) inspect(markdown string, records []claims.Record, style rules.Style, sk skeleton.Skeleton) findings {
+	f := r.resolved(markdown, records)
+	r.examine(&f, records, style, sk)
+	return f
+}
+
+// resolved is markdown with its derivations computed, before any check.
+func (r *Runner) resolved(markdown string, records []claims.Record) findings {
 	var f findings
 	f.markdown, r.derived, f.derivations = resolveDerivations(markdown, values(writerLedger(records)))
 	f.prose = stripDerivations(stripCitations(f.markdown))
+	return f
+}
+
+// examine checks a resolved article, whose computed numbers are r.derived.
+func (r *Runner) examine(f *findings, records []claims.Record, style rules.Style, sk skeleton.Skeleton) {
 	f.style = validate.ErrorsWithSkeleton(f.prose, style, sk)
 	if s := validate.CopiedSentence(f.prose, r.instructions); s != "" {
 		f.style = append(f.style, fmt.Sprintf("repeats its instructions (%q); write only the article", s))
@@ -281,7 +316,6 @@ func (r *Runner) inspect(markdown string, records []claims.Record, style rules.S
 	}
 	f.facts, f.warnings = validate.FaithfulnessWithOptions(stated, records, r.validateOptions())
 	f.citations = r.checkCitations(f.markdown)
-	return f
 }
 
 // retry has the failed draft revised: by part when it was written by
@@ -292,7 +326,7 @@ func (r *Runner) retry(ctx context.Context, basePrompt, failed, ledger string, e
 			return r.reviseParts(ctx, parts, records, style, errs)
 		}
 	}
-	return r.rewrite(ctx, basePrompt, failed, ledger, errs)
+	return r.rewrite(ctx, basePrompt, failed, ledger, append(errs, lengthGoal(failed, style)...))
 }
 
 // rewrite asks for the failed draft back, revised just enough to clear its
@@ -351,4 +385,24 @@ func promptBudget(minWords, maxWords int) (int, int) {
 		aim = minWords
 	}
 	return minWords, aim
+}
+
+// middleOf is the length to aim for: the middle of the range a prompt asks for.
+func middleOf(minWords, maxWords int) int {
+	low, high := promptBudget(minWords, maxWords)
+	return (low + high) / 2
+}
+
+// lengthGoal tells the writer how long to make a draft that is outside its
+// range. The rule it broke names the least that is missing, and a draft with
+// only that added is mostly still short.
+func lengthGoal(draft string, style rules.Style) []string {
+	words, aim := validate.WordCount(draft), middleOf(style.MinWords, style.MaxWords)
+	if words < style.MinWords {
+		return []string{fmt.Sprintf("make the article about %d words long: add about %d, from claims it does not tell yet, never by padding or repeating", aim, aim-words)}
+	}
+	if words > style.MaxWords {
+		return []string{fmt.Sprintf("make the article about %d words long: cut about %d", aim, words-aim)}
+	}
+	return nil
 }

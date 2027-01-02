@@ -53,7 +53,7 @@ func ratchet(base, head Metrics, was Renames) []string {
 		}
 		for _, m := range sortedKeys(head[key]) {
 			if v, limit := head[key][m], allowed(ref, m); v > limit {
-				out = append(out, fmt.Sprintf("%s: %s %s is over the base branch's %s", key, m, num(v), num(limit)))
+				out = append(out, fmt.Sprintf("%s: %s %s is over the base branch's %s", key, m, number(v), number(limit)))
 			}
 		}
 	}

@@ -10,10 +10,12 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/sebastienrousseau/draft/claims"
+	"github.com/sebastienrousseau/draft/config"
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/frontmatter"
 	"github.com/sebastienrousseau/draft/internal/atomicfile"
@@ -25,9 +27,9 @@ import (
 // writerModel is the model the writing backend used, for the run manifest.
 func (r *Runner) writerModel() string {
 	if r.wroteWith != nil {
-		return engine.ResolveModel(r.cfg, r.wroteWith)
+		return engine.ModelFor(r.cfg, r.wroteWith, engine.KindWrite)
 	}
-	return engine.ResolveModel(r.cfg, r.chainFor(engine.KindWrite).active())
+	return engine.ModelFor(r.cfg, r.chainFor(engine.KindWrite).active(), engine.KindWrite)
 }
 
 // writerName is the engine that produced the article, which is the one worth
@@ -84,6 +86,7 @@ func (r *Runner) save(ctx context.Context, outputDir, markdown string, records [
 		Model:   r.writerModel(),
 		Version: r.cfg.Version,
 		Review:  r.reviewStatus(),
+		Profile: r.cfg.FrontmatterProfile,
 	})
 	// The last gate before disk, and the only one that sees the frontmatter.
 	// It is generated from the body and the site configuration, and a theme
@@ -101,7 +104,9 @@ func (r *Runner) save(ctx context.Context, outputDir, markdown string, records [
 	r.log("saved frontmatter: " + shortPath(r.cfg, set.frontmatter))
 	r.saveProvenance(outputDir, set.stem, title, body+"\n", records, now, cited)
 	r.signManifest(ctx, outputDir, set.stem, set.body)
-	if r.needsReview() {
+	if r.writerName() == config.EngineRules {
+		r.warn("needs review: this is the source's own abstract, quoted whole, and draft cannot tell whether the paper bears it out; read it beside the source, then record it with --attest")
+	} else if r.needsReview() {
 		r.warn("needs review: a model on this machine wrote this article, and draft cannot tell which of its statements are false; read each against the source, then record it with --attest")
 	}
 
@@ -195,24 +200,29 @@ func (r *Runner) saveProvenance(outputDir, stem, title, saved string, records []
 	reader, readerModel := r.readerUsed()
 	sources := make([]provenance.Source, 0, len(r.sourceDigests))
 	for _, s := range r.sourceDigests {
-		sources = append(sources, provenance.Source{Path: manifestSourcePath(absOr(dir), absOr(s.Path)), SHA256: s.SHA256, URL: s.URL})
+		at := s.URL
+		if at == "" {
+			at = r.sources[filepath.Base(s.Path)].link()
+		}
+		sources = append(sources, provenance.Source{Path: manifestSourcePath(absOr(dir), absOr(s.Path)), SHA256: s.SHA256, URL: at})
 	}
 	limGiven, limCarried := validate.LimitationCounts(saved, writerLedger(records))
 	man := provenance.NewManifest(provenance.ManifestInput{
 		Title: title, Body: saved, Version: r.cfg.Version,
-		Engine: r.writerName(), Model: r.writerModel(), Reader: reader, ReaderModel: readerModel,
+		Engine: r.writerName(), Model: r.writerModel(), ExtractedBy: extractedBy(records), NoModel: r.noModel(records) && readerModel == "", Reader: reader, ReaderModel: readerModel,
 		PromptVersion: prompt.ClaimVersion(), LedgerSHA256: r.ledgerDigest, Ledger: baseOrEmpty(r.ledgerPath),
 		Sources: sources, When: now, Attribution: &att,
 		LimitationsGiven: limGiven, LimitationsCarried: limCarried,
 		References: manifestReferences(cited), Derivations: r.derived,
-		Renditions: r.writeRenditions(outputDir, stem, saved, att),
+		Renditions: r.writeRenditions(outputDir, stem, saved, provenance.Original(sources), att, records, cited, now),
 		Offline:    r.cfg.Offline,
+		Refinement: r.refineRounds,
 	})
 	write := func(name string, v any) string {
 		path := filepath.Join(dir, stem+name)
 		b, err := json.MarshalIndent(v, "", "  ")
 		if err == nil {
-			err = os.WriteFile(path, append(b, '\n'), 0o644)
+			err = atomicfile.Write(path, append(b, '\n'), 0o644)
 		}
 		if err != nil {
 			r.warn(fmt.Sprintf("could not save %s: %v", filepath.Base(path), err))
@@ -232,12 +242,37 @@ func (r *Runner) saveProvenance(outputDir, stem, title, saved string, records []
 	}
 }
 
+// noModel reports a digest whose sentences draft's rules chose, each one:
+// claims pooled from an earlier run may be a model's.
+func (r *Runner) noModel(records []claims.Record) bool {
+	return r.writerName() == config.EngineRules && !slices.ContainsFunc(extractedBy(records), func(by string) bool {
+		return !strings.HasPrefix(by, config.EngineRules+"/")
+	})
+}
+
+// extractedBy is each engine and model that found one of records, in order.
+func extractedBy(records []claims.Record) []string {
+	var out []string
+	for _, rec := range records {
+		if rec.Origin != "" && !slices.Contains(out, rec.Origin) {
+			out = append(out, rec.Origin)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+// minStatedWords is the fewest words that can state something.
+const minStatedWords = 3
+
 // listUnsupported names the sentences that rest on no claim. Most are framing,
 // but a false statement without a figure looks the same and no check catches
-// it, so the reader is shown what to read against the source.
+// it, so the reader is shown what to read against the source. A scrap of a
+// word or two states nothing: the file name of the reference list, or the
+// "C.F." that initials leave of a sentence.
 func (r *Runner) listUnsupported(att provenance.Attribution) {
 	for _, s := range att.Sentences {
-		if len(s.Claims) == 0 {
+		if len(s.Claims) == 0 && len(strings.Fields(s.Text)) >= minStatedWords {
 			r.emit(UnsupportedEvent(s.Text))
 		}
 	}

@@ -31,7 +31,7 @@ func healthyProbes() probes {
 	}
 }
 
-func doctorCfg(t *testing.T) config.Config {
+func doctorConfig(t *testing.T) config.Config {
 	t.Helper()
 	dir := t.TempDir()
 	return config.Config{
@@ -45,7 +45,7 @@ func doctorCfg(t *testing.T) config.Config {
 
 func TestDoctorReportsAReadyMachine(t *testing.T) {
 	var out strings.Builder
-	if code := runDoctor(doctorCfg(t), healthyProbes(), &out); code != 0 {
+	if code := runDoctor(doctorConfig(t), healthyProbes(), &out); code != 0 {
 		t.Fatalf("exit code %d, output:\n%s", code, out.String())
 	}
 	for _, want := range []string{"SOURCE TOOLING", "BACKENDS", "PATHS", "ROUTING", "Ready."} {
@@ -66,7 +66,7 @@ func TestDoctorFailsWithoutPdftotext(t *testing.T) {
 		return "/usr/bin/" + name, nil
 	}
 	var out strings.Builder
-	if code := runDoctor(doctorCfg(t), p, &out); code != 1 {
+	if code := runDoctor(doctorConfig(t), p, &out); code != 1 {
 		t.Fatalf("exit code %d, want 1:\n%s", code, out.String())
 	}
 	if !strings.Contains(out.String(), "Poppler") {
@@ -76,6 +76,7 @@ func TestDoctorFailsWithoutPdftotext(t *testing.T) {
 
 func TestDoctorFailsWithNoBackendAtAll(t *testing.T) {
 	p := healthyProbes()
+	p.ollamaUp = func(string) bool { return false }
 	p.providerOK = func(string) bool { return false }
 	p.lookPath = func(name string) (string, error) {
 		if name == "ollama" {
@@ -84,7 +85,7 @@ func TestDoctorFailsWithNoBackendAtAll(t *testing.T) {
 		return "/usr/bin/" + name, nil
 	}
 	var out strings.Builder
-	if code := runDoctor(doctorCfg(t), p, &out); code != 1 {
+	if code := runDoctor(doctorConfig(t), p, &out); code != 1 {
 		t.Fatalf("exit code %d, want 1:\n%s", code, out.String())
 	}
 	if !strings.Contains(out.String(), "Install an agent CLI") {
@@ -94,10 +95,11 @@ func TestDoctorFailsWithNoBackendAtAll(t *testing.T) {
 
 func TestDoctorFailsWithNothingInstalled(t *testing.T) {
 	p := healthyProbes()
+	p.ollamaUp = func(string) bool { return false }
 	p.providerOK = func(string) bool { return false }
 	p.lookPath = func(string) (string, error) { return "", errors.New("not found") }
 	var out strings.Builder
-	if code := runDoctor(doctorCfg(t), p, &out); code != 1 {
+	if code := runDoctor(doctorConfig(t), p, &out); code != 1 {
 		t.Fatalf("exit code %d, want 1", code)
 	}
 	if !strings.Contains(out.String(), "No source tooling and no backend") {
@@ -111,7 +113,7 @@ func TestDoctorFailsOnAnUnwritableDraftsDirectory(t *testing.T) {
 	p := healthyProbes()
 	p.writable = func(string) error { return errors.New("permission denied") }
 	var out strings.Builder
-	if code := runDoctor(doctorCfg(t), p, &out); code != 1 {
+	if code := runDoctor(doctorConfig(t), p, &out); code != 1 {
 		t.Fatalf("exit code %d, want 1:\n%s", code, out.String())
 	}
 	if !strings.Contains(out.String(), "not writable") {
@@ -120,7 +122,7 @@ func TestDoctorFailsOnAnUnwritableDraftsDirectory(t *testing.T) {
 }
 
 func TestDoctorNotesOptionalGaps(t *testing.T) {
-	cfg := doctorCfg(t)
+	cfg := doctorConfig(t)
 	cfg.CacheDir = "" // caching disabled
 	cfg.StrictNumbers = true
 	p := healthyProbes()
@@ -145,7 +147,7 @@ func TestDoctorNotesNoSessionProviders(t *testing.T) {
 	p := healthyProbes()
 	p.providerOK = func(string) bool { return false }
 	var out strings.Builder
-	if code := runDoctor(doctorCfg(t), p, &out); code != 0 {
+	if code := runDoctor(doctorConfig(t), p, &out); code != 0 {
 		t.Fatalf("Ollama alone is a usable machine: exit %d", code)
 	}
 	if !strings.Contains(out.String(), "none installed") {
@@ -154,7 +156,7 @@ func TestDoctorNotesNoSessionProviders(t *testing.T) {
 }
 
 func TestDoctorNotesAnUnwritableCache(t *testing.T) {
-	cfg := doctorCfg(t)
+	cfg := doctorConfig(t)
 	p := healthyProbes()
 	p.writable = func(dir string) error {
 		if dir == cfg.CacheDir {
@@ -175,13 +177,13 @@ func TestDoctorReportsExperimentalProviders(t *testing.T) {
 	t.Cleanup(engine.ResetProviders)
 	p := healthyProbes()
 	var out strings.Builder
-	runDoctor(doctorCfg(t), p, &out)
+	runDoctor(doctorConfig(t), p, &out)
 	if !strings.Contains(out.String(), "experimental") {
 		t.Errorf("report should mark experimental providers:\n%s", out.String())
 	}
 }
 
-func TestDirWritable(t *testing.T) {
+func TestADirectoryIsTriedWithoutATrace(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "nested", "deeper")
 	if err := dirWritable(dir); err != nil {
 		t.Fatalf("dirWritable() = %v", err)
@@ -225,7 +227,7 @@ func TestRunDoctorFlag(t *testing.T) {
 // Docling is optional: its absence is a note, unless the user asked for it.
 func TestDoctorReportsDocling(t *testing.T) {
 	var out strings.Builder
-	if code := runDoctor(doctorCfg(t), healthyProbes(), &out); code != 0 || !strings.Contains(out.String(), "docling") {
+	if code := runDoctor(doctorConfig(t), healthyProbes(), &out); code != 0 || !strings.Contains(out.String(), "docling") {
 		t.Errorf("code %d, report:\n%s", code, out.String())
 	}
 	missing := healthyProbes()
@@ -236,10 +238,10 @@ func TestDoctorReportsDocling(t *testing.T) {
 		return "/usr/bin/" + name, nil
 	}
 	out.Reset()
-	if code := runDoctor(doctorCfg(t), missing, &out); code != 0 || !strings.Contains(out.String(), "--reader docling unavailable") {
+	if code := runDoctor(doctorConfig(t), missing, &out); code != 0 || !strings.Contains(out.String(), "--reader docling unavailable") {
 		t.Errorf("an absent optional reader must not fail the doctor; code %d:\n%s", code, out.String())
 	}
-	cfg := doctorCfg(t)
+	cfg := doctorConfig(t)
 	cfg.Reader = "docling"
 	out.Reset()
 	if code := runDoctor(cfg, missing, &out); code != 1 || !strings.Contains(out.String(), "drop --reader docling") {
@@ -251,7 +253,7 @@ func TestDoctorReportsDocling(t *testing.T) {
 // one, without calling the machine unready: it is a choice, not a fault.
 func TestDoctorWarnsWithoutAPublisherIdentity(t *testing.T) {
 	var out strings.Builder
-	if code := runDoctor(doctorCfg(t), healthyProbes(), &out); code != 0 {
+	if code := runDoctor(doctorConfig(t), healthyProbes(), &out); code != 0 {
 		t.Fatalf("a missing identity must not fail the doctor; exit %d", code)
 	}
 	if !strings.Contains(out.String(), "PUBLISHER") || !strings.Contains(out.String(), "[site]") {
@@ -260,7 +262,7 @@ func TestDoctorWarnsWithoutAPublisherIdentity(t *testing.T) {
 }
 
 func TestDoctorReportsThePublisherIdentity(t *testing.T) {
-	cfg := doctorCfg(t)
+	cfg := doctorConfig(t)
 	cfg.Site = frontmatter.Site{Name: "Ada Example", BaseURL: "https://example.org"}
 	var out strings.Builder
 	runDoctor(cfg, healthyProbes(), &out)
@@ -273,7 +275,7 @@ func TestDoctorReportsThePublisherIdentity(t *testing.T) {
 // say "ready" on such a machine (F55). It now names the model and the
 // command that fixes it, and is not ready when Ollama is the only backend.
 func TestDoctorReportsMissingModel(t *testing.T) {
-	cfg := doctorCfg(t)
+	cfg := doctorConfig(t)
 	cfg.OllamaModel, cfg.ExtractModel, cfg.EditModel = "gemma3:4b", "qwen3", "gemma3:4b"
 	p := healthyProbes()
 	p.ollamaModels = func(string) ([]string, error) { return []string{"gemma3:4b"}, nil }
@@ -295,7 +297,7 @@ func TestDoctorReportsMissingModel(t *testing.T) {
 
 // Ollama names a model pulled without a tag "name:latest".
 func TestDoctorMatchesTheLatestTag(t *testing.T) {
-	cfg := doctorCfg(t)
+	cfg := doctorConfig(t)
 	cfg.OllamaModel, cfg.ExtractModel, cfg.EditModel = "qwen3", "qwen3:latest", ""
 	p := healthyProbes()
 	p.providerOK = func(string) bool { return false }
@@ -308,7 +310,7 @@ func TestDoctorMatchesTheLatestTag(t *testing.T) {
 
 // A server that cannot list its models is reported, not taken as missing.
 func TestDoctorSaysWhenModelsCannotBeListed(t *testing.T) {
-	cfg := doctorCfg(t)
+	cfg := doctorConfig(t)
 	cfg.OllamaModel = "gemma3:4b"
 	p := healthyProbes()
 	p.ollamaModels = func(string) ([]string, error) { return nil, errors.New("boom") }

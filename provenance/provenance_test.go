@@ -294,4 +294,33 @@ func TestASentenceListsTheSourcesItsClaimsComeFrom(t *testing.T) {
 	if len(single.Sentences[0].Sources) != 0 {
 		t.Error("a single-source article lists sources")
 	}
+
+	m := NewManifest(ManifestInput{
+		Title: "Refined",
+		Body:  body,
+		Refinement: []RefineRound{
+			{Round: 1, Issues: []string{"tighten wording"}, Proposed: 1, Applied: 1, Accepted: true},
+		},
+	})
+	found := false
+	for _, a := range m.Assertions {
+		if a.Label == RefineLabel {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("expected %s assertion in manifest", RefineLabel)
+	}
+}
+
+func TestOnlyAnArticleOfOneSourceHasAnOriginal(t *testing.T) {
+	one := Source{Path: "a.pdf", URL: "https://arxiv.org/abs/2608.08809"}
+	for _, c := range []struct {
+		sources []Source
+		want    string
+	}{{nil, ""}, {[]Source{one}, one.URL}, {[]Source{{Path: "b.pdf"}}, ""}, {[]Source{one, {Path: "b.pdf"}}, ""}} {
+		if got := Original(c.sources); got != c.want {
+			t.Errorf("Original(%v) = %q, want %q", c.sources, got, c.want)
+		}
+	}
 }

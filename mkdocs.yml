@@ -55,7 +55,8 @@ nav:
   - Home: index.md
   - Guide:
       - Development: DEVELOPMENT.md
-      - Migration: docs/MIGRATING.md
+      - Migration overview: docs/MIGRATION.md
+      - Migration notes: docs/MIGRATING.md
       - Batch drafting: docs/batch.md
       - Fact-checking: docs/factcheck.md
       - Agent skills: docs/agent-skills.md
@@ -91,6 +92,18 @@ nav:
       - 0018 Data claims and derivations: docs/adr/0018-data-claims-and-derivations.md
       - 0019 HTML and EPUB readers: docs/adr/0019-html-and-epub-readers.md
       - 0020 olmOCR and auto readers: docs/adr/0020-vlm-reader.md
+      - 0021 Classify engine failures: docs/adr/0021-classify-engine-failures.md
+      - 0022 Datamark extraction source: docs/adr/0022-datamark-the-extraction-source.md
+      - 0023 Enforce offline: docs/adr/0023-enforce-offline.md
+      - 0024 Article renditions: docs/adr/0024-article-renditions.md
+      - 0025 MCP server: docs/adr/0025-mcp-server.md
+      - 0026 Quoting digest: docs/adr/0026-quoting-digest.md
+      - 0027 Pick sentences by number: docs/adr/0027-pick-sentences-by-number.md
+      - 0028 Gated refinement: docs/adr/0028-gated-refinement.md
+      - 0029 Local entailment warnings: docs/adr/0029-local-entailment-warnings.md
+      - 0030 PDF for every reader: docs/adr/0030-pdf-for-every-reader.md
+      - 0031 What a PDF carries: docs/adr/0031-what-a-pdf-carries.md
+      - 0032 A digest without a model: docs/adr/0032-a-digest-without-a-model.md
       - Template: docs/adr/template.md
   - Distribution:
       - Packaging: docs/packaging.md

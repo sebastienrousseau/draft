@@ -108,7 +108,7 @@ func TestGetRestartsDeadSession(t *testing.T) {
 	}
 }
 
-func TestKeyedIsolation(t *testing.T) {
+func TestEachKeyHasItsOwnSession(t *testing.T) {
 	start, n, _ := starter()
 	p := New(time.Minute)
 	ctx := context.Background()
@@ -195,7 +195,7 @@ func TestReleaseUnknownAndUnderflow(t *testing.T) {
 	}
 }
 
-func TestCloseAll(t *testing.T) {
+func TestCloseAllClosesEachSessionOnce(t *testing.T) {
 	start, _, made := starter()
 	p := New(time.Hour)
 	ctx := context.Background()
