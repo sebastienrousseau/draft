@@ -19,7 +19,8 @@ import (
 )
 
 // parseJobFormats splits job.Formats into internal render formats and whether
-// LaTeX output was requested, validating venue when set or used.
+// LaTeX output was requested, and refuses a venue that does not exist. None is the
+// generic one.
 func parseJobFormats(raw []string, venue string) ([]render.Format, bool, error) {
 	var rest []string
 	var latexOut bool
@@ -39,10 +40,8 @@ func parseJobFormats(raw []string, venue string) ([]render.Format, bool, error) 
 	if err != nil {
 		return nil, false, err
 	}
-	if latexOut || venue != "" {
-		if _, err := latex.VenueByName(venue); err != nil {
-			return nil, false, err
-		}
+	if _, err := latex.VenueByName(venue); err != nil {
+		return nil, false, err
 	}
 	return formats, latexOut, nil
 }

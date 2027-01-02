@@ -189,3 +189,14 @@ func TestLatexRenditionIsWrittenBoundAndVerified(t *testing.T) {
 		t.Error("invalid UTF-8 unexpectedly succeeded")
 	}
 }
+
+func TestAVenueIsCheckedWithAndWithoutLatex(t *testing.T) {
+	for _, formats := range [][]string{{"html"}, {"latex"}} {
+		if _, _, err := parseJobFormats(formats, "nonexistent"); err == nil {
+			t.Errorf("%v: an unknown venue passed", formats)
+		}
+		if _, _, err := parseJobFormats(formats, ""); err != nil {
+			t.Errorf("%v without a venue: %v", formats, err)
+		}
+	}
+}
