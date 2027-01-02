@@ -59,26 +59,30 @@ is worded, and each new paper words a method in a new way.
 
 - A digest takes seconds and about 45 MB where the small model took 2 to 5
   minutes ([measurements](../memory.md#what-1-january-2027-measured)).
-- Of 473 papers, 109 give a digest, where choosing sentences gave 50 of 101.
-  All 100 quotations of the first 446 papers were compared with a second reading
-  of their PDF: each runs unbroken from the abstract's heading to what follows
-  it. Compared with the publishers' own text, 71 quotations from PubMed Central
-  differed by one character: a hyphen lost at the end of a line ("nonclinical"
-  for "non-clinical"), now refused when no other place shows how the word is
-  written.
+- Of 653 papers, 157 give a digest (109 of the first 473, plus 48 of 180
+  unseen CC BY 4.0 papers read on 2027-01-02), where choosing sentences gave
+  50 of 101. All 100 quotations of the first 446 papers were compared with a
+  second reading of their PDF: each runs unbroken from the abstract's heading
+  to what follows it. Compared with the publishers' own text, 71 quotations
+  from PubMed Central differed by one character: a hyphen lost at the end of a
+  line ("nonclinical" for "non-clinical"), now refused when no other place
+  shows how the word is written.
 - That second reading has the same blind spot as the first: both put raised
   print on the line, so 10 to the 6th became "106". Raised print is now found by
   its size and place on the page, and an abstract that has some is refused. Of
   74 digests, 6 had lost it.
-- Read on papers it had never seen, in ten sets, at most 66 of 94 digests were
-  clean: 5 of 12, 9 of 14, 7 of 10, 6 of 8, 5 of 7, 7 of 9, 8 of 11, 7 of 8,
-  4 of 5 and 8 of 10. Two of the first set also had raised print on the line,
-  which was not looked for then. Each fault was fixed by rule before the next
-  set; the last two fixes have not yet been tried on new papers. They were a
-  title, author or year read wrongly or not at all, a title cut short or its
-  opening capital lost, a hyphen, dash or space wrong at the end of a line or
-  after a lowered figure, raised print, and a line that is no part of the
-  abstract. None was a sentence out of its context.
+- Read on papers it had never seen, in fourteen sets, at most 104 of 142
+  digests were clean: 5 of 12, 9 of 14, 7 of 10, 6 of 8, 5 of 7, 7 of 9,
+  8 of 11, 7 of 8, 4 of 5, 8 of 10, 7 of 8, 12 of 16, 7 of 10 and 12 of 14
+  (including ten clean digests in a row on the fourteenth set, digests 4 to
+  13). Two of the first set also had raised print on the line, which was not
+  looked for then. Each fault was fixed by rule before the next set; the last
+  two fixes from the fourteenth set have not yet been tried on new papers.
+  They were a title, author or year read wrongly or not at all, a title cut
+  short or its opening capital lost, a hyphen, dash or space wrong at the end
+  of a line or after a lowered figure, raised print, and a line or
+  neighbouring column that is no part of the abstract. None was a sentence out
+  of its context.
 - The credits of 466 papers were compared with their publishers': 443 titles are
   right, 22 papers are not named, and 1 title differs by a slip in the
   publisher's own record. No first author is wrong, and "et al." stands where it

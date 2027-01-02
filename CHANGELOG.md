@@ -36,6 +36,15 @@ series until `0.0.999`.
   headers (`Author et al. (2026) 2`) are recognised as headers rather than
   dangling citations. `scripts/package-agents.py` ignores macOS `.DS_Store`
   metadata inside `skills/`.
+- **Offline rules digest hardening across Sets 11 to 14 (`P1.71`, ADR 0032).**
+  Refuses two-column introduction bleed (unbalanced parentheses, body figure or
+  multi-work literature citations, and unlabelled multi-paragraph bleeds),
+  detects full-box raised superscripts (`χ²`) and digit-to-word lost hyphens
+  (`394,336-parameter`), keeps `%–` ranges joined across line breaks, restricts
+  re-hyphenation to whole hyphenated words, and reads single-affiliation
+  marked author lists, wrapped eLife author lines, Springer banners before
+  `Open Access`, and sole-author Scientific Reports papers without scanning
+  past `Abstract`.
 - **Every new draft has a PDF beside its Markdown.** It is written to `final/`
   and recorded in the manifest, by `draft`, `draft run` and `draft queue`.
   `--format html,docx` chooses other formats and `--format none` writes the

@@ -510,8 +510,8 @@ draft --offline --engine rules paper.pdf
 ```
 
 draft quotes an abstract only when it can read all of it, from its heading to
-the line that ends it. Otherwise it says why and writes nothing: of 473 papers
-tried, 109 gave a digest. Journals that print no heading over the
+the line that ends it. Otherwise it says why and writes nothing: of 653 papers
+tried, 157 gave a digest. Journals that print no heading over the
 abstract, such as Nature and Frontiers, are not read yet. It makes no other kind
 of article. Use it on a machine too small for a model, or for a first look
 ([ADR 0032](docs/adr/0032-a-digest-without-a-model.md)).
