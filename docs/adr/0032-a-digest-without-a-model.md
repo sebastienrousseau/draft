@@ -59,30 +59,33 @@ is worded, and each new paper words a method in a new way.
 
 - A digest takes seconds and about 45 MB where the small model took 2 to 5
   minutes ([measurements](../memory.md#what-1-january-2027-measured)).
-- Of 653 papers, 157 give a digest (109 of the first 473, plus 48 of 180
-  unseen CC BY 4.0 papers read on 2027-01-02), where choosing sentences gave
-  50 of 101. All 100 quotations of the first 446 papers were compared with a
-  second reading of their PDF: each runs unbroken from the abstract's heading
-  to what follows it. Compared with the publishers' own text, 71 quotations
-  from PubMed Central differed by one character: a hyphen lost at the end of a
-  line ("nonclinical" for "non-clinical"), now refused when no other place
-  shows how the word is written.
+- Of 703 papers, 154 give a digest under the final rules (105 of the first 473,
+  43 of the 180 in sets 11 to 14 rerun with the rules they led to, and 6 of 50
+  in set 15 after the small-caps fix), where choosing sentences gave 50 of 101.
+  All 100 quotations of the first 446 papers were compared with a second
+  reading of their PDF: each runs unbroken from the abstract's heading to what
+  follows it. Compared with the publishers' own text, 71 quotations from PubMed
+  Central differed by one character: a hyphen lost at the end of a line
+  ("nonclinical" for "non-clinical"), now refused when no other place shows how
+  the word is written. With these rules all 68 that are left match, and so do
+  digests 4 to 13 of the fourteenth set.
 - That second reading has the same blind spot as the first: both put raised
   print on the line, so 10 to the 6th became "106". Raised print is now found by
   its size and place on the page, and an abstract that has some is refused. Of
   74 digests, 6 had lost it.
-- Read on papers it had never seen, in fourteen sets, at most 104 of 142
+- Read on papers it had never seen, in fifteen sets, at most 110 of 149
   digests were clean: 5 of 12, 9 of 14, 7 of 10, 6 of 8, 5 of 7, 7 of 9,
-  8 of 11, 7 of 8, 4 of 5, 8 of 10, 7 of 8, 12 of 16, 7 of 10 and 12 of 14
+  8 of 11, 7 of 8, 4 of 5, 8 of 10, 7 of 8, 12 of 16, 7 of 10, 12 of 14
   (including ten clean digests in a row on the fourteenth set, digests 4 to
-  13). Two of the first set also had raised print on the line, which was not
-  looked for then. Each fault was fixed by rule before the next set; the last
-  two fixes from the fourteenth set have not yet been tried on new papers.
+  13) and 6 of 7 on the fifteenth set. Two of the first set also had raised
+  print on the line, which was not looked for then. Every fault was fixed by
+  rule before the next set, including the single small-caps split
+  ("BATCH B ENCH", 2612.50070) found on the fifteenth set.
   They were a title, author or year read wrongly or not at all, a title cut
   short or its opening capital lost, a hyphen, dash or space wrong at the end
-  of a line or after a lowered figure, raised print, and a line or
-  neighbouring column that is no part of the abstract. None was a sentence out
-  of its context.
+  of a line, after a lowered figure or inside a small-caps compound, raised
+  print, and a line or neighbouring column that is no part of the abstract.
+  None was a sentence out of its context.
 - The credits of 466 papers were compared with their publishers': 443 titles are
   right, 22 papers are not named, and 1 title differs by a slip in the
   publisher's own record. No first author is wrong, and "et al." stands where it

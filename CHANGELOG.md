@@ -10,21 +10,29 @@ series until `0.0.999`.
 
 - **Later-work basis guard (`P2.23`).** `claims.LedgerSource` records each
   source's publication year when known, and `validate` refuses any sentence
-  claiming an earlier paper built on, extended, followed or beat a later work
-  discovered through `--discover`.
-- **LaTeX renderer, venue templates and BibTeX (`render/latex`, `P2.16`).**
+  (active or passive) claiming an earlier paper built on, extended, followed or
+  beat a later work discovered through `--discover`.
+- **LaTeX renderer, venue templates, BibTeX and CLI (`render/latex`, `P2.16`).**
   Seven built-in venue templates (`generic`, `arxiv`, `iclr2026`,
   `neurips2026`, `cvpr2026`, `acl2026`, `ieee-conf`), a fuzzed LaTeX escaper
   that passes inline maths through only when it occurs verbatim in a verified
-  quote, deterministic `references.bib` output, `--anonymous` authoring, and
-  optional PDF compilation with `-no-shell-escape` enforced.
-- **Grounded chart specs and licensed source figures (`figure`, `P2.17`, `P2.18`).**
+  quote and contains safe math-symbol commands only, escaped code blocks
+  (never raw `verbatim`), deterministic `references.bib` output, `--anonymous`
+  authoring, and optional PDF compilation with `-norc` and `-no-shell-escape`
+  enforced. Wired into `draft --format latex [--venue <name>] [--anonymous]`
+  (bound to the C2PA manifest and verified by `draft --verify <stem>-final.tex`)
+  and `draft latex [--venue] [--anonymous] [--pdf] [--compiler latexmk|tectonic]`.
+  All seven venue templates and a real digest compiled to PDFs locally with
+  TeX Live `latexmk`.
+- **Grounded chart specs, licensed source figures and CLI (`figure`, `P2.17`, `P2.18`).**
   JSON bar and line chart specs validated strictly against verified numeric
   claims or checked derivations (with zero-based bar axes and deterministic
   pure-Go SVG output carrying `<title>`, `<desc>` and claim IDs in
   `<metadata>`), plus `claims.KindCaption` verbatim caption claims and
   licence-checked figure copying that links rather than copies all-rights-reserved
-  or unlabelled figures.
+  or unlabelled figures. Wired into `draft figure chart` (re-verifying the
+  ledger verbatim against its source document before rendering SVG) and
+  `draft figure keep`.
 - **Required-works benchmark scorer (`bench/required`, `P2.24`).** Scores
   articles against curated baseline, dataset, metric and prior-method lists and
   formats the results as a Markdown table.
@@ -36,15 +44,16 @@ series until `0.0.999`.
   headers (`Author et al. (2026) 2`) are recognised as headers rather than
   dangling citations. `scripts/package-agents.py` ignores macOS `.DS_Store`
   metadata inside `skills/`.
-- **Offline rules digest hardening across Sets 11 to 14 (`P1.71`, ADR 0032).**
+- **Offline rules digest hardening across Sets 11 to 15 (`P1.71`, ADR 0032).**
   Refuses two-column introduction bleed (unbalanced parentheses, body figure or
-  multi-work literature citations, and unlabelled multi-paragraph bleeds),
-  detects full-box raised superscripts (`χ²`) and digit-to-word lost hyphens
-  (`394,336-parameter`), keeps `%–` ranges joined across line breaks, restricts
-  re-hyphenation to whole hyphenated words, and reads single-affiliation
-  marked author lists, wrapped eLife author lines, Springer banners before
-  `Open Access`, and sole-author Scientific Reports papers without scanning
-  past `Abstract`.
+  multi-work literature citations, and unlabelled multi-paragraph bleeds) and
+  small-caps word splits (`BATCH B ENCH`), detects full-box raised superscripts
+  (`χ²`) and digit-to-word lost hyphens (`394,336-parameter`), keeps `%–`
+  ranges joined across line breaks, restricts re-hyphenation to whole
+  hyphenated words, and reads single-affiliation marked author lists (including
+  multi-line lists where earlier authors carry signs), wrapped eLife author
+  lines, Springer banners before `Open Access`, and sole-author Scientific
+  Reports papers without scanning past `Abstract`.
 - **Every new draft has a PDF beside its Markdown.** It is written to `final/`
   and recorded in the manifest, by `draft`, `draft run` and `draft queue`.
   `--format html,docx` chooses other formats and `--format none` writes the

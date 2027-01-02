@@ -510,8 +510,8 @@ draft --offline --engine rules paper.pdf
 ```
 
 draft quotes an abstract only when it can read all of it, from its heading to
-the line that ends it. Otherwise it says why and writes nothing: of 653 papers
-tried, 157 gave a digest. Journals that print no heading over the
+the line that ends it. Otherwise it says why and writes nothing: of 703 papers
+tried, 154 gave a digest. Journals that print no heading over the
 abstract, such as Nature and Frontiers, are not read yet. It makes no other kind
 of article. Use it on a machine too small for a model, or for a first look
 ([ADR 0032](docs/adr/0032-a-digest-without-a-model.md)).
@@ -622,7 +622,9 @@ read: export the table to CSV first.
 | `--zotero <dir>`            | Zotero data folder; resolves its references offline                                                               |
 | `--check-citations`         | Check each cited work says what the citing claim says                                                             |
 | `--discover <n>`            | Also read up to n works the seed cites, or that cite it, through their own verified claims                        |
-| `--format <list>`           | Also write `pdf` (default), `html` and/or `docx`, each bound to the manifest, or `none`                           |
+| `--format <list>`           | Also write `pdf` (default), `html`, `docx` and/or `latex`, each bound to the manifest, or `none`                  |
+| `--venue <name>`            | LaTeX venue template: `generic`, `arxiv`, `iclr2026`, `neurips2026`, `cvpr2026`, `acl2026`, `ieee-conf`           |
+| `--anonymous`               | With `--format latex`, replace author and affiliation with anonymous review placeholders                          |
 | `--out <dir>`               | Directory to write drafts into (default `~/Drop/Drafts`)                                                          |
 | `--sources-dir <dir>`       | Directory bare filenames resolve against                                                                          |
 | `--no-cache`                | Re-extract instead of reusing cached claims                                                                       |
