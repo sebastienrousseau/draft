@@ -27,8 +27,8 @@ const (
 )
 
 var (
-	openLicencePat       = regexp.MustCompile(`(?i)\b(?:cc[- ]?by(?:[- ]?(?:sa|nc|nd))?|cc0|creative commons attribution|public domain|arxiv\.org/licenses/(?:nonexclusive-distrib|cc))\b`)
-	restrictedLicencePat = regexp.MustCompile(`(?i)\ball rights reserved\b`)
+	openLicencePat       = regexp.MustCompile(`(?i)\b(?:cc[- ]?by(?:[- ]?(?:sa|nc|nd))?|cc0|creative commons attribution|public domain)\b`)
+	restrictedLicencePat = regexp.MustCompile(`(?i)\ball rights reserved\b|arxiv\.org/licenses/nonexclusive-distrib`)
 )
 
 // DetectLicence inspects sourceText for an explicit open reuse licence.

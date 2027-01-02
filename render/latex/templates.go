@@ -18,6 +18,22 @@ type Venue struct {
 	Updated       time.Time
 }
 
+// venueStyle is the style file that a venue hands out to its authors.
+var venueStyle = map[string]string{
+	"iclr2026": "iclr2026_conference.sty", "neurips2026": "neurips_2026.sty", "cvpr2026": "cvpr.sty", "acl2026": "acl.sty",
+}
+
+// StyleNote tells the author of a paper for v that its official style is not
+// part of draft, or is "" where none is needed. LaTeX makes a plain page
+// without it, and says nothing.
+func (v Venue) StyleNote() string {
+	style := venueStyle[v.Name]
+	if style == "" {
+		return ""
+	}
+	return "put " + style + " from " + v.Name + "'s author kit beside the .tex file; without it the page is a plain one"
+}
+
 var templateUpdated = time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
 
 const commonPreamble = `\usepackage[utf8]{inputenc}` + "\n" +

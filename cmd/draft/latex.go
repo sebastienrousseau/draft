@@ -42,12 +42,16 @@ func runLatex(argv []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, latexUsage)
 		return 2
 	}
-	if _, err := latex.VenueByName(*venue); err != nil {
+	template, err := latex.VenueByName(*venue)
+	if err != nil {
 		fmt.Fprintln(stderr, "draft latex:", err)
 		return 2
 	}
+	if note := template.StyleNote(); note != "" {
+		fmt.Fprintln(stderr, "draft latex:", note)
+	}
 	return writeLatexCommand(fs.Arg(0), *outDir, *compilePDF, *compiler, latex.Options{
-		Venue:       *venue,
+		Venue:       template.Name,
 		Author:      *author,
 		Affiliation: *affiliation,
 		Anonymous:   *anonymous,
@@ -73,6 +77,9 @@ func writeLatexCommand(srcPath, outDir string, compilePDF bool, compiler string,
 		dir = filepath.Dir(srcPath)
 	}
 	stem := strings.TrimSuffix(filepath.Base(srcPath), filepath.Ext(srcPath))
+	if strings.HasSuffix(stem, "-final") {
+		stem += "-" + opts.Venue // the set's own .tex is bound to its manifest
+	}
 	texPath := filepath.Join(dir, stem+".tex")
 	if err := atomicfile.Write(texPath, data, 0o644); err != nil {
 		fmt.Fprintln(stderr, "draft latex:", err)

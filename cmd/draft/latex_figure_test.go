@@ -88,7 +88,8 @@ func TestDraftLatexSubcommandRendersAndCompiles(t *testing.T) {
 	if calledCompiler != "latexmk" {
 		t.Errorf("compiler = %q, want latexmk", calledCompiler)
 	}
-	texPath := filepath.Join(finalDir, "study-final.tex")
+	// The set's own study-final.tex is bound to its manifest and stays as it is.
+	texPath := filepath.Join(finalDir, "study-final-arxiv.tex")
 	tex, err := os.ReadFile(texPath)
 	if err != nil {
 		t.Fatalf("read tex: %v", err)
@@ -104,6 +105,11 @@ func TestDraftLatexSubcommandRendersAndCompiles(t *testing.T) {
 	plainMD := filepath.Join(root, "plain.md")
 	if err := os.WriteFile(plainMD, []byte("# Plain\n\nBody text."), 0o600); err != nil {
 		t.Fatal(err)
+	}
+	out.Reset()
+	errb.Reset()
+	if code := run([]string{"latex", "--venue", "acl2026", "--out", t.TempDir(), plainMD}, &out, &errb); code != 0 || !strings.Contains(errb.String(), "acl.sty") {
+		t.Errorf("nothing says that the style is not included: %d %q", code, errb.String())
 	}
 	out.Reset()
 	errb.Reset()

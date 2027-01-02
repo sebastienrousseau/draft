@@ -4,6 +4,7 @@
 package latex
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 	"unicode/utf8"
@@ -21,6 +22,9 @@ type Options struct {
 	Anonymous      bool
 	VerifiedQuotes []string
 	References     []refs.Reference
+	// Bibliography is the .bib file that lists References, without its
+	// extension. Empty is "references".
+	Bibliography string
 }
 
 // Render turns Markdown body and its sentence attribution into deterministic
@@ -41,7 +45,7 @@ func Render(body string, att provenance.Attribution, opts Options) ([]byte, erro
 		writeBlock(&b, blk, opts.VerifiedQuotes, citeKeys)
 	}
 	if len(opts.References) > 0 {
-		b.WriteString("\n\\bibliographystyle{plain}\n\\bibliography{references}\n")
+		fmt.Fprintf(&b, "\n\\bibliographystyle{plain}\n\\bibliography{%s}\n", cmp.Or(opts.Bibliography, "references"))
 	}
 	b.WriteString("\\end{document}\n")
 	return []byte(b.String()), nil

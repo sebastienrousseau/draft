@@ -17,20 +17,25 @@ series until `0.0.999`.
   `neurips2026`, `cvpr2026`, `acl2026`, `ieee-conf`), a fuzzed LaTeX escaper
   that passes inline maths through only when it occurs verbatim in a verified
   quote and contains safe math-symbol commands only, escaped code blocks
-  (never raw `verbatim`), deterministic `references.bib` output, `--anonymous`
+  (never raw `verbatim`), a reference list of its own for each article
+  (`<stem>-references.bib`), `--anonymous`
   authoring, and optional PDF compilation with `-norc` and `-no-shell-escape`
   enforced. Wired into `draft --format latex [--venue <name>] [--anonymous]`
   (bound to the C2PA manifest and verified by `draft --verify <stem>-final.tex`)
   and `draft latex [--venue] [--anonymous] [--pdf] [--compiler latexmk|tectonic]`.
-  All seven venue templates and a real digest compiled to PDFs locally with
-  TeX Live `latexmk`.
+  `draft latex` leaves the bound `<stem>-final.tex` alone and writes
+  `<stem>-final-<venue>.tex`. The official styles of ICLR, NeurIPS, CVPR and ACL
+  are not included: draft names the file to add, and the page is a plain one
+  without it. All seven templates compiled locally with TeX Live `latexmk`, those
+  four without their official styles.
 - **Grounded chart specs, licensed source figures and CLI (`figure`, `P2.17`, `P2.18`).**
   JSON bar and line chart specs validated strictly against verified numeric
   claims or checked derivations (with zero-based bar axes and deterministic
   pure-Go SVG output carrying `<title>`, `<desc>` and claim IDs in
   `<metadata>`), plus `claims.KindCaption` verbatim caption claims and
   licence-checked figure copying that links rather than copies all-rights-reserved
-  or unlabelled figures. Wired into `draft figure chart` (re-verifying the
+  or unlabelled figures, and those under arXiv's own licence. Wired into
+  `draft figure chart` (re-verifying the
   ledger verbatim against its source document before rendering SVG) and
   `draft figure keep`.
 - **Required-works benchmark scorer (`bench/required`, `P2.24`).** Scores

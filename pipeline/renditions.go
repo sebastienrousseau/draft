@@ -93,6 +93,7 @@ func (r *Runner) writeLatexRendition(outputDir, stem, saved string, att provenan
 		Anonymous:      r.latexAnon,
 		VerifiedQuotes: quotes,
 		References:     refList,
+		Bibliography:   stem + "-references",
 	})
 	name := stem + "-final.tex"
 	path := filepath.Join(outputDir, "final", name)
@@ -104,10 +105,14 @@ func (r *Runner) writeLatexRendition(outputDir, stem, saved string, att provenan
 		return provenance.Rendition{}, false
 	}
 	if len(refList) > 0 {
-		bibPath := filepath.Join(outputDir, "final", "references.bib")
+		bibPath := filepath.Join(outputDir, "final", stem+"-references.bib")
 		if err := atomicfile.Write(bibPath, []byte(latex.WriteBibTeX(refList)), 0o644); err != nil {
-			r.warn("could not write references.bib: " + err.Error())
+			r.warn("could not write the references: " + err.Error())
 		}
+	}
+	venue, _ := latex.VenueByName(r.latexVenue) // Render has refused an unknown one
+	if note := venue.StyleNote(); note != "" {
+		r.warn(note)
 	}
 	sum := sha256.Sum256(data)
 	r.log("saved tex: " + shortPath(r.cfg, path))

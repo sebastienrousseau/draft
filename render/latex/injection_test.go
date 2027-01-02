@@ -51,3 +51,15 @@ func TestCodeKeepsItsLinesAndSpaces(t *testing.T) {
 		t.Errorf("%v\n%s", err, out)
 	}
 }
+
+// Four venues hand their style out themselves. The note names the file that
+// the template looks for.
+func TestAVenueWithItsOwnStyleSaysWhichFileIsMissing(t *testing.T) {
+	for _, v := range Venues() {
+		style := venueStyle[v.Name]
+		asks := strings.Contains(v.Preamble, `\IfFileExists{`)
+		if asks != (style != "") || !strings.Contains(v.Preamble, style) || (v.StyleNote() != "") != asks || !strings.Contains(v.StyleNote(), style) {
+			t.Errorf("%s: style %q, note %q", v.Name, style, v.StyleNote())
+		}
+	}
+}

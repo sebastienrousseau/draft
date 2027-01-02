@@ -144,10 +144,13 @@ func TestLatexRenditionIsWrittenBoundAndVerified(t *testing.T) {
 	if !r.OK() || r.Rendition.Format != "tex" {
 		t.Errorf("tex does not verify: %+v %v", r.Rendition, r.Problems)
 	}
+	if !hasLog(logs, "neurips_2026.sty") {
+		t.Errorf("nothing says that the style is not included: %v", logs)
+	}
 	if !hasLog(logs, "saved tex: ") {
 		t.Errorf("no saved tex log in %v", logs)
 	}
-	if _, err := os.Stat(filepath.Join(filepath.Dir(texPath), "references.bib")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(filepath.Dir(texPath), stem+"-references.bib")); !os.IsNotExist(err) {
 		t.Errorf("references.bib should not exist without cited refs, got err=%v", err)
 	}
 
@@ -164,13 +167,17 @@ func TestLatexRenditionIsWrittenBoundAndVerified(t *testing.T) {
 	if _, ok := runner.writeLatexRendition(dir, "art", "# Title\n\nBody [1].", provenance.Attribution{}, recs, cited); !ok {
 		t.Fatal("writeLatexRendition failed with valid output dir")
 	}
-	bib, err := os.ReadFile(filepath.Join(finalDir, "references.bib"))
+	// Two articles of a day share the folder, and each keeps its own list.
+	tex, _ := os.ReadFile(filepath.Join(finalDir, "art-final.tex"))
+	if !strings.Contains(string(tex), `\bibliography{art-references}`) {
+		t.Errorf("the article names another list:\n%s", tex)
+	}
+	bib, err := os.ReadFile(filepath.Join(finalDir, "art-references.bib"))
 	if err != nil || !strings.Contains(string(bib), "@misc{lee2026,") {
 		t.Errorf("references.bib = %q, %v", bib, err)
 	}
 	// Block references.bib by making it a directory to exercise the warning branch.
-	bibPath := filepath.Join(finalDir, "references.bib")
-	_ = os.Remove(bibPath)
+	bibPath := filepath.Join(finalDir, "art2-references.bib")
 	if err := os.Mkdir(bibPath, 0o755); err != nil {
 		t.Fatal(err)
 	}

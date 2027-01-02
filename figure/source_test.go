@@ -34,6 +34,11 @@ func TestUnlicensedFigureIsLinkedNotCopied(t *testing.T) {
 		t.Error("figures directory was created for restricted source")
 	}
 
+	// arXiv's own licence lets arXiv pass the paper on, and nobody else.
+	if got := DetectLicence("See http://arxiv.org/licenses/nonexclusive-distrib/1.0/"); got != LicenceRestricted {
+		t.Errorf("arXiv's licence: %v", got)
+	}
+
 	// Unknown licence -> link only.
 	unknownOut := filepath.Join(dir, "unknown")
 	got, err = KeepSourceFigure(fig, section, "No licence notice on page.", unknownOut)
