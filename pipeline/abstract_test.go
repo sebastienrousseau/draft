@@ -104,6 +104,11 @@ func TestAnAbstractThatIsNotReadWholeIsRefused(t *testing.T) {
 		"the paper after it":    {"Abstract\n" + about(51) + "\nKeywords: pumps", errAbstractSize},
 		"cut at a column":       {"Abstract\n" + long + " The pumps of\n\nKeywords: pumps", errAbstractRead},
 		"begun in a column":     {"Abstract\nof towns. " + long + "\n\nKeywords: pumps", errAbstractRead},
+		"begun mid-citation":    {"Abstract\nMun et al., 2019). " + long + "\n\nKeywords: pumps", errAbstractRead},
+		"cut mid-parenthesis":   {"Abstract\n" + long + " Others agree (Wang et al.\n\nKeywords: pumps", errAbstractRead},
+		"a body reference":      {"Abstract\n" + long + " The planner stops (Figure 1a).\n\nKeywords: pumps", errAbstractRead},
+		"a literature citation": {"Abstract\n" + long + " Prior work agrees (Goodkind and Bicknell, 2018; Wilcox et al., 2023a).\n\nKeywords: pumps", errAbstractRead},
+		"neighbouring column":   {"Abstract\n" + about(2) + "\n\n" + about(2) + "\n\n" + about(2) + "\n\nKeywords: pumps", errAbstractRead},
 		"a column inside":       {"Abstract\n" + long + " The pumps of\n\nold towns leak.\n\nKeywords: pumps", errAbstractRead},
 		"a note's number":       {"Abstract\n" + long + "1\n\nKeywords: pumps", errAbstractRead},
 		"a notice inside":       {"Abstract\n" + long + "\n\nReceived: 4 May 2026\n\n" + long + "\n\nKeywords: pumps", errAbstractRead},
@@ -129,6 +134,9 @@ func TestAnAbstractThatIsNotReadWholeIsRefused(t *testing.T) {
 		if _, err := abstractOf(paper("Abstract\n" + about(n) + "\nKeywords: pumps")); err != nil {
 			t.Errorf("%d words: %v", 10*n, err)
 		}
+	}
+	if _, err := abstractOf(paper("Abstract\n" + about(3) + "\n\n" + about(3) + "\nKeywords: pumps")); err != nil {
+		t.Errorf("two unlabelled paragraphs: %v", err)
 	}
 }
 

@@ -171,6 +171,7 @@ func TestAWordBrokenAtALinesEndIsWhole(t *testing.T) {
 		"is a dis‑\ntinct tool":                 "is a distinct tool",
 		"is a dis‐\ntinct, high‑speed tool":     "is a distinct, high‑speed tool",
 		"the parent–\nchild bond, 2020–\n2026":  "the parent–child bond, 2020–2026",
+		"rates of 58.9%–\n69.8%":                "rates of 58.9%–69.8%",
 		"differentiation—\npre":                 "differentiation—pre",
 		"N‒\ndoped dots":                        "N‒doped dots",
 		"with efficient \u00adcognition":        "with efficient cognition",
@@ -198,11 +199,12 @@ func TestWholeWordsAllocatesNothingOnPlainText(t *testing.T) {
 }
 
 // "multi-" stood at the end of a line before "(n=6)", and was read as
-// "multi(n=6)" (PMC13810102, 2027-01-01).
+// "multi(n=6)" (PMC13810102, 2027-01-01); "394,336-\nparameter" was read as
+// "394,336parameter" (2612.49418, 2027-01-02).
 func TestAHyphenLostBeforeANumberOrABracketIsFound(t *testing.T) {
-	path := readAs(t, "Mixed or multi-\n(n=6) methods for COVID-\n19 and a pro-\n(n=7), and a rise-\n[2].")
-	got := JoinedWords(context.Background(), path, "Mixed or multi(n=6) methods for COVID19 and a pro (n=7), and a rise [2].")
-	if !got["multi"] || !got["covid19"] || got["pro"] || got["rise"] || len(got) != 2 {
+	path := readAs(t, "Mixed or multi-\n(n=6) methods for COVID-\n19, a 394,336-\nparameter model, a pro-\n(n=7), and a rise-\n[2].")
+	got := JoinedWords(context.Background(), path, "Mixed or multi(n=6) methods for COVID19, a 394,336parameter model, a pro (n=7), and a rise [2].")
+	if !got["multi"] || !got["covid19"] || !got["336parameter"] || got["pro"] || got["rise"] || len(got) != 3 {
 		t.Errorf("joined: %v", got)
 	}
 }
@@ -222,6 +224,22 @@ func TestAHyphenLostAtALinesEndIsPutBack(t *testing.T) {
 	const turkish = "İstanbulwide, i̇stanbul-wide"
 	if got := rehyphened(turkish, map[string]int{"i̇stanbulwide": 10}); got != turkish {
 		t.Errorf("a letter that grows in lower case: %q", got)
+	}
+	// "de-\ncide" with "de" and "claude-code" elsewhere once rewrote
+	// "31 Dec 2026" to "31 De-c 2026" (2612.50412, 2027-01-02).
+	const stamp = "arXiv:2612.50412v1 [cs.CR] 31 Dec 2026\nThe de facto tool tests claude-code and must decide."
+	stampPath := readAs(t, "The de facto tool tests claude-code and must de-\ncide.")
+	if got := WithHyphens(context.Background(), stampPath, stamp); got != stamp {
+		t.Errorf("substring hyphen rewrote word: %q", got)
+	}
+	if got := rehyphened(stamp, map[string]int{"dec": 2}); got != stamp {
+		t.Errorf("rehyphened matched substring hyphen: %q", got)
+	}
+	if at := joinOf("claimworld", "Theclaim", "worldwide"); at != 5 {
+		t.Errorf("joinOf glued next boundary = %d, want 5", at)
+	}
+	if at := joinOf("claimword", "Theclaim", "wordplay"); at != 0 {
+		t.Errorf("joinOf short glued next = %d, want 0", at)
 	}
 }
 

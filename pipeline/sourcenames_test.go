@@ -191,3 +191,46 @@ func TestAJoinedLetterDoesNotHideTheTitle(t *testing.T) {
 		t.Errorf("a single author is %q", alone.by())
 	}
 }
+
+// Single-affiliation eLife author lists carry "*" without institute digits
+// (eLife 111762), Springer prints journal banners between RESEARCH and Open
+// Access (s44147-026-01199-w), and a sole-author Scientific Reports article
+// prints no middle dot above Keywords (s41598-026-76405-z, 2027-01-02).
+func TestJournalTitlesAndSoleAuthorsUnderBanners(t *testing.T) {
+	elife := readSourceInfo("RESEARCH ARTICLE\n\nHippocampal representations\ndifferentiate reactive responses\nChelsey C Damphousse, Olivia L Calvin, A David Redish*\nDepartment of Neuroscience\n2026")
+	if elife.Title != "Hippocampal representations differentiate reactive responses" || elife.by() != "Damphousse et al." {
+		t.Errorf("elife: %+v", elife)
+	}
+	wrapped := readSourceInfo("Research Article\n\nNuclear CK1δ as a critical determinant\nof circadian period\nFidel Emmanuel Serrano, Daniela Marzoll,\nMichael Brunner*\n2026")
+	if wrapped.Title != "Nuclear CK1δ as a critical determinant of circadian period" || wrapped.by() != "Serrano et al." {
+		t.Errorf("wrapped elife: %+v", wrapped)
+	}
+	if title, author := underKind([]string{"Research Article", "Title", "Fidel Serrano,"}); title != "" || author != "" {
+		t.Errorf("trailing comma at end of lines matched: %q by %q", title, author)
+	}
+	springer := readSourceInfo("RESEARCH\n\n(2026) 73:346\n\nJournal of Engineering\nand Applied Science\n\nOpen Access\n\nChamfer effect in the step\nof the fluidic oscillator\nWaridho Iskandar1, James Julian2*\n")
+	if springer.Title != "Chamfer effect in the step of the fluidic oscillator" || springer.by() != "Iskandar et al." {
+		t.Errorf("springer: %+v", springer)
+	}
+	scirep := readSourceInfo("Scientific Reports\nARTICLE | Article in Press\n\nA BERT-based multi-task learning framework\nfor social media opinion mining\nWei-Wei Liu\nReceived: 27 April 2026 / Accepted: 13 October 2026\n© The Author(s) 2026\n\nAbstract\nCompared to single-task models.\nKeywords BERT · Multi-task learning · Text classification\n")
+	if scirep.Title != "A BERT-based multi-task learning framework for social media opinion mining" || scirep.by() != "Liu" || scirep.Year != "2026" {
+		t.Errorf("scirep sole author: %+v (by %q)", scirep, scirep.by())
+	}
+	noAuthor := readSourceInfo("Scientific Reports\nARTICLE | Article in Press\n\nAbstract\nSome text here.\nWei-Wei Liu\nReceived: 27 April 2026\nKeywords BERT · Multi-task learning · Text classification\n")
+	if noAuthor.Author != "" {
+		t.Errorf("text after abstract matched as author: %+v", noAuthor)
+	}
+	kindAfterAbstract := readSourceInfo("RESEARCH\n\nSome heading\n\nAbstract\nWaridho Iskandar1, James Julian2*\n")
+	if kindAfterAbstract.Author != "" {
+		t.Errorf("underKind or underHeader scanned past abstract: %+v", kindAfterAbstract)
+	}
+	if title, author := soleUnderBanner([]string{"Banner", "Wei-Wei Liu", "Received: 27 April 2026"}); title != "" || author != "" {
+		t.Errorf("soleUnderBanner took banner as title: %q by %q", title, author)
+	}
+	if title, author := soleUnderBanner([]string{"Banner", "", "Title", "Wei-Wei Liu"}); title != "" || author != "" {
+		t.Errorf("soleUnderBanner without date strip matched: %q by %q", title, author)
+	}
+	if got := readSourceInfo("Abstract\n\nSome heading\nWaridho Iskandar1, James Julian2*\n"); got.Author != "" {
+		t.Errorf("underHeader scanned past opening abstract: %+v", got)
+	}
+}

@@ -77,18 +77,20 @@ func respaced(line string, spaced map[string]string) string {
 var (
 	lineHyphen = regexp.MustCompile(`(\p{L}{2,})-\n(\p{L}+)`)
 	letterRun  = regexp.MustCompile(`\p{L}+`)
-	// signHyphen is one before a number or a bracket on the next line, which
-	// pdftotext leaves out too: "COVID-\n19".
-	signHyphen = regexp.MustCompile(`(\p{L}{2,})-\n(\p{N}+|\()`)
+	// signHyphen is one before a number or a bracket on the next line, or after
+	// a number before a word, which pdftotext leaves out too: "COVID-\n19",
+	// "394,336-\nparameter" (2612.49418, 2027-01-02).
+	signHyphen = regexp.MustCompile(`(\p{L}{2,})-\n(\p{N}+|\()|(\p{N}+)-\n(\p{L}{2,})`)
 	// otherHyphen is U+2010 or U+2011, and lineDash a dash, inside a word that
 	// two lines share.
 	otherHyphen = regexp.MustCompile(`(\p{L})[‐‑]\n(\p{Ll})`)
-	lineDash    = regexp.MustCompile(`([\p{L}\p{N}][‒–—])\n([\p{L}\p{N}])`)
+	lineDash    = regexp.MustCompile(`([\p{L}\p{N}%][‒–—])\n([\p{L}\p{N}])`)
 	softInside  = regexp.MustCompile(`\x{AD}+([^\n\x{AD}])`)
 	// freePrefix is one that is written with a hyphen and without: "non-clinical".
 	freePrefix = regexp.MustCompile(`^(?:anti|co|inter|intra|micro|mid|multi|non|over|post|pre|pseudo|quasi|re|semi|sub|super|ultra|under)$`)
 	// afterHyphen is what follows a hyphen inside a line.
-	afterHyphen = regexp.MustCompile(`\p{L}-(\p{L}+)`)
+	afterHyphen  = regexp.MustCompile(`\p{L}-(\p{L}+)`)
+	hyphenedWord = regexp.MustCompile(`\p{L}+-\p{L}+`)
 )
 
 // JoinedWords is the words of text, the PDF at path in reading order, that
@@ -108,8 +110,9 @@ func JoinedWords(ctx context.Context, path, text string) map[string]bool {
 	}
 	small := strings.ToLower(text)
 	for _, m := range signHyphen.FindAllStringSubmatch(strings.ToLower(drawn), -1) {
-		if strings.Contains(small, m[1]+m[2]) {
-			out[strings.TrimSuffix(m[1]+m[2], "(")] = true
+		word := m[1] + m[2] + m[3] + m[4]
+		if strings.Contains(small, word) {
+			out[strings.TrimSuffix(word, "(")] = true
 		}
 	}
 	return out
@@ -171,14 +174,17 @@ func WithHyphens(ctx context.Context, path, text string) string {
 }
 
 // rehyphened is text with a hyphen after the first part of each word of first
-// that text also has with one.
+// that text also writes as a whole hyphenated word.
 func rehyphened(text string, first map[string]int) string {
-	lower := strings.ToLower(text)
+	hyphened := map[string]bool{}
+	for _, m := range hyphenedWord.FindAllString(strings.ToLower(text), -1) {
+		hyphened[m] = true
+	}
 	return letterRun.ReplaceAllStringFunc(text, func(w string) string {
 		small := strings.ToLower(w)
 		at, ok := first[small]
 		// A letter can take more bytes in lower case, and at counts those.
-		if !ok || len(small) != len(w) || !strings.Contains(lower, small[:at]+"-"+small[at:]) {
+		if !ok || len(small) != len(w) || !hyphened[small[:at]+"-"+small[at:]] {
 			return w
 		}
 		return w[:at] + "-" + w[at:]
@@ -191,7 +197,8 @@ func rehyphened(text string, first map[string]int) string {
 func joinOf(w, first, next string) int {
 	for at := min(len(first), len(w)-1); at != 0; at-- {
 		whole := at == len(first) || at >= minGluedPart
-		if whole && strings.HasSuffix(first, w[:at]) && strings.HasPrefix(next, w[at:]) {
+		wholeNext := len(w)-at == len(next) || len(w)-at >= minGluedPart
+		if whole && wholeNext && strings.HasSuffix(first, w[:at]) && strings.HasPrefix(next, w[at:]) {
 			return at
 		}
 	}

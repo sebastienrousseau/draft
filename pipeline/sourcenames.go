@@ -133,8 +133,8 @@ func (s sourceInfo) link() string {
 
 var (
 	// authorLine opens a line of names: "Yiwen Song1 , Yale Song1" or
-	// "Moein Taherinezhad1 , Sebastian Maier2,3".
-	authorLine = regexp.MustCompile(`^\p{Lu}[\p{Ll}'’-]+\.?(?:\s\p{Lu}\.)?\s(\p{Lu}[\p{L}'’-]+)\p{N}*\s*(?:[,†*∗\p{N}]|and\b|$)`)
+	// "Moein Taherinezhad1 , Sebastian Maier2,3" or "Wei-Wei Liu".
+	authorLine = regexp.MustCompile(`^\p{Lu}[\p{Ll}'’]+(?:-\p{Lu}?[\p{Ll}'’]+)*\.?(?:\s\p{Lu}\.)?\s(\p{Lu}[\p{L}'’-]+)\p{N}*\s*(?:[,†*∗\p{N}]|and\b|$)`)
 	// arxivStamp is the line arXiv prints down a preprint's margin.
 	arxivStamp = regexp.MustCompile(`arXiv:\S+\s+\[[^\]]+\]\s+\d{1,2}\s+\p{L}{3}\s+((?:19|20)\d{2})`)
 	// authorBreak parts the names in a PDF's author record.
@@ -160,6 +160,8 @@ func readSourceInfo(text string) sourceInfo {
 	info.head = head
 	if t, a := inJournal(head, lines); t != "" {
 		info.Title, info.Author = t, a
+	} else if t, a := soleUnderBanner(lines); t != "" {
+		info.Title, info.Author, info.Alone = t, a, true
 	}
 	if info.Author == "" {
 		info = info.underHeader(lines)
@@ -216,6 +218,9 @@ func notATitle(line string) bool { return noTitle.MatchString(line) || wrongLett
 // something else: the block above the first line of numbered names. It ends
 // where that names the first author itself (2612.00528, 2027-01-01).
 func (s sourceInfo) underHeader(lines []string) sourceInfo {
+	if end := slices.IndexFunc(lines, func(l string) bool { return abstractHead.MatchString(strings.TrimSpace(l)) }); end >= 0 {
+		lines = lines[:end]
+	}
 	at := slices.IndexFunc(lines, func(l string) bool { return numberedNames.MatchString(strings.TrimSpace(l)) })
 	if at < 1 {
 		return s
@@ -298,19 +303,28 @@ var lineEndHyphen = regexp.MustCompile(`-\n`)
 var kindOfPaper = regexp.MustCompile(`(?i)^(?:article|original (?:paper|article|research)|research(?: article)?|review(?: article)?|viewpoint|case report)$`)
 
 // underKind is the title and lead author under such a line: the next block of
-// lines, and the first of the names after it, which have institutes' numbers.
+// lines, and the first of the names after it, which have institutes' numbers or
+// a correspondence mark.
 func underKind(lines []string) (title, author string) {
 	at := slices.IndexFunc(lines, func(l string) bool { return kindOfPaper.MatchString(strings.TrimSpace(l)) })
 	if at < 0 {
 		return "", ""
 	}
 	var words []string
-	for _, l := range lines[at+1:] {
+	rest := lines[at+1:]
+	for i, l := range rest {
 		l = strings.TrimSpace(l)
-		if m := firstName.FindStringSubmatch(l); m != nil && len(words) > 0 {
+		if abstractHead.MatchString(l) {
+			break
+		}
+		if strings.EqualFold(l, "open access") {
+			words = nil
+			continue
+		}
+		if m := kindAuthor(rest, i); m != nil && len(words) > 0 {
 			return strings.Join(words, " "), m[1]
 		}
-		if l != "" && !strings.EqualFold(l, "open access") {
+		if l != "" {
 			words = append(words, strings.Fields(l)...)
 		}
 		if len(words) > maxTitleWords {
@@ -320,8 +334,28 @@ func underKind(lines []string) (title, author string) {
 	return "", ""
 }
 
+func kindAuthor(lines []string, i int) []string {
+	line := strings.TrimSpace(lines[i])
+	if strings.HasSuffix(line, ",") && i+1 < len(lines) {
+		line += " " + strings.TrimSpace(lines[i+1])
+	}
+	if m := firstName.FindStringSubmatch(line); m != nil {
+		return m
+	}
+	return markedNames.FindStringSubmatch(line)
+}
+
 // firstName opens a line of names, the surname kept: "Xijia Tang1,2, PhD".
 var firstName = regexp.MustCompile(`^\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+){0,3}\s(\p{Lu}[\p{L}'’-]+)(?:\s?\d[\d,*†]*(?:\s?[,;]|\s+and\b|\s*$)|[\s\p{Cf}]*,\d[\d,]*\s+\p{Lu})`)
+
+// markedNames is a single-affiliation author list with no institute numbers,
+// where only the corresponding author carries a sign:
+// "Chelsey C Damphousse, Olivia L Calvin, A David Redish*" (eLife 111762, 2027-01-02).
+var markedNames = regexp.MustCompile(`^\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+){0,3}\s(\p{Lu}[\p{L}'’-]+)(?:,\s+\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+){0,3}\s\p{Lu}[\p{L}'’-]+)+[*†‡∗]$`)
+
+// dateStrip opens the received or copyright line below a sole author under a
+// journal banner (Scientific Reports s41598-026-76405-z, 2027-01-02).
+var dateStrip = regexp.MustCompile(`^(?:Received|Accepted|Published):|^©\s`)
 
 // maxTitleWords is how far a title goes on before what follows is no title.
 const maxTitleWords = 45
@@ -344,20 +378,52 @@ func underBanner(lines []string) (title, author string) {
 		names, most = numberedNames, 6
 	}
 	for i, l := range lines {
-		m := names.FindStringSubmatch(strings.TrimSpace(l))
+		line := strings.TrimSpace(l)
+		if abstractHead.MatchString(line) {
+			break
+		}
+		m := names.FindStringSubmatch(line)
 		if m == nil || bannerWords.MatchString(l) {
 			continue
 		}
-		from := i
-		for from > 0 && i-from < most && strings.TrimSpace(lines[from-1]) != "" {
-			from--
+		if t := blockAbove(lines, i, most); t != "" {
+			return t, m[1]
 		}
-		if from == 0 || from == i {
-			return "", ""
-		}
-		return strings.Join(strings.Fields(strings.Join(lines[from:i], " ")), " "), m[1]
+		return "", ""
 	}
 	return "", ""
+}
+
+// soleUnderBanner finds a single author between a title block and a received
+// or copyright strip under a journal banner (s41598-026-76405-z).
+func soleUnderBanner(lines []string) (title, author string) {
+	for i := 1; i+1 < len(lines); i++ {
+		line := strings.TrimSpace(lines[i])
+		if abstractHead.MatchString(line) {
+			break
+		}
+		m := authorLine.FindStringSubmatch(line)
+		if m == nil || !strings.HasSuffix(line, m[1]) || !dateStrip.MatchString(strings.TrimSpace(lines[i+1])) {
+			continue
+		}
+		if t := blockAbove(lines, i, 3); t != "" {
+			return t, m[1]
+		}
+	}
+	return "", ""
+}
+
+// blockAbove is up to most non-blank lines immediately above line i, or ""
+// when none stand there or the block opens the page.
+func blockAbove(lines []string, i, most int) string {
+	from := i
+	for from > 0 && i-from < most && strings.TrimSpace(lines[from-1]) != "" {
+		from--
+	}
+	if from == 0 || from == i {
+		return ""
+	}
+	return strings.Join(strings.Fields(strings.Join(lines[from:i], " ")), " ")
 }
 
 // names are the words that name the source in prose: the lead author's

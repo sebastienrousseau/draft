@@ -34,6 +34,7 @@ func TestRaisedLettersAreFoundByTheirPlace(t *testing.T) {
 		"lowered":             {[]string{"0 100 10 110 IC", "10 105 14 111 50"}, nil},
 		"small capitals":      {[]string{"0 100 10 110 P", "10 102 30 110 ARSE"}, nil},
 		"as large":            {[]string{"0 100 10 110 of", "10 98 30 106 towns"}, nil},
+		"full-box power":      {[]string{"0 100 10 110 χ", "10 96 14 106 2", "18 100 30 110 ="}, []RaisedText{{"χ", "2", "="}}},
 		"set apart":           {[]string{"0 100 10 110 of", "12 99 16 105 6", "18 100 30 110 b"}, nil},
 		"just too far":        {[]string{"0 100 10 110 of", "11.5 99 16 105 6"}, nil},
 		"over the word":       {[]string{"0 100 30 110 town", "5 99 9 105 6"}, nil},

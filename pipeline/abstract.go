@@ -123,28 +123,67 @@ func withoutFurniture(text string) string {
 	return strings.Join(paragraphs[from:to], "\n\n")
 }
 
+// maxUnlabelledParagraphs caps an abstract without section labels: three or
+// more unlabelled paragraphs between Abstract and Introduction indicate a
+// neighbouring column interleaved by pdftotext (2612.49560, 2027-01-02).
+const maxUnlabelledParagraphs = 2
+
 // readsWhole reports an abstract whose paragraphs each begin and end as
 // sentences do, with nothing of the page between them: a column beside an
 // abstract can stand in the middle of it. One in labelled parts has to reach
 // what came out.
 func readsWhole(text string) bool {
-	if partLabel.MatchString(text) && !tellsOutcome.MatchString(text) {
+	labelled := partLabel.MatchString(text)
+	if labelled && !tellsOutcome.MatchString(text) {
 		return false
 	}
-	return !slices.ContainsFunc(paragraphGap.Split(text, -1), func(p string) bool {
+	count := 0
+	for _, p := range paragraphGap.Split(text, -1) {
 		p = strings.Join(strings.Fields(p), " ")
-		return p != "" && !partAlone.MatchString(p) && !isParagraph(p)
-	})
+		if p == "" || partAlone.MatchString(p) {
+			continue
+		}
+		count++
+		if (!labelled && count > maxUnlabelledParagraphs) || !isParagraph(p) {
+			return false
+		}
+	}
+	return true
 }
 
 // spaceLeft is the space that pdftotext puts after a lowered figure: "(CH3 O2 )"
-// and "meq O2 /kg" (PMC13905068, 2027-01-01).
-var spaceLeft = regexp.MustCompile(` \)| /\p{L}`)
+// and "meq O2 /kg" (PMC13905068, 2027-01-01). bodyRef is a cross-reference or
+// multi-work literature citation from a neighbouring column (2612.50856,
+// 2612.49560, 2027-01-02).
+var (
+	spaceLeft = regexp.MustCompile(` \)| /\p{L}`)
+	bodyRef   = regexp.MustCompile(`\((?:see )?(?:Figure|Fig\.?|Table|Section|Sec\.) \d|\([^()]*\b(?:19|20)\d{2}[a-z]?(?:,\s*[a-z])?;[^()]*\b(?:19|20)\d{2}`)
+)
+
+// balancedParens reports whether every opening parenthesis in p is closed in
+// order and no closing one appears without an opening one. A paragraph from a
+// neighbouring column often opens mid-citation ("Mun et al., 2019).",
+// 2612.50856, 2027-01-02) or ends before closing its own.
+func balancedParens(p string) bool {
+	depth := 0
+	for _, r := range p {
+		switch r {
+		case '(':
+			depth++
+		case ')':
+			if depth == 0 {
+				return false
+			}
+			depth--
+		}
+	}
+	return depth == 0
+}
 
 // isParagraph reports whole sentences that can be printed as the page has them.
 func isParagraph(p string) bool {
 	p = partLabel.ReplaceAllString(p, "")
-	if p == "" || furniture.MatchString(p) || spaceLeft.MatchString(p) || strings.Contains(p, "\u00AD") || garbled(statistic.ReplaceAllString(innerLabel.ReplaceAllString(p, "$1 $2"), " ")) {
+	if p == "" || furniture.MatchString(p) || spaceLeft.MatchString(p) || bodyRef.MatchString(p) || !balancedParens(p) || strings.Contains(p, "\u00AD") || garbled(statistic.ReplaceAllString(innerLabel.ReplaceAllString(p, "$1 $2"), " ")) {
 		return false
 	}
 	return unicode.IsUpper([]rune(p)[0]) && strings.ContainsAny(p[len(p)-1:], ".!?")

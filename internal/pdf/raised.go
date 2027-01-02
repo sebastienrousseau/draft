@@ -76,9 +76,11 @@ func (w boxedWord) raisedBy(before, after []boxedWord) bool {
 }
 
 // raisedOn reports whether w is raised print on the word beside it, gap points
-// away.
+// away. A superscript glyph can carry its neighbour's em-box height while
+// sitting shifted above it ("χ²", BMC s12903-026-09223-4, 2027-01-02).
 func (w boxedWord) raisedOn(beside boxedWord, gap float64) bool {
 	height := beside.y1 - beside.y0
-	return max(gap, -gap) < raisedGap && w.y1-w.y0 < raisedSize*height &&
+	smallerOrShifted := w.y1-w.y0 < raisedSize*height || w.y0 < beside.y0-raisedFoot*height
+	return max(gap, -gap) < raisedGap && smallerOrShifted &&
 		w.y1 > beside.y0 && w.y1 < beside.y1-raisedFoot*height
 }
