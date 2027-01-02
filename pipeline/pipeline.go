@@ -17,7 +17,6 @@ import (
 	"os"
 	"slices"
 	"strconv"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -70,8 +69,12 @@ type Job struct {
 	// came from, so the provenance can name it.
 	Origins map[string]string
 	// Formats are the renditions to write beside the Markdown: "html",
-	// "docx" and "pdf". Each is bound to the manifest by its digest.
+	// "docx", "pdf" and/or "latex". Each is bound to the manifest by its digest.
 	Formats []string
+	// Venue names a built-in LaTeX template when Formats includes "latex".
+	Venue string
+	// Anonymous omits author and affiliation from rendered LaTeX output.
+	Anonymous bool
 }
 
 // Runner executes jobs against an ordered chain of engines, advancing to the
@@ -198,6 +201,9 @@ type runState struct {
 	stem         string
 	words        int
 	refineRounds []provenance.RefineRound
+	latexOut     bool
+	latexVenue   string
+	latexAnon    bool
 }
 
 // withSkeleton defaults the style and the skeleton, and sets the word band
@@ -320,11 +326,11 @@ func (r *Runner) startRun(ctx context.Context, job Job) {
 }
 
 func (r *Runner) run(ctx context.Context, job Job) error {
-	formats, err := render.ParseFormats(strings.Join(job.Formats, ","))
+	formats, latexOut, err := parseJobFormats(job.Formats, job.Venue)
 	if err != nil {
 		return err
 	}
-	r.formats = formats
+	r.formats, r.latexOut, r.latexVenue, r.latexAnon = formats, latexOut, job.Venue, job.Anonymous
 	if job.ReviewPath != "" {
 		return r.review(ctx, job)
 	}

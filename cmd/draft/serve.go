@@ -27,6 +27,8 @@ var subcommandTable = map[string]func([]string, io.Writer, io.Writer) int{
 	"check":      runCheck,
 	"serve":      runServe,
 	"review":     runReview,
+	"latex":      runLatex,
+	"figure":     runFigure,
 }
 
 const serveUsage = "usage: draft serve [--root DIR] [--http 127.0.0.1:PORT]"

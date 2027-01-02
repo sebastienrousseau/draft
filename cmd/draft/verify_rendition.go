@@ -12,7 +12,7 @@ import (
 
 // renditionSuffixes are the set files in other formats, each checked
 // against its own digest as well as the article's.
-var renditionSuffixes = []string{"-final.html", "-final.docx", "-final.pdf"}
+var renditionSuffixes = []string{"-final.html", "-final.docx", "-final.pdf", "-final.tex"}
 
 // checkRendition checks path against the manifest's record of it when it is
 // a rendition, and does nothing otherwise.

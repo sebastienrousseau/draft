@@ -9,8 +9,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sebastienrousseau/draft/claims"
 	"github.com/sebastienrousseau/draft/engine"
 	"github.com/sebastienrousseau/draft/provenance"
+	"github.com/sebastienrousseau/draft/refs"
 )
 
 // The formats asked for are written beside the Markdown, and each is bound
@@ -104,5 +106,79 @@ func TestAnUnknownFormatFailsTheRun(t *testing.T) {
 	_, errText, _ := drain(t, testConfig(t), []engine.Engine{okEngine("fake")}, Job{Sources: []string{writeSource(t)}, Formats: []string{"rtf"}})
 	if !strings.Contains(errText, `unknown format "rtf"`) {
 		t.Errorf("got %q", errText)
+	}
+	_, errText, _ = drain(t, testConfig(t), []engine.Engine{okEngine("fake")}, Job{Sources: []string{writeSource(t)}, Formats: []string{"latex"}, Venue: "nonexistent"})
+	if !strings.Contains(errText, `unknown venue "nonexistent"`) {
+		t.Errorf("unknown venue got %q", errText)
+	}
+}
+
+func TestLatexRenditionIsWrittenBoundAndVerified(t *testing.T) {
+	done, errText, logs := drain(t, testConfig(t), []engine.Engine{okEngine("fake")}, Job{
+		Sources:   []string{writeSource(t)},
+		Formats:   []string{"latex, "},
+		Venue:     "neurips2026",
+		Anonymous: true,
+	})
+	if errText != "" {
+		t.Fatal(errText)
+	}
+	stem := strings.TrimSuffix(filepath.Base(done.OutputPath), "-final.md")
+	texPath := filepath.Join(filepath.Dir(done.OutputPath), stem+"-final.tex")
+	data, err := os.ReadFile(texPath)
+	if err != nil {
+		t.Fatalf("tex not written: %v", err)
+	}
+	for _, want := range []string{`\usepackage{neurips_2026}`, "Anonymous Author(s)", `\end{document}`} {
+		if !strings.Contains(string(data), want) {
+			t.Errorf("missing %q in:\n%s", want, data)
+		}
+	}
+	manifest, err := os.ReadFile(done.ManifestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := os.ReadFile(filepath.Join(filepath.Dir(filepath.Dir(done.OutputPath)), "source", stem+"-body.md"))
+	r := provenance.CheckArticle(string(body), manifest, nil, nil)
+	r.CheckRendition(texPath, data)
+	if !r.OK() || r.Rendition.Format != "tex" {
+		t.Errorf("tex does not verify: %+v %v", r.Rendition, r.Problems)
+	}
+	if !hasLog(logs, "saved tex: ") {
+		t.Errorf("no saved tex log in %v", logs)
+	}
+	if _, err := os.Stat(filepath.Join(filepath.Dir(texPath), "references.bib")); !os.IsNotExist(err) {
+		t.Errorf("references.bib should not exist without cited refs, got err=%v", err)
+	}
+
+	// Direct check of BibTeX writing and write-failure warnings.
+	dir := t.TempDir()
+	finalDir := filepath.Join(dir, "final")
+	if err := os.MkdirAll(finalDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	runner := NewRunner(testConfig(t), nil, nil)
+	runner.latexOut, runner.latexVenue = true, "arxiv"
+	cited := []*citedRef{{ref: refs.Reference{Label: "1", Key: "lee2026", Title: "Pumps", FirstAuthor: "Lee", Year: 2026}}}
+	recs := []claims.Record{{SourceQuote: "The loss is $x^2$."}}
+	if _, ok := runner.writeLatexRendition(dir, "art", "# Title\n\nBody [1].", provenance.Attribution{}, recs, cited); !ok {
+		t.Fatal("writeLatexRendition failed with valid output dir")
+	}
+	bib, err := os.ReadFile(filepath.Join(finalDir, "references.bib"))
+	if err != nil || !strings.Contains(string(bib), "@misc{lee2026,") {
+		t.Errorf("references.bib = %q, %v", bib, err)
+	}
+	// Block references.bib by making it a directory to exercise the warning branch.
+	bibPath := filepath.Join(finalDir, "references.bib")
+	_ = os.Remove(bibPath)
+	if err := os.Mkdir(bibPath, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := runner.writeLatexRendition(dir, "art2", "# Title\n\nBody [1].", provenance.Attribution{}, recs, cited); !ok {
+		t.Fatal("bib write warning should not discard tex rendition")
+	}
+	// Invalid UTF-8 fails latex.Render cleanly without panicking.
+	if _, ok := runner.writeLatexRendition(dir, "bad", string([]byte{0xff}), provenance.Attribution{}, nil, nil); ok {
+		t.Error("invalid UTF-8 unexpectedly succeeded")
 	}
 }

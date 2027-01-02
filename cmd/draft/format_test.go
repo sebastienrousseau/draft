@@ -21,19 +21,24 @@ func TestFormatFlagIsCheckedBeforeAnythingRuns(t *testing.T) {
 	for _, args := range [][]string{
 		{"--format", "rtf", "/no/such/file.pdf"},
 		{"--format", "pdf", "--review", "/no/such/draft.md", "/no/such/file.pdf"},
+		{"--format", "latex", "--review", "/no/such/draft.md", "/no/such/file.pdf"},
 	} {
 		var out, errb strings.Builder
 		if code := run(args, &out, &errb); code != 2 || !strings.Contains(errb.String(), "draft: --format:") {
 			t.Errorf("%v: exit %d, stderr %q", args, code, errb.String())
 		}
 	}
+	var out, errb strings.Builder
+	if code := run([]string{"--format", "latex", "--venue", "nonexistent", "/no/such/file.pdf"}, &out, &errb); code != 2 || !strings.Contains(errb.String(), "draft: --venue:") {
+		t.Errorf("bad venue: exit %d, stderr %q", code, errb.String())
+	}
 }
 
 func TestFormatsReachEveryJob(t *testing.T) {
 	jobs := []pipeline.Job{{Sources: []string{"a"}}, {Sources: []string{"b"}}}
-	formats, err := parseFormatFlag(options{format: "pdf,html"})
-	if err != nil {
-		t.Fatal(err)
+	formats, latexOut, err := parseFormatFlag(options{format: "pdf,html,latex,"})
+	if err != nil || !latexOut {
+		t.Fatalf("parseFormatFlag: %v, latex=%v, err=%v", formats, latexOut, err)
 	}
 	applyFormats(jobs, formats)
 	if got := fmt.Sprint(jobs[0].Formats, jobs[1].Formats); got != "[pdf html] [pdf html]" {
@@ -45,18 +50,21 @@ func TestFormatsReachEveryJob(t *testing.T) {
 // and "none" leaves the Markdown alone. A review writes no new article.
 func TestADraftGetsAPDFUnlessAskedOtherwise(t *testing.T) {
 	for _, c := range []struct {
-		o    options
-		want string
+		o         options
+		want      string
+		wantLatex bool
 	}{
-		{options{}, "[pdf]"},
-		{options{format: " "}, "[pdf]"},
-		{options{format: "none"}, "[]"},
-		{options{format: "html"}, "[html]"},
-		{options{reviewPath: "draft.md"}, "[]"},
+		{options{}, "[pdf]", false},
+		{options{format: " "}, "[pdf]", false},
+		{options{format: "none"}, "[]", false},
+		{options{format: "html"}, "[html]", false},
+		{options{format: "latex"}, "[]", true},
+		{options{format: "pdf,tex"}, "[pdf]", true},
+		{options{reviewPath: "draft.md"}, "[]", false},
 	} {
-		got, err := parseFormatFlag(c.o)
-		if err != nil || fmt.Sprint(got) != c.want {
-			t.Errorf("%+v: got %v, %v; want %s", c.o, got, err, c.want)
+		got, latexOut, err := parseFormatFlag(c.o)
+		if err != nil || fmt.Sprint(got) != c.want || latexOut != c.wantLatex {
+			t.Errorf("%+v: got %v (latex=%v), %v; want %s (latex=%v)", c.o, got, latexOut, err, c.want, c.wantLatex)
 		}
 	}
 }
