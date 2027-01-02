@@ -183,3 +183,12 @@ func TestTheFirstAuthorComesFromThePageWhereTheRecordHasAnother(t *testing.T) {
 		}
 	}
 }
+
+// The first authors can carry signs too, and the list can take two lines: the
+// second was taken for its start (PMC13719166, 2027-01-02).
+func TestAuthorsWithSignsOverTwoLinesAreCreditedToTheFirst(t *testing.T) {
+	const page = "RESEARCH ARTICLE\n\nLoose coupling between channels\nand release sensors\nGrit Bornschein†, Max Schwarze†, Antonia Brunner,\nSimone Brachtendorf, Hartmut Schmidt*\nCarl Ludwig Institute\n"
+	if got := readSourceInfo(page); got.Title != "Loose coupling between channels and release sensors" || got.Author != "Bornschein" {
+		t.Errorf("%q by %q", got.Title, got.Author)
+	}
+}

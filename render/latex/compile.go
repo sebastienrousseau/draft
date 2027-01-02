@@ -12,11 +12,12 @@ import (
 
 // CompilerArgs builds the command-line arguments for compiling texFile into
 // outDir. Shell escape is always disabled so untrusted paper text can never
-// execute commands during PDF generation.
+// execute commands during PDF generation, and latexmk reads no latexmkrc,
+// which is a program.
 func CompilerArgs(tool, texFile, outDir string) ([]string, error) {
 	switch tool {
 	case "latexmk":
-		return []string{"-pdf", "-interaction=nonstopmode", "-no-shell-escape", "-outdir=" + outDir, texFile}, nil
+		return []string{"-norc", "-pdf", "-interaction=nonstopmode", "-no-shell-escape", "-outdir=" + outDir, texFile}, nil
 	case "tectonic":
 		return []string{"--untrusted", "--outdir", outDir, texFile}, nil
 	default:

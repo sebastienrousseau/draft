@@ -224,6 +224,9 @@ func TestJournalTitlesAndSoleAuthorsUnderBanners(t *testing.T) {
 	if kindAfterAbstract.Author != "" {
 		t.Errorf("underKind or underHeader scanned past abstract: %+v", kindAfterAbstract)
 	}
+	if headerAtZero := (sourceInfo{}).underHeader([]string{"Abstract", "A Study of Water Pumps", "Alice Smith1, Bob Lee2"}); headerAtZero.Author != "" || headerAtZero.Title != "" {
+		t.Errorf("underHeader scanned when Abstract was line 0: %+v", headerAtZero)
+	}
 	if title, author := soleUnderBanner([]string{"Banner", "Wei-Wei Liu", "Received: 27 April 2026"}); title != "" || author != "" {
 		t.Errorf("soleUnderBanner took banner as title: %q by %q", title, author)
 	}

@@ -147,7 +147,7 @@ func TestLatexRenderEscapesAndKeepsVerifiedMaths(t *testing.T) {
 		`\begin{itemize}`,
 		`\begin{enumerate}`,
 		`\begin{tabular}{ll}`,
-		`\begin{verbatim}`,
+		`\begin{flushleft}`,
 		`\hrule`,
 		`\bibliography{references}`,
 		`Sebastien Rousseau \\ Beonux`,

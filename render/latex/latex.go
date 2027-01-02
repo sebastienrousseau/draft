@@ -129,15 +129,22 @@ func writeList(b *strings.Builder, blk render.Block, quotes []string, citeKeys m
 	fmt.Fprintf(b, "\\end{%s}\n", env)
 }
 
+// writeCodeBlock escapes each line. In a verbatim environment the text itself
+// could end it, and what follows would be read as commands.
 func writeCodeBlock(b *strings.Builder, lines [][]render.Span) {
-	b.WriteString("\n\\begin{verbatim}\n")
+	b.WriteString("\n\\begin{flushleft}\n")
 	for _, line := range lines {
+		var text strings.Builder
 		for _, sp := range line {
-			b.WriteString(sp.Text)
+			text.WriteString(sp.Text)
 		}
-		b.WriteByte('\n')
+		if strings.TrimSpace(text.String()) == "" {
+			b.WriteString("\\mbox{}\\\\\n")
+			continue
+		}
+		b.WriteString(`\texttt{` + strings.ReplaceAll(Escape(text.String()), " ", `\ `) + "}\\\\\n")
 	}
-	b.WriteString("\\end{verbatim}\n")
+	b.WriteString("\\end{flushleft}\n")
 }
 
 func writeTable(b *strings.Builder, blk render.Block, quotes []string, citeKeys map[string]string) {

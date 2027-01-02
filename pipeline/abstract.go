@@ -151,12 +151,13 @@ func readsWhole(text string) bool {
 	return true
 }
 
-// spaceLeft is the space that pdftotext puts after a lowered figure: "(CH3 O2 )"
-// and "meq O2 /kg" (PMC13905068, 2027-01-01). bodyRef is a cross-reference or
-// multi-work literature citation from a neighbouring column (2612.50856,
-// 2612.49560, 2027-01-02).
+// spaceLeft is a stray space that pdftotext inserts: after a lowered figure
+// ("(CH3 O2 )", "meq O2 /kg", PMC13905068, 2027-01-01) or inside a small-caps
+// compound ("BATCH B ENCH", 2612.50070, 2027-01-02). bodyRef is a
+// cross-reference or multi-work literature citation from a neighbouring column
+// (2612.50856, 2612.49560, 2027-01-02).
 var (
-	spaceLeft = regexp.MustCompile(` \)| /\p{L}`)
+	spaceLeft = regexp.MustCompile(` \)| /\p{L}|\b[A-Z]{2,} [B-HJ-Z] [A-Z]{2,}\b`)
 	bodyRef   = regexp.MustCompile(`\((?:see )?(?:Figure|Fig\.?|Table|Section|Sec\.) \d|\([^()]*\b(?:19|20)\d{2}[a-z]?(?:,\s*[a-z])?;[^()]*\b(?:19|20)\d{2}`)
 )
 

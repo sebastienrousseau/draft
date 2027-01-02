@@ -27,6 +27,8 @@ func TestAWorkThatCitesTheSourceIsNotItsBasis(t *testing.T) {
 		"# Title\n\nSmith (2024) extends Jones by adding caching.",
 		"# Title\n\nAlpha beats Beta on the test set.",
 		"# Title\n\nAlpha is based on Beta.",
+		"# Title\n\nAlpha was derived from Beta by researchers.",
+		"# Title\n\nBeta was extended by Alpha in a trial.",
 	}
 	for _, article := range bad {
 		errs := laterWorkBasis(article, names, years)
@@ -37,6 +39,9 @@ func TestAWorkThatCitesTheSourceIsNotItsBasis(t *testing.T) {
 	ok := []string{
 		"# Title\n\nBeta builds on Alpha to reduce latency.",
 		"# Title\n\nAlpha and Beta both study caching.",
+		"# Title\n\nAlpha was extended by Beta in a trial.",
+		"# Title\n\nAlpha was later outperformed on every task by Beta.",
+		"# Title\n\nAlpha was improved upon by Beta.",
 		"# Title\n\nAlpha extends Delta in the same year.",
 		"# Title\n\nGamma builds on Beta without a recorded year.",
 		"# Title\n\nAlpha builds on Gamma without a recorded year.",

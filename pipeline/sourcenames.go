@@ -350,9 +350,9 @@ func kindAuthor(lines []string, i int) []string {
 var firstName = regexp.MustCompile(`^\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+){0,3}\s(\p{Lu}[\p{L}'’-]+)(?:\s?\d[\d,*†]*(?:\s?[,;]|\s+and\b|\s*$)|[\s\p{Cf}]*,\d[\d,]*\s+\p{Lu})`)
 
 // markedNames is a single-affiliation author list with no institute numbers,
-// where only the corresponding author carries a sign:
+// where the last, corresponding author carries a sign, and others may:
 // "Chelsey C Damphousse, Olivia L Calvin, A David Redish*" (eLife 111762, 2027-01-02).
-var markedNames = regexp.MustCompile(`^\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+){0,3}\s(\p{Lu}[\p{L}'’-]+)(?:,\s+\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+){0,3}\s\p{Lu}[\p{L}'’-]+)+[*†‡∗]$`)
+var markedNames = regexp.MustCompile(`^\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+){0,3}\s(\p{Lu}[\p{L}'’-]+)[*†‡∗]*(?:,\s+\p{Lu}[\p{L}.'’-]*(?:\s[\p{L}.'’-]+){0,3}\s\p{Lu}[\p{L}'’-]+[*†‡∗]*)+[*†‡∗]$`)
 
 // dateStrip opens the received or copyright line below a sole author under a
 // journal banner (Scientific Reports s41598-026-76405-z, 2027-01-02).

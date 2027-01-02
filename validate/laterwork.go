@@ -13,6 +13,19 @@ import (
 // comes later, so the seed can never be its successor (plan item P2.23).
 var basisVerb = regexp.MustCompile(`(?i)\b(?:builds?\s+on|built\s+on|building\s+on|extends?|extended|follows?|followed|beats?|outperforms?|outperformed|improves?\s+up?on|improved\s+up?on|adapts?|adapted|derives?\s+from|derived\s+from|based\s+on)\b`)
 
+// beforePassive and afterPassive tell "was extended by", where the object is
+// the work that built on the subject, from "was derived from".
+var (
+	beforePassive = regexp.MustCompile(`(?i)\b(?:is|are|was|were|been|being)\s+(?:\w+\s+)?$`)
+	afterPassive  = regexp.MustCompile(`(?i)^[^.;]*?\bby\b`)
+	fromVerb      = regexp.MustCompile(`(?i)(?:from|based\s+on|built\s+on)$`)
+)
+
+// isPassive reports whether the verb of sentence at loc is in the passive.
+func isPassive(sentence string, loc []int) bool {
+	return beforePassive.MatchString(sentence[:loc[0]]) && afterPassive.MatchString(sentence[loc[1]:]) && !fromVerb.MatchString(sentence[loc[0]:loc[1]])
+}
+
 // laterWorkBasis refuses any sentence stating that an earlier source built on,
 // followed, extended or beat a later source.
 func laterWorkBasis(article string, names map[string][]string, years map[string]int) []string {
@@ -28,6 +41,9 @@ func laterWorkBasis(article string, names map[string][]string, years map[string]
 		}
 		left := namedSources(sentence[:loc[0]], pats)
 		right := namedSources(sentence[loc[1]:], pats)
+		if isPassive(sentence, loc) {
+			left, right = right, left
+		}
 		errs = append(errs, invertedYears(left, right, years, sentence)...)
 	}
 	return errs
