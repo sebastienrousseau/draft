@@ -218,7 +218,8 @@ func notATitle(line string) bool { return noTitle.MatchString(line) || wrongLett
 // something else: the block above the first line of numbered names. It ends
 // where that names the first author itself (2612.00528, 2027-01-01).
 func (s sourceInfo) underHeader(lines []string) sourceInfo {
-	if end := slices.IndexFunc(lines, func(l string) bool { return abstractHead.MatchString(strings.TrimSpace(l)) }); end >= 0 {
+	end := slices.IndexFunc(lines, func(l string) bool { return abstractHead.MatchString(strings.TrimSpace(l)) })
+	if end >= 0 {
 		lines = lines[:end]
 	}
 	at := slices.IndexFunc(lines, func(l string) bool { return numberedNames.MatchString(strings.TrimSpace(l)) })

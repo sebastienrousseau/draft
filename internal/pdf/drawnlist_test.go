@@ -212,8 +212,8 @@ func TestAHyphenLostBeforeANumberOrABracketIsFound(t *testing.T) {
 // A hyphen goes back where the source writes the word with it elsewhere and
 // never without it: "realworld" is on no page (2611.10664, 2027-01-01).
 func TestAHyphenLostAtALinesEndIsPutBack(t *testing.T) {
-	const text = "Realworld data of a real town; real-world data. A longterm loss, long in a long-term plan, is longterm. Its time is a timeframe."
-	path := readAs(t, "Real-\nworld data of a real town; real-world data. A long-\nterm loss, long in a long-term plan, is longterm. Its time is a time-\nframe.")
+	const text = "Well-known Realworld data of a real town; real-world data. A longterm loss, long in a long-term plan, is longterm. Its time is a timeframe."
+	path := readAs(t, "Well-known Real-\nworld data of a real town; real-world data. A long-\nterm loss, long in a long-term plan, is longterm. Its time is a time-\nframe.")
 	want := strings.Replace(text, "Realworld", "Real-world", 1)
 	if got := WithHyphens(context.Background(), path, text); got != want {
 		t.Errorf("read %q", got)
@@ -234,6 +234,12 @@ func TestAHyphenLostAtALinesEndIsPutBack(t *testing.T) {
 	}
 	if got := rehyphened(stamp, map[string]int{"dec": 2}); got != stamp {
 		t.Errorf("rehyphened matched substring hyphen: %q", got)
+	}
+	if at := joinOf("longterm", "long", "term"); at != 4 {
+		t.Errorf("joinOf short exact next = %d, want 4", at)
+	}
+	if at := joinOf("longterm", "xlongterm", "term"); at != 0 {
+		t.Errorf("joinOf full-word first = %d, want 0", at)
 	}
 	if at := joinOf("claimworld", "Theclaim", "worldwide"); at != 5 {
 		t.Errorf("joinOf glued next boundary = %d, want 5", at)

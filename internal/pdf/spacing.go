@@ -195,9 +195,15 @@ func rehyphened(text string, first map[string]int) string {
 // on by next, or 0. Drawn text may run on without spaces: the line then ends on
 // more than that part, and next begins with the rest.
 func joinOf(w, first, next string) int {
-	for at := min(len(first), len(w)-1); at != 0; at-- {
+	limit := min(len(first), len(w))
+	for step := range limit {
+		at := limit - step
+		rest := len(w) - at
+		if rest == 0 {
+			continue
+		}
 		whole := at == len(first) || at >= minGluedPart
-		wholeNext := len(w)-at == len(next) || len(w)-at >= minGluedPart
+		wholeNext := rest == len(next) || rest >= minGluedPart
 		if whole && wholeNext && strings.HasSuffix(first, w[:at]) && strings.HasPrefix(next, w[at:]) {
 			return at
 		}
